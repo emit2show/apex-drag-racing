@@ -30,12 +30,14 @@ void DragRaceSession::Initialize(const GameDatabase& db,
                                  float target_distance_m) {
     player_car_ = player_car;
     player_stats_ = db.ComputeCarStats(player_car_);
+    player_setup_ = VehicleSetup::Build(db, player_car_, player_stats_);
     InitVehicleState(db, player_car_, player_stats_, player_state_);
 
     has_opponent_ = (opponent_car != nullptr);
     if (has_opponent_) {
         opponent_car_ = *opponent_car;
         opponent_stats_ = db.ComputeCarStats(opponent_car_);
+        opponent_setup_ = VehicleSetup::Build(db, opponent_car_, opponent_stats_);
         InitVehicleState(db, opponent_car_, opponent_stats_, opponent_state_);
         ai_skill_ = std::clamp(opponent_ai_skill, 0.50f, 0.99f);
         // Higher skill -> faster reaction time (0.045s to 0.20s)
@@ -158,6 +160,7 @@ VehicleControlInput DragRaceSession::ComputeOpponentAI(float /*dt*/) {
 void DragRaceSession::StepVehicle(const GameDatabase& db,
                                   const OwnedCar& car,
                                   const ComputedCarStats& stats,
+                                  const VehicleSetup& setup,
                                   const VehicleControlInput& in,
                                   bool in_burnout_phase,
                                   bool hold_at_line,
@@ -174,17 +177,26 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const NitrousDef* nos = db.FindNitrous(car.nos_id);
     if (cdef == nullptr || edef == nullptr) return;
 
-    float wheel_r = std::max(0.24f, cdef->visual.wheel_radius_m);
-    int num_gears = static_cast<int>(car.tuning.gear_ratios.size());
+    const float wheel_r = setup.wheel_r;
+    const int num_gears = static_cast<int>(setup.ratio.size());
+    st.best_shift_rpm = setup.best_shift[static_cast<size_t>(std::clamp(st.gear, 1, num_gears) - 1)];
+    st.shift_grade_timer = std::max(0.0f, st.shift_grade_timer - dt);
 
     // Manual gear changes
     if (in.shift_up && st.gear < num_gears && st.shift_timer <= 0.0f) {
+        // Shifting right where the next gear starts to pull harder is quicker and loses no drive
+        float shift_mult = 1.0f;
+        if (!in_burnout_phase && st.gear >= 1 && st.speed_mps > 3.0f) {
+            const float miss = (st.rpm - st.best_shift_rpm) / std::max(1000.0f, stats.redline_rpm);
+            st.shift_grade = (std::abs(miss) < 0.022f) ? 3 : ((std::abs(miss) < 0.055f) ? 2 : (miss < 0.0f ? 1 : -1));
+            st.shift_grade_timer = 0.9f;
+            shift_mult = (st.shift_grade == 3) ? 0.72f : ((st.shift_grade == 2) ? 0.90f : 1.0f);
+        }
         st.gear++;
-        float clutch_bonus = (in.clutch > 0.35f) ? 0.72f : 1.0f;
-        st.shift_timer = stats.shift_duration_sec * clutch_bonus;
+        st.shift_timer = stats.shift_duration_sec * shift_mult;
         if (st.current_boost_bar > 0.25f && stats.has_turbo) {
             st.bov_event_strength = std::clamp(st.current_boost_bar / 1.5f, 0.3f, 1.0f);
-            st.current_boost_bar *= 0.62f;
+            st.current_boost_bar *= 1.0f - 0.38f * stats.shift_power_cut;
         }
         if (st.rpm > stats.redline_rpm * 0.72f) {
             st.backfire_intensity = 1.0f;
@@ -208,7 +220,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     }
 
     float eff_throttle = (st.engine_blown || st.rev_limiter_timer > 0.0f) ? 0.0f : in.throttle;
-    if (st.shift_timer > 0.0f) eff_throttle *= 0.15f;
+    if (st.shift_timer > 0.0f) eff_throttle *= 1.0f - 0.92f * stats.shift_power_cut;
 
     // Launch control when staged or holding clutch at low speed
     bool launch_ctrl_active = (!in_burnout_phase && st.speed_mps < 1.2f &&
@@ -226,7 +238,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     // Forced induction boost dynamics
     float target_boost = std::clamp(car.tuning.boost_target_bar, 0.0f, stats.max_boost_bar);
     if (!st.engine_blown && target_boost > 0.01f) {
-        float min_ratio = (fi != nullptr && fi->type != "STOCK") ? fi->min_spool_rpm_ratio : 0.28f;
+        float min_ratio = (fi != nullptr && fi->type != "STOCK") ? fi->min_spool_rpm_ratio : 0.14f;
         float spool_rate = (fi != nullptr && fi->type != "STOCK") ? fi->spool_rate : 4.2f;
         if (stats.has_supercharger) {
             float rpm_norm = std::clamp((st.rpm - stats.idle_rpm) / std::max(1000.0f, stats.redline_rpm - stats.idle_rpm), 0.0f, 1.0f);
@@ -234,8 +246,10 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             st.current_boost_bar += (desired - st.current_boost_bar) * std::min(1.0f, dt * 16.0f);
         } else {
             float spool_start_rpm = stats.idle_rpm + (stats.redline_rpm - stats.idle_rpm) * min_ratio;
-            float spool_norm = std::clamp((st.rpm - spool_start_rpm) / std::max(800.0f, stats.redline_rpm * 0.45f), 0.0f, 1.0f);
+            float spool_norm = std::clamp((st.rpm - spool_start_rpm) / std::max(700.0f, stats.redline_rpm * ((fi != nullptr && fi->type != "STOCK") ? 0.26f : 0.20f)), 0.0f, 1.0f);
             float desired = target_boost * spool_norm * in.throttle;
+            // Two-step with anti-lag: a programmable ECU keeps the turbo spinning on the start line
+            if (launch_ctrl_active && stats.traction_control > 0.30f) desired = std::max(desired, target_boost * 0.70f);
             if (desired >= st.current_boost_bar) {
                 st.current_boost_bar += (desired - st.current_boost_bar) * std::min(1.0f, dt * spool_rate);
             } else {
@@ -260,158 +274,168 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
 
     // Engine torque
     float full_tq = db.SampleEngineTorqueNm(car, st.rpm, st.current_boost_bar, st.nitro_firing);
-    float engine_friction_nm = 18.0f + (st.rpm / stats.redline_rpm) * 52.0f;
+    float engine_friction_nm = 12.0f + edef->displacement_l * (6.0f + (st.rpm / stats.redline_rpm) * 14.0f);
     float net_engine_tq = st.engine_blown ? -85.0f : (full_tq * eff_throttle - engine_friction_nm * (1.0f - eff_throttle * 0.65f));
 
-    // Burnout mode (Brake + Throttle locks non-driven axle and spins driven tires!)
-    bool burnout_lock = in_burnout_phase && (in.brake > 0.35f) && (in.throttle > 0.20f) && !st.engine_blown;
-    if (burnout_lock) {
-        float gear_ratio = (st.gear >= 1 && st.gear <= num_gears) ? car.tuning.gear_ratios[st.gear - 1] : 3.2f;
-        float total_ratio = gear_ratio * car.tuning.final_drive;
-        float burnout_load_nm = 115.0f + st.driven_wheel_omega * 1.15f;
-        float free_accel_rpm = ((net_engine_tq - burnout_load_nm / std::max(1.0f, total_ratio * 0.35f)) / 0.22f) * dt * 9.5493f;
-        st.rpm = std::clamp(st.rpm + free_accel_rpm, stats.idle_rpm, stats.max_rpm + 60.0f);
-        if (st.rpm >= stats.max_rpm) {
-            st.rev_limiter_timer = 0.055f;
-            st.rpm = stats.max_rpm - 110.0f;
+    // ---- Driveline: engine and driven wheels are two flywheels joined by a clutch that can slip ----------------------
+    const bool burnout_lock = in_burnout_phase && in.brake > 0.35f && in.throttle > 0.20f && !st.engine_blown;
+    const float total_ratio = (st.gear >= 1) ? setup.ratio[static_cast<size_t>(std::min(st.gear, num_gears) - 1)] : 0.0f;
+
+    const bool pedal_in = in.clutch > 0.5f;
+    const bool shifting_open = st.shift_timer > 0.0f && stats.shift_power_cut > 0.9f;
+    if (st.gear == 0 || hold_at_line || pedal_in || shifting_open) {
+        st.clutch_bite = std::max(0.0f, st.clutch_bite - dt / 0.035f);
+        if (st.gear == 0 || hold_at_line) st.clutch_bite = 0.0f;
+    } else {
+        st.clutch_bite = std::min(1.0f, st.clutch_bite + dt / (st.speed_mps < 6.0f ? 0.16f : 0.055f));
+    }
+
+    const int kSub = 4;  // 480 Hz inside the fixed step: tyres and clutch are stiff
+    const float h = dt / static_cast<float>(kSub);
+    const float g0 = 9.81f;
+    const float weight_n = setup.mass * g0;
+    const float grip = ComputeGripFactor(car, stats, st.tire_temp_c);
+    const float in_water = burnout_lock ? 0.34f : 1.0f;  // standing water under the tyres in the burnout box
+    const float surface = in_water * ((st.position_m < 60.0f) ? 1.13f : 1.06f);  // sprayed and rubbered launch pad
+    const float idle_w = stats.idle_rpm * 0.104719755f;
+
+    // Revs the clutch is slipped at while pulling away: a high launch keeps the engine in its power band
+    const float launch_w = std::max(idle_w * 1.5f, std::min(lc_rpm, stats.redline_rpm) * 0.104719755f * std::clamp((in.throttle - 0.45f) / 0.40f, 0.0f, 1.0f));
+    const float slip_lo = stats.torque_converter ? idle_w * 1.15f : std::max(idle_w * 1.05f, launch_w * 0.60f);
+    const float slip_hi = stats.torque_converter ? idle_w * 3.4f : std::max(idle_w * 1.7f, launch_w * 0.92f);
+
+    float we = st.rpm * 0.104719755f;
+    float ww = st.driven_wheel_omega;
+    float v = st.speed_mps;
+    float heat_w = 0.0f;
+    float force_sum = 0.0f;
+    float decel_sum = 0.0f;
+    st.clutch_slipping = false;
+
+    for (int i = 0; i < kSub; ++i) {
+        // Load on the driven axle, following the body as it squats
+        st.accel_filtered += (st.accel_mps2 - st.accel_filtered) * std::min(1.0f, h / (0.05f + 0.10f * (1.0f - car.tuning.suspension_stiffness)));
+        const float shift_n = setup.mass * std::clamp(st.accel_filtered, -13.0f, 40.0f) * setup.cg_over_wb;
+        const float front_n = std::max(0.0f, weight_n * setup.front_share - shift_n);
+        st.front_lift = std::max(0.0f, (shift_n - weight_n * setup.front_share) / weight_n);
+        float driven_n = weight_n * 0.965f;
+        if (setup.drive == VehicleSetup::Drive::FWD) driven_n = front_n;
+        else if (setup.drive == VehicleSetup::Drive::RWD) driven_n = weight_n - front_n;
+
+        // Wide tyres cope better with load
+        const float load_eff = std::clamp(1.0f - 0.14f * (driven_n / setup.tire_ref_load - 1.0f), 0.78f, 1.10f);
+        const float peak_n = std::max(50.0f, driven_n * grip * surface * load_eff);
+
+        // Tyre force: climbs to a peak at a small slip, then fades to sliding friction
+        const float v_ref = std::max(v, 2.4f);
+        const float slip = (ww * wheel_r - v) / v_ref;
+        const float x = std::abs(slip) / stats.tire_slip_peak;
+        float f = 0.0f;
+        float df = 0.0f;
+        if (x < 1.0f) {
+            f = x * (2.0f - x);
+            df = (2.0f - 2.0f * x) / stats.tire_slip_peak;
+        } else {
+            f = stats.tire_slide_ratio + (1.0f - stats.tire_slide_ratio) * std::exp(-(x - 1.0f) * 0.28f);
+        }
+        const float dir = (slip < 0.0f) ? -1.0f : 1.0f;
+        const float tire_f = dir * peak_n * f;
+        const float dtire = peak_n * df * wheel_r / v_ref;
+
+        // Free motion of both masses (tyre stiffness treated implicitly, so it never rings)
+        float te = net_engine_tq;
+
+        // Past the grip peak the driver (and the ECU, if there is one) feeds in only what the tyres can carry
+        const float past_peak = std::clamp((slip / stats.tire_slip_peak - 1.4f) / (3.2f - 1.8f * stats.traction_control), 0.0f, 1.0f);
+        if (past_peak > 0.0f && !in_burnout_phase && total_ratio > 0.01f && te > 0.0f) {
+            const float hold = peak_n * wheel_r / (total_ratio * stats.driveline_efficiency) * 0.62f;
+            te -= std::max(0.0f, te - hold) * past_peak;
+        }
+        if (!st.engine_blown && we < idle_w) te += (idle_w - we) * 2.2f + 14.0f;
+        const float iw = setup.wheel_inertia + h * wheel_r * dtire;
+        const float we_free = we + h * te / stats.engine_inertia;
+        float ww_free = ww - h * tire_f * wheel_r / iw;
+
+        float we_new = we_free;
+        float ww_new = ww_free;
+        if (total_ratio > 0.01f && st.clutch_bite > 0.0f) {
+            // Anti-stall: the clutch only bites as hard as the revs allow when pulling away
+            const float road_w = total_ratio * ww;
+            const float stall = (road_w > slip_hi) ? 1.0f : std::clamp((we - slip_lo) / (slip_hi - slip_lo), 0.0f, 1.0f);
+            const float bite = st.clutch_bite * std::max(stall * stall, std::clamp((road_w / slip_lo - 0.92f) * 6.0f, 0.0f, 1.0f));
+            const float impulse_max = stats.clutch_capacity_nm * bite * h;
+            // A torque converter multiplies torque while the turbine is still catching up
+            const float converter = stats.torque_converter ? 1.0f + 0.95f * std::clamp(1.0f - road_w / std::max(1.0f, we * 0.88f), 0.0f, 1.0f) : 1.0f;
+            const float eff = stats.driveline_efficiency * converter;
+            const float need = (we_free - total_ratio * ww_free) / (1.0f / stats.engine_inertia + total_ratio * total_ratio * eff / iw);
+            const float impulse = std::clamp(need, -impulse_max, impulse_max);
+            if (std::abs(need) > impulse_max * 1.02f && st.clutch_bite > 0.98f && stall > 0.98f && v > 6.0f) st.clutch_slipping = true;
+            we_new = we_free - impulse / stats.engine_inertia;
+            ww_new = ww_free + impulse * total_ratio * eff / iw;
+        }
+        ww_new = std::max(0.0f, ww_new);
+
+        const float applied = std::clamp(tire_f + dtire * (ww_new - ww), -peak_n, peak_n);
+        const float slip_v = ww_new * wheel_r - v;
+        heat_w += std::abs(applied * slip_v);
+
+        const float aero = 0.5f * 1.20f * setup.cda * v * v;
+        const float psi_roll = 1.0f + std::max(0.0f, 28.0f - car.tuning.tire_pressure_psi) * 0.018f;
+        const float roll = (v > 0.05f) ? weight_n * (0.012f + v * 0.00006f) * psi_roll : 0.0f;
+        const float brake = std::min(in.brake * stats.brake_force_n, weight_n * grip * 0.92f);
+
+        if (burnout_lock || hold_at_line) {
+            // Line-lock or handbrake holds the free axle while the driven one spins
+            v = std::max(0.0f, v - 8.0f * h);
+            force_sum += 0.0f;
+        } else {
+            const float net = applied - aero - roll - brake;
+            const float a = net / setup.mass;
+            if (v <= 0.02f && a < 0.0f) v = 0.0f;
+            else v = std::max(0.0f, v + a * h);
+            force_sum += applied;
+            decel_sum += aero + roll + brake;
+        }
+        st.accel_mps2 = (burnout_lock || hold_at_line) ? 0.0f : ((v <= 0.0f && applied <= brake) ? 0.0f : (applied - aero - roll - brake) / setup.mass);
+        we = std::max(0.0f, we_new);
+        ww = ww_new;
+        st.tire_slip = (ww * wheel_r - v) / std::max(v, 2.4f);
+        st.grip_use = std::abs(applied) / peak_n;
+    }
+    if (in.brake > 0.3f && !burnout_lock) ww = std::min(ww, v / wheel_r);
+
+    st.speed_mps = v;
+    st.driven_wheel_omega = ww;
+    st.wheel_rotation_rad += ww * dt;
+    st.rpm = std::clamp(we * 9.5492966f, st.engine_blown ? 0.0f : stats.idle_rpm * 0.70f, stats.max_rpm + 250.0f);
+
+    if (st.rpm >= stats.max_rpm && !st.engine_blown) {
+        st.rev_limiter_timer = 0.050f;
+        if (st.backfire_intensity < 0.35f) {
             st.backfire_intensity = 1.0f;
             st.just_backfired = true;
         }
-        st.driven_wheel_omega = (st.rpm * 0.104719755f) / std::max(1.0f, total_ratio);
-        st.wheel_slip_ratio = std::clamp(st.driven_wheel_omega * wheel_r / 18.0f, 0.2f, 2.5f);
-        st.wheel_rotation_rad += st.driven_wheel_omega * dt;
-        st.speed_mps = std::max(0.0f, st.speed_mps - 8.0f * dt);
-        st.position_m += (0.28f * dt);  // Slight creep forward in burnout box
-
-        // Heat tires rapidly!
-        st.tire_temp_c += (14.5f + st.wheel_slip_ratio * 7.5f) * dt;
-    } else {
-        float clutch_engagement = (st.gear == 0 || st.shift_timer > 0.0f || hold_at_line)
-                                      ? 0.0f
-                                      : std::clamp(1.0f - in.clutch, 0.0f, 1.0f);
-
-        if (clutch_engagement < 0.05f) {
-            // Free-revving engine
-            float flywheel_inertia = 0.18f + edef->displacement_l * 0.025f;
-            float d_omega = net_engine_tq / flywheel_inertia;
-            st.rpm += (d_omega * 9.5492966f) * dt;
-            if (st.rpm < stats.idle_rpm && !st.engine_blown) {
-                st.rpm += (stats.idle_rpm - st.rpm) * std::min(1.0f, dt * 14.0f);
-            }
-            if (st.rpm >= stats.max_rpm) {
-                st.rev_limiter_timer = 0.055f;
-                st.rpm = stats.max_rpm - 120.0f;
-                st.backfire_intensity = 1.0f;
-                st.just_backfired = true;
-            }
-            st.rpm = std::clamp(st.rpm, st.engine_blown ? 0.0f : stats.idle_rpm * 0.85f, stats.max_rpm + 50.0f);
-
-            float drag_force = 0.5f * 1.225f * cdef->drag_cd * 2.05f * st.speed_mps * st.speed_mps;
-            float roll_force = stats.total_weight_kg * 9.81f * 0.015f;
-            float brake_force = hold_at_line ? 40000.0f : (in.brake * stats.brake_force_n);
-            float decel = (drag_force + roll_force + brake_force) / stats.total_weight_kg;
-            st.speed_mps = std::max(0.0f, st.speed_mps - decel * dt);
-            st.accel_mps2 = -decel;
-            st.wheel_slip_ratio = 0.0f;
-            st.driven_wheel_omega = st.speed_mps / wheel_r;
-            st.wheel_rotation_rad += st.driven_wheel_omega * dt;
-        } else {
-            // Gear engaged! Compute drivetrain torque and tire traction limit
-            float gear_ratio = car.tuning.gear_ratios[std::clamp(st.gear - 1, 0, num_gears - 1)];
-            float total_ratio = gear_ratio * car.tuning.final_drive;
-            float driveline_eff = (cdef->drivetrain == "AWD") ? 0.86f : 0.91f;
-
-            float wheel_torque = std::max(-2500.0f, net_engine_tq) * total_ratio * driveline_eff * clutch_engagement;
-            float drive_force_req = wheel_torque / wheel_r;
-
-            // Dynamic normal load transfer under longitudinal acceleration
-            float total_normal_n = stats.total_weight_kg * 9.81f;
-            float prev_ax = std::clamp(st.accel_mps2, -12.0f, 22.0f);
-            float load_transfer_n = stats.total_weight_kg * prev_ax * 0.21f;  // h_cg / wheelbase ~ 0.21
-
-            float driven_normal_n = total_normal_n;
-            if (cdef->drivetrain == "FWD") {
-                driven_normal_n = std::max(total_normal_n * 0.24f, total_normal_n * 0.60f - load_transfer_n);
-            } else if (cdef->drivetrain == "RWD") {
-                driven_normal_n = std::min(total_normal_n * 0.96f, total_normal_n * 0.52f + load_transfer_n);
-            } else {
-                // AWD uses all four tires with slight efficiency factor
-                driven_normal_n = total_normal_n * 0.94f;
-            }
-
-            float mu = ComputeGripFactor(car, stats, st.tire_temp_c);
-            // Prepared drag strip VHT rubber bonus near launch pad
-            float surface_vht = (st.position_m < 60.0f) ? 1.18f : 1.08f;
-            float max_traction_n = driven_normal_n * mu * surface_vht;
-
-            float actual_drive_force = drive_force_req;
-            if (drive_force_req > max_traction_n && drive_force_req > 0.0f) {
-                // Wheelspin! Kinetic friction drops slightly below static peak
-                float excess_ratio = (drive_force_req - max_traction_n) / std::max(500.0f, max_traction_n);
-                st.wheel_slip_ratio = std::clamp(excess_ratio, 0.05f, 2.2f);
-                float kinetic_penalty = std::clamp(1.0f - 0.17f * std::min(1.2f, st.wheel_slip_ratio), 0.76f, 0.98f);
-                actual_drive_force = max_traction_n * kinetic_penalty;
-
-                // Spinning wheels rev higher than road speed
-                float road_rpm = ((st.speed_mps / wheel_r) * total_ratio) * 9.5492966f;
-                float spin_rpm_target = road_rpm + st.wheel_slip_ratio * 2400.0f;
-                st.rpm += (spin_rpm_target - st.rpm) * std::min(1.0f, dt * 14.0f);
-
-                // Wheelspin heats tires slightly
-                st.tire_temp_c += st.wheel_slip_ratio * 4.0f * dt;
-            } else {
-                st.wheel_slip_ratio = std::max(0.0f, st.wheel_slip_ratio - dt * 6.0f);
-                float road_rpm = ((st.speed_mps / wheel_r) * total_ratio) * 9.5492966f;
-                // Smooth clutch coupling near launch
-                float min_coupled_rpm = stats.idle_rpm + in.throttle * 550.0f;
-                float target_rpm = std::max(min_coupled_rpm, road_rpm);
-                st.rpm += (target_rpm - st.rpm) * std::min(1.0f, dt * 22.0f);
-            }
-
-            // Rev limiter check in gear!
-            if (st.rpm >= stats.max_rpm) {
-                st.rpm = stats.max_rpm - 95.0f;
-                st.rev_limiter_timer = 0.050f;
-                actual_drive_force = std::min(actual_drive_force, 0.0f);
-                st.backfire_intensity = 1.0f;
-                st.just_backfired = true;
-            }
-
-            // Aerodynamic drag + tire rolling resistance (higher at low PSI!)
-            float psi_roll_mult = 1.0f + std::max(0.0f, (28.0f - car.tuning.tire_pressure_psi)) * 0.018f;
-            float aero_drag_n = 0.5f * 1.225f * cdef->drag_cd * 2.08f * st.speed_mps * st.speed_mps;
-            float roll_drag_n = (st.speed_mps > 0.05f) ? (total_normal_n * 0.014f * psi_roll_mult) : 0.0f;
-            float brake_n = in.brake * stats.brake_force_n;
-
-            float net_force_n = actual_drive_force - aero_drag_n - roll_drag_n - brake_n;
-            st.accel_mps2 = net_force_n / stats.total_weight_kg;
-            if (st.speed_mps <= 0.01f && st.accel_mps2 < 0.0f) {
-                st.accel_mps2 = 0.0f;
-                st.speed_mps = 0.0f;
-            } else {
-                st.speed_mps = std::max(0.0f, st.speed_mps + st.accel_mps2 * dt);
-            }
-
-            st.driven_wheel_omega = (st.speed_mps / wheel_r) * (1.0f + st.wheel_slip_ratio * 0.65f);
-            st.wheel_rotation_rad += st.driven_wheel_omega * dt;
-        }
-
-        if (!hold_at_line) {
-            st.position_m += st.speed_mps * dt;
-        }
-        // Subtle tire cooling toward ambient while rolling smoothly
-        if (st.wheel_slip_ratio < 0.1f) {
-            st.tire_temp_c += (35.0f - st.tire_temp_c) * 0.018f * dt;
-        }
     }
+
+    const float slide_v = ww * wheel_r - v;
+    st.wheel_slip_ratio = std::clamp((slide_v - std::max(0.9f, stats.tire_slip_peak * 1.35f * v)) / 9.0f, 0.0f, 2.5f);
+
+    // Tread heats with the energy lost to sliding and cools into the air
+    const float tread_heat_cap = 2900.0f * (stats.tire_width_mm / 225.0f) * (setup.drive == VehicleSetup::Drive::AWD ? 1.55f : 1.0f);
+    st.tire_temp_c += (heat_w / static_cast<float>(kSub)) * (burnout_lock ? 0.95f : 0.5f) / tread_heat_cap * dt;
+    st.tire_temp_c += (32.0f - st.tire_temp_c) * (0.012f + 0.0007f * v) * dt;
+    st.tire_temp_c = std::min(st.tire_temp_c, 210.0f);
+
+    if (burnout_lock) st.position_m += 0.28f * dt;
+    else if (!hold_at_line) st.position_m += st.speed_mps * dt;
 
     // Chassis pitch / weight transfer & wheelie spring-damper physics!
     float stiffness = std::clamp(car.tuning.suspension_stiffness, 0.10f, 1.0f);
     float accel_g = st.accel_mps2 / 9.81f;
     float pitch_target = accel_g * (2.6f - stiffness * 1.45f);
     // High-grip RWD cars with high launch G pull dramatic wheelies!
-    if (cdef->drivetrain == "RWD" && accel_g > 1.05f && st.wheel_slip_ratio < 0.25f) {
-        pitch_target += (accel_g - 1.05f) * (7.5f - stiffness * 4.2f);
+    if (st.front_lift > 0.0f) {
+        pitch_target += st.front_lift * (95.0f - stiffness * 45.0f);
     }
     pitch_target = std::clamp(pitch_target, -2.5f, 11.5f);
     float spring_k = 55.0f + stiffness * 65.0f;
@@ -425,10 +449,10 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         float rpm_ratio = st.rpm / std::max(1000.0f, stats.redline_rpm);
         float heat_gen = 0.0f;
         if (rpm_ratio > 0.85f) {
-            heat_gen += (rpm_ratio - 0.85f) * 26.0f * in.throttle;
+            heat_gen += (rpm_ratio - 0.85f) * 16.0f * in.throttle;
         }
         if (st.rev_limiter_timer > 0.0f || st.rpm > stats.redline_rpm) {
-            heat_gen += 11.5f;
+            heat_gen += 4.5f;
         }
         if (st.current_boost_bar > 0.8f) {
             float fi_heat = (fi != nullptr) ? fi->heat_factor : 1.1f;
@@ -468,9 +492,9 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
 
     if (phase_ == RacePhase::BURNOUT) {
         burnout_timer_sec_ -= dt;
-        StepVehicle(db, player_car_, player_stats_, player_input, true, false, player_state_);
+        StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, true, false, player_state_);
         if (has_opponent_) {
-            StepVehicle(db, opponent_car_, opponent_stats_, ai_input, true, false, opponent_state_);
+            StepVehicle(db, opponent_car_, opponent_stats_, opponent_setup_, ai_input, true, false, opponent_state_);
         }
 
         if (player_state_.position_m >= -0.20f) {
@@ -497,14 +521,14 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
             p_stage.brake = 0.0f;
             p_stage.clutch = 0.0f;
             p_stage.throttle = std::max(0.32f, player_input.throttle);
-            StepVehicle(db, player_car_, player_stats_, p_stage, false, false, player_state_);
+            StepVehicle(db, player_car_, player_stats_, player_setup_, p_stage, false, false, player_state_);
             if (player_state_.position_m >= 0.0f) {
                 player_state_.position_m = 0.0f;
                 player_state_.speed_mps = 0.0f;
                 player_state_.staged = true;
             }
         } else {
-            StepVehicle(db, player_car_, player_stats_, player_input, false, true, player_state_);
+            StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, false, true, player_state_);
         }
 
         if (has_opponent_) {
@@ -516,7 +540,7 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
                     opponent_state_.staged = true;
                 }
             } else {
-                StepVehicle(db, opponent_car_, opponent_stats_, ai_input, false, true, opponent_state_);
+                StepVehicle(db, opponent_car_, opponent_stats_, opponent_setup_, ai_input, false, true, opponent_state_);
             }
         }
 
@@ -543,9 +567,9 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
 
         // Check if player releases clutch & brake with throttle during Ambers -> False Start (Red Light)!
         bool player_holding = (player_input.brake > 0.25f || player_input.clutch > 0.50f || player_input.throttle < 0.10f);
-        StepVehicle(db, player_car_, player_stats_, player_input, false, player_holding, player_state_);
+        StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, false, player_holding, player_state_);
         if (has_opponent_) {
-            StepVehicle(db, opponent_car_, opponent_stats_, ai_input, false, true, opponent_state_);
+            StepVehicle(db, opponent_car_, opponent_stats_, opponent_setup_, ai_input, false, true, opponent_state_);
         }
 
         if (!player_holding && tree_step_ >= 2 && player_state_.position_m > 0.12f) {
@@ -572,9 +596,9 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
     if (phase_ == RacePhase::RACING) {
         race_clock_sec_ += dt;
 
-        StepVehicle(db, player_car_, player_stats_, player_input, false, false, player_state_);
+        StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, false, false, player_state_);
         if (has_opponent_) {
-            StepVehicle(db, opponent_car_, opponent_stats_, ai_input, false, false, opponent_state_);
+            StepVehicle(db, opponent_car_, opponent_stats_, opponent_setup_, ai_input, false, false, opponent_state_);
         }
 
         auto update_telemetry = [&](VehicleSimState& st) {

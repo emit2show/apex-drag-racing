@@ -13,7 +13,6 @@ public:
 
     void DrawRaceHud(const DragRaceSession& session,
                      const OwnedCar& player_car,
-                     const std::string& player_car_name,
                      const std::string& opponent_label,
                      HudStyle style,
                      bool using_gamepad,
@@ -30,9 +29,7 @@ private:
 
     void DrawSharedOverlays(const DragRaceSession& session,
                             const OwnedCar& player_car,
-                            const std::string& player_car_name,
                             const std::string& opponent_label,
-                            HudStyle style,
                             bool using_gamepad,
                             bool is_pink_slips,
                             int cash_stake,

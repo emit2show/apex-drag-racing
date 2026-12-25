@@ -20,6 +20,7 @@ struct CarRenderPose {
     float wheel_speed_rad = 0.0f;     // Blurs the spokes at speed
     float ambient = 1.0f;             // Scene brightness applied to the bodywork
     float light_sweep = -1.0f;        // 0..1 position of a passing overhead light along the car, <0 = none
+    bool beam = true;                 // Long light cone in front of the headlights
     bool reflection = false;          // Draw only the mirrored image below ground_screen_y (wet asphalt / polished floor)
 };
 
@@ -38,6 +39,9 @@ public:
     CarRenderAnchors DrawCar(const GameDatabase& db,
                              const OwnedCar& owned,
                              const CarRenderPose& pose);
+
+    // Car parked on the polished showroom floor, with its mirror image
+    CarRenderAnchors DrawCarShowroom(const GameDatabase& db, const OwnedCar& owned, CarRenderPose pose);
 
     static void DrawWheelShowcase(Vector2 center,
                                   float tire_r,

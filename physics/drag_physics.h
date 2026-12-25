@@ -2,6 +2,7 @@
 
 #include "../core/game_db.h"
 #include "../core/types.h"
+#include "vehicle_setup.h"
 
 namespace drag {
 
@@ -62,7 +63,16 @@ struct VehicleSimState {
     float nos_capacity_sec = 0.0f;
     bool nitro_firing = false;
 
-    float wheel_slip_ratio = 0.0f;  // 0 = full hook, >0 = wheelspin
+    float wheel_slip_ratio = 0.0f;  // 0 = full hook, >0 = wheelspin (drives smoke, sound and shake)
+    float tire_slip = 0.0f;         // true slip ratio of the driven tyres
+    float grip_use = 0.0f;          // 0..1+ share of the available grip in use
+    float clutch_bite = 0.0f;       // 0 = open, 1 = fully clamped
+    bool clutch_slipping = false;   // engine torque beats a closed clutch
+    float accel_filtered = 0.0f;    // load transfer follows the body, not the instant force
+    float front_lift = 0.0f;        // share of the weight lifted off the front wheels
+    float best_shift_rpm = 7000.0f;
+    int shift_grade = 0;            // 3 = perfect, 2 = good, 1 = early, -1 = late
+    float shift_grade_timer = 0.0f;
     float wheel_rotation_rad = 0.0f;
     float driven_wheel_omega = 0.0f;
     float chassis_pitch_deg = 0.0f; // Positive = nose up (weight transfer / wheelie)
@@ -116,6 +126,7 @@ private:
     void StepVehicle(const GameDatabase& db,
                      const OwnedCar& car,
                      const ComputedCarStats& stats,
+                     const VehicleSetup& setup,
                      const VehicleControlInput& in,
                      bool in_burnout_phase,
                      bool hold_at_line,
@@ -126,6 +137,8 @@ private:
     OwnedCar opponent_car_;
     ComputedCarStats player_stats_;
     ComputedCarStats opponent_stats_;
+    VehicleSetup player_setup_;
+    VehicleSetup opponent_setup_;
     bool has_opponent_ = false;
     float ai_skill_ = 0.80f;
     float ai_target_rt_ = 0.11f;

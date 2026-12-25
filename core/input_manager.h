@@ -59,6 +59,7 @@ private:
     InputState state_{};
     float repeat_timer_x_ = 0.0f;
     float repeat_timer_y_ = 0.0f;
+    float throttle_ramp_ = 0.0f;
     int last_stick_x_ = 0;
     int last_stick_y_ = 0;
     bool race_touch_active_ = false;

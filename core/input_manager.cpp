@@ -65,6 +65,10 @@ void InputManager::Poll(float dt) {
         s.throttle = std::max(s.throttle, zr_axis);
         s.brake = std::max(s.brake, zl_axis);
 
+        // The Switch triggers are on/off: the right stick gives a true analogue throttle
+        const float ry = -GetGamepadAxisMovement(gp, GAMEPAD_AXIS_RIGHT_Y);
+        if (ry > 0.12f) s.throttle = std::max(s.throttle, std::clamp((ry - 0.12f) / 0.80f, 0.0f, 1.0f));
+
         // L bumper = Clutch (Embraiagem)
         if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1)) {
             s.clutch = 1.0f;
@@ -189,6 +193,11 @@ void InputManager::Poll(float dt) {
     prev_touch_stage_ = t_stage;
     prev_touch_hud_ = t_hud;
     prev_touch_pause_ = t_pause;
+
+    // A foot needs a moment to reach the floor, a button does not
+    if (s.throttle > throttle_ramp_) throttle_ramp_ = std::min(s.throttle, throttle_ramp_ + dt / 0.16f);
+    else throttle_ramp_ = s.throttle;
+    s.throttle = throttle_ramp_;
 
     state_ = s;
 }

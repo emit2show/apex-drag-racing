@@ -12,7 +12,8 @@ public:
 
     bool LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_save);
     bool Save(const PlayerSaveData& save_data) const;
-    void ResetToNewGame(const GameDatabase& db, PlayerSaveData& out_save) const;
+    void ResetToNewGame(PlayerSaveData& out_save) const;
+    void StartNewGame(const GameDatabase& db, const StarterDef& starter, PlayerSaveData& out_save) const;
     void EnsurePlayableState(const GameDatabase& db, PlayerSaveData& save_data) const;
 };
 

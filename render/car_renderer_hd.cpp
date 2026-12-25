@@ -187,6 +187,21 @@ void CarRenderer::EnsureShaders() {
     shaders_ready_ = true;
 }
 
+CarRenderAnchors CarRenderer::DrawCarShowroom(const GameDatabase& db, const OwnedCar& owned, CarRenderPose pose) {
+    const CarDef* def = db.FindCar(owned.car_id);
+    pose.beam = false;
+    if (def != nullptr && def->visual.anchors.Valid()) {
+        CarRenderPose mirror = pose;
+        mirror.reflection = true;
+        DrawCar(db, owned, mirror);
+        const int y = static_cast<int>(pose.ground_screen_y);
+        const int h = static_cast<int>(def->visual.height_m * pose.px_per_meter);
+        DrawRectangleGradientV(0, y, GetScreenWidth(), h * 3 / 4, Color{33, 36, 48, 188}, Color{24, 26, 35, 255});
+        DrawRectangle(0, y + h * 3 / 4, GetScreenWidth(), h, Color{24, 26, 35, 255});
+    }
+    return DrawCar(db, owned, pose);
+}
+
 CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col) {
     EnsureShaders();
     CarRenderAnchors out{};
@@ -273,8 +288,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         DrawGlow(sc, len * 0.52f, ppm * 0.13f, Color{0, 0, 0, 235});
         if (neon_on) {
             BeginBlendMode(BLEND_ADDITIVE);
-            DrawGlow(Vector2{sc.x, gy + ppm * 0.05f}, len * 0.66f, ppm * 0.42f, WithAlpha(neon, 0.75f));
-            DrawGlow(Vector2{sc.x, gy + ppm * 0.02f}, len * 0.50f, ppm * 0.14f, WithAlpha(neon, 0.85f));
+            DrawGlow(Vector2{sc.x, gy + ppm * 0.05f}, len * 0.66f, ppm * 0.50f, WithAlpha(neon, 0.50f));
+            DrawGlow(Vector2{sc.x, gy + ppm * 0.02f}, len * 0.50f, ppm * 0.16f, WithAlpha(neon, 0.42f));
             EndBlendMode();
         }
         for (const Vector2& w : {rear_w, front_w}) {
@@ -484,8 +499,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             else if (in == 9) cage = Color{120, 230, 86, 255};
             const float ct = std::max(2.0f, 0.040f * ppm);
             const float hx = sx - 0.26f * mx;
-            DrawLineEx(P(hx, gb - 0.1f), P(hx + 0.05f * mx, gt + 0.05f), ct, cage);
-            DrawLineEx(P(hx + 0.05f * mx, gt), P(hx - 0.85f * mx, gb - 0.02f), ct, cage);
+            DrawLineEx(P(hx, gb - 0.1f), P(hx + 0.05f * mx, gt - 0.005f), ct, cage);
+            DrawLineEx(P(hx + 0.05f * mx, gt - 0.01f), P(hx - 0.85f * mx, gb - 0.02f), ct, cage);
             if (in >= 5 && in != 7) {
                 DrawLineEx(P(hx, gt - 0.012f), P(g1 - 0.45f * mx, gt - 0.012f), ct, cage);
                 DrawLineEx(P(g1 - 0.45f * mx, gt - 0.012f), P(g1 + 0.06f * mx, gb - 0.02f), ct, cage);
@@ -785,7 +800,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     if (pose.headlights_on && hls != 7) {
         BeginBlendMode(BLEND_ADDITIVE);
         const float power = (hls == 3) ? 0.55f : 1.0f;
-        if (!pose.reflection) {
+        if (!pose.reflection && pose.beam) {
             const Texture2D& beam = BeamTexture();
             const float bl = ppm * 5.2f;
             const float bh = ppm * 1.9f;

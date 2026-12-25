@@ -14,6 +14,7 @@ public:
 
     const std::vector<CarDef>& Cars() const { return cars_; }
     const std::vector<EngineDef>& Engines() const { return engines_; }
+    const std::vector<StarterDef>& Starters() const { return starters_; }
     const std::vector<CareerTierDef>& CareerTiers() const { return career_tiers_; }
 
     const CarDef* FindCar(const std::string& id) const;
@@ -21,6 +22,10 @@ public:
     const MechPartDef* FindMechPart(const std::string& id) const;
     const ForcedInductionDef* FindForcedInduction(const std::string& id) const;
     const NitrousDef* FindNitrous(const std::string& id) const;
+    const GearboxDef* FindGearbox(const std::string& id) const;
+    const std::vector<GearboxDef>& Gearboxes() const { return gearboxes_; }
+    // Fits a gearbox: loads its ratios and a final drive matched to the car's top speed
+    void InstallGearbox(OwnedCar& car, const std::string& gearbox_id) const;
     const VisualPartDef* FindVisualPart(const std::string& category, int style_index) const;
 
     std::vector<const MechPartDef*> GetMechPartsByCategory(const std::string& category) const;
@@ -41,8 +46,10 @@ private:
     std::vector<MechPartDef> mech_parts_;
     std::vector<ForcedInductionDef> forced_inductions_;
     std::vector<NitrousDef> nitrous_kits_;
+    std::vector<GearboxDef> gearboxes_;
     std::unordered_map<std::string, std::vector<VisualPartDef>> visual_parts_;
     std::vector<CareerTierDef> career_tiers_;
+    std::vector<StarterDef> starters_;
 
     std::unordered_map<std::string, size_t> car_index_;
     std::unordered_map<std::string, size_t> engine_index_;

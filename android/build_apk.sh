@@ -45,6 +45,7 @@ GAME_SRCS=(
     core/save_manager.cpp
     core/ota_updater.cpp
     core/screenshot_tour.cpp
+    physics/vehicle_setup.cpp
     physics/drag_physics.cpp
     physics/dyno_sim.cpp
     audio/engine_synth.cpp

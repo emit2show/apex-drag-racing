@@ -21,6 +21,9 @@ struct Particle {
     float growth = 24.0f;
     float life = 0.0f;
     float max_life = 1.0f;
+    float origin_y = 0.0f;     // Lane the particle was born in, used for draw ordering
+    float angle = 0.0f;
+    float spin = 0.0f;
     Color color{255, 255, 255, 255};
 };
 
@@ -28,7 +31,7 @@ class ParticleSystem {
 public:
     void Clear();
     void Update(float dt);
-    void Draw(float camera_world_x, float px_per_meter, float screen_origin_x) const;
+    void Draw(float camera_world_x, float px_per_meter, float screen_origin_x, float min_y = -1.0e6f, float max_y = 1.0e6f) const;
 
     // Coordinates in world meters (X along track, Y in screen pixels)
     void EmitTireSmoke(float world_x_m, float screen_y_px, float intensity, float car_speed_mps);

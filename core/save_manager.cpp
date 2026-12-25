@@ -33,53 +33,27 @@ std::string SaveManager::GetSaveFilePath() {
 #endif
 }
 
-namespace {
-
-void GrantStarterCollection(const GameDatabase& db, PlayerSaveData& save) {
-    const char* starter_ids[] = {
-        "car_001_r34",
-        "car_004_supra_mk4",
-        "car_006_rx7_fd",
-        "car_010_civic_ek9",
-        "car_021_charger_69",
-        "car_036_m3_e30",
-        "car_050_911_930",
-        "car_061_saxo_cup"
-    };
-    for (const char* cid : starter_ids) {
-        bool already_have = false;
-        for (const auto& g : save.garage) {
-            if (g.car_id == cid) { already_have = true; break; }
-        }
-        if (already_have) continue;
-        const CarDef* cdef = db.FindCar(cid);
-        if (cdef != nullptr) {
-            OwnedCar oc = db.CreateStockOwnedCar(*cdef, save.next_uid++);
-            save.garage.push_back(std::move(oc));
-        }
-    }
-    if (save.garage.empty() && !db.Cars().empty()) {
-        save.garage.push_back(db.CreateStockOwnedCar(db.Cars().front(), save.next_uid++));
-    }
+void SaveManager::ResetToNewGame(PlayerSaveData& out_save) const {
+    out_save = PlayerSaveData{};
+    out_save.money = 0;
+    out_save.next_uid = 1;
+    out_save.choosing_starter = true;
 }
 
-}  // namespace
-
-void SaveManager::ResetToNewGame(const GameDatabase& db, PlayerSaveData& out_save) const {
+void SaveManager::StartNewGame(const GameDatabase& db, const StarterDef& starter, PlayerSaveData& out_save) const {
+    const CarDef* def = db.FindCar(starter.car_id);
+    if (def == nullptr) return;
+    const HudStyle hud = out_save.hud_style;
     out_save = PlayerSaveData{};
-    out_save.money = 125000;
-    out_save.next_uid = 1;
-    out_save.unlocked_tier = 1;
-    out_save.starter_pack_granted = true;
-    out_save.hud_style = HudStyle::ANALOG_CLASSIC;
-
-    GrantStarterCollection(db, out_save);
-    if (!out_save.garage.empty()) {
-        out_save.active_car_uid = out_save.garage.front().uid;
-    }
+    out_save.hud_style = hud;
+    out_save.money = starter.money;
+    out_save.next_uid = 2;
+    out_save.active_car_uid = 1;
+    out_save.garage.push_back(db.CreateStockOwnedCar(*def, 1));
 }
 
 void SaveManager::EnsurePlayableState(const GameDatabase& db, PlayerSaveData& save_data) const {
+    if (save_data.choosing_starter) return;
     // Prevent soft-lock if player lost their last car in Pink Slips and cannot afford the cheapest car
     int cheapest_price = 5200;
     for (const auto& c : db.Cars()) {
@@ -107,7 +81,7 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
 #ifdef __ANDROID__
     char* raw_txt = LoadFileText("save.json");
     if (raw_txt == nullptr) {
-        ResetToNewGame(db, out_save);
+        ResetToNewGame(out_save);
         Save(out_save);
         return true;
     }
@@ -118,7 +92,7 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
     std::string path = GetSaveFilePath();
     std::ifstream f(path);
     if (!f.is_open()) {
-        ResetToNewGame(db, out_save);
+        ResetToNewGame(out_save);
         Save(out_save);
         return true;
     }
@@ -165,6 +139,9 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                 oc.tires_id = jc.value("tires_id", oc.tires_id);
                 oc.fi_id = jc.value("fi_id", oc.fi_id);
                 oc.nos_id = jc.value("nos_id", oc.nos_id);
+                const bool has_gearbox = jc.contains("gearbox_id");
+                oc.gearbox_id = jc.value("gearbox_id", oc.gearbox_id);
+                if (db.FindGearbox(oc.gearbox_id) == nullptr) oc.gearbox_id = "gearbox_stock";
 
                 oc.bodykit_preset = std::clamp(jc.value("bodykit_preset", 0), 0, 4);
                 oc.front_bumper_style = jc.value("front_bumper_style", 0);
@@ -205,13 +182,14 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
 
                 if (jc.contains("tuning")) {
                     const auto& jt = jc["tuning"];
-                    if (jt.contains("gear_ratios") && jt["gear_ratios"].is_array() && !jt["gear_ratios"].empty()) {
+                    // Saves made before the real gearboxes keep the car but start from its corrected ratios
+                    if (has_gearbox && jt.contains("gear_ratios") && jt["gear_ratios"].is_array() && !jt["gear_ratios"].empty()) {
                         oc.tuning.gear_ratios.clear();
                         for (const auto& gr : jt["gear_ratios"]) {
                             oc.tuning.gear_ratios.push_back(gr.get<float>());
                         }
                     }
-                    oc.tuning.final_drive = jt.value("final_drive", oc.tuning.final_drive);
+                    if (has_gearbox) oc.tuning.final_drive = jt.value("final_drive", oc.tuning.final_drive);
                     oc.tuning.ride_height_offset_mm = jt.value("ride_height_offset_mm", 0.0f);
                     oc.tuning.suspension_stiffness = jt.value("suspension_stiffness", 0.55f);
                     oc.tuning.tire_pressure_psi = jt.value("tire_pressure_psi", 28.0f);
@@ -236,20 +214,12 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
             }
         }
 
+        loaded.choosing_starter = j.value("choosing_starter", false);
         EnsurePlayableState(db, loaded);
-        loaded.starter_pack_granted = j.value("starter_pack_granted", false);
-        bool upgraded = false;
-        if (!loaded.starter_pack_granted) {
-            GrantStarterCollection(db, loaded);
-            loaded.money = std::max<int64_t>(loaded.money, 125000);
-            loaded.starter_pack_granted = true;
-            upgraded = true;
-        }
         out_save = std::move(loaded);
-        if (upgraded) Save(out_save);
         return true;
     } catch (...) {
-        ResetToNewGame(db, out_save);
+        ResetToNewGame(out_save);
         Save(out_save);
         return false;
     }
@@ -273,7 +243,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["total_losses"] = save_data.total_losses;
         j["pinkslips_won"] = save_data.pinkslips_won;
         j["pinkslips_lost"] = save_data.pinkslips_lost;
-        j["starter_pack_granted"] = save_data.starter_pack_granted;
+        j["choosing_starter"] = save_data.choosing_starter;
         j["hud_style"] = static_cast<int>(save_data.hud_style);
         j["defeated_rivals"] = nlohmann::json::array();
         for (const auto& r : save_data.defeated_rivals) {
@@ -297,6 +267,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
             jc["tires_id"] = oc.tires_id;
             jc["fi_id"] = oc.fi_id;
             jc["nos_id"] = oc.nos_id;
+            jc["gearbox_id"] = oc.gearbox_id;
 
             jc["bodykit_preset"] = oc.bodykit_preset;
             jc["front_bumper_style"] = oc.front_bumper_style;

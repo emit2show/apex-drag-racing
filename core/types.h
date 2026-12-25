@@ -84,6 +84,12 @@ struct MechPartDef {
     float brake_force_mult = 1.0f;
     RGBAColor caliper_color{150, 155, 160, 255};
     float exhaust_bass = 0.0f;
+    float clutch_capacity_mult = 1.0f;
+    float flywheel_mult = 1.0f;
+    float traction_control = 0.0f;
+    float slip_peak = 0.10f;
+    float slide_ratio = 0.78f;
+    float width_mult = 1.0f;
 };
 
 struct ForcedInductionDef {
@@ -98,6 +104,7 @@ struct ForcedInductionDef {
     float weight_kg = 0.0f;
     float heat_factor = 1.0f;
     float whistle_gain = 0.35f;
+    float max_hp = 0.0f;           // airflow limit of the compressor, 0 = follows the factory engine
 };
 
 struct NitrousDef {
@@ -109,6 +116,21 @@ struct NitrousDef {
     float capacity_sec = 0.0f;
     float heat_per_sec = 0.0f;
     float weight_kg = 0.0f;
+};
+
+struct GearboxDef {
+    std::string id;
+    std::string name;
+    std::string type;             // STOCK, H, DOG, SEQ, DCT, AUTO
+    std::string description;
+    int gears = 0;
+    int price = 0;
+    float shift_time_sec = 0.28f;
+    float power_cut = 1.0f;       // share of drive lost while shifting (1 = clutch in, 0 = seamless)
+    float efficiency = 0.91f;
+    float weight_kg = 0.0f;
+    int top_speed_gear = 0;       // gear that reaches the car's top speed; the ones above are overdrives
+    std::vector<float> ratios;
 };
 
 struct VisualPartDef {
@@ -155,6 +177,19 @@ struct CarVisualProfile {
     CarAnchors anchors;
 };
 
+// Real-world chassis data used by the physics (the drawn wheel size is independent of it)
+struct ChassisDef {
+    std::string tire = "205/55R16";
+    float tire_width_mm = 205.0f;
+    float tire_radius_m = 0.31f;
+    float wheelbase_m = 2.55f;
+    float front_weight_pct = 55.0f;
+    float width_m = 1.72f;
+    float height_m = 1.36f;
+    std::string gearbox_type = "H";
+    float shift_time_sec = 0.28f;
+};
+
 struct CarDef {
     int number = 1;
     std::string id;
@@ -163,12 +198,14 @@ struct CarDef {
     std::string drivetrain;  // FWD, RWD, AWD
     float weight_kg = 1300.0f;
     std::string stock_engine_id;
+    std::string stock_tires_id = "tires_stock";
     int price = 10000;
     float drag_cd = 0.32f;
     std::vector<float> gear_ratios;
     float final_drive = 3.90f;
     RGBAColor default_color{180, 185, 192, 255};
     CarVisualProfile visual;
+    ChassisDef chassis;
 };
 
 struct VinylLayer {
@@ -206,6 +243,7 @@ struct OwnedCar {
     std::string brakes_id = "brakes_stock";
     std::string clutch_id = "clutch_stock";
     std::string tires_id = "tires_stock";
+    std::string gearbox_id = "gearbox_stock";
 
     // Forced induction & nitrous
     std::string fi_id = "fi_stock";
@@ -258,6 +296,7 @@ struct RivalDef {
     bool is_boss = false;
     std::string car_id;
     std::string engine_swap_id;
+    std::string gearbox_id;
     int mech_stage = 1;
     std::string fi_id = "fi_stock";
     std::string nos_id = "nos_none";
@@ -283,8 +322,15 @@ struct CareerTierDef {
     std::vector<RivalDef> rivals;
 };
 
+struct StarterDef {
+    std::string car_id;
+    std::string tagline;
+    int money = 2500;
+};
+
 struct PlayerSaveData {
-    int64_t money = 125000;
+    bool choosing_starter = false;  // new game: the first car has not been picked yet
+    int64_t money = 2500;
     int active_car_uid = 1;
     int next_uid = 2;
     int unlocked_tier = 1;
@@ -292,7 +338,6 @@ struct PlayerSaveData {
     int total_losses = 0;
     int pinkslips_won = 0;
     int pinkslips_lost = 0;
-    bool starter_pack_granted = false;
     HudStyle hud_style = HudStyle::ANALOG_CLASSIC;
     std::set<std::string> defeated_rivals;
     std::vector<OwnedCar> garage;
@@ -316,6 +361,16 @@ struct ComputedCarStats {
     float exhaust_bass = 0.0f;
     bool has_turbo = false;
     bool has_supercharger = false;
+
+    float clutch_capacity_nm = 400.0f;
+    float engine_inertia = 0.16f;       // kg*m2 at the crankshaft, flywheel included
+    float traction_control = 0.0f;      // 0..1 share of wheelspin the ECU trims away
+    float tire_slip_peak = 0.10f;       // slip ratio with the most grip
+    float tire_slide_ratio = 0.78f;     // grip left once the tyre is fully spinning
+    float tire_width_mm = 205.0f;
+    float shift_power_cut = 1.0f;
+    float driveline_efficiency = 0.91f;
+    bool torque_converter = false;
 };
 
 }  // namespace drag

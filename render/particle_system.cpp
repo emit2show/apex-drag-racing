@@ -1,4 +1,5 @@
 #include "particle_system.h"
+#include "fx_textures.h"
 
 #include <algorithm>
 #include <cmath>
@@ -32,6 +33,9 @@ void ParticleSystem::EmitTireSmoke(float world_x_m, float screen_y_px, float int
         unsigned char shade = static_cast<unsigned char>(RandRange(205.0f, 245.0f));
         unsigned char alpha = static_cast<unsigned char>(std::clamp(intensity * 135.0f, 55.0f, 175.0f));
         p.color = Color{shade, shade, static_cast<unsigned char>(std::min(255, shade + 6)), alpha};
+        p.origin_y = screen_y_px;
+        p.angle = RandRange(0.0f, 360.0f);
+        p.spin = RandRange(-40.0f, 40.0f);
         particles_.push_back(p);
     }
 }
@@ -43,7 +47,7 @@ void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector
         Particle p;
         p.kind = is_nitro ? ParticleKind::NITRO_FLAME : ParticleKind::EXHAUST_FLAME;
         p.pos = Vector2{world_x_m + RandRange(-0.05f, 0.05f), screen_y_px + RandRange(-3.0f, 3.0f)};
-        float jet = RandRange(4.0f, 11.0f);
+        float jet = RandRange(0.5f, 7.0f);
         p.vel = Vector2{car_speed_mps + dir.x * jet, dir.y * jet * 55.0f + RandRange(-18.0f, 18.0f)};
         p.radius = RandRange(5.0f, 11.0f);
         p.growth = RandRange(12.0f, 28.0f);
@@ -54,6 +58,9 @@ void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector
         } else {
             p.color = (i % 2 == 0) ? Color{255, 185, 45, 240} : Color{255, 85, 20, 225};
         }
+        p.origin_y = screen_y_px;
+        p.angle = RandRange(0.0f, 360.0f);
+        p.spin = RandRange(-40.0f, 40.0f);
         particles_.push_back(p);
     }
 }
@@ -72,6 +79,9 @@ void ParticleSystem::EmitEngineBlow(float world_x_m, float screen_y_px, float ca
         p.life = p.max_life;
         unsigned char dark = static_cast<unsigned char>(RandRange(28.0f, 68.0f));
         p.color = Color{dark, dark, dark, 215};
+        p.origin_y = screen_y_px;
+        p.angle = RandRange(0.0f, 360.0f);
+        p.spin = RandRange(-40.0f, 40.0f);
         particles_.push_back(p);
     }
 
@@ -87,6 +97,9 @@ void ParticleSystem::EmitEngineBlow(float world_x_m, float screen_y_px, float ca
         p.max_life = RandRange(0.25f, 0.65f);
         p.life = p.max_life;
         p.color = (i % 2 == 0) ? Color{255, 200, 50, 255} : Color{255, 80, 20, 255};
+        p.origin_y = screen_y_px;
+        p.angle = RandRange(0.0f, 360.0f);
+        p.spin = RandRange(-40.0f, 40.0f);
         particles_.push_back(p);
     }
 }
@@ -96,6 +109,7 @@ void ParticleSystem::Update(float dt) {
         p.life -= dt;
         p.pos.x += p.vel.x * dt;
         p.pos.y += p.vel.y * dt;
+        p.angle += p.spin * dt;
         p.radius = std::max(1.5f, p.radius + p.growth * dt);
 
         if (p.kind == ParticleKind::TIRE_SMOKE || p.kind == ParticleKind::ENGINE_BLOW_SMOKE) {
@@ -111,32 +125,43 @@ void ParticleSystem::Update(float dt) {
         particles_.end());
 }
 
-void ParticleSystem::Draw(float camera_world_x, float px_per_meter, float screen_origin_x) const {
-    for (const auto& p : particles_) {
-        float t = std::clamp(p.life / std::max(0.01f, p.max_life), 0.0f, 1.0f);
-        float sx = screen_origin_x + (p.pos.x - camera_world_x) * px_per_meter;
-        float sy = p.pos.y;
-        if (sx < -200.0f || sx > 1550.0f) continue;
+void ParticleSystem::Draw(float camera_world_x, float px_per_meter, float screen_origin_x, float min_y, float max_y) const {
+    const Texture2D& smoke = SmokeTexture();
+    const Rectangle src{0.0f, 0.0f, static_cast<float>(smoke.width), static_cast<float>(smoke.height)};
+    auto visible = [&](const Particle& p, float& sx) {
+        sx = screen_origin_x + (p.pos.x - camera_world_x) * px_per_meter;
+        return p.origin_y >= min_y && p.origin_y < max_y && sx > -320.0f && sx < 1620.0f;
+    };
 
+    for (const auto& p : particles_) {
+        if (p.kind != ParticleKind::TIRE_SMOKE && p.kind != ParticleKind::ENGINE_BLOW_SMOKE) continue;
+        float sx = 0.0f;
+        if (!visible(p, sx)) continue;
+        const float t = std::clamp(p.life / std::max(0.01f, p.max_life), 0.0f, 1.0f);
+        const float fade_in = std::clamp((1.0f - t) * 9.0f, 0.0f, 1.0f);
+        Color c = p.color;
+        c.a = static_cast<unsigned char>(static_cast<float>(p.color.a) * t * fade_in * 0.80f);
+        const float d = p.radius * 3.4f;
+        DrawTexturePro(smoke, src, Rectangle{sx, p.pos.y - p.radius * 0.5f, d, d * 0.86f}, Vector2{d * 0.5f, d * 0.43f}, p.angle, c);
+    }
+
+    BeginBlendMode(BLEND_ADDITIVE);
+    for (const auto& p : particles_) {
+        if (p.kind == ParticleKind::TIRE_SMOKE || p.kind == ParticleKind::ENGINE_BLOW_SMOKE) continue;
+        float sx = 0.0f;
+        if (!visible(p, sx)) continue;
+        const float t = std::clamp(p.life / std::max(0.01f, p.max_life), 0.0f, 1.0f);
         Color c = p.color;
         c.a = static_cast<unsigned char>(static_cast<float>(p.color.a) * t);
-
-        if (p.kind == ParticleKind::TIRE_SMOKE || p.kind == ParticleKind::ENGINE_BLOW_SMOKE) {
-            // Soft volumetric 2-layer puff
-            Color outer = c;
-            outer.a = static_cast<unsigned char>(c.a * 0.48f);
-            DrawCircleV(Vector2{sx, sy}, p.radius * 1.28f, outer);
-            DrawCircleV(Vector2{sx - p.radius * 0.18f, sy - p.radius * 0.14f}, p.radius * 0.85f, c);
-        } else if (p.kind == ParticleKind::EXHAUST_FLAME || p.kind == ParticleKind::NITRO_FLAME) {
-            DrawCircleV(Vector2{sx, sy}, p.radius * 1.25f, c);
-            Color core = (p.kind == ParticleKind::NITRO_FLAME)
-                             ? Color{220, 250, 255, c.a}
-                             : Color{255, 250, 210, c.a};
-            DrawCircleV(Vector2{sx, sy}, p.radius * 0.55f, core);
+        if (p.kind == ParticleKind::SPARK) {
+            DrawLineEx(Vector2{sx, p.pos.y}, Vector2{sx - p.vel.x * 0.55f, p.pos.y - p.vel.y * 0.03f}, std::max(1.2f, p.radius * 0.35f), c);
+            DrawGlow(Vector2{sx, p.pos.y}, p.radius * 2.2f, p.radius * 2.2f, c);
         } else {
-            DrawCircleV(Vector2{sx, sy}, p.radius, c);
+            DrawGlow(Vector2{sx, p.pos.y}, p.radius * 3.4f, p.radius * 2.0f, c);
+            DrawGlow(Vector2{sx, p.pos.y}, p.radius * 1.3f, p.radius * 0.8f, Color{255, 250, 236, c.a});
         }
     }
+    EndBlendMode();
 }
 
 }  // namespace drag

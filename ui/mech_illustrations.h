@@ -84,6 +84,10 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
             }
             return "Sem sistema de Nitro instalado. Adiciona uma garrafa N2O para ganhares um jato extra manual em corrida.";
         }
+        case 12: {
+            const GearboxDef* box = db.FindGearbox(item_id);
+            return box != nullptr ? box->description : std::string();
+        }
         default: {
             const EngineDef* eng = db.FindEngine(item_id);
             if (eng) {
@@ -116,6 +120,30 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
     if (const MechPartDef* mp = db.FindMechPart(item_id)) stage = mp->stage;
     Color hi_metal = (stage >= 3) ? Color{245, 195, 65, 255} : Color{200, 212, 228, 255};
     Color accent = (stage >= 3) ? Color{235, 55, 65, 255} : ((stage >= 1) ? Color{45, 165, 245, 255} : Color{120, 130, 145, 255});
+
+    if (tab_idx == 12) {
+        // Gear stack: one cog per speed, taller first gears on the left
+        const GearboxDef* gb = db.FindGearbox(item_id);
+        const int n = (gb != nullptr && gb->gears > 0) ? gb->gears : 5;
+        const float shaft_y = cy - 14.0f;
+        DrawLineEx(Vector2{box.x + 14.0f, shaft_y}, Vector2{box.x + box.width - 14.0f, shaft_y}, 7.0f, Color{150, 158, 172, 255});
+        DrawLineEx(Vector2{box.x + 14.0f, shaft_y + 46.0f}, Vector2{box.x + box.width - 14.0f, shaft_y + 46.0f}, 7.0f, Color{120, 128, 142, 255});
+        const float step = (box.width - 48.0f) / static_cast<float>(n);
+        for (int i = 0; i < n; ++i) {
+            const float x = box.x + 24.0f + step * (static_cast<float>(i) + 0.5f);
+            const float t = static_cast<float>(i) / static_cast<float>(std::max(1, n - 1));
+            const float r_top = 14.0f + 18.0f * t;
+            const float w = std::max(5.0f, step * 0.62f);
+            DrawRectangleRounded(Rectangle{x - w * 0.5f, shaft_y - r_top, w, r_top * 2.0f}, 0.25f, 3, (i % 2 == 0) ? Color{204, 212, 226, 255} : Color{232, 178, 62, 255});
+            const float r_bot = 46.0f - r_top;
+            DrawRectangleRounded(Rectangle{x - w * 0.5f, shaft_y + 46.0f - r_bot, w, r_bot * 2.0f}, 0.25f, 3, Color{146, 154, 170, 255});
+            const char* lbl = TextFormat("%d", i + 1);
+            DrawText(lbl, static_cast<int>(x - MeasureText(lbl, 13) * 0.5f), static_cast<int>(box.y + box.height - 34.0f), 13, RAYWHITE);
+        }
+        const char* kind = gb == nullptr ? "" : (gb->type == "DCT" ? "DUPLA EMBRAIAGEM" : gb->type == "AUTO" ? "AUTOMÁTICA" : gb->type == "SEQ" ? "SEQUENCIAL" : gb->type == "DOG" ? "DOG-BOX" : gb->type == "H" ? "MANUAL EM H" : "DE ORIGEM");
+        DrawText(kind, static_cast<int>(cx - MeasureText(kind, 13) * 0.5f), static_cast<int>(box.y + box.height - 18.0f), 13, Color{250, 210, 65, 255});
+        return;
+    }
 
     switch (tab_idx) {
         case 0: { // Admissao: Tubo + Filtro Conico Plissado
@@ -388,6 +416,10 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
             targets.push_back(eng_pos);
             zone_label = "LOCAL: GARRAFA NA MALA -> INJEÇÃO NO MOTOR";
             break;
+        case 12: // Caixa
+            targets.push_back(Vector2{eng_pos.x + (rear_or_mid_engine ? -wb * 0.16f : -wb * 0.24f), body_y + 14.0f});
+            zone_label = "LOCAL: CAIXA DE VELOCIDADES";
+            break;
         default: // Engine Swap
             targets.push_back(eng_pos);
             zone_label = rear_or_mid_engine ? "LOCAL: COFRE CENTRAL/TRASEIRO DO MOTOR" : "LOCAL: COFRE DIANTEIRO DO MOTOR";
@@ -508,6 +540,11 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         }
     }
 
+    if (draft.gearbox_id != orig.gearbox_id && orig.unlocked_items.count(draft.gearbox_id) == 0) {
+        const GearboxDef* gb = db.FindGearbox(draft.gearbox_id);
+        if (gb && gb->price > 0) items.push_back(CartLineItem{"Caixa", gb->name, gb->id, gb->price, 12});
+    }
+
     static constexpr const char* kKitNames[5] = {"Stock OEM", "Street Aero", "Widebody GT", "Time Attack", "Pro-Mod Drag"};
     static constexpr int kKitPrices[5] = {0, 2400, 5800, 8500, 11500};
     int dk = std::clamp(draft.bodykit_preset, 0, 4);
@@ -559,6 +596,11 @@ inline void RevertCartSlot(const OwnedCar& orig, OwnedCar& draft, int slot_kind)
         case 9: draft.fi_id = orig.fi_id; draft.tuning.boost_target_bar = orig.tuning.boost_target_bar; break;
         case 10: draft.nos_id = orig.nos_id; break;
         case 11: draft.engine_id = orig.engine_id; draft.tuning = orig.tuning; break;
+        case 12:
+            draft.gearbox_id = orig.gearbox_id;
+            draft.tuning.gear_ratios = orig.tuning.gear_ratios;
+            draft.tuning.final_drive = orig.tuning.final_drive;
+            break;
         case 20: draft.bodykit_preset = orig.bodykit_preset; break;
         case 21: draft.front_bumper_style = orig.front_bumper_style; break;
         case 22: draft.rear_bumper_style = orig.rear_bumper_style; break;
@@ -588,6 +630,7 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
     }
     if (const ForcedInductionDef* fi = db.FindForcedInduction(oc.fi_id)) upg_sum += fi->price;
     if (const NitrousDef* nos = db.FindNitrous(oc.nos_id)) upg_sum += nos->price;
+    if (const GearboxDef* gb = db.FindGearbox(oc.gearbox_id)) upg_sum += gb->price;
     if (cdef && oc.engine_id != cdef->stock_engine_id) {
         if (const EngineDef* eng = db.FindEngine(oc.engine_id)) upg_sum += eng->swap_price;
     }

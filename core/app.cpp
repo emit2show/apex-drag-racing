@@ -141,6 +141,7 @@ void DragRacingApp::Run() {
 void DragRacingApp::Shutdown() {
     if (!initialized_) return;
     car_renderer_.UnloadCachedTextures();
+    track_renderer_.UnloadTextures();
     if (ui_font_.texture.id != 0) {
         SetCustomUiFont(Font{}, 1.0f);
         UnloadFont(ui_font_);

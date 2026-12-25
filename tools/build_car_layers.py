@@ -49,6 +49,17 @@ PATCH = {
     "car_046": [[(10, 140), (130, 130), (540, 165), (600, 180), (540, 200), (8, 200)], [(5, 235), (60, 235), (95, 310), (10, 310)]],
 }
 
+# Linha da mala por baixo da asa de origem (largura/590): acima dela e asa, e sai quando se monta outra
+OEM_WING = {
+    "car_001": [(0, 50), (25, 45), (80, 42)], "car_002": [(10, 45), (45, 45), (84, 47)], "car_004": [(28, 50), (80, 38)],
+    "car_011": [(15, 46), (73, 42)], "car_014": [(5, 70), (80, 64)], "car_015": [(8, 72), (86, 67)],
+    "car_016": [(15, 62), (90, 45)], "car_024": [(15, 55), (70, 45)], "car_034": [(0, 62), (40, 55), (95, 30)],
+    "car_036": [(10, 95), (80, 83)], "car_044": [(10, 122), (85, 119)], "car_051": [(0, 62), (45, 62), (72, 47)],
+    "car_052": [(0, 58), (80, 28)], "car_054": [(0, 60), (30, 50), (88, 25)], "car_060": [(30, 52), (60, 45), (125, 38)],
+    "car_082": [(15, 58), (88, 37)], "car_083": [(15, 58), (100, 52)], "car_085": [(20, 45), (85, 34)],
+    "car_089": [(15, 50), (78, 42)],
+}
+
 
 def patch_body(pid, paint, trim):
     hole = np.zeros(paint.shape[:2], np.uint8)
@@ -272,35 +283,14 @@ def main():
                 g = cv2.resize(glass, (W, H), interpolation=cv2.INTER_LINEAR)
             g *= solid
 
-            # asa de origem: partes da traseira com um vazio por baixo, mais os seus apoios
             wing = np.zeros((H, W), bool)
             if not kit:
-                x1 = int(W * .24)
-                deck = np.full(x1, np.nan)
-                for x in range(x1):
-                    c = sil[:, x]
-                    start = int(H - vis["wheel_radius_m"] / vis["length_m"] * W * 1.9)
-                    if not c[start]:
-                        ys = np.where(c)[0]
-                        if len(ys) == 0:
-                            continue
-                        start = ys[np.argmin(abs(ys - start))]
-                    up = np.where(~c[:start][::-1])[0]
-                    deck[x] = start - (up[0] if len(up) else start)
-                ok = ~np.isnan(deck)
-                if ok.sum() > 20:
-                    d = np.interp(np.arange(x1), np.where(ok)[0], deck[ok])
-                    env = nd.maximum_filter1d(d, int(W * .055))
-                    env = nd.minimum_filter1d(env, int(W * .055))
-                    env = nd.uniform_filter1d(env, 9)
-                    raw = np.array([sil[:, x].argmax() if sil[:, x].any() else H for x in range(x1)])
-                    has_gap = np.array([ok[x] and (d[x] - raw[x]) > H * .035 for x in range(x1)])
-                    if has_gap.sum() > W * .02:
-                        xs = np.where(has_gap)[0]
-                        a0, a1 = max(0, xs[0] - int(W * .03)), min(x1, xs[-1] + int(W * .03))
-                        for x in range(a0, a1):
-                            wing[:max(0, int(env[x]) - 1), x] = True
-                        wing &= sil
+                line = OEM_WING.get(cid[:7])
+                if line:
+                    k = W / 590.0
+                    lx, ly = [q[0] * k for q in line], [q[1] * k for q in line]
+                    deck = np.interp(np.arange(W), lx, ly)
+                    wing = (yy < deck[None, :]) & (xx <= lx[-1])
 
             paint_rgb = bleed(p_rgb, p_a > .6) if (p_a > .6).any() else p_rgb
             trim_rgb = bleed(t_rgb, t_a > .05) if (t_a > .05).any() else t_rgb

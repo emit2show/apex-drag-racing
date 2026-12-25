@@ -45,6 +45,7 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
     car.tires_id = "tires_s4";
     car.fi_id = "fi_single_pro";
     car.nos_id = "nos_100";
+    car.tuning.launch_control_rpm = 7200.0f;
 
     car.front_bumper_style = (style_seed + 3) % 10;
     car.rear_bumper_style = (style_seed + 2) % 10;
@@ -100,6 +101,24 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
     if (!initialized_) return 1;
 
     // Showcase garage: tuned & customized cars so the layered renderer is visible in the captures
+    {
+        PlayerSaveData fresh;
+        save_mgr_.ResetToNewGame(fresh);
+        UiScreens intro;
+        intro.Initialize(db_, fresh);
+        bool quit = false;
+        for (int f = 0; f < 6; ++f) {
+            InputState idle;
+            idle.using_gamepad = true;
+            BeginDrawing();
+            intro.UpdateAndDraw(db_, fresh, save_mgr_, idle, audio_, car_renderer_, track_renderer_, particles_, hud_renderer_,
+                                race_session_, dyno_sim_, 1.0f / 60.0f, kScreenWidth, kScreenHeight, quit);
+            EndDrawing();
+        }
+        ExportFrame(out_dir, "00_jogo_novo.png");
+    }
+
+    save_.choosing_starter = false;
     save_.garage.clear();
     save_.garage.push_back(BuildShowcaseCar(db_, "car_001_r34", 1, 0, RGBAColor{28, 70, 190, 255}, PaintFinish::PEARL, true));
     save_.garage.push_back(BuildShowcaseCar(db_, "car_004_supra_mk4", 2, 3, RGBAColor{230, 120, 20, 255}, PaintFinish::METALLIC, false));
@@ -164,7 +183,10 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 break;
             case TourStage::MECH:
                 if (stage_frames == 40) shot_name = "03_upgrades_mecanicos.png";
-                if (stage_frames > 42) next_stage(TourStage::GOTO_VISUAL);
+                if (stage_frames == 44) in.tab_prev = true;
+                if (stage_frames > 50 && stage_frames < 68 && stage_frames % 2 == 0) in.nav_down = true;
+                if (stage_frames == 80) shot_name = "03b_caixas.png";
+                if (stage_frames > 82) next_stage(TourStage::GOTO_VISUAL);
                 break;
             case TourStage::GOTO_VISUAL:
                 goto_hub_item(in, 3, TourStage::VISUAL, AppScreen::VISUAL_SHOP);
@@ -202,7 +224,6 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 break;
             case TourStage::RACE: {
                 const VehicleSimState& p = race_session_.Player();
-                const float redline = race_session_.PlayerStats().redline_rpm;
                 switch (race_session_.Phase()) {
                     case RacePhase::BURNOUT:
                         if (stage_frames < 60 * 4) {
@@ -233,7 +254,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                         in.throttle = 1.0f;
                         in.clutch = 0.0f;
                         in.nitro_held = p.gear >= 3;
-                        if (p.rpm > redline * 0.94f && p.shift_timer <= 0.0f && (frame % 3) == 0) in.shift_up_pressed = true;
+                        if (p.rpm > p.best_shift_rpm && p.shift_timer <= 0.0f && (frame % 3) == 0) in.shift_up_pressed = true;
                         float t = race_session_.RaceClockSec();
                         if (!launch_shot && t > 0.55f) {
                             shot_name = "11_arranque.png";
@@ -245,7 +266,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                             shot_name = kHudShots[hud_shots];
                             ++hud_shots;
                         } else if (hud_shots > 0 && hud_shots < 4 && t > 1.2f + hud_shots * 1.6f &&
-                                   t < 1.2f + hud_shots * 1.6f + frame_dt * 1.5f) {
+                                   t < 1.2f + hud_shots * 1.6f + frame_dt * 1.05f) {
                             in.hud_cycle_pressed = true;
                         }
                         break;

@@ -24,7 +24,8 @@ enum class AppScreen : int {
     DYNO_ROOM = 5,
     CAREER_SELECT = 6,
     FREE_RUN_SETUP = 7,
-    RACE_ACTIVE = 8
+    RACE_ACTIVE = 8,
+    STARTER_SELECT = 9
 };
 
 struct RaceRewardSummary {
@@ -70,6 +71,10 @@ private:
                          EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                          DynoSimulator& dyno_sim, float dt, int sw, int sh, bool& quit_req);
 
+    void HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                             int sw, int sh);
+
     void HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                           EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                           int sw, int sh);
@@ -107,6 +112,8 @@ private:
 
     AppScreen screen_ = AppScreen::GARAGE_HUB;
     int hub_cursor_ = 0;
+    int starter_idx_ = 0;
+    bool show_new_game_modal_ = false;
     float showroom_rpm_ = 900.0f;
 
     // Dealership state

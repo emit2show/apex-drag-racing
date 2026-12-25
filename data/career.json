@@ -1,4 +1,33 @@
 {
+  "new_game": {
+    "starters": [
+      {
+        "car_id": "car_061_saxo_cup",
+        "money": 2500,
+        "tagline": "Leve e nervoso. Adora rotações e perdoa pouco."
+      },
+      {
+        "car_id": "car_040_golf_gti_mk1",
+        "money": 2700,
+        "tagline": "O mais leve de todos. Pouca eletrónica, muito carácter."
+      },
+      {
+        "car_id": "car_071_escort_mk2",
+        "money": 3000,
+        "tagline": "Tração atrás: mais difícil de arrancar, melhor base para motores grandes."
+      },
+      {
+        "car_id": "car_077_civic_ej1",
+        "money": 3300,
+        "tagline": "Motor de origem calmo, mas aceita trocas de motor como nenhum outro."
+      },
+      {
+        "car_id": "car_070_fiesta_xr2i",
+        "money": 3600,
+        "tagline": "O mais lento de origem, por isso começas com mais dinheiro."
+      }
+    ]
+  },
   "tiers": [
     {
       "tier": 1,
@@ -11,9 +40,9 @@
           "name": "Rui 'Tijolo'",
           "title": "Rei das Rotundas",
           "is_boss": false,
-          "car_id": "car_068_corsa_a_gsi",
+          "car_id": "car_070_fiesta_xr2i",
           "engine_swap_id": "",
-          "mech_stage": 1,
+          "mech_stage": 0,
           "fi_id": "fi_stock",
           "nos_id": "nos_none",
           "boost_bar": 0.0,
@@ -33,14 +62,15 @@
           ],
           "visuals": {
             "rims": 2,
-            "spoiler": 8,
+            "spoiler": 0,
             "exhaust": 1,
             "hood": 0,
-            "front_bumper": 1
+            "front_bumper": 0
           },
-          "cash_bet": 600,
-          "cash_reward": 1300,
-          "ai_skill": 0.68
+          "cash_bet": 200,
+          "cash_reward": 900,
+          "ai_skill": 0.6,
+          "gearbox_id": ""
         },
         {
           "id": "t1_r2",
@@ -49,7 +79,7 @@
           "is_boss": false,
           "car_id": "car_061_saxo_cup",
           "engine_swap_id": "",
-          "mech_stage": 1,
+          "mech_stage": 0,
           "fi_id": "fi_stock",
           "nos_id": "nos_none",
           "boost_bar": 0.0,
@@ -74,9 +104,10 @@
             "hood": 1,
             "front_bumper": 2
           },
-          "cash_bet": 900,
-          "cash_reward": 1950,
-          "ai_skill": 0.72
+          "cash_bet": 400,
+          "cash_reward": 1500,
+          "ai_skill": 0.72,
+          "gearbox_id": ""
         },
         {
           "id": "t1_r3",
@@ -85,10 +116,10 @@
           "is_boss": false,
           "car_id": "car_075_volvo_240t",
           "engine_swap_id": "",
-          "mech_stage": 2,
+          "mech_stage": 0,
           "fi_id": "fi_single_street",
           "nos_id": "nos_none",
-          "boost_bar": 1.05,
+          "boost_bar": 1.4,
           "paint": {
             "color": [
               140,
@@ -110,9 +141,10 @@
             "hood": 0,
             "front_bumper": 5
           },
-          "cash_bet": 1300,
+          "cash_bet": 800,
           "cash_reward": 2800,
-          "ai_skill": 0.76
+          "ai_skill": 0.76,
+          "gearbox_id": ""
         },
         {
           "id": "t1_boss",
@@ -121,7 +153,7 @@
           "is_boss": true,
           "car_id": "car_081_starlet_glanza",
           "engine_swap_id": "",
-          "mech_stage": 2,
+          "mech_stage": 0,
           "fi_id": "fi_single_street",
           "nos_id": "nos_50",
           "boost_bar": 1.2,
@@ -146,9 +178,10 @@
             "hood": 2,
             "front_bumper": 5
           },
-          "cash_bet": 2200,
-          "cash_reward": 5000,
-          "ai_skill": 0.81
+          "cash_bet": 1500,
+          "cash_reward": 6000,
+          "ai_skill": 0.81,
+          "gearbox_id": ""
         }
       ]
     },
@@ -165,10 +198,10 @@
           "is_boss": false,
           "car_id": "car_010_civic_ek9",
           "engine_swap_id": "eng_k20a",
-          "mech_stage": 2,
-          "fi_id": "fi_stock",
+          "mech_stage": 1,
+          "fi_id": "fi_single_pro",
           "nos_id": "nos_50",
-          "boost_bar": 0.0,
+          "boost_bar": 1.0,
           "paint": {
             "color": [
               245,
@@ -192,7 +225,8 @@
           },
           "cash_bet": 2500,
           "cash_reward": 5400,
-          "ai_skill": 0.78
+          "ai_skill": 0.78,
+          "gearbox_id": ""
         },
         {
           "id": "t2_r2",
@@ -201,10 +235,10 @@
           "is_boss": false,
           "car_id": "car_065_clio_williams",
           "engine_swap_id": "",
-          "mech_stage": 2,
+          "mech_stage": 1,
           "fi_id": "fi_single_street",
           "nos_id": "nos_none",
-          "boost_bar": 1.15,
+          "boost_bar": 0.6,
           "paint": {
             "color": [
               24,
@@ -228,7 +262,8 @@
           },
           "cash_bet": 3200,
           "cash_reward": 6800,
-          "ai_skill": 0.8
+          "ai_skill": 0.8,
+          "gearbox_id": ""
         },
         {
           "id": "t2_r3",
@@ -237,10 +272,10 @@
           "is_boss": false,
           "car_id": "car_017_silvia_s15",
           "engine_swap_id": "",
-          "mech_stage": 2,
+          "mech_stage": 1,
           "fi_id": "fi_single_street",
           "nos_id": "nos_50",
-          "boost_bar": 1.25,
+          "boost_bar": 0.8,
           "paint": {
             "color": [
               38,
@@ -264,7 +299,8 @@
           },
           "cash_bet": 4000,
           "cash_reward": 8500,
-          "ai_skill": 0.83
+          "ai_skill": 0.83,
+          "gearbox_id": ""
         },
         {
           "id": "t2_boss",
@@ -273,10 +309,10 @@
           "is_boss": true,
           "car_id": "car_046_escort_cosworth",
           "engine_swap_id": "",
-          "mech_stage": 3,
+          "mech_stage": 1,
           "fi_id": "fi_single_street",
           "nos_id": "nos_100",
-          "boost_bar": 1.25,
+          "boost_bar": 1.2,
           "paint": {
             "color": [
               24,
@@ -300,7 +336,8 @@
           },
           "cash_bet": 5500,
           "cash_reward": 12000,
-          "ai_skill": 0.85
+          "ai_skill": 0.85,
+          "gearbox_id": ""
         }
       ]
     },
@@ -320,7 +357,7 @@
           "mech_stage": 2,
           "fi_id": "fi_single_pro",
           "nos_id": "nos_none",
-          "boost_bar": 1.65,
+          "boost_bar": 1.8,
           "paint": {
             "color": [
               26,
@@ -344,7 +381,8 @@
           },
           "cash_bet": 6500,
           "cash_reward": 14000,
-          "ai_skill": 0.84
+          "ai_skill": 0.84,
+          "gearbox_id": ""
         },
         {
           "id": "t3_r2",
@@ -356,7 +394,7 @@
           "mech_stage": 2,
           "fi_id": "fi_twin_street",
           "nos_id": "nos_100",
-          "boost_bar": 1.4,
+          "boost_bar": 0.4,
           "paint": {
             "color": [
               16,
@@ -380,7 +418,8 @@
           },
           "cash_bet": 7500,
           "cash_reward": 16200,
-          "ai_skill": 0.86
+          "ai_skill": 0.86,
+          "gearbox_id": ""
         },
         {
           "id": "t3_r3",
@@ -390,9 +429,9 @@
           "car_id": "car_106_gmc_syclone",
           "engine_swap_id": "",
           "mech_stage": 3,
-          "fi_id": "fi_single_pro",
+          "fi_id": "fi_stock",
           "nos_id": "nos_100",
-          "boost_bar": 1.85,
+          "boost_bar": 0.4,
           "paint": {
             "color": [
               20,
@@ -416,7 +455,8 @@
           },
           "cash_bet": 9000,
           "cash_reward": 19500,
-          "ai_skill": 0.88
+          "ai_skill": 0.88,
+          "gearbox_id": "gearbox_d8_dct"
         },
         {
           "id": "t3_boss",
@@ -428,7 +468,7 @@
           "mech_stage": 3,
           "fi_id": "fi_twin_pro",
           "nos_id": "nos_100",
-          "boost_bar": 1.95,
+          "boost_bar": 0.6,
           "paint": {
             "color": [
               235,
@@ -452,7 +492,8 @@
           },
           "cash_bet": 12000,
           "cash_reward": 26000,
-          "ai_skill": 0.9
+          "ai_skill": 0.9,
+          "gearbox_id": "gearbox_s6_seq"
         }
       ]
     },
@@ -472,7 +513,7 @@
           "mech_stage": 3,
           "fi_id": "fi_sc_pro",
           "nos_id": "nos_100",
-          "boost_bar": 1.55,
+          "boost_bar": 1.2,
           "paint": {
             "color": [
               235,
@@ -496,7 +537,8 @@
           },
           "cash_bet": 14000,
           "cash_reward": 30000,
-          "ai_skill": 0.88
+          "ai_skill": 0.88,
+          "gearbox_id": "gearbox_d8_dct"
         },
         {
           "id": "t4_r2",
@@ -505,10 +547,10 @@
           "is_boss": false,
           "car_id": "car_006_rx7_fd",
           "engine_swap_id": "eng_20brew",
-          "mech_stage": 3,
+          "mech_stage": 2,
           "fi_id": "fi_single_pro",
           "nos_id": "nos_100",
-          "boost_bar": 1.9,
+          "boost_bar": 1.0,
           "paint": {
             "color": [
               242,
@@ -532,7 +574,8 @@
           },
           "cash_bet": 16500,
           "cash_reward": 35000,
-          "ai_skill": 0.9
+          "ai_skill": 0.9,
+          "gearbox_id": ""
         },
         {
           "id": "t4_r3",
@@ -544,7 +587,7 @@
           "mech_stage": 3,
           "fi_id": "fi_single_pro",
           "nos_id": "nos_200",
-          "boost_bar": 2.25,
+          "boost_bar": 0.4,
           "paint": {
             "color": [
               212,
@@ -568,7 +611,8 @@
           },
           "cash_bet": 19000,
           "cash_reward": 41000,
-          "ai_skill": 0.92
+          "ai_skill": 0.92,
+          "gearbox_id": "gearbox_d8_dct"
         },
         {
           "id": "t4_boss",
@@ -577,10 +621,10 @@
           "is_boss": true,
           "car_id": "car_001_r34",
           "engine_swap_id": "",
-          "mech_stage": 3,
+          "mech_stage": 2,
           "fi_id": "fi_twin_pro",
           "nos_id": "nos_200",
-          "boost_bar": 2.35,
+          "boost_bar": 2.0,
           "paint": {
             "color": [
               72,
@@ -604,7 +648,8 @@
           },
           "cash_bet": 25000,
           "cash_reward": 55000,
-          "ai_skill": 0.93
+          "ai_skill": 0.93,
+          "gearbox_id": ""
         }
       ]
     },
@@ -621,10 +666,10 @@
           "is_boss": false,
           "car_id": "car_052_f40",
           "engine_swap_id": "",
-          "mech_stage": 3,
+          "mech_stage": 2,
           "fi_id": "fi_twin_pro",
           "nos_id": "nos_100",
-          "boost_bar": 1.95,
+          "boost_bar": 1.8,
           "paint": {
             "color": [
               220,
@@ -648,7 +693,8 @@
           },
           "cash_bet": 28000,
           "cash_reward": 60000,
-          "ai_skill": 0.91
+          "ai_skill": 0.91,
+          "gearbox_id": ""
         },
         {
           "id": "t5_r2",
@@ -657,10 +703,10 @@
           "is_boss": false,
           "car_id": "car_051_911_gt2rs",
           "engine_swap_id": "",
-          "mech_stage": 3,
+          "mech_stage": 2,
           "fi_id": "fi_twin_pro",
           "nos_id": "nos_100",
-          "boost_bar": 2.1,
+          "boost_bar": 2.2,
           "paint": {
             "color": [
               195,
@@ -684,7 +730,8 @@
           },
           "cash_bet": 34000,
           "cash_reward": 72000,
-          "ai_skill": 0.92
+          "ai_skill": 0.92,
+          "gearbox_id": ""
         },
         {
           "id": "t5_r3",
@@ -696,7 +743,7 @@
           "mech_stage": 3,
           "fi_id": "fi_twin_pro",
           "nos_id": "nos_200",
-          "boost_bar": 2.0,
+          "boost_bar": 0.4,
           "paint": {
             "color": [
               25,
@@ -720,7 +767,8 @@
           },
           "cash_bet": 40000,
           "cash_reward": 86000,
-          "ai_skill": 0.94
+          "ai_skill": 0.94,
+          "gearbox_id": "gearbox_d8_dct"
         },
         {
           "id": "t5_boss",
@@ -732,7 +780,7 @@
           "mech_stage": 3,
           "fi_id": "fi_sc_pro",
           "nos_id": "nos_350",
-          "boost_bar": 1.95,
+          "boost_bar": 2.0,
           "paint": {
             "color": [
               158,
@@ -756,7 +804,8 @@
           },
           "cash_bet": 50000,
           "cash_reward": 110000,
-          "ai_skill": 0.95
+          "ai_skill": 0.95,
+          "gearbox_id": "gearbox_s6_seq"
         }
       ]
     },
@@ -773,10 +822,10 @@
           "is_boss": false,
           "car_id": "car_055_huracan_perf",
           "engine_swap_id": "",
-          "mech_stage": 3,
-          "fi_id": "fi_twin_pro",
+          "mech_stage": 2,
+          "fi_id": "fi_single_pro",
           "nos_id": "nos_200",
-          "boost_bar": 2.3,
+          "boost_bar": 0.4,
           "paint": {
             "color": [
               75,
@@ -800,7 +849,8 @@
           },
           "cash_bet": 65000,
           "cash_reward": 140000,
-          "ai_skill": 0.94
+          "ai_skill": 0.94,
+          "gearbox_id": ""
         },
         {
           "id": "t6_r2",
@@ -812,7 +862,7 @@
           "mech_stage": 3,
           "fi_id": "fi_twin_pro",
           "nos_id": "nos_350",
-          "boost_bar": 2.6,
+          "boost_bar": 2.4,
           "paint": {
             "color": [
               36,
@@ -836,7 +886,8 @@
           },
           "cash_bet": 80000,
           "cash_reward": 175000,
-          "ai_skill": 0.95
+          "ai_skill": 0.95,
+          "gearbox_id": "gearbox_s6_seq"
         },
         {
           "id": "t6_r3",
@@ -845,10 +896,10 @@
           "is_boss": false,
           "car_id": "car_059_chiron_w16",
           "engine_swap_id": "",
-          "mech_stage": 3,
+          "mech_stage": 2,
           "fi_id": "fi_stock",
           "nos_id": "nos_350",
-          "boost_bar": 2.15,
+          "boost_bar": 2.4,
           "paint": {
             "color": [
               20,
@@ -872,7 +923,8 @@
           },
           "cash_bet": 100000,
           "cash_reward": 220000,
-          "ai_skill": 0.96
+          "ai_skill": 0.96,
+          "gearbox_id": ""
         },
         {
           "id": "t6_boss",
@@ -884,7 +936,7 @@
           "mech_stage": 3,
           "fi_id": "fi_twin_pro",
           "nos_id": "nos_350",
-          "boost_bar": 2.6,
+          "boost_bar": 1.0,
           "paint": {
             "color": [
               242,
@@ -908,7 +960,8 @@
           },
           "cash_bet": 150000,
           "cash_reward": 350000,
-          "ai_skill": 0.97
+          "ai_skill": 0.97,
+          "gearbox_id": "gearbox_s6_seq"
         }
       ]
     }
