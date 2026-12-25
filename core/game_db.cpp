@@ -1,0 +1,632 @@
+#include "game_db.h"
+
+#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace drag {
+
+namespace {
+
+PaintFinish ParsePaintFinish(const std::string& s) {
+    if (s == "SOLID") return PaintFinish::SOLID;
+    if (s == "PEARL") return PaintFinish::PEARL;
+    if (s == "MATTE") return PaintFinish::MATTE;
+    return PaintFinish::METALLIC;
+}
+
+RGBAColor ParseRGBArray(const nlohmann::json& arr, uint8_t default_a = 255) {
+    RGBAColor c{180, 180, 180, default_a};
+    if (arr.is_array() && arr.size() >= 3) {
+        c.r = static_cast<uint8_t>(std::clamp(arr[0].get<int>(), 0, 255));
+        c.g = static_cast<uint8_t>(std::clamp(arr[1].get<int>(), 0, 255));
+        c.b = static_cast<uint8_t>(std::clamp(arr[2].get<int>(), 0, 255));
+        if (arr.size() >= 4) {
+            c.a = static_cast<uint8_t>(std::clamp(arr[3].get<int>(), 0, 255));
+        }
+    }
+    return c;
+}
+
+}  // namespace
+
+std::string GameDatabase::ResolveDataFilePath(const std::string& filename) const {
+    std::vector<std::string> candidates;
+#ifdef __SWITCH__
+    candidates.push_back("sdmc:/switch/drag_racing/data/" + filename);
+    candidates.push_back("romfs:/data/" + filename);
+    candidates.push_back("romfs:/" + filename);
+#endif
+    candidates.push_back("data/" + filename);
+    candidates.push_back("../data/" + filename);
+    candidates.push_back("../../data/" + filename);
+
+    const char* app_dir = GetApplicationDirectory();
+    if (app_dir != nullptr && app_dir[0] != '\0') {
+        std::string base(app_dir);
+        candidates.push_back(base + "data/" + filename);
+        candidates.push_back(base + "../data/" + filename);
+    }
+
+    for (const auto& path : candidates) {
+        std::ifstream test(path);
+        if (test.good()) {
+            return path;
+        }
+    }
+    return "data/" + filename;
+}
+
+bool GameDatabase::LoadAll(std::string& out_error) {
+    cars_.clear();
+    engines_.clear();
+    mech_parts_.clear();
+    forced_inductions_.clear();
+    nitrous_kits_.clear();
+    visual_parts_.clear();
+    career_tiers_.clear();
+    car_index_.clear();
+    engine_index_.clear();
+    mech_index_.clear();
+    fi_index_.clear();
+    nos_index_.clear();
+
+    auto load_json_doc = [&](const std::string& filename, nlohmann::json& out_j) -> bool {
+#ifdef __ANDROID__
+        for (const auto& cand : {std::string("ota_") + filename, std::string("data/") + filename, filename}) {
+            char* txt = LoadFileText(cand.c_str());
+            if (txt != nullptr) {
+                out_j = nlohmann::json::parse(txt);
+                UnloadFileText(txt);
+                return true;
+            }
+        }
+        out_error = "Falha ao abrir asset Android: " + filename;
+        return false;
+#else
+        std::string path = ResolveDataFilePath(filename);
+        std::ifstream f(path);
+        if (!f.is_open()) {
+            out_error = "Falha ao abrir " + path;
+            return false;
+        }
+        f >> out_j;
+        return true;
+#endif
+    };
+
+    try {
+        // 1. Load engines.json
+        {
+            nlohmann::json j;
+            if (!load_json_doc("engines.json", j)) return false;
+            for (const auto& je : j.at("engines")) {
+                EngineDef e;
+                e.id = je.at("id").get<std::string>();
+                e.code = je.at("code").get<std::string>();
+                e.name = je.at("name").get<std::string>();
+                e.layout = je.at("layout").get<std::string>();
+                e.displacement_l = je.at("displacement_l").get<float>();
+                e.weight_kg = je.at("weight_kg").get<float>();
+                e.idle_rpm = je.at("idle_rpm").get<float>();
+                e.redline_rpm = je.at("redline_rpm").get<float>();
+                e.max_rpm = je.at("max_rpm").get<float>();
+                e.stock_aspiration = je.at("stock_aspiration").get<std::string>();
+                e.stock_boost_bar = je.at("stock_boost_bar").get<float>();
+                e.peak_torque_nm = je.at("peak_torque_nm").get<float>();
+                e.peak_hp = je.at("peak_hp").get<float>();
+                e.thermal_capacity = je.at("thermal_capacity").get<float>();
+                e.max_temp_c = je.at("max_temp_c").get<float>();
+                e.swappable = je.at("swappable").get<bool>();
+                e.swap_price = je.at("swap_price").get<int>();
+
+                for (const auto& pt : je.at("torque_curve")) {
+                    e.torque_curve.emplace_back(pt[0].get<float>(), pt[1].get<float>());
+                }
+                const auto& js = je.at("sound_profile");
+                e.sound.cylinders = js.at("cylinders").get<int>();
+                e.sound.unevenness = js.at("unevenness").get<float>();
+                e.sound.freq_mult = js.at("freq_mult").get<float>();
+                e.sound.rasp = js.at("rasp").get<float>();
+                e.sound.rumble = js.at("rumble").get<float>();
+                e.sound.whine = js.at("whine").get<float>();
+
+                engine_index_[e.id] = engines_.size();
+                engines_.push_back(std::move(e));
+            }
+        }
+
+        // 2. Load parts.json
+        {
+            nlohmann::json j;
+            if (!load_json_doc("parts.json", j)) return false;
+            for (const auto& jm : j.at("mechanical")) {
+                MechPartDef m;
+                m.id = jm.at("id").get<std::string>();
+                m.category = jm.at("category").get<std::string>();
+                m.name = jm.at("name").get<std::string>();
+                m.stage = jm.at("stage").get<int>();
+                m.price = jm.at("price").get<int>();
+                m.torque_mult = jm.value("torque_mult", 1.0f);
+                m.weight_delta_kg = jm.value("weight_delta_kg", 0.0f);
+                m.weight_mult = jm.value("weight_mult", 1.0f);
+                m.rpm_bonus = jm.value("rpm_bonus", 0.0f);
+                m.heat_mult = jm.value("heat_mult", 1.0f);
+                m.max_temp_bonus_c = jm.value("max_temp_bonus_c", 0.0f);
+                m.shift_time_mult = jm.value("shift_time_mult", 1.0f);
+                m.grip_bonus = jm.value("grip_bonus", 0.0f);
+                m.opt_temp_c = jm.value("opt_temp_c", 70.0f);
+                m.brake_force_mult = jm.value("brake_force_mult", 1.0f);
+                if (jm.contains("caliper_color")) {
+                    m.caliper_color = ParseRGBArray(jm.at("caliper_color"));
+                }
+                m.exhaust_bass = jm.value("exhaust_bass", 0.0f);
+
+                mech_index_[m.id] = mech_parts_.size();
+                mech_parts_.push_back(std::move(m));
+            }
+
+            for (const auto& jf : j.at("forced_induction")) {
+                ForcedInductionDef fi;
+                fi.id = jf.at("id").get<std::string>();
+                fi.name = jf.at("name").get<std::string>();
+                fi.type = jf.at("type").get<std::string>();
+                fi.price = jf.at("price").get<int>();
+                fi.max_boost_bar = jf.at("max_boost_bar").get<float>();
+                fi.spool_rate = jf.at("spool_rate").get<float>();
+                fi.min_spool_rpm_ratio = jf.at("min_spool_rpm_ratio").get<float>();
+                fi.efficiency = jf.at("efficiency").get<float>();
+                fi.weight_kg = jf.at("weight_kg").get<float>();
+                fi.heat_factor = jf.at("heat_factor").get<float>();
+                fi.whistle_gain = jf.at("whistle_gain").get<float>();
+
+                fi_index_[fi.id] = forced_inductions_.size();
+                forced_inductions_.push_back(std::move(fi));
+            }
+
+            for (const auto& jn : j.at("nitrous")) {
+                NitrousDef n;
+                n.id = jn.at("id").get<std::string>();
+                n.name = jn.at("name").get<std::string>();
+                n.price = jn.at("price").get<int>();
+                n.power_kw_bonus = jn.at("power_kw_bonus").get<float>();
+                n.torque_nm_bonus = jn.at("torque_nm_bonus").get<float>();
+                n.capacity_sec = jn.at("capacity_sec").get<float>();
+                n.heat_per_sec = jn.at("heat_per_sec").get<float>();
+                n.weight_kg = jn.at("weight_kg").get<float>();
+
+                nos_index_[n.id] = nitrous_kits_.size();
+                nitrous_kits_.push_back(std::move(n));
+            }
+
+            for (auto it = j.at("visual").begin(); it != j.at("visual").end(); ++it) {
+                std::string cat = it.key();
+                std::vector<VisualPartDef> list;
+                for (const auto& jv : it.value()) {
+                    VisualPartDef vp;
+                    vp.id = jv.at("id").get<std::string>();
+                    vp.category = cat;
+                    vp.style_index = jv.at("style_index").get<int>();
+                    vp.name = jv.at("name").get<std::string>();
+                    vp.price = jv.at("price").get<int>();
+                    list.push_back(std::move(vp));
+                }
+                visual_parts_[cat] = std::move(list);
+            }
+        }
+
+        // 3. Load cars.json (>= 60 cars required; 110 cars shipped)
+        {
+            nlohmann::json j;
+            if (!load_json_doc("cars.json", j)) return false;
+            for (const auto& jc : j.at("cars")) {
+                CarDef c;
+                c.number = jc.at("number").get<int>();
+                c.id = jc.at("id").get<std::string>();
+                c.name = jc.at("name").get<std::string>();
+                c.category = jc.at("category").get<std::string>();
+                c.drivetrain = jc.at("drivetrain").get<std::string>();
+                c.weight_kg = jc.at("weight_kg").get<float>();
+                c.stock_engine_id = jc.at("stock_engine_id").get<std::string>();
+                c.price = jc.at("price").get<int>();
+                c.drag_cd = jc.at("drag_cd").get<float>();
+                for (const auto& gr : jc.at("gear_ratios")) {
+                    c.gear_ratios.push_back(gr.get<float>());
+                }
+                c.final_drive = jc.at("final_drive").get<float>();
+                c.default_color = ParseRGBArray(jc.at("default_color"));
+
+                const auto& jv = jc.at("visual_profile");
+                c.visual.archetype = jv.at("archetype").get<std::string>();
+                c.visual.length_m = jv.at("length_m").get<float>();
+                c.visual.height_m = jv.at("height_m").get<float>();
+                c.visual.front_axle_x = jv.at("front_axle_x").get<float>();
+                c.visual.rear_axle_x = jv.at("rear_axle_x").get<float>();
+                c.visual.wheel_radius_m = jv.at("wheel_radius_m").get<float>();
+                c.visual.default_spoiler_style = jv.at("default_spoiler_style").get<int>();
+                c.visual.has_side_scoop = jv.at("has_side_scoop").get<bool>();
+                c.visual.has_popup_headlights = jv.at("has_popup_headlights").get<bool>();
+                for (const auto& bp : jv.at("body_points")) {
+                    c.visual.body_points.push_back(Vector2{bp[0].get<float>(), bp[1].get<float>()});
+                }
+                for (const auto& wp : jv.at("window_points")) {
+                    c.visual.window_points.push_back(Vector2{wp[0].get<float>(), wp[1].get<float>()});
+                }
+
+                car_index_[c.id] = cars_.size();
+                cars_.push_back(std::move(c));
+            }
+            if (cars_.size() < 60) {
+                out_error = "cars.json tem menos de 60 carros (" + std::to_string(cars_.size()) + ")";
+                return false;
+            }
+        }
+
+        // 4. Load career.json
+        {
+            nlohmann::json j;
+            if (!load_json_doc("career.json", j)) return false;
+            for (const auto& jt : j.at("tiers")) {
+                CareerTierDef t;
+                t.tier = jt.at("tier").get<int>();
+                t.name = jt.at("name").get<std::string>();
+                t.distance_m = jt.at("distance_m").get<float>();
+                t.description = jt.at("description").get<std::string>();
+                for (const auto& jr : jt.at("rivals")) {
+                    RivalDef r;
+                    r.id = jr.at("id").get<std::string>();
+                    r.name = jr.at("name").get<std::string>();
+                    r.title = jr.at("title").get<std::string>();
+                    r.is_boss = jr.at("is_boss").get<bool>();
+                    r.car_id = jr.at("car_id").get<std::string>();
+                    r.engine_swap_id = jr.value("engine_swap_id", std::string(""));
+                    r.mech_stage = jr.at("mech_stage").get<int>();
+                    r.fi_id = jr.at("fi_id").get<std::string>();
+                    r.nos_id = jr.at("nos_id").get<std::string>();
+                    r.boost_bar = jr.at("boost_bar").get<float>();
+                    if (jr.contains("paint")) {
+                        r.paint_color = ParseRGBArray(jr.at("paint").at("color"));
+                        r.paint_finish = ParsePaintFinish(jr.at("paint").value("finish", "METALLIC"));
+                    }
+                    if (jr.contains("neon_color")) {
+                        r.neon_color = ParseRGBArray(jr.at("neon_color"), 0);
+                    }
+                    if (jr.contains("visuals")) {
+                        const auto& jvis = jr.at("visuals");
+                        r.rims_style = jvis.value("rims", 0);
+                        r.spoiler_style = jvis.value("spoiler", 0);
+                        r.exhaust_style = jvis.value("exhaust", 0);
+                        r.hood_style = jvis.value("hood", 0);
+                        r.front_bumper_style = jvis.value("front_bumper", 0);
+                    }
+                    r.cash_bet = jr.at("cash_bet").get<int>();
+                    r.cash_reward = jr.at("cash_reward").get<int>();
+                    r.ai_skill = jr.at("ai_skill").get<float>();
+                    t.rivals.push_back(std::move(r));
+                }
+                career_tiers_.push_back(std::move(t));
+            }
+        }
+    } catch (const std::exception& ex) {
+        out_error = std::string("Erro JSON: ") + ex.what();
+        return false;
+    }
+
+    return true;
+}
+
+const CarDef* GameDatabase::FindCar(const std::string& id) const {
+    auto it = car_index_.find(id);
+    if (it == car_index_.end()) return nullptr;
+    return &cars_[it->second];
+}
+
+const EngineDef* GameDatabase::FindEngine(const std::string& id) const {
+    auto it = engine_index_.find(id);
+    if (it == engine_index_.end()) return nullptr;
+    return &engines_[it->second];
+}
+
+const MechPartDef* GameDatabase::FindMechPart(const std::string& id) const {
+    auto it = mech_index_.find(id);
+    if (it == mech_index_.end()) return nullptr;
+    return &mech_parts_[it->second];
+}
+
+const ForcedInductionDef* GameDatabase::FindForcedInduction(const std::string& id) const {
+    auto it = fi_index_.find(id);
+    if (it == fi_index_.end()) return nullptr;
+    return &forced_inductions_[it->second];
+}
+
+const NitrousDef* GameDatabase::FindNitrous(const std::string& id) const {
+    auto it = nos_index_.find(id);
+    if (it == nos_index_.end()) return nullptr;
+    return &nitrous_kits_[it->second];
+}
+
+const VisualPartDef* GameDatabase::FindVisualPart(const std::string& category, int style_index) const {
+    auto it = visual_parts_.find(category);
+    if (it == visual_parts_.end()) return nullptr;
+    for (const auto& vp : it->second) {
+        if (vp.style_index == style_index) return &vp;
+    }
+    return it->second.empty() ? nullptr : &it->second.front();
+}
+
+std::vector<const MechPartDef*> GameDatabase::GetMechPartsByCategory(const std::string& category) const {
+    std::vector<const MechPartDef*> out;
+    for (const auto& m : mech_parts_) {
+        if (m.category == category) out.push_back(&m);
+    }
+    return out;
+}
+
+const std::vector<VisualPartDef>& GameDatabase::GetVisualParts(const std::string& category) const {
+    static const std::vector<VisualPartDef> kEmpty;
+    auto it = visual_parts_.find(category);
+    return it == visual_parts_.end() ? kEmpty : it->second;
+}
+
+OwnedCar GameDatabase::CreateStockOwnedCar(const CarDef& car_def, int uid) const {
+    OwnedCar oc;
+    oc.uid = uid;
+    oc.car_id = car_def.id;
+    oc.engine_id = car_def.stock_engine_id;
+    oc.spoiler_style = 0; // 0 = authentic OEM spoiler (from HD sprite or default_spoiler_style fallback)
+    oc.paint_color = car_def.default_color;
+    oc.pearl_color = RGBAColor{
+        static_cast<uint8_t>(std::min(255, car_def.default_color.r + 45)),
+        static_cast<uint8_t>(std::min(255, car_def.default_color.g + 45)),
+        static_cast<uint8_t>(std::min(255, car_def.default_color.b + 55)),
+        255
+    };
+    oc.paint_finish = PaintFinish::METALLIC;
+
+    oc.tuning.gear_ratios = car_def.gear_ratios;
+    oc.tuning.final_drive = car_def.final_drive;
+    oc.tuning.ride_height_offset_mm = 0.0f;
+    oc.tuning.suspension_stiffness = 0.55f;
+    oc.tuning.tire_pressure_psi = 28.0f;
+
+    const EngineDef* eng = FindEngine(oc.engine_id);
+    if (eng != nullptr) {
+        oc.tuning.boost_target_bar = eng->stock_boost_bar;
+        oc.tuning.launch_control_rpm = std::round((eng->idle_rpm + (eng->redline_rpm - eng->idle_rpm) * 0.52f) / 100.0f) * 100.0f;
+    }
+
+    oc.unlocked_items.insert(oc.engine_id);
+    oc.unlocked_items.insert(oc.intake_id);
+    oc.unlocked_items.insert(oc.exhaust_id);
+    oc.unlocked_items.insert(oc.camshaft_id);
+    oc.unlocked_items.insert(oc.internals_id);
+    oc.unlocked_items.insert(oc.ecu_id);
+    oc.unlocked_items.insert(oc.weight_id);
+    oc.unlocked_items.insert(oc.brakes_id);
+    oc.unlocked_items.insert(oc.clutch_id);
+    oc.unlocked_items.insert(oc.tires_id);
+    oc.unlocked_items.insert(oc.fi_id);
+    oc.unlocked_items.insert(oc.nos_id);
+    return oc;
+}
+
+OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
+    const CarDef* cdef = FindCar(rival.car_id);
+    if (cdef == nullptr && !cars_.empty()) {
+        cdef = &cars_.front();
+    }
+    OwnedCar oc = CreateStockOwnedCar(*cdef, 0);
+    if (!rival.engine_swap_id.empty() && FindEngine(rival.engine_swap_id) != nullptr) {
+        oc.engine_id = rival.engine_swap_id;
+    }
+
+    int st = std::clamp(rival.mech_stage, 0, 3);
+    auto pick_stage = [&](const std::string& cat, int stage) -> std::string {
+        auto list = GetMechPartsByCategory(cat);
+        std::string best = list.empty() ? "" : list.front()->id;
+        for (const auto* p : list) {
+            if (p->stage <= stage) best = p->id;
+        }
+        return best;
+    };
+
+    oc.intake_id = pick_stage("intake", st);
+    oc.exhaust_id = pick_stage("exhaust", st);
+    oc.camshaft_id = pick_stage("camshaft", st);
+    oc.internals_id = pick_stage("internals", st);
+    oc.ecu_id = pick_stage("ecu", st);
+    oc.weight_id = pick_stage("weight_reduction", st);
+    oc.brakes_id = pick_stage("brakes", st);
+    oc.clutch_id = pick_stage("clutch", st);
+    oc.tires_id = pick_stage("tires", rival.is_boss ? std::min(4, st + 1) : st);
+
+    if (FindForcedInduction(rival.fi_id) != nullptr) oc.fi_id = rival.fi_id;
+    if (FindNitrous(rival.nos_id) != nullptr) oc.nos_id = rival.nos_id;
+
+    oc.paint_color = rival.paint_color;
+    oc.paint_finish = rival.paint_finish;
+    oc.neon_enabled = rival.neon_color.a > 10;
+    oc.neon_color = rival.neon_color;
+    oc.rims_style = rival.rims_style;
+    oc.spoiler_style = rival.spoiler_style;
+    oc.exhaust_visual_style = rival.exhaust_style;
+    oc.hood_style = rival.hood_style;
+    oc.front_bumper_style = rival.front_bumper_style;
+    oc.interior_style = st >= 2 ? 5 : 2;
+    oc.window_tint = 0.55f;
+
+    if (rival.is_boss) {
+        VinylLayer stripe;
+        stripe.shape = 2;
+        stripe.pos_x = 0.50f;
+        stripe.pos_y = 0.42f;
+        stripe.scale_x = 0.55f;
+        stripe.scale_y = 0.18f;
+        stripe.color = RGBAColor{245, 215, 45, 220};
+        oc.vinyls.push_back(stripe);
+    }
+
+    ComputedCarStats stats = ComputeCarStats(oc);
+    oc.tuning.boost_target_bar = std::clamp(rival.boost_bar, 0.0f, stats.max_boost_bar);
+    oc.tuning.tire_pressure_psi = st >= 2 ? 18.5f : 24.0f;
+    oc.tuning.ride_height_offset_mm = -18.0f;
+    oc.tuning.launch_control_rpm = std::round((stats.idle_rpm + (stats.redline_rpm - stats.idle_rpm) * 0.62f) / 100.0f) * 100.0f;
+    return oc;
+}
+
+float GameDatabase::InterpolateRawTorque(const EngineDef& eng, float rpm) const {
+    if (eng.torque_curve.empty()) return 150.0f;
+    if (rpm <= eng.torque_curve.front().first) return eng.torque_curve.front().second;
+    if (rpm >= eng.torque_curve.back().first) return eng.torque_curve.back().second;
+
+    for (size_t i = 0; i + 1 < eng.torque_curve.size(); ++i) {
+        float r0 = eng.torque_curve[i].first;
+        float r1 = eng.torque_curve[i + 1].first;
+        if (rpm >= r0 && rpm <= r1) {
+            float t = (rpm - r0) / std::max(1.0f, r1 - r0);
+            return eng.torque_curve[i].second * (1.0f - t) + eng.torque_curve[i + 1].second * t;
+        }
+    }
+    return eng.torque_curve.back().second;
+}
+
+ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
+    ComputedCarStats st;
+    const CarDef* car = FindCar(owned.car_id);
+    const EngineDef* eng = FindEngine(owned.engine_id);
+    if (car == nullptr || eng == nullptr) return st;
+
+    const EngineDef* stock_eng = FindEngine(car->stock_engine_id);
+    float stock_eng_weight = stock_eng ? stock_eng->weight_kg : eng->weight_kg;
+
+    float weight = car->weight_kg - stock_eng_weight + eng->weight_kg;
+    float weight_mult = 1.0f;
+    float rpm_bonus = 0.0f;
+    float max_temp_bonus = 0.0f;
+    float shift_mult = 1.0f;
+    float grip_bonus = 0.0f;
+    float opt_temp = 68.0f;
+    float brake_mult = 1.0f;
+    float exhaust_bass = 0.0f;
+
+    const std::string part_ids[] = {
+        owned.intake_id, owned.exhaust_id, owned.camshaft_id,
+        owned.internals_id, owned.ecu_id, owned.weight_id,
+        owned.brakes_id, owned.clutch_id, owned.tires_id
+    };
+
+    for (const auto& pid : part_ids) {
+        const MechPartDef* mp = FindMechPart(pid);
+        if (mp == nullptr) continue;
+        weight += mp->weight_delta_kg;
+        weight_mult *= mp->weight_mult;
+        rpm_bonus += mp->rpm_bonus;
+        max_temp_bonus += mp->max_temp_bonus_c;
+        shift_mult *= mp->shift_time_mult;
+        grip_bonus += mp->grip_bonus;
+        if (mp->category == "tires") opt_temp = mp->opt_temp_c;
+        brake_mult *= mp->brake_force_mult;
+        exhaust_bass += mp->exhaust_bass;
+    }
+
+    const ForcedInductionDef* fi = FindForcedInduction(owned.fi_id);
+    const NitrousDef* nos = FindNitrous(owned.nos_id);
+    if (fi != nullptr) weight += fi->weight_kg;
+    if (nos != nullptr) weight += nos->weight_kg;
+
+    st.total_weight_kg = std::max(520.0f, weight * weight_mult);
+    st.idle_rpm = eng->idle_rpm;
+    st.redline_rpm = eng->redline_rpm + rpm_bonus;
+    st.max_rpm = eng->max_rpm + rpm_bonus;
+    st.max_safe_temp_c = eng->max_temp_c + max_temp_bonus;
+    st.shift_duration_sec = std::max(0.055f, 0.21f * shift_mult);
+    st.base_tire_grip = 1.05f + grip_bonus;
+    st.optimal_tire_temp_c = opt_temp;
+    st.brake_force_n = 13500.0f * brake_mult;
+    st.exhaust_bass = std::clamp(exhaust_bass, 0.0f, 1.0f);
+
+    if (fi != nullptr && fi->type != "STOCK") {
+        st.max_boost_bar = fi->max_boost_bar;
+        st.has_turbo = (fi->type == "SINGLE_TURBO" || fi->type == "TWIN_TURBO");
+        st.has_supercharger = (fi->type == "SUPERCHARGER");
+    } else {
+        st.has_turbo = (eng->stock_aspiration == "TURBO" || eng->stock_aspiration == "TWIN_TURBO" || eng->stock_aspiration == "QUAD_TURBO");
+        st.has_supercharger = (eng->stock_aspiration == "SUPERCHARGER");
+        st.max_boost_bar = (st.has_turbo || st.has_supercharger) ? std::max(0.3f, eng->stock_boost_bar * 1.35f) : 0.0f;
+    }
+
+    float target_boost = std::clamp(owned.tuning.boost_target_bar, 0.0f, st.max_boost_bar);
+
+    // Scan curve at full target boost (without nitrous) to report dyno peak HP & Torque
+    st.peak_hp = 0.0f;
+    st.peak_torque_nm = 0.0f;
+    for (float rpm = st.idle_rpm; rpm <= st.redline_rpm; rpm += 50.0f) {
+        float tq = SampleEngineTorqueNm(owned, rpm, target_boost, false);
+        float hp = (tq * rpm) / 7127.0f;
+        if (tq > st.peak_torque_nm) {
+            st.peak_torque_nm = tq;
+            st.peak_torque_rpm = rpm;
+        }
+        if (hp > st.peak_hp) {
+            st.peak_hp = hp;
+            st.peak_hp_rpm = rpm;
+        }
+    }
+
+    return st;
+}
+
+float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active) const {
+    const EngineDef* eng = FindEngine(owned.engine_id);
+    if (eng == nullptr) return 150.0f;
+
+    float mech_torque_mult = 1.0f;
+    float rpm_bonus = 0.0f;
+    const std::string part_ids[] = {
+        owned.intake_id, owned.exhaust_id, owned.camshaft_id,
+        owned.internals_id, owned.ecu_id, owned.clutch_id
+    };
+    for (const auto& pid : part_ids) {
+        const MechPartDef* mp = FindMechPart(pid);
+        if (mp != nullptr) {
+            mech_torque_mult *= mp->torque_mult;
+            rpm_bonus += mp->rpm_bonus;
+        }
+    }
+
+    // Scale RPM back into stock engine curve domain when cams/ECU raise redline
+    float rpm_scale = eng->redline_rpm / std::max(1000.0f, eng->redline_rpm + rpm_bonus);
+    float lookup_rpm = std::clamp(rpm * rpm_scale, eng->idle_rpm, eng->max_rpm);
+    float raw_tq = InterpolateRawTorque(*eng, lookup_rpm);
+
+    // Normalize out stock boost if aftermarket forced induction replaces stock turbo/blower,
+    // or adjust proportionally around stock boost when using stock forced induction.
+    const ForcedInductionDef* fi = FindForcedInduction(owned.fi_id);
+    float na_base_tq = raw_tq / (1.0f + eng->stock_boost_bar * 0.58f);
+
+    float fi_mult = 1.0f;
+    if (fi != nullptr && fi->type != "STOCK") {
+        fi_mult = 1.0f + std::max(0.0f, current_boost_bar) * (0.58f + fi->efficiency * 0.35f);
+    } else if (eng->stock_boost_bar > 0.01f) {
+        fi_mult = 1.0f + std::max(0.0f, current_boost_bar) * 0.58f;
+    }
+
+    float final_tq = na_base_tq * fi_mult * mech_torque_mult;
+
+    if (nitro_active) {
+        const NitrousDef* nos = FindNitrous(owned.nos_id);
+        if (nos != nullptr && nos->power_kw_bonus > 0.0f) {
+            // Power = Torque * omega => Torque_bonus = P_watts / (rpm * 2pi / 60)
+            float omega = std::max(150.0f, rpm * 0.104719755f);
+            float nos_tq = (nos->power_kw_bonus * 1000.0f) / omega;
+            final_tq += std::min(nos->torque_nm_bonus * 1.35f, nos_tq);
+        }
+    }
+
+    return std::max(25.0f, final_tq);
+}
+
+}  // namespace drag

@@ -1,0 +1,87 @@
+name: Build & Publish Switch (.nro) and Android (.apk)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21 & Python Pillow
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Pillow & Android NDK
+        run: |
+          python3 -m pip install --break-system-packages pillow || pip install pillow
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" >/dev/null || true
+
+      - name: Build Signed drag_racing.apk
+        env:
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+        run: |
+          chmod +x android/build_apk.sh
+          ./android/build_apk.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: drag_racing.apk
+
+  build-switch:
+    runs-on: ubuntu-24.04
+    container:
+      image: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Raylib Switch & drag_racing.nro
+        run: |
+          git config --global --add safe.directory "$PWD"
+          mkdir -p third_party/raylib_switch/obj third_party/raylib_switch/lib
+          CC=/opt/devkitpro/devkitA64/bin/aarch64-none-elf-gcc
+          AR=/opt/devkitpro/devkitA64/bin/aarch64-none-elf-ar
+          FLAGS="-O2 -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE -ffunction-sections -fdata-sections -D__SWITCH__ -DPLATFORM_DESKTOP_SDL -DGRAPHICS_API_OPENGL_ES2 -Ithird_party/raylib/src -I/opt/devkitpro/portlibs/switch/include -I/opt/devkitpro/portlibs/switch/include/SDL2 -I/opt/devkitpro/libnx/include"
+          for m in rcore rshapes rtextures rtext rmodels utils; do
+            $CC $FLAGS -c "third_party/raylib/src/${m}.c" -o "third_party/raylib_switch/obj/${m}.o"
+          done
+          $AR rcs third_party/raylib_switch/lib/libraylib.a third_party/raylib_switch/obj/*.o
+          cp third_party/raylib/src/raylib.h third_party/raylib/src/raymath.h third_party/raylib/src/rlgl.h third_party/raylib_switch/include/ 2>/dev/null || (mkdir -p third_party/raylib_switch/include && cp third_party/raylib/src/raylib.h third_party/raylib/src/raymath.h third_party/raylib/src/rlgl.h third_party/raylib_switch/include/)
+          make -j4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: switch-nro
+          path: drag_racing.nro
+
+  publish-release:
+    needs: [ build-android, build-switch ]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: switch-nro
+
+      - name: Create or Update Latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" drag_racing.apk drag_racing.nro \
+            --repo "${{ github.repository }}" \
+            --title "Apex Drag Racing 2.5D $TAG" \
+            --notes "Build automático (Android arm64-v8a APK + Nintendo Switch Homebrew NRO) a partir do commit ${{ github.sha }}." \
+            --latest

@@ -1,0 +1,196 @@
+#include "input_manager.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace drag {
+
+namespace {
+
+float NormalizeTriggerAxis(float raw) {
+    // Raylib gamepad trigger axes typically report [-1..+1] (resting -1) or [0..1] depending on backend/libnx.
+    if (raw < -0.05f) {
+        return std::clamp((raw + 1.0f) * 0.5f, 0.0f, 1.0f);
+    }
+    return std::clamp(raw, 0.0f, 1.0f);
+}
+
+}  // namespace
+
+void InputManager::Poll(float dt) {
+    InputState s{};
+
+    // Keyboard driving inputs
+    if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP)) s.throttle = 1.0f;
+    if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN)) s.brake = 1.0f;
+    if (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) || IsKeyDown(KEY_C)) s.clutch = 1.0f;
+
+    s.shift_up_pressed = IsKeyPressed(KEY_E) || IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_RIGHT);
+    s.shift_down_pressed = IsKeyPressed(KEY_Q) || IsKeyPressed(KEY_LEFT_CONTROL) || IsKeyPressed(KEY_LEFT);
+    s.nitro_held = IsKeyDown(KEY_N) || IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_X);
+    s.hud_cycle_pressed = IsKeyPressed(KEY_H) || IsKeyPressed(KEY_TAB);
+
+    // Keyboard menu navigation
+    s.nav_up = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
+    s.nav_down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
+    s.nav_left = IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A);
+    s.nav_right = IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D);
+    s.tab_prev = IsKeyPressed(KEY_Q) || IsKeyPressed(KEY_PAGE_UP);
+    s.tab_next = IsKeyPressed(KEY_E) || IsKeyPressed(KEY_PAGE_DOWN);
+    s.subtab_prev = IsKeyPressed(KEY_Z) || IsKeyPressed(KEY_ONE);
+    s.subtab_next = IsKeyPressed(KEY_C) || IsKeyPressed(KEY_THREE);
+    s.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
+    s.cancel = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_BACK);
+    s.special_action = IsKeyPressed(KEY_F) || IsKeyPressed(KEY_X);
+    s.pause_pressed = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P) || IsKeyPressed(KEY_BACK);
+
+    // Gamepad / Nintendo Switch Joy-Con & Pro Controller
+    int gp = -1;
+    for (int i = 0; i < 4; ++i) {
+        if (IsGamepadAvailable(i)) {
+            gp = i;
+            break;
+        }
+    }
+
+    if (gp >= 0) {
+        s.using_gamepad = true;
+
+        float zr_axis = NormalizeTriggerAxis(GetGamepadAxisMovement(gp, GAMEPAD_AXIS_RIGHT_TRIGGER));
+        float zl_axis = NormalizeTriggerAxis(GetGamepadAxisMovement(gp, GAMEPAD_AXIS_LEFT_TRIGGER));
+
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_2)) zr_axis = 1.0f;
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_2)) zl_axis = 1.0f;
+
+        s.throttle = std::max(s.throttle, zr_axis);
+        s.brake = std::max(s.brake, zl_axis);
+
+        // L bumper = Clutch (Embraiagem)
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1)) {
+            s.clutch = 1.0f;
+        }
+
+        // R bumper or A (FACE_RIGHT on Switch / FACE_DOWN on Xbox—support R bumper + Right/Down face ergonomically)
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_1) ||
+            IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) {
+            s.shift_up_pressed = true;
+        }
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_DOWN) ||
+            IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_LEFT)) {
+            s.shift_down_pressed = true;
+        }
+
+        // X (TOP face button) dedicated for Nitro
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_RIGHT_FACE_UP)) {
+            s.nitro_held = true;
+        }
+
+        // Minus button cycles HUD style
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_MIDDLE_LEFT)) {
+            s.hud_cycle_pressed = true;
+        }
+
+        // Plus button pauses / starts race
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_MIDDLE_RIGHT)) {
+            s.pause_pressed = true;
+        }
+
+        // Menu navigation via D-Pad & Left Stick with auto-repeat
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_UP)) s.nav_up = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_DOWN)) s.nav_down = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_LEFT)) s.nav_left = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) s.nav_right = true;
+
+        float lx = GetGamepadAxisMovement(gp, GAMEPAD_AXIS_LEFT_X);
+        float ly = GetGamepadAxisMovement(gp, GAMEPAD_AXIS_LEFT_Y);
+        int sx = (lx > 0.55f) ? 1 : ((lx < -0.55f) ? -1 : 0);
+        int sy = (ly > 0.55f) ? 1 : ((ly < -0.55f) ? -1 : 0);
+
+        if (sx != 0) {
+            if (sx != last_stick_x_) {
+                if (sx > 0) s.nav_right = true;
+                else s.nav_left = true;
+                repeat_timer_x_ = 0.28f;
+            } else {
+                repeat_timer_x_ -= dt;
+                if (repeat_timer_x_ <= 0.0f) {
+                    if (sx > 0) s.nav_right = true;
+                    else s.nav_left = true;
+                    repeat_timer_x_ = 0.09f;
+                }
+            }
+        } else {
+            repeat_timer_x_ = 0.0f;
+        }
+        last_stick_x_ = sx;
+
+        if (sy != 0) {
+            if (sy != last_stick_y_) {
+                if (sy > 0) s.nav_down = true;
+                else s.nav_up = true;
+                repeat_timer_y_ = 0.28f;
+            } else {
+                repeat_timer_y_ -= dt;
+                if (repeat_timer_y_ <= 0.0f) {
+                    if (sy > 0) s.nav_down = true;
+                    else s.nav_up = true;
+                    repeat_timer_y_ = 0.09f;
+                }
+            }
+        } else {
+            repeat_timer_y_ = 0.0f;
+        }
+        last_stick_y_ = sy;
+
+        // Switch A (RIGHT_FACE_RIGHT) or Xbox A (RIGHT_FACE_DOWN when not cancelling):
+        // On Switch layout: A = RIGHT_FACE_RIGHT (Confirm), B = RIGHT_FACE_DOWN (Back), X = RIGHT_FACE_UP (Special)
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)) s.confirm = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) s.cancel = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_UP) ||
+            IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_LEFT)) {
+            s.special_action = true;
+        }
+
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1)) s.tab_prev = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_1)) s.tab_next = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_2)) s.subtab_prev = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_2)) s.subtab_next = true;
+    }
+
+    int touch_cnt = GetTouchPointCount();
+    if (touch_cnt > 0) s.using_touch = true;
+#ifdef __ANDROID__
+    s.using_touch = true;
+#endif
+
+    bool t_up = false, t_down = false, t_stage = false, t_hud = false, t_pause = false;
+    if (race_touch_active_ && touch_cnt > 0) {
+        for (int i = 0; i < touch_cnt; ++i) {
+            Vector2 tp = GetTouchPosition(i);
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kThrottle)) s.throttle = 1.0f;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kBrake)) s.brake = 1.0f;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kClutch)) s.clutch = 1.0f;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kNitro)) s.nitro_held = true;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kShiftUp)) t_up = true;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kShiftDown)) t_down = true;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kStage)) t_stage = true;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kHud)) t_hud = true;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::kPause)) t_pause = true;
+        }
+    }
+    if (t_up && !prev_touch_shift_up_) s.shift_up_pressed = true;
+    if (t_down && !prev_touch_shift_down_) s.shift_down_pressed = true;
+    if (t_stage && !prev_touch_stage_) s.stage_pressed = true;
+    if (t_hud && !prev_touch_hud_) s.hud_cycle_pressed = true;
+    if (t_pause && !prev_touch_pause_) s.pause_pressed = true;
+
+    prev_touch_shift_up_ = t_up;
+    prev_touch_shift_down_ = t_down;
+    prev_touch_stage_ = t_stage;
+    prev_touch_hud_ = t_hud;
+    prev_touch_pause_ = t_pause;
+
+    state_ = s;
+}
+
+}  // namespace drag

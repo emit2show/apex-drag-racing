@@ -1,0 +1,916 @@
+{
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "Tier 1 - Pocket Rockets & Bargain Sleepers",
+      "distance_m": 402.336,
+      "description": "Arranques noturnos na zona industrial com clássicos baratos e pocket rockets furiosos.",
+      "rivals": [
+        {
+          "id": "t1_r1",
+          "name": "Rui 'Tijolo'",
+          "title": "Rei das Rotundas",
+          "is_boss": false,
+          "car_id": "car_068_corsa_a_gsi",
+          "engine_swap_id": "",
+          "mech_stage": 1,
+          "fi_id": "fi_stock",
+          "nos_id": "nos_none",
+          "boost_bar": 0.0,
+          "paint": {
+            "color": [
+              220,
+              40,
+              40
+            ],
+            "finish": "SOLID"
+          },
+          "neon_color": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "visuals": {
+            "rims": 2,
+            "spoiler": 8,
+            "exhaust": 1,
+            "hood": 0,
+            "front_bumper": 1
+          },
+          "cash_bet": 600,
+          "cash_reward": 1300,
+          "ai_skill": 0.68
+        },
+        {
+          "id": "t1_r2",
+          "name": "Tiago VTS",
+          "title": "Corte às 7400 RPM",
+          "is_boss": false,
+          "car_id": "car_061_saxo_cup",
+          "engine_swap_id": "",
+          "mech_stage": 1,
+          "fi_id": "fi_stock",
+          "nos_id": "nos_none",
+          "boost_bar": 0.0,
+          "paint": {
+            "color": [
+              35,
+              92,
+              210
+            ],
+            "finish": "METALLIC"
+          },
+          "neon_color": [
+            30,
+            120,
+            255,
+            180
+          ],
+          "visuals": {
+            "rims": 1,
+            "spoiler": 8,
+            "exhaust": 2,
+            "hood": 1,
+            "front_bumper": 2
+          },
+          "cash_bet": 900,
+          "cash_reward": 1950,
+          "ai_skill": 0.72
+        },
+        {
+          "id": "t1_r3",
+          "name": "Sven Redblock",
+          "title": "O Tijolo Sueco",
+          "is_boss": false,
+          "car_id": "car_075_volvo_240t",
+          "engine_swap_id": "",
+          "mech_stage": 2,
+          "fi_id": "fi_single_street",
+          "nos_id": "nos_none",
+          "boost_bar": 1.05,
+          "paint": {
+            "color": [
+              140,
+              148,
+              156
+            ],
+            "finish": "MATTE"
+          },
+          "neon_color": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "visuals": {
+            "rims": 5,
+            "spoiler": 1,
+            "exhaust": 3,
+            "hood": 0,
+            "front_bumper": 5
+          },
+          "cash_bet": 1300,
+          "cash_reward": 2800,
+          "ai_skill": 0.76
+        },
+        {
+          "id": "t1_boss",
+          "name": "Kenji EP91",
+          "title": "BOSS T1 - Glanza Pocket Monster",
+          "is_boss": true,
+          "car_id": "car_081_starlet_glanza",
+          "engine_swap_id": "",
+          "mech_stage": 2,
+          "fi_id": "fi_single_street",
+          "nos_id": "nos_50",
+          "boost_bar": 1.2,
+          "paint": {
+            "color": [
+              242,
+              245,
+              250
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            0,
+            255,
+            180,
+            210
+          ],
+          "visuals": {
+            "rims": 1,
+            "spoiler": 8,
+            "exhaust": 2,
+            "hood": 2,
+            "front_bumper": 5
+          },
+          "cash_bet": 2200,
+          "cash_reward": 5000,
+          "ai_skill": 0.81
+        }
+      ]
+    },
+    {
+      "tier": 2,
+      "name": "Tier 2 - Hot Hatches & Touge Icons",
+      "distance_m": 402.336,
+      "description": "Motores VTEC às 8500 RPM, turbos anos 90 e tração traseira afiada.",
+      "rivals": [
+        {
+          "id": "t2_r1",
+          "name": "André EK9",
+          "title": "VTEC Just Kicked In",
+          "is_boss": false,
+          "car_id": "car_010_civic_ek9",
+          "engine_swap_id": "eng_k20a",
+          "mech_stage": 2,
+          "fi_id": "fi_stock",
+          "nos_id": "nos_50",
+          "boost_bar": 0.0,
+          "paint": {
+            "color": [
+              245,
+              245,
+              238
+            ],
+            "finish": "SOLID"
+          },
+          "neon_color": [
+            255,
+            40,
+            40,
+            180
+          ],
+          "visuals": {
+            "rims": 1,
+            "spoiler": 8,
+            "exhaust": 1,
+            "hood": 1,
+            "front_bumper": 2
+          },
+          "cash_bet": 2500,
+          "cash_reward": 5400,
+          "ai_skill": 0.78
+        },
+        {
+          "id": "t2_r2",
+          "name": "Pierre Williams",
+          "title": "Ouro Azul",
+          "is_boss": false,
+          "car_id": "car_065_clio_williams",
+          "engine_swap_id": "",
+          "mech_stage": 2,
+          "fi_id": "fi_single_street",
+          "nos_id": "nos_none",
+          "boost_bar": 1.15,
+          "paint": {
+            "color": [
+              24,
+              58,
+              152
+            ],
+            "finish": "METALLIC"
+          },
+          "neon_color": [
+            255,
+            210,
+            40,
+            180
+          ],
+          "visuals": {
+            "rims": 3,
+            "spoiler": 8,
+            "exhaust": 3,
+            "hood": 2,
+            "front_bumper": 3
+          },
+          "cash_bet": 3200,
+          "cash_reward": 6800,
+          "ai_skill": 0.8
+        },
+        {
+          "id": "t2_r3",
+          "name": "Takumi S15",
+          "title": "Wangan Drifter",
+          "is_boss": false,
+          "car_id": "car_017_silvia_s15",
+          "engine_swap_id": "",
+          "mech_stage": 2,
+          "fi_id": "fi_single_street",
+          "nos_id": "nos_50",
+          "boost_bar": 1.25,
+          "paint": {
+            "color": [
+              38,
+              108,
+              235
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            40,
+            180,
+            255,
+            210
+          ],
+          "visuals": {
+            "rims": 1,
+            "spoiler": 4,
+            "exhaust": 2,
+            "hood": 2,
+            "front_bumper": 4
+          },
+          "cash_bet": 4000,
+          "cash_reward": 8500,
+          "ai_skill": 0.83
+        },
+        {
+          "id": "t2_boss",
+          "name": "Malcolm Cossie",
+          "title": "BOSS T2 - Whale Tail Terror",
+          "is_boss": true,
+          "car_id": "car_046_escort_cosworth",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_single_street",
+          "nos_id": "nos_100",
+          "boost_bar": 1.25,
+          "paint": {
+            "color": [
+              24,
+              72,
+              188
+            ],
+            "finish": "METALLIC"
+          },
+          "neon_color": [
+            60,
+            150,
+            255,
+            220
+          ],
+          "visuals": {
+            "rims": 7,
+            "spoiler": 7,
+            "exhaust": 5,
+            "hood": 7,
+            "front_bumper": 5
+          },
+          "cash_bet": 5500,
+          "cash_reward": 12000,
+          "ai_skill": 0.85
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "name": "Tier 3 - Wagon Mafia & Pure Sleepers",
+      "distance_m": 402.336,
+      "description": "Carrinhas familiares e pick-ups disfarçadas que humilham desportivos no semáforo.",
+      "rivals": [
+        {
+          "id": "t3_r1",
+          "name": "Hans Ingolstadt",
+          "title": "Carrinha de Família 500CV",
+          "is_boss": false,
+          "car_id": "car_091_rs2_avant",
+          "engine_swap_id": "",
+          "mech_stage": 2,
+          "fi_id": "fi_single_pro",
+          "nos_id": "nos_none",
+          "boost_bar": 1.65,
+          "paint": {
+            "color": [
+              26,
+              78,
+              204
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "visuals": {
+            "rims": 4,
+            "spoiler": 8,
+            "exhaust": 5,
+            "hood": 0,
+            "front_bumper": 5
+          },
+          "cash_bet": 6500,
+          "cash_reward": 14000,
+          "ai_skill": 0.84
+        },
+        {
+          "id": "t3_r2",
+          "name": "Nigel Carlton",
+          "title": "Inimigo Público 177 MPH",
+          "is_boss": false,
+          "car_id": "car_096_lotus_omega",
+          "engine_swap_id": "",
+          "mech_stage": 2,
+          "fi_id": "fi_twin_street",
+          "nos_id": "nos_100",
+          "boost_bar": 1.4,
+          "paint": {
+            "color": [
+              16,
+              46,
+              32
+            ],
+            "finish": "METALLIC"
+          },
+          "neon_color": [
+            30,
+            220,
+            90,
+            170
+          ],
+          "visuals": {
+            "rims": 5,
+            "spoiler": 3,
+            "exhaust": 4,
+            "hood": 2,
+            "front_bumper": 2
+          },
+          "cash_bet": 7500,
+          "cash_reward": 16200,
+          "ai_skill": 0.86
+        },
+        {
+          "id": "t3_r3",
+          "name": "Billy Syclone",
+          "title": "Ferrari Killer Pickup",
+          "is_boss": false,
+          "car_id": "car_106_gmc_syclone",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_single_pro",
+          "nos_id": "nos_100",
+          "boost_bar": 1.85,
+          "paint": {
+            "color": [
+              20,
+              22,
+              26
+            ],
+            "finish": "SOLID"
+          },
+          "neon_color": [
+            255,
+            50,
+            30,
+            200
+          ],
+          "visuals": {
+            "rims": 6,
+            "spoiler": 1,
+            "exhaust": 7,
+            "hood": 3,
+            "front_bumper": 5
+          },
+          "cash_bet": 9000,
+          "cash_reward": 19500,
+          "ai_skill": 0.88
+        },
+        {
+          "id": "t3_boss",
+          "name": "Daiki Autech",
+          "title": "BOSS T3 - Skyline Wagon RB26",
+          "is_boss": true,
+          "car_id": "car_102_stagea_260rs",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_100",
+          "boost_bar": 1.95,
+          "paint": {
+            "color": [
+              235,
+              195,
+              28
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            255,
+            210,
+            0,
+            220
+          ],
+          "visuals": {
+            "rims": 1,
+            "spoiler": 8,
+            "exhaust": 2,
+            "hood": 2,
+            "front_bumper": 5
+          },
+          "cash_bet": 12000,
+          "cash_reward": 26000,
+          "ai_skill": 0.9
+        }
+      ]
+    },
+    {
+      "tier": 4,
+      "name": "Tier 4 - JDM Titans & Muscle Thunder",
+      "distance_m": 402.336,
+      "description": "Big-Blocks americanos a levantar a frente contra lendas JDM com turbos gigantes.",
+      "rivals": [
+        {
+          "id": "t4_r1",
+          "name": "Duke '69",
+          "title": "426 Hemi Wheelie King",
+          "is_boss": false,
+          "car_id": "car_021_charger_69",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_sc_pro",
+          "nos_id": "nos_100",
+          "boost_bar": 1.55,
+          "paint": {
+            "color": [
+              235,
+              98,
+              20
+            ],
+            "finish": "SOLID"
+          },
+          "neon_color": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "visuals": {
+            "rims": 8,
+            "spoiler": 1,
+            "exhaust": 7,
+            "hood": 5,
+            "front_bumper": 7
+          },
+          "cash_bet": 14000,
+          "cash_reward": 30000,
+          "ai_skill": 0.88
+        },
+        {
+          "id": "t4_r2",
+          "name": "Keisuke Rotary",
+          "title": "3-Rotor Flame Spitter",
+          "is_boss": false,
+          "car_id": "car_006_rx7_fd",
+          "engine_swap_id": "eng_20brew",
+          "mech_stage": 3,
+          "fi_id": "fi_single_pro",
+          "nos_id": "nos_100",
+          "boost_bar": 1.9,
+          "paint": {
+            "color": [
+              242,
+              198,
+              24
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            255,
+            160,
+            0,
+            220
+          ],
+          "visuals": {
+            "rims": 1,
+            "spoiler": 5,
+            "exhaust": 2,
+            "hood": 2,
+            "front_bumper": 6
+          },
+          "cash_bet": 16500,
+          "cash_reward": 35000,
+          "ai_skill": 0.9
+        },
+        {
+          "id": "t4_r3",
+          "name": "Smokey Supra",
+          "title": "1000HP Highway Legend",
+          "is_boss": false,
+          "car_id": "car_004_supra_mk4",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_single_pro",
+          "nos_id": "nos_200",
+          "boost_bar": 2.25,
+          "paint": {
+            "color": [
+              212,
+              175,
+              55
+            ],
+            "finish": "METALLIC"
+          },
+          "neon_color": [
+            255,
+            215,
+            60,
+            220
+          ],
+          "visuals": {
+            "rims": 5,
+            "spoiler": 3,
+            "exhaust": 2,
+            "hood": 6,
+            "front_bumper": 9
+          },
+          "cash_bet": 19000,
+          "cash_reward": 41000,
+          "ai_skill": 0.92
+        },
+        {
+          "id": "t4_boss",
+          "name": "Godzilla R34",
+          "title": "BOSS T4 - Midnight Purple GT-R",
+          "is_boss": true,
+          "car_id": "car_001_r34",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_200",
+          "boost_bar": 2.35,
+          "paint": {
+            "color": [
+              72,
+              28,
+              128
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            190,
+            50,
+            255,
+            235
+          ],
+          "visuals": {
+            "rims": 1,
+            "spoiler": 5,
+            "exhaust": 2,
+            "hood": 1,
+            "front_bumper": 6
+          },
+          "cash_bet": 25000,
+          "cash_reward": 55000,
+          "ai_skill": 0.93
+        }
+      ]
+    },
+    {
+      "tier": 5,
+      "name": "Tier 5 - Exotics & 1/2 Mile Assassins",
+      "distance_m": 804.672,
+      "description": "Meia milha (804m) a mais de 330 km/h contra superdesportivos modificados.",
+      "rivals": [
+        {
+          "id": "t5_r1",
+          "name": "Enzo Classic",
+          "title": "Twin-Turbo Kevlar Icon",
+          "is_boss": false,
+          "car_id": "car_052_f40",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_100",
+          "boost_bar": 1.95,
+          "paint": {
+            "color": [
+              220,
+              24,
+              28
+            ],
+            "finish": "SOLID"
+          },
+          "neon_color": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "visuals": {
+            "rims": 2,
+            "spoiler": 0,
+            "exhaust": 6,
+            "hood": 8,
+            "front_bumper": 3
+          },
+          "cash_bet": 28000,
+          "cash_reward": 60000,
+          "ai_skill": 0.91
+        },
+        {
+          "id": "t5_r2",
+          "name": "Wolfgang Weissach",
+          "title": "Flat-6 Track Record",
+          "is_boss": false,
+          "car_id": "car_051_911_gt2rs",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_100",
+          "boost_bar": 2.1,
+          "paint": {
+            "color": [
+              195,
+              200,
+              208
+            ],
+            "finish": "METALLIC"
+          },
+          "neon_color": [
+            255,
+            60,
+            60,
+            190
+          ],
+          "visuals": {
+            "rims": 4,
+            "spoiler": 5,
+            "exhaust": 2,
+            "hood": 1,
+            "front_bumper": 6
+          },
+          "cash_bet": 34000,
+          "cash_reward": 72000,
+          "ai_skill": 0.92
+        },
+        {
+          "id": "t5_r3",
+          "name": "Vince Venom",
+          "title": "Twin-Turbo 8.4L V10",
+          "is_boss": false,
+          "car_id": "car_034_viper_acr",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_200",
+          "boost_bar": 2.0,
+          "paint": {
+            "color": [
+              25,
+              25,
+              30
+            ],
+            "finish": "MATTE"
+          },
+          "neon_color": [
+            40,
+            255,
+            80,
+            220
+          ],
+          "visuals": {
+            "rims": 6,
+            "spoiler": 9,
+            "exhaust": 7,
+            "hood": 8,
+            "front_bumper": 6
+          },
+          "cash_bet": 40000,
+          "cash_reward": 86000,
+          "ai_skill": 0.94
+        },
+        {
+          "id": "t5_boss",
+          "name": "Marcus Redeye",
+          "title": "BOSS T5 - Drag Strip Demon",
+          "is_boss": true,
+          "car_id": "car_022_challenger_demon",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_sc_pro",
+          "nos_id": "nos_350",
+          "boost_bar": 1.95,
+          "paint": {
+            "color": [
+              158,
+              16,
+              28
+            ],
+            "finish": "METALLIC"
+          },
+          "neon_color": [
+            255,
+            20,
+            20,
+            240
+          ],
+          "visuals": {
+            "rims": 6,
+            "spoiler": 6,
+            "exhaust": 9,
+            "hood": 9,
+            "front_bumper": 9
+          },
+          "cash_bet": 50000,
+          "cash_reward": 110000,
+          "ai_skill": 0.95
+        }
+      ]
+    },
+    {
+      "tier": 6,
+      "name": "Tier 6 - Hypercar Outlaws & Drag Kings",
+      "distance_m": 804.672,
+      "description": "O topo absoluto do Drag Racing mundial: W16 Quad-Turbo, V10 Twin-Turbo e Hypercars acima de 1800 CV.",
+      "rivals": [
+        {
+          "id": "t6_r1",
+          "name": "Santino Underground",
+          "title": "Twin-Turbo V10 Performante",
+          "is_boss": false,
+          "car_id": "car_055_huracan_perf",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_200",
+          "boost_bar": 2.3,
+          "paint": {
+            "color": [
+              75,
+              225,
+              65
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            80,
+            255,
+            80,
+            230
+          ],
+          "visuals": {
+            "rims": 9,
+            "spoiler": 5,
+            "exhaust": 2,
+            "hood": 6,
+            "front_bumper": 6
+          },
+          "cash_bet": 65000,
+          "cash_reward": 140000,
+          "ai_skill": 0.94
+        },
+        {
+          "id": "t6_r2",
+          "name": "Hiroshi Alpha-20",
+          "title": "2000HP Billet VR38 R35",
+          "is_boss": false,
+          "car_id": "car_003_r35",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_350",
+          "boost_bar": 2.6,
+          "paint": {
+            "color": [
+              36,
+              40,
+              48
+            ],
+            "finish": "MATTE"
+          },
+          "neon_color": [
+            0,
+            235,
+            255,
+            240
+          ],
+          "visuals": {
+            "rims": 6,
+            "spoiler": 6,
+            "exhaust": 8,
+            "hood": 9,
+            "front_bumper": 9
+          },
+          "cash_bet": 80000,
+          "cash_reward": 175000,
+          "ai_skill": 0.95
+        },
+        {
+          "id": "t6_r3",
+          "name": "Jean-Luc Molsheim",
+          "title": "Quad-Turbo W16 Titan",
+          "is_boss": false,
+          "car_id": "car_059_chiron_w16",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_stock",
+          "nos_id": "nos_350",
+          "boost_bar": 2.15,
+          "paint": {
+            "color": [
+              20,
+              78,
+              210
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            40,
+            140,
+            255,
+            235
+          ],
+          "visuals": {
+            "rims": 9,
+            "spoiler": 5,
+            "exhaust": 4,
+            "hood": 1,
+            "front_bumper": 6
+          },
+          "cash_bet": 100000,
+          "cash_reward": 220000,
+          "ai_skill": 0.96
+        },
+        {
+          "id": "t6_boss",
+          "name": "Christian Absolut",
+          "title": "FINAL BOSS - Jesko Drag King",
+          "is_boss": true,
+          "car_id": "car_060_jesko",
+          "engine_swap_id": "",
+          "mech_stage": 3,
+          "fi_id": "fi_twin_pro",
+          "nos_id": "nos_350",
+          "boost_bar": 2.6,
+          "paint": {
+            "color": [
+              242,
+              245,
+              248
+            ],
+            "finish": "PEARL"
+          },
+          "neon_color": [
+            255,
+            165,
+            20,
+            250
+          ],
+          "visuals": {
+            "rims": 9,
+            "spoiler": 5,
+            "exhaust": 9,
+            "hood": 6,
+            "front_bumper": 9
+          },
+          "cash_bet": 150000,
+          "cash_reward": 350000,
+          "ai_skill": 0.97
+        }
+      ]
+    }
+  ]
+}

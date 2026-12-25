@@ -1,0 +1,35 @@
+# CLAUDE.md — Regras Permanentes do Projeto (Drag Racing 2D/2.5D)
+
+Este documento define as regras arquiteturais e técnicas obrigatórias deste projeto. Todas as implementações e alterações devem respeitar integralmente estas diretrizes.
+
+## 1. Stack Tecnológica
+- **Linguagem:** C++17 estrito (`-std=c++17`), código limpo, modular e portável.
+- **Motor Gráfico / Áudio / Input:** **Raylib** (compatível com Raylib 5.x no Windows/PC e `switch-raylib` / `libnx` na Nintendo Switch).
+- **Serialização e Dados:** **`nlohmann/json`** para toda a base de dados (`data/*.json`) e sistema de gravação (`save.json`).
+
+## 2. Compilação Dupla Obrigatória
+- **Windows / PC:** `CMakeLists.txt` completo, capaz de compilar nativamente no Windows (MSVC / MinGW-w64) e cross-compilar para Windows `.exe`, gerando um executável limpo sem erros nem warnings.
+- **Nintendo Switch (Homebrew):** `Makefile` configurado para a toolchain oficial **`devkitPro` / `libnx` (`devkitA64`)**, empacotando `data/` em `romfs` e gerando o ficheiro final `drag_racing.nro` com ícone e metadados NACP.
+- **Isolamento de Plataforma:** Código específico da Nintendo Switch (`<switch.h>`, `romfsInit()`, `romfsExit()`, caminhos `sdmc:/switch/drag_racing/save.json`) deve estar sempre protegido por `#ifdef __SWITCH__`.
+
+## 3. Qualidade de Código — Proibições Absolutas
+- **PROIBIDO** usar comentários `// TODO`, `// FIXME`, placeholders ou stubs.
+- **PROIBIDO** deixar funções vazias, menus inativos ou mecânicas por implementar.
+- **PROIBIDO** abreviar, truncar ou omitir entradas nos ficheiros JSON (`...`, `"etc"`). Todos os dados têm de estar 100% preenchidos e funcionais.
+
+## 4. Física em Fixed Timestep (60 FPS Estáveis)
+- Toda a simulação física (curva de binário por RPM, relações de caixa, embraiagem, wheelspin, temperatura de pneus no burnout, transferência de peso/wheelie, arrasto aerodinâmico, turbo boost/lag, nitro e sobreaquecimento do motor) **tem obrigatoriamente de correr em Fixed Timestep** (`FIXED_DT = 1.0 / 120.0` ou `1.0 / 60.0` com acumulador de tempo), totalmente independente do framerate de renderização, garantindo determinismo e 60 FPS estáveis na Nintendo Switch (1280x720).
+
+## 5. Base de Dados 100% Data-Driven (`data/`)
+- Nenhum carro, motor, peça ou rival deve estar hardcoded no C++. Tudo é carregado dinamicamente de `data/`:
+  - `data/cars.json`: **Pelo menos 60 carros completos** (meta implementada: **110 carros completos** cobrindo JDM, Muscle, Europeus, Supercars, Pocket Rockets, Clássicos e Sleepers), com peso, tração (`FWD`/`RWD`/`AWD`), motor de origem, caixa, preço e perfil geométrico completo para renderização vetorial/procedural por camadas.
+  - `data/engines.json`: Motores de origem e motores para **Engine Swap**, com curvas reais de binário por RPM, peso, redline, aspiração nativa, limite térmico e perfil de síntese sonora procedural.
+  - `data/parts.json`: Upgrades mecânicos, sistemas de indução forçada (Turbo Single, Twin-Turbo, Supercharger, Nitro) e ~10 variações visuais por categoria (para-choques frente/trás, saias, capôs, ailerons, óticas, farolins, jantes, escapes, bancos/roll cage).
+  - `data/career.json`: Tiers de carreira completos, rivais com builds personalizadas, apostas em dinheiro e **Pink Slips**, e Bosses por Tier.
+
+## 6. Estrutura Modular Obrigatória
+- `core/` — Gestão da aplicação, carregamento da base de dados JSON, estado global do jogador, Save System (`sdmc:/switch/drag_racing/save.json` na Switch e `save.json` no PC) e mapeamento unificado de Input (Joy-Con / Pro Controller + Teclado).
+- `physics/` — Simulação longitudinal 2.5D em fixed timestep, transmissão manual obrigatória, embraiagem, launch control, burnout/aquecimento de pneus, Christmas Tree (tempo de reação + Red Light), sobreaquecimento/explosão do motor, IA dos rivais e cálculo de Dyno.
+- `audio/` — Sintetizador de áudio procedural em tempo real via `AudioStream` do Raylib (harmónicos de 4 cil, 5 cil, 6 em linha, Boxer, V6, V8, V10, V12, W16 e Rotativo, escape desportivo, turbo spool, blow-off valve, screech de pneus e estouros de backfire).
+- `render/` — Renderizador vetorial/procedural 2.5D por camadas (suportando sprites PNG opcionais em `assets/`), pintura (sólida, metálica, perolada, mate), vinis multi-camada, néons com reflexo no asfalto, travões, interior/bancos/roll cage, transferência de peso/wheelie, fumo volumétrico, chamas de backfire/nitro e pista de drag detalhada.
+- `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 4 estilos de HUD selecionáveis.

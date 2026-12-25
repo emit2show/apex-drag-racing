@@ -1,0 +1,1326 @@
+{
+  "mechanical": [
+    {
+      "id": "intake_stock",
+      "category": "intake",
+      "name": "Admissão OEM",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "intake_s1",
+      "category": "intake",
+      "name": "Filtro Cónico Desportivo",
+      "stage": 1,
+      "price": 650,
+      "torque_mult": 1.03,
+      "weight_delta_kg": -2,
+      "rpm_bonus": 0,
+      "heat_mult": 0.99,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.04
+    },
+    {
+      "id": "intake_s2",
+      "category": "intake",
+      "name": "Cold Air Intake Carbono",
+      "stage": 2,
+      "price": 1800,
+      "torque_mult": 1.06,
+      "weight_delta_kg": -4,
+      "rpm_bonus": 100,
+      "heat_mult": 0.97,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.08
+    },
+    {
+      "id": "intake_s3",
+      "category": "intake",
+      "name": "ITBs / Coletor Billet Race",
+      "stage": 3,
+      "price": 4200,
+      "torque_mult": 1.11,
+      "weight_delta_kg": -6,
+      "rpm_bonus": 200,
+      "heat_mult": 0.95,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.14
+    },
+    {
+      "id": "exhaust_stock",
+      "category": "exhaust",
+      "name": "Escape de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "exhaust_s1",
+      "category": "exhaust",
+      "name": "Cat-Back Inox Desportivo",
+      "stage": 1,
+      "price": 1100,
+      "torque_mult": 1.04,
+      "weight_delta_kg": -6,
+      "rpm_bonus": 0,
+      "heat_mult": 0.98,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.25
+    },
+    {
+      "id": "exhaust_s2",
+      "category": "exhaust",
+      "name": "Linha Completa + Coletor Inox",
+      "stage": 2,
+      "price": 2700,
+      "torque_mult": 1.08,
+      "weight_delta_kg": -13,
+      "rpm_bonus": 100,
+      "heat_mult": 0.96,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.52
+    },
+    {
+      "id": "exhaust_s3",
+      "category": "exhaust",
+      "name": "Linha Direta Titânio Drag Spec",
+      "stage": 3,
+      "price": 5600,
+      "torque_mult": 1.14,
+      "weight_delta_kg": -22,
+      "rpm_bonus": 200,
+      "heat_mult": 0.94,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.85
+    },
+    {
+      "id": "cam_stock",
+      "category": "camshaft",
+      "name": "Árvore de Cames OEM",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "cam_s1",
+      "category": "camshaft",
+      "name": "Cames Street Fast-Road 264°",
+      "stage": 1,
+      "price": 1500,
+      "torque_mult": 1.05,
+      "weight_delta_kg": -1,
+      "rpm_bonus": 200,
+      "heat_mult": 1.02,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.06
+    },
+    {
+      "id": "cam_s2",
+      "category": "camshaft",
+      "name": "Cames Track 272° + Molas Titânio",
+      "stage": 2,
+      "price": 3400,
+      "torque_mult": 1.1,
+      "weight_delta_kg": -2,
+      "rpm_bonus": 450,
+      "heat_mult": 1.04,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.12
+    },
+    {
+      "id": "cam_s3",
+      "category": "camshaft",
+      "name": "Cames Drag Pro 304° Solid Lifter",
+      "stage": 3,
+      "price": 6800,
+      "torque_mult": 1.17,
+      "weight_delta_kg": -3,
+      "rpm_bonus": 800,
+      "heat_mult": 1.06,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.2
+    },
+    {
+      "id": "internals_stock",
+      "category": "internals",
+      "name": "Internos OEM",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "max_temp_bonus_c": 0.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "internals_s1",
+      "category": "internals",
+      "name": "Bielas Reforçadas + Parafusos ARP",
+      "stage": 1,
+      "price": 2400,
+      "torque_mult": 1.04,
+      "weight_delta_kg": -2,
+      "rpm_bonus": 150,
+      "heat_mult": 0.92,
+      "max_temp_bonus_c": 6.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "internals_s2",
+      "category": "internals",
+      "name": "Pistões Forjados & Bielas H-Beam",
+      "stage": 2,
+      "price": 5800,
+      "torque_mult": 1.09,
+      "weight_delta_kg": -4,
+      "rpm_bonus": 350,
+      "heat_mult": 0.84,
+      "max_temp_bonus_c": 13.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "internals_s3",
+      "category": "internals",
+      "name": "Bloco Billet + Cambota Forjada Drag",
+      "stage": 3,
+      "price": 12500,
+      "torque_mult": 1.16,
+      "weight_delta_kg": -8,
+      "rpm_bonus": 600,
+      "heat_mult": 0.74,
+      "max_temp_bonus_c": 22.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "ecu_stock",
+      "category": "ecu",
+      "name": "Centralina OEM",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "ecu_s1",
+      "category": "ecu",
+      "name": "Reprogramação Stage 1",
+      "stage": 1,
+      "price": 950,
+      "torque_mult": 1.06,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 150,
+      "heat_mult": 1.02,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "ecu_s2",
+      "category": "ecu",
+      "name": "ECU Piggyback + Anti-Lag",
+      "stage": 2,
+      "price": 2600,
+      "torque_mult": 1.11,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 300,
+      "heat_mult": 1.03,
+      "shift_time_mult": 0.95,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.05
+    },
+    {
+      "id": "ecu_s3",
+      "category": "ecu",
+      "name": "ECU Standalone Motorsport + E85",
+      "stage": 3,
+      "price": 5900,
+      "torque_mult": 1.18,
+      "weight_delta_kg": -1,
+      "rpm_bonus": 500,
+      "heat_mult": 0.96,
+      "shift_time_mult": 0.9,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.1
+    },
+    {
+      "id": "weight_stock",
+      "category": "weight_reduction",
+      "name": "Chassis Completo de Estrada",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "weight_mult": 1.0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "weight_s1",
+      "category": "weight_reduction",
+      "name": "Remoção Bancos Traseiros & Isolamento",
+      "stage": 1,
+      "price": 1200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -35,
+      "weight_mult": 0.96,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "weight_s2",
+      "category": "weight_reduction",
+      "name": "Painéis em Fibra + Vidros Lexan",
+      "stage": 2,
+      "price": 3900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -75,
+      "weight_mult": 0.91,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "weight_s3",
+      "category": "weight_reduction",
+      "name": "Chassis Tubuar & Carbono Integral",
+      "stage": 3,
+      "price": 9800,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -130,
+      "weight_mult": 0.84,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "brakes_stock",
+      "category": "brakes",
+      "name": "Travões OEM",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "brake_force_mult": 1.0,
+      "caliper_color": [
+        150,
+        155,
+        160
+      ],
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "brakes_s1",
+      "category": "brakes",
+      "name": "Discos Ranhurados + Pastilhas Sport",
+      "stage": 1,
+      "price": 1100,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -3,
+      "brake_force_mult": 1.22,
+      "caliper_color": [
+        220,
+        40,
+        40
+      ],
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "brakes_s2",
+      "category": "brakes",
+      "name": "Kit 6 Êmbolos + Line-Lock Burnout",
+      "stage": 2,
+      "price": 2900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -7,
+      "brake_force_mult": 1.45,
+      "caliper_color": [
+        240,
+        190,
+        20
+      ],
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "brakes_s3",
+      "category": "brakes",
+      "name": "Carbocerâmicos Ultraleves Drag",
+      "stage": 3,
+      "price": 6400,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -16,
+      "brake_force_mult": 1.75,
+      "caliper_color": [
+        30,
+        190,
+        245
+      ],
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "clutch_stock",
+      "category": "clutch",
+      "name": "Embraiagem Orgânica OEM",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "clutch_s1",
+      "category": "clutch",
+      "name": "Embraiagem Reforçada + Volante Leve",
+      "stage": 1,
+      "price": 1350,
+      "torque_mult": 1.01,
+      "weight_delta_kg": -5,
+      "rpm_bonus": 50,
+      "heat_mult": 1.0,
+      "shift_time_mult": 0.8,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "clutch_s2",
+      "category": "clutch",
+      "name": "Embraiagem Bi-Disco Cerâmica",
+      "stage": 2,
+      "price": 3200,
+      "torque_mult": 1.02,
+      "weight_delta_kg": -8,
+      "rpm_bonus": 100,
+      "heat_mult": 1.0,
+      "shift_time_mult": 0.6,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "clutch_s3",
+      "category": "clutch",
+      "name": "Tri-Disco Carbono + Caixa Dog-Box",
+      "stage": 3,
+      "price": 7800,
+      "torque_mult": 1.03,
+      "weight_delta_kg": -12,
+      "rpm_bonus": 150,
+      "heat_mult": 1.0,
+      "shift_time_mult": 0.38,
+      "grip_bonus": 0.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "tires_stock",
+      "category": "tires",
+      "name": "Pneus Radiais de Estrada",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.0,
+      "opt_temp_c": 65.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "tires_s1",
+      "category": "tires",
+      "name": "Pneus Ultra-High Performance",
+      "stage": 1,
+      "price": 1200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -2,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.16,
+      "opt_temp_c": 75.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "tires_s2",
+      "category": "tires",
+      "name": "Pneus Semi-Slicks Homologados",
+      "stage": 2,
+      "price": 2900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -4,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.34,
+      "opt_temp_c": 85.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "tires_s3",
+      "category": "tires",
+      "name": "Drag Radials Mickey Spec",
+      "stage": 3,
+      "price": 5400,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -6,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.56,
+      "opt_temp_c": 92.0,
+      "exhaust_bass": 0.0
+    },
+    {
+      "id": "tires_s4",
+      "category": "tires",
+      "name": "Full Drag Slicks Wrinkle-Wall",
+      "stage": 4,
+      "price": 8900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -8,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.82,
+      "opt_temp_c": 98.0,
+      "exhaust_bass": 0.0
+    }
+  ],
+  "forced_induction": [
+    {
+      "id": "fi_stock",
+      "name": "Indução de Origem do Motor",
+      "type": "STOCK",
+      "price": 0,
+      "max_boost_bar": 0.0,
+      "spool_rate": 4.0,
+      "min_spool_rpm_ratio": 0.3,
+      "efficiency": 1.0,
+      "weight_kg": 0,
+      "heat_factor": 1.0,
+      "whistle_gain": 0.35
+    },
+    {
+      "id": "fi_single_street",
+      "name": "Kit Single Turbo Street Garrett",
+      "type": "SINGLE_TURBO",
+      "price": 4800,
+      "max_boost_bar": 1.25,
+      "spool_rate": 3.4,
+      "min_spool_rpm_ratio": 0.36,
+      "efficiency": 0.54,
+      "weight_kg": 18,
+      "heat_factor": 1.14,
+      "whistle_gain": 0.65
+    },
+    {
+      "id": "fi_single_pro",
+      "name": "Big Single Turbo Precision 88mm",
+      "type": "SINGLE_TURBO",
+      "price": 11500,
+      "max_boost_bar": 2.4,
+      "spool_rate": 2.1,
+      "min_spool_rpm_ratio": 0.48,
+      "efficiency": 0.62,
+      "weight_kg": 24,
+      "heat_factor": 1.32,
+      "whistle_gain": 0.95
+    },
+    {
+      "id": "fi_twin_street",
+      "name": "Kit Twin-Turbo Sequencial",
+      "type": "TWIN_TURBO",
+      "price": 6900,
+      "max_boost_bar": 1.45,
+      "spool_rate": 4.5,
+      "min_spool_rpm_ratio": 0.28,
+      "efficiency": 0.56,
+      "weight_kg": 22,
+      "heat_factor": 1.16,
+      "whistle_gain": 0.72
+    },
+    {
+      "id": "fi_twin_pro",
+      "name": "Twin-Turbo Billet Ball-Bearing Pro",
+      "type": "TWIN_TURBO",
+      "price": 14800,
+      "max_boost_bar": 2.6,
+      "spool_rate": 3.8,
+      "min_spool_rpm_ratio": 0.33,
+      "efficiency": 0.64,
+      "weight_kg": 26,
+      "heat_factor": 1.34,
+      "whistle_gain": 1.0
+    },
+    {
+      "id": "fi_sc_roots",
+      "name": "Supercharger Roots Blower",
+      "type": "SUPERCHARGER",
+      "price": 5900,
+      "max_boost_bar": 1.15,
+      "spool_rate": 14.0,
+      "min_spool_rpm_ratio": 0.14,
+      "efficiency": 0.48,
+      "weight_kg": 28,
+      "heat_factor": 1.15,
+      "whistle_gain": 0.75
+    },
+    {
+      "id": "fi_sc_pro",
+      "name": "Twin-Screw Whipple 3.8L Pro",
+      "type": "SUPERCHARGER",
+      "price": 12900,
+      "max_boost_bar": 1.95,
+      "spool_rate": 16.0,
+      "min_spool_rpm_ratio": 0.12,
+      "efficiency": 0.55,
+      "weight_kg": 32,
+      "heat_factor": 1.26,
+      "whistle_gain": 0.92
+    }
+  ],
+  "nitrous": [
+    {
+      "id": "nos_none",
+      "name": "Sem Nitro",
+      "price": 0,
+      "power_kw_bonus": 0,
+      "torque_nm_bonus": 0,
+      "capacity_sec": 0.0,
+      "heat_per_sec": 0.0,
+      "weight_kg": 0
+    },
+    {
+      "id": "nos_50",
+      "name": "Kit Nitro Dry Shot +50 CV",
+      "price": 1400,
+      "power_kw_bonus": 37,
+      "torque_nm_bonus": 75,
+      "capacity_sec": 4.5,
+      "heat_per_sec": 4.2,
+      "weight_kg": 8
+    },
+    {
+      "id": "nos_100",
+      "name": "Kit Nitro Wet Shot +100 CV",
+      "price": 2900,
+      "power_kw_bonus": 74,
+      "torque_nm_bonus": 145,
+      "capacity_sec": 5.0,
+      "heat_per_sec": 6.5,
+      "weight_kg": 10
+    },
+    {
+      "id": "nos_200",
+      "name": "Direct Port Nitrous +200 CV",
+      "price": 5800,
+      "power_kw_bonus": 147,
+      "torque_nm_bonus": 285,
+      "capacity_sec": 5.5,
+      "heat_per_sec": 9.8,
+      "weight_kg": 12
+    },
+    {
+      "id": "nos_350",
+      "name": "Dual-Bottle Pro Fogger +350 CV",
+      "price": 10500,
+      "power_kw_bonus": 257,
+      "torque_nm_bonus": 480,
+      "capacity_sec": 6.0,
+      "heat_per_sec": 13.8,
+      "weight_kg": 16
+    }
+  ],
+  "visual": {
+    "front_bumper": [
+      {
+        "id": "fb_0",
+        "style_index": 0,
+        "name": "OEM Original",
+        "price": 0
+      },
+      {
+        "id": "fb_1",
+        "style_index": 1,
+        "name": "Lip Frontal Street",
+        "price": 450
+      },
+      {
+        "id": "fb_2",
+        "style_index": 2,
+        "name": "JDM Aero Spec",
+        "price": 850
+      },
+      {
+        "id": "fb_3",
+        "style_index": 3,
+        "name": "Splitter Time Attack",
+        "price": 1200
+      },
+      {
+        "id": "fb_4",
+        "style_index": 4,
+        "name": "Drift Vertex Cut",
+        "price": 980
+      },
+      {
+        "id": "fb_5",
+        "style_index": 5,
+        "name": "Intercooler Exposto",
+        "price": 1350
+      },
+      {
+        "id": "fb_6",
+        "style_index": 6,
+        "name": "Canards Carbono GT",
+        "price": 1600
+      },
+      {
+        "id": "fb_7",
+        "style_index": 7,
+        "name": "Classic Chin Spoiler",
+        "price": 700
+      },
+      {
+        "id": "fb_8",
+        "style_index": 8,
+        "name": "Widebody Pandem Nose",
+        "price": 2100
+      },
+      {
+        "id": "fb_9",
+        "style_index": 9,
+        "name": "Pro Drag Aero Smooth",
+        "price": 2500
+      }
+    ],
+    "rear_bumper": [
+      {
+        "id": "rb_0",
+        "style_index": 0,
+        "name": "OEM Original",
+        "price": 0
+      },
+      {
+        "id": "rb_1",
+        "style_index": 1,
+        "name": "Spats Traseiros JDM",
+        "price": 420
+      },
+      {
+        "id": "rb_2",
+        "style_index": 2,
+        "name": "Difusor Street 3-Fins",
+        "price": 820
+      },
+      {
+        "id": "rb_3",
+        "style_index": 3,
+        "name": "Difusor GT Carbono",
+        "price": 1350
+      },
+      {
+        "id": "rb_4",
+        "style_index": 4,
+        "name": "Bumper Cut Drift/Track",
+        "price": 900
+      },
+      {
+        "id": "rb_5",
+        "style_index": 5,
+        "name": "Suporte Paraquedas Drag",
+        "price": 1950
+      },
+      {
+        "id": "rb_6",
+        "style_index": 6,
+        "name": "Time Attack Venturi",
+        "price": 1700
+      },
+      {
+        "id": "rb_7",
+        "style_index": 7,
+        "name": "Classic Clean Delete",
+        "price": 600
+      },
+      {
+        "id": "rb_8",
+        "style_index": 8,
+        "name": "Widebody Rear Apron",
+        "price": 1850
+      },
+      {
+        "id": "rb_9",
+        "style_index": 9,
+        "name": "Pro Mod Drag Diffuser",
+        "price": 2400
+      }
+    ],
+    "side_skirt": [
+      {
+        "id": "ss_0",
+        "style_index": 0,
+        "name": "OEM Original",
+        "price": 0
+      },
+      {
+        "id": "ss_1",
+        "style_index": 1,
+        "name": "Lâmina Lateral Preta",
+        "price": 380
+      },
+      {
+        "id": "ss_2",
+        "style_index": 2,
+        "name": "Saia JDM Profunda",
+        "price": 720
+      },
+      {
+        "id": "ss_3",
+        "style_index": 3,
+        "name": "Carbon Winglet Skirt",
+        "price": 1100
+      },
+      {
+        "id": "ss_4",
+        "style_index": 4,
+        "name": "Drift Aero Step",
+        "price": 850
+      },
+      {
+        "id": "ss_5",
+        "style_index": 5,
+        "name": "Side-Exit Cutout",
+        "price": 950
+      },
+      {
+        "id": "ss_6",
+        "style_index": 6,
+        "name": "GT3 Vent Skirt",
+        "price": 1300
+      },
+      {
+        "id": "ss_7",
+        "style_index": 7,
+        "name": "Classic Rocker Trim",
+        "price": 500
+      },
+      {
+        "id": "ss_8",
+        "style_index": 8,
+        "name": "Widebody Overfender Sill",
+        "price": 1900
+      },
+      {
+        "id": "ss_9",
+        "style_index": 9,
+        "name": "Drag Ground-Seal Skirt",
+        "price": 1600
+      }
+    ],
+    "hood": [
+      {
+        "id": "hd_0",
+        "style_index": 0,
+        "name": "Capô OEM",
+        "price": 0
+      },
+      {
+        "id": "hd_1",
+        "style_index": 1,
+        "name": "Capô Fibra de Carbono",
+        "price": 950
+      },
+      {
+        "id": "hd_2",
+        "style_index": 2,
+        "name": "Capô Ventilado JDM",
+        "price": 1250
+      },
+      {
+        "id": "hd_3",
+        "style_index": 3,
+        "name": "Cowl Induction Muscle",
+        "price": 1300
+      },
+      {
+        "id": "hd_4",
+        "style_index": 4,
+        "name": "Twin Scoop Ram-Air",
+        "price": 1400
+      },
+      {
+        "id": "hd_5",
+        "style_index": 5,
+        "name": "Blower Supercharger Cut",
+        "price": 2200
+      },
+      {
+        "id": "hd_6",
+        "style_index": 6,
+        "name": "Janela Acrílica Motor",
+        "price": 1750
+      },
+      {
+        "id": "hd_7",
+        "style_index": 7,
+        "name": "Rally NACA Ducts",
+        "price": 1150
+      },
+      {
+        "id": "hd_8",
+        "style_index": 8,
+        "name": "GT Louvered Aero",
+        "price": 1650
+      },
+      {
+        "id": "hd_9",
+        "style_index": 9,
+        "name": "Pro Drag Outlaw Scoop",
+        "price": 2400
+      }
+    ],
+    "spoiler": [
+      {
+        "id": "sp_0",
+        "style_index": 0,
+        "name": "Stock / Original",
+        "price": 0
+      },
+      {
+        "id": "sp_1",
+        "style_index": 1,
+        "name": "Wing Delete (Limpo)",
+        "price": 200
+      },
+      {
+        "id": "sp_2",
+        "style_index": 2,
+        "name": "Ducktail Carbono",
+        "price": 680
+      },
+      {
+        "id": "sp_3",
+        "style_index": 3,
+        "name": "Aileron Alto JDM",
+        "price": 1100
+      },
+      {
+        "id": "sp_4",
+        "style_index": 4,
+        "name": "GT Wing Alumínio",
+        "price": 1550
+      },
+      {
+        "id": "sp_5",
+        "style_index": 5,
+        "name": "Swan-Neck Carbono GT3",
+        "price": 2100
+      },
+      {
+        "id": "sp_6",
+        "style_index": 6,
+        "name": "Drag Wing Pro + Tirantes",
+        "price": 2300
+      },
+      {
+        "id": "sp_7",
+        "style_index": 7,
+        "name": "Whale Tail Clássico",
+        "price": 1250
+      },
+      {
+        "id": "sp_8",
+        "style_index": 8,
+        "name": "Rally Roof/Hatch Bi-Plano",
+        "price": 1450
+      },
+      {
+        "id": "sp_9",
+        "style_index": 9,
+        "name": "Time Attack Big Wing",
+        "price": 2600
+      }
+    ],
+    "headlights": [
+      {
+        "id": "hl_0",
+        "style_index": 0,
+        "name": "Óticas OEM",
+        "price": 0
+      },
+      {
+        "id": "hl_1",
+        "style_index": 1,
+        "name": "Xenon Branco Puro",
+        "price": 350
+      },
+      {
+        "id": "hl_2",
+        "style_index": 2,
+        "name": "Amarelo Endurance GT",
+        "price": 420
+      },
+      {
+        "id": "hl_3",
+        "style_index": 3,
+        "name": "Óticas Fumadas Dark",
+        "price": 480
+      },
+      {
+        "id": "hl_4",
+        "style_index": 4,
+        "name": "Angel Eyes Halo",
+        "price": 650
+      },
+      {
+        "id": "hl_5",
+        "style_index": 5,
+        "name": "Barra LED Matrix",
+        "price": 850
+      },
+      {
+        "id": "hl_6",
+        "style_index": 6,
+        "name": "Sleepy-Eye / Retro Projetor",
+        "price": 580
+      },
+      {
+        "id": "hl_7",
+        "style_index": 7,
+        "name": "Drag Intake Headlight Duct",
+        "price": 950
+      },
+      {
+        "id": "hl_8",
+        "style_index": 8,
+        "name": "Azul Ice Hidrogénio",
+        "price": 520
+      },
+      {
+        "id": "hl_9",
+        "style_index": 9,
+        "name": "Cyber Neon RGB",
+        "price": 1100
+      }
+    ],
+    "taillights": [
+      {
+        "id": "tl_0",
+        "style_index": 0,
+        "name": "Farolins OEM",
+        "price": 0
+      },
+      {
+        "id": "tl_1",
+        "style_index": 1,
+        "name": "Fumados Escuros",
+        "price": 350
+      },
+      {
+        "id": "tl_2",
+        "style_index": 2,
+        "name": "Clear Lens JDM",
+        "price": 480
+      },
+      {
+        "id": "tl_3",
+        "style_index": 3,
+        "name": "Quad-Ring LED",
+        "price": 680
+      },
+      {
+        "id": "tl_4",
+        "style_index": 4,
+        "name": "Barra LED Contínua",
+        "price": 850
+      },
+      {
+        "id": "tl_5",
+        "style_index": 5,
+        "name": "Âmbar/Vermelho Clássico",
+        "price": 320
+      },
+      {
+        "id": "tl_6",
+        "style_index": 6,
+        "name": "Blackout Stealth",
+        "price": 540
+      },
+      {
+        "id": "tl_7",
+        "style_index": 7,
+        "name": "Sequential Laser Red",
+        "price": 920
+      },
+      {
+        "id": "tl_8",
+        "style_index": 8,
+        "name": "Retro Duplo",
+        "price": 460
+      },
+      {
+        "id": "tl_9",
+        "style_index": 9,
+        "name": "Cyber Neon Pink/Cyan",
+        "price": 1050
+      }
+    ],
+    "rims": [
+      {
+        "id": "rm_0",
+        "style_index": 0,
+        "name": "Jantes OEM Stock",
+        "price": 0
+      },
+      {
+        "id": "rm_1",
+        "style_index": 1,
+        "name": "Volk 6-Raios JDM",
+        "price": 1200
+      },
+      {
+        "id": "rm_2",
+        "style_index": 2,
+        "name": "5-Raios Desportivas",
+        "price": 980
+      },
+      {
+        "id": "rm_3",
+        "style_index": 3,
+        "name": "Malha Clássica BBS",
+        "price": 1450
+      },
+      {
+        "id": "rm_4",
+        "style_index": 4,
+        "name": "Twin-5 Forged GT",
+        "price": 1650
+      },
+      {
+        "id": "rm_5",
+        "style_index": 5,
+        "name": "Deep-Dish Lip Polido",
+        "price": 1500
+      },
+      {
+        "id": "rm_6",
+        "style_index": 6,
+        "name": "Weld Drag Beadlock",
+        "price": 1950
+      },
+      {
+        "id": "rm_7",
+        "style_index": 7,
+        "name": "Aero Turbofan Rally",
+        "price": 1750
+      },
+      {
+        "id": "rm_8",
+        "style_index": 8,
+        "name": "Muscle 5-Star Cragar",
+        "price": 1150
+      },
+      {
+        "id": "rm_9",
+        "style_index": 9,
+        "name": "Carbono Y-Spoke Hyper",
+        "price": 2800
+      }
+    ],
+    "exhaust_visual": [
+      {
+        "id": "exv_0",
+        "style_index": 0,
+        "name": "Ponteira OEM",
+        "price": 0
+      },
+      {
+        "id": "exv_1",
+        "style_index": 1,
+        "name": "Canhão JDM Inclinado",
+        "price": 420
+      },
+      {
+        "id": "exv_2",
+        "style_index": 2,
+        "name": "Titânio Azul Queimado",
+        "price": 680
+      },
+      {
+        "id": "exv_3",
+        "style_index": 3,
+        "name": "Dupla Saída Inox",
+        "price": 550
+      },
+      {
+        "id": "exv_4",
+        "style_index": 4,
+        "name": "Quad-Tips M/AMG",
+        "price": 850
+      },
+      {
+        "id": "exv_5",
+        "style_index": 5,
+        "name": "Oval RS Grande",
+        "price": 620
+      },
+      {
+        "id": "exv_6",
+        "style_index": 6,
+        "name": "Shotgun Pipes Bosozoku",
+        "price": 780
+      },
+      {
+        "id": "exv_7",
+        "style_index": 7,
+        "name": "Side-Exit Lateral",
+        "price": 950
+      },
+      {
+        "id": "exv_8",
+        "style_index": 8,
+        "name": "Hood/Fender Screamer Dump",
+        "price": 1250
+      },
+      {
+        "id": "exv_9",
+        "style_index": 9,
+        "name": "Pro Drag Zoomie Pipes",
+        "price": 1600
+      }
+    ],
+    "interior": [
+      {
+        "id": "int_0",
+        "style_index": 0,
+        "name": "Interior OEM",
+        "price": 0
+      },
+      {
+        "id": "int_1",
+        "style_index": 1,
+        "name": "Bancos Desportivos Pretos",
+        "price": 650
+      },
+      {
+        "id": "int_2",
+        "style_index": 2,
+        "name": "Backet Vermelha JDM",
+        "price": 1100
+      },
+      {
+        "id": "int_3",
+        "style_index": 3,
+        "name": "Backet Carbono/Kevlar",
+        "price": 1550
+      },
+      {
+        "id": "int_4",
+        "style_index": 4,
+        "name": "Meia Roll-Cage + Backet",
+        "price": 1950
+      },
+      {
+        "id": "int_5",
+        "style_index": 5,
+        "name": "Roll-Cage Completa FIA",
+        "price": 2600
+      },
+      {
+        "id": "int_6",
+        "style_index": 6,
+        "name": "Roll-Cage Azul Cusco",
+        "price": 2750
+      },
+      {
+        "id": "int_7",
+        "style_index": 7,
+        "name": "Backet Alumínio Kirkey + Cage",
+        "price": 2900
+      },
+      {
+        "id": "int_8",
+        "style_index": 8,
+        "name": "Interior Alcantara Gold Cage",
+        "price": 3100
+      },
+      {
+        "id": "int_9",
+        "style_index": 9,
+        "name": "Gaiola Tubuar Pro Drag",
+        "price": 3600
+      }
+    ]
+  }
+}

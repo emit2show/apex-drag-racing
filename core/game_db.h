@@ -1,0 +1,54 @@
+#pragma once
+
+#include "types.h"
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace drag {
+
+class GameDatabase {
+public:
+    bool LoadAll(std::string& out_error);
+    std::string ResolveDataFilePath(const std::string& filename) const;
+
+    const std::vector<CarDef>& Cars() const { return cars_; }
+    const std::vector<EngineDef>& Engines() const { return engines_; }
+    const std::vector<CareerTierDef>& CareerTiers() const { return career_tiers_; }
+
+    const CarDef* FindCar(const std::string& id) const;
+    const EngineDef* FindEngine(const std::string& id) const;
+    const MechPartDef* FindMechPart(const std::string& id) const;
+    const ForcedInductionDef* FindForcedInduction(const std::string& id) const;
+    const NitrousDef* FindNitrous(const std::string& id) const;
+    const VisualPartDef* FindVisualPart(const std::string& category, int style_index) const;
+
+    std::vector<const MechPartDef*> GetMechPartsByCategory(const std::string& category) const;
+    const std::vector<ForcedInductionDef>& ForcedInductions() const { return forced_inductions_; }
+    const std::vector<NitrousDef>& NitrousKits() const { return nitrous_kits_; }
+    const std::vector<VisualPartDef>& GetVisualParts(const std::string& category) const;
+
+    OwnedCar CreateStockOwnedCar(const CarDef& car_def, int uid) const;
+    OwnedCar BuildRivalOwnedCar(const RivalDef& rival) const;
+    ComputedCarStats ComputeCarStats(const OwnedCar& owned) const;
+    float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active) const;
+
+private:
+    float InterpolateRawTorque(const EngineDef& eng, float rpm) const;
+
+    std::vector<CarDef> cars_;
+    std::vector<EngineDef> engines_;
+    std::vector<MechPartDef> mech_parts_;
+    std::vector<ForcedInductionDef> forced_inductions_;
+    std::vector<NitrousDef> nitrous_kits_;
+    std::unordered_map<std::string, std::vector<VisualPartDef>> visual_parts_;
+    std::vector<CareerTierDef> career_tiers_;
+
+    std::unordered_map<std::string, size_t> car_index_;
+    std::unordered_map<std::string, size_t> engine_index_;
+    std::unordered_map<std::string, size_t> mech_index_;
+    std::unordered_map<std::string, size_t> fi_index_;
+    std::unordered_map<std::string, size_t> nos_index_;
+};
+
+}  // namespace drag

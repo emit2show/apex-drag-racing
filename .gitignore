@@ -1,0 +1,27 @@
+# Ignore home directory dotfiles except .gitignore and .github
+.*
+!.gitignore
+!.github/
+!.github/**
+
+# Build outputs & intermediate artifacts
+/build-android/
+/build-native/
+/build_switch/
+/build-win/
+/upload/
+/assets
+*.elf
+*.nacp
+*.nro
+*.apk
+*.idsig
+*.exe
+*.o
+*.a
+save.json
+android/*.keystore
+
+# Prebuilt platform static libs (keep headers & customized raylib src)
+/third_party/raylib_android/
+/third_party/raylib_switch/

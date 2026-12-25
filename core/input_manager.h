@@ -1,0 +1,72 @@
+#pragma once
+
+#include <raylib.h>
+
+namespace drag {
+
+struct InputState {
+    // Driving analog/continuous [0..1]
+    float throttle = 0.0f;
+    float brake = 0.0f;
+    float clutch = 0.0f;
+
+    // Driving triggers/buttons
+    bool shift_up_pressed = false;
+    bool shift_down_pressed = false;
+    bool nitro_held = false;
+    bool hud_cycle_pressed = false;
+
+    // Menu navigation
+    bool nav_up = false;
+    bool nav_down = false;
+    bool nav_left = false;
+    bool nav_right = false;
+    bool tab_prev = false;
+    bool tab_next = false;
+    bool subtab_prev = false;
+    bool subtab_next = false;
+    bool confirm = false;
+    bool cancel = false;
+    bool special_action = false;  // X / Y / Space for secondary action (e.g., Pink Slips toggle / Dyno pull)
+    bool pause_pressed = false;
+    bool stage_pressed = false;
+
+    bool using_gamepad = false;
+    bool using_touch = false;
+};
+
+struct RaceTouchLayout {
+    static constexpr Rectangle kShiftDown{18.0f, 336.0f, 136.0f, 84.0f};
+    static constexpr Rectangle kStage{164.0f, 336.0f, 136.0f, 84.0f};
+    static constexpr Rectangle kBrake{18.0f, 430.0f, 136.0f, 88.0f};
+    static constexpr Rectangle kClutch{164.0f, 430.0f, 136.0f, 88.0f};
+
+    static constexpr Rectangle kNitro{1118.0f, 250.0f, 144.0f, 84.0f};
+    static constexpr Rectangle kShiftUp{964.0f, 344.0f, 144.0f, 108.0f};
+    static constexpr Rectangle kThrottle{1118.0f, 344.0f, 144.0f, 108.0f};
+
+    static constexpr Rectangle kHud{1052.0f, 58.0f, 98.0f, 34.0f};
+    static constexpr Rectangle kPause{1160.0f, 58.0f, 102.0f, 34.0f};
+};
+
+class InputManager {
+public:
+    void Poll(float dt);
+    const InputState& State() const { return state_; }
+    void SetRaceTouchActive(bool active) { race_touch_active_ = active; }
+
+private:
+    InputState state_{};
+    float repeat_timer_x_ = 0.0f;
+    float repeat_timer_y_ = 0.0f;
+    int last_stick_x_ = 0;
+    int last_stick_y_ = 0;
+    bool race_touch_active_ = false;
+    bool prev_touch_shift_up_ = false;
+    bool prev_touch_shift_down_ = false;
+    bool prev_touch_stage_ = false;
+    bool prev_touch_hud_ = false;
+    bool prev_touch_pause_ = false;
+};
+
+}  // namespace drag

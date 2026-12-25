@@ -1,0 +1,53 @@
+#pragma once
+
+#include "../audio/engine_synth.h"
+#include "../physics/drag_physics.h"
+#include "../physics/dyno_sim.h"
+#include "../render/car_renderer.h"
+#include "../render/particle_system.h"
+#include "../render/track_renderer.h"
+#include "../ui/hud_renderer.h"
+#include "../ui/ui_screens.h"
+#include "game_db.h"
+#include "input_manager.h"
+#include "save_manager.h"
+#include "types.h"
+
+namespace drag {
+
+class DragRacingApp {
+public:
+    static constexpr int kScreenWidth = 1280;
+    static constexpr int kScreenHeight = 720;
+
+    bool Initialize();
+    void Run();
+    void Shutdown();
+
+    // Headless automated validation of JSON DB, fixed-timestep physics, dyno, and save system
+    int RunHeadlessValidation();
+    int RunScreenshotTour(const std::string& out_dir);
+
+private:
+    GameDatabase db_;
+    SaveManager save_mgr_;
+    PlayerSaveData save_;
+    InputManager input_mgr_;
+
+    EngineAudioSynth audio_;
+    CarRenderer car_renderer_;
+    TrackRenderer track_renderer_;
+    ParticleSystem particles_;
+    HudRenderer hud_renderer_;
+    DragRaceSession race_session_;
+    DynoSimulator dyno_sim_;
+    UiScreens ui_;
+
+    double physics_accumulator_ = 0.0;
+    bool pending_shift_up_ = false;
+    bool pending_shift_down_ = false;
+    bool initialized_ = false;
+    Font ui_font_{};
+};
+
+}  // namespace drag

@@ -1,0 +1,147 @@
+#pragma once
+
+#include "../core/game_db.h"
+#include "../core/types.h"
+
+namespace drag {
+
+enum class RacePhase : int {
+    BURNOUT = 0,
+    STAGING = 1,
+    TREE_COUNTDOWN = 2,
+    RACING = 3,
+    FINISHED = 4
+};
+
+struct TelemetryData {
+    float reaction_time_sec = 0.0f;
+    bool reaction_recorded = false;
+    bool false_start_red_light = false;
+
+    float time_60ft_sec = 0.0f;
+    float time_eighth_sec = 0.0f;
+    float speed_eighth_kmh = 0.0f;
+    float time_quarter_sec = 0.0f;
+    float speed_quarter_kmh = 0.0f;
+    float time_half_sec = 0.0f;
+    float speed_half_kmh = 0.0f;
+
+    float finish_time_sec = 0.0f;
+    float finish_speed_kmh = 0.0f;
+    float peak_speed_kmh = 0.0f;
+    float peak_accel_g = 0.0f;
+};
+
+struct VehicleControlInput {
+    float throttle = 0.0f;
+    float brake = 0.0f;
+    float clutch = 0.0f;
+    bool shift_up = false;
+    bool shift_down = false;
+    bool nitro = false;
+};
+
+struct VehicleSimState {
+    float position_m = -6.0f;       // Starts in burnout box (-6m), stages at 0.0m
+    float speed_mps = 0.0f;
+    float accel_mps2 = 0.0f;
+
+    float rpm = 900.0f;
+    int gear = 1;                   // 0 = Neutral, 1..N = Forward gears
+    float shift_timer = 0.0f;
+    float rev_limiter_timer = 0.0f;
+
+    float current_boost_bar = 0.0f;
+    float tire_temp_c = 30.0f;
+    float engine_temp_c = 88.0f;
+    float overload_timer = 0.0f;
+    bool engine_blown = false;
+    bool just_blew_engine = false;
+
+    float nos_remaining_sec = 0.0f;
+    float nos_capacity_sec = 0.0f;
+    bool nitro_firing = false;
+
+    float wheel_slip_ratio = 0.0f;  // 0 = full hook, >0 = wheelspin
+    float wheel_rotation_rad = 0.0f;
+    float driven_wheel_omega = 0.0f;
+    float chassis_pitch_deg = 0.0f; // Positive = nose up (weight transfer / wheelie)
+    float pitch_vel_deg = 0.0f;
+
+    float bov_event_strength = 0.0f;
+    float backfire_intensity = 0.0f;
+    bool just_backfired = false;
+
+    bool staged = false;
+    bool finished = false;
+    TelemetryData telemetry;
+};
+
+class DragRaceSession {
+public:
+    static constexpr float kFixedDt = 1.0f / 120.0f;
+
+    void Initialize(const GameDatabase& db,
+                    const OwnedCar& player_car,
+                    const OwnedCar* opponent_car,
+                    float opponent_ai_skill,
+                    float target_distance_m);
+
+    // Fixed-timestep advance (called inside accumulator loop)
+    void StepFixed(const GameDatabase& db, const VehicleControlInput& player_input);
+
+    // Quick skip from burnout to staging line
+    void ForceStagePlayer();
+
+    RacePhase Phase() const { return phase_; }
+    float TargetDistanceM() const { return target_distance_m_; }
+    float RaceClockSec() const { return race_clock_sec_; }
+    float BurnoutTimerSec() const { return burnout_timer_sec_; }
+
+    // Christmas tree lights: 0=PreStage, 1=Stage, 2=Amber1, 3=Amber2, 4=Amber3, 5=Green, 6=RedLight
+    int TreeLightStep() const { return tree_step_; }
+    bool PlayerRedLight() const { return player_state_.telemetry.false_start_red_light; }
+    bool HasOpponent() const { return has_opponent_; }
+    bool PlayerWon() const { return player_won_; }
+
+    const VehicleSimState& Player() const { return player_state_; }
+    const VehicleSimState& Opponent() const { return opponent_state_; }
+    const ComputedCarStats& PlayerStats() const { return player_stats_; }
+    const ComputedCarStats& OpponentStats() const { return opponent_stats_; }
+
+    float ComputeGripFactor(const OwnedCar& car, const ComputedCarStats& stats, float tire_temp_c) const;
+
+private:
+    void InitVehicleState(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, VehicleSimState& st);
+    void StepVehicle(const GameDatabase& db,
+                     const OwnedCar& car,
+                     const ComputedCarStats& stats,
+                     const VehicleControlInput& in,
+                     bool in_burnout_phase,
+                     bool hold_at_line,
+                     VehicleSimState& st);
+    VehicleControlInput ComputeOpponentAI(float dt);
+
+    OwnedCar player_car_;
+    OwnedCar opponent_car_;
+    ComputedCarStats player_stats_;
+    ComputedCarStats opponent_stats_;
+    bool has_opponent_ = false;
+    float ai_skill_ = 0.80f;
+    float ai_target_rt_ = 0.11f;
+
+    float target_distance_m_ = 402.336f;
+    RacePhase phase_ = RacePhase::BURNOUT;
+    float burnout_timer_sec_ = 10.0f;
+    float tree_timer_sec_ = 0.0f;
+    int tree_step_ = 0;
+    float race_clock_sec_ = 0.0f;
+    bool green_dropped_ = false;
+    bool player_won_ = false;
+    float post_finish_timer_ = 0.0f;
+
+    VehicleSimState player_state_;
+    VehicleSimState opponent_state_;
+};
+
+}  // namespace drag

@@ -1,0 +1,299 @@
+#pragma once
+
+#include <raylib.h>
+#include <array>
+#include <cstdint>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace drag {
+
+enum class PaintFinish : int {
+    SOLID = 0,
+    METALLIC = 1,
+    PEARL = 2,
+    MATTE = 3
+};
+
+enum class HudStyle : int {
+    ANALOG_CLASSIC = 0,
+    DIGITAL_JDM = 1,
+    RACING_MINIMAL = 2,
+    NEON_CYBERPUNK = 3
+};
+
+struct RGBAColor {
+    uint8_t r = 200;
+    uint8_t g = 200;
+    uint8_t b = 200;
+    uint8_t a = 255;
+
+    Color ToRaylib() const { return Color{r, g, b, a}; }
+    static RGBAColor FromRaylib(Color c) { return RGBAColor{c.r, c.g, c.b, c.a}; }
+};
+
+struct SoundProfile {
+    int cylinders = 4;
+    float unevenness = 0.1f;
+    float freq_mult = 1.0f;
+    float rasp = 0.5f;
+    float rumble = 0.3f;
+    float whine = 0.15f;
+};
+
+struct EngineDef {
+    std::string id;
+    std::string code;
+    std::string name;
+    std::string layout;
+    float displacement_l = 2.0f;
+    float weight_kg = 160.0f;
+    float idle_rpm = 850.0f;
+    float redline_rpm = 7000.0f;
+    float max_rpm = 7300.0f;
+    std::string stock_aspiration = "NA";
+    float stock_boost_bar = 0.0f;
+    float peak_torque_nm = 200.0f;
+    float peak_hp = 150.0f;
+    float thermal_capacity = 1.25f;
+    float max_temp_c = 130.0f;
+    bool swappable = false;
+    int swap_price = 5000;
+    std::vector<std::pair<float, float>> torque_curve;
+    SoundProfile sound;
+};
+
+struct MechPartDef {
+    std::string id;
+    std::string category;
+    std::string name;
+    int stage = 0;
+    int price = 0;
+    float torque_mult = 1.0f;
+    float weight_delta_kg = 0.0f;
+    float weight_mult = 1.0f;
+    float rpm_bonus = 0.0f;
+    float heat_mult = 1.0f;
+    float max_temp_bonus_c = 0.0f;
+    float shift_time_mult = 1.0f;
+    float grip_bonus = 0.0f;
+    float opt_temp_c = 70.0f;
+    float brake_force_mult = 1.0f;
+    RGBAColor caliper_color{150, 155, 160, 255};
+    float exhaust_bass = 0.0f;
+};
+
+struct ForcedInductionDef {
+    std::string id;
+    std::string name;
+    std::string type;  // STOCK, SINGLE_TURBO, TWIN_TURBO, SUPERCHARGER
+    int price = 0;
+    float max_boost_bar = 0.0f;
+    float spool_rate = 4.0f;
+    float min_spool_rpm_ratio = 0.30f;
+    float efficiency = 0.55f;
+    float weight_kg = 0.0f;
+    float heat_factor = 1.0f;
+    float whistle_gain = 0.35f;
+};
+
+struct NitrousDef {
+    std::string id;
+    std::string name;
+    int price = 0;
+    float power_kw_bonus = 0.0f;
+    float torque_nm_bonus = 0.0f;
+    float capacity_sec = 0.0f;
+    float heat_per_sec = 0.0f;
+    float weight_kg = 0.0f;
+};
+
+struct VisualPartDef {
+    std::string id;
+    std::string category;
+    int style_index = 0;
+    std::string name;
+    int price = 0;
+};
+
+struct CarVisualProfile {
+    std::string archetype;
+    float length_m = 4.4f;
+    float height_m = 1.35f;
+    float front_axle_x = 0.80f;
+    float rear_axle_x = 0.21f;
+    float wheel_radius_m = 0.32f;
+    int default_spoiler_style = 0;
+    bool has_side_scoop = false;
+    bool has_popup_headlights = false;
+    std::vector<Vector2> body_points;
+    std::vector<Vector2> window_points;
+};
+
+struct CarDef {
+    int number = 1;
+    std::string id;
+    std::string name;
+    std::string category;
+    std::string drivetrain;  // FWD, RWD, AWD
+    float weight_kg = 1300.0f;
+    std::string stock_engine_id;
+    int price = 10000;
+    float drag_cd = 0.32f;
+    std::vector<float> gear_ratios;
+    float final_drive = 3.90f;
+    RGBAColor default_color{180, 185, 192, 255};
+    CarVisualProfile visual;
+};
+
+struct VinylLayer {
+    int shape = 0;            // 0=Stripe, 1=TwinStripe, 2=Lightning, 3=Tear/Tribal, 4=NumberCircle, 5=Checker, 6=RisingSun/Star, 7=Chevron
+    float pos_x = 0.50f;      // Normalized [0..1] along body length
+    float pos_y = 0.42f;      // Normalized [0..1] along body height
+    float scale_x = 0.35f;
+    float scale_y = 0.16f;
+    float rotation_deg = 0.0f;
+    RGBAColor color{240, 240, 240, 230};
+};
+
+struct CarTuning {
+    std::vector<float> gear_ratios;
+    float final_drive = 3.90f;
+    float ride_height_offset_mm = 0.0f;   // -45mm to +25mm
+    float suspension_stiffness = 0.55f;   // 0.1 (soft drag squat) to 1.0 (stiff track)
+    float tire_pressure_psi = 28.0f;      // 12 PSI (drag radial hook) to 44 PSI
+    float boost_target_bar = 0.0f;        // 0.0 to max allowed by turbo/stock
+    float launch_control_rpm = 4200.0f;   // 2500 to redline
+};
+
+struct OwnedCar {
+    int uid = 1;
+    std::string car_id;
+    std::string engine_id;
+
+    // Mechanical parts by category
+    std::string intake_id = "intake_stock";
+    std::string exhaust_id = "exhaust_stock";
+    std::string camshaft_id = "cam_stock";
+    std::string internals_id = "internals_stock";
+    std::string ecu_id = "ecu_stock";
+    std::string weight_id = "weight_stock";
+    std::string brakes_id = "brakes_stock";
+    std::string clutch_id = "clutch_stock";
+    std::string tires_id = "tires_stock";
+
+    // Forced induction & nitrous
+    std::string fi_id = "fi_stock";
+    std::string nos_id = "nos_none";
+
+    // Visual part style indices (0..9) & full Body Kit preset (0..4)
+    int bodykit_preset = 0;       // 0=Stock, 1=Street Aero, 2=Widebody GT, 3=Time Attack, 4=Pro-Mod Drag
+    int front_bumper_style = 0;
+    int rear_bumper_style = 0;
+    int side_skirt_style = 0;
+    int hood_style = 0;
+    int spoiler_style = 0;
+    int headlights_style = 0;
+    int taillights_style = 0;
+    int rims_style = 0;
+    int exhaust_visual_style = 0;
+    int interior_style = 0;
+
+    // Wheel, paint, tint, neon & vinyl customization
+    int rim_size_inch = 17;       // 14..21
+    float tire_profile = 0.45f;   // 0.28..0.65
+    RGBAColor rim_color{210, 214, 220, 255};
+
+    RGBAColor paint_color{180, 185, 190, 255};
+    RGBAColor pearl_color{235, 240, 255, 255};
+    PaintFinish paint_finish = PaintFinish::METALLIC;
+
+    float window_tint = 0.35f;    // 0.10 (clear) to 0.92 (limo dark)
+    bool neon_enabled = false;
+    RGBAColor neon_color{0, 225, 255, 220};
+
+    std::vector<VinylLayer> vinyls;
+    CarTuning tuning;
+
+    // Per-car owned upgrades unlocked for free re-equip
+    std::set<std::string> unlocked_items;
+
+    // Telemetry records
+    int wins = 0;
+    int losses = 0;
+    float best_quarter_sec = 0.0f;
+    float best_half_sec = 0.0f;
+    float best_trap_kmh = 0.0f;
+};
+
+struct RivalDef {
+    std::string id;
+    std::string name;
+    std::string title;
+    bool is_boss = false;
+    std::string car_id;
+    std::string engine_swap_id;
+    int mech_stage = 1;
+    std::string fi_id = "fi_stock";
+    std::string nos_id = "nos_none";
+    float boost_bar = 0.0f;
+    RGBAColor paint_color{200, 40, 40, 255};
+    PaintFinish paint_finish = PaintFinish::METALLIC;
+    RGBAColor neon_color{0, 0, 0, 0};
+    int rims_style = 0;
+    int spoiler_style = 0;
+    int exhaust_style = 0;
+    int hood_style = 0;
+    int front_bumper_style = 0;
+    int cash_bet = 1000;
+    int cash_reward = 2000;
+    float ai_skill = 0.80f;
+};
+
+struct CareerTierDef {
+    int tier = 1;
+    std::string name;
+    float distance_m = 402.336f;
+    std::string description;
+    std::vector<RivalDef> rivals;
+};
+
+struct PlayerSaveData {
+    int64_t money = 125000;
+    int active_car_uid = 1;
+    int next_uid = 2;
+    int unlocked_tier = 1;
+    int total_wins = 0;
+    int total_losses = 0;
+    int pinkslips_won = 0;
+    int pinkslips_lost = 0;
+    bool starter_pack_granted = false;
+    HudStyle hud_style = HudStyle::ANALOG_CLASSIC;
+    std::set<std::string> defeated_rivals;
+    std::vector<OwnedCar> garage;
+};
+
+struct ComputedCarStats {
+    float total_weight_kg = 1300.0f;
+    float peak_hp = 150.0f;
+    float peak_hp_rpm = 6000.0f;
+    float peak_torque_nm = 200.0f;
+    float peak_torque_rpm = 4500.0f;
+    float idle_rpm = 850.0f;
+    float redline_rpm = 7000.0f;
+    float max_rpm = 7300.0f;
+    float max_safe_temp_c = 130.0f;
+    float max_boost_bar = 0.0f;
+    float shift_duration_sec = 0.19f;
+    float base_tire_grip = 1.05f;
+    float optimal_tire_temp_c = 70.0f;
+    float brake_force_n = 12000.0f;
+    float exhaust_bass = 0.0f;
+    bool has_turbo = false;
+    bool has_supercharger = false;
+};
+
+}  // namespace drag

@@ -1,0 +1,107 @@
+cmake_minimum_required(VERSION 3.16)
+project(drag_racing VERSION 1.0.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+include(FetchContent)
+
+# ------------------------------------------------------------------------------
+# 1. Raylib (uses local third_party/raylib if present, otherwise FetchContent)
+# ------------------------------------------------------------------------------
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/raylib/CMakeLists.txt")
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/third_party/raylib" raylib_build EXCLUDE_FROM_ALL)
+else()
+    find_package(raylib 5.0 QUIET)
+    if(NOT raylib_FOUND)
+        FetchContent_Declare(
+            raylib
+            GIT_REPOSITORY https://github.com/raysan5/raylib.git
+            GIT_TAG 5.5
+            GIT_SHALLOW TRUE
+        )
+        FetchContent_MakeAvailable(raylib)
+    endif()
+endif()
+
+# ------------------------------------------------------------------------------
+# 2. nlohmann/json (uses vendored header if present, otherwise FetchContent)
+# ------------------------------------------------------------------------------
+set(NLOHMANN_LOCAL_INC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/include")
+if(NOT EXISTS "${NLOHMANN_LOCAL_INC}/nlohmann/json.hpp")
+    find_package(nlohmann_json 3.11 QUIET)
+    if(NOT nlohmann_json_FOUND)
+        FetchContent_Declare(
+            nlohmann_json
+            GIT_REPOSITORY https://github.com/nlohmann/json.git
+            GIT_TAG v3.11.3
+            GIT_SHALLOW TRUE
+        )
+        FetchContent_MakeAvailable(nlohmann_json)
+    endif()
+endif()
+
+# ------------------------------------------------------------------------------
+# 3. Drag Racing Target Sources
+# ------------------------------------------------------------------------------
+set(DRAG_SOURCES
+    main.cpp
+    core/app.cpp
+    core/screenshot_tour.cpp
+    core/game_db.cpp
+    core/save_manager.cpp
+    core/ota_updater.cpp
+    core/input_manager.cpp
+    physics/drag_physics.cpp
+    physics/dyno_sim.cpp
+    audio/engine_synth.cpp
+    render/particle_system.cpp
+    render/car_renderer.cpp
+    render/track_renderer.cpp
+    ui/hud_renderer.cpp
+    ui/ui_screens.cpp
+)
+
+add_executable(drag_racing ${DRAG_SOURCES})
+
+target_include_directories(drag_racing PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/core"
+    "${CMAKE_CURRENT_SOURCE_DIR}/physics"
+    "${CMAKE_CURRENT_SOURCE_DIR}/audio"
+    "${CMAKE_CURRENT_SOURCE_DIR}/render"
+    "${CMAKE_CURRENT_SOURCE_DIR}/ui"
+)
+
+if(EXISTS "${NLOHMANN_LOCAL_INC}/nlohmann/json.hpp")
+    target_include_directories(drag_racing PRIVATE "${NLOHMANN_LOCAL_INC}")
+elseif(TARGET nlohmann_json::nlohmann_json)
+    target_link_libraries(drag_racing PRIVATE nlohmann_json::nlohmann_json)
+endif()
+
+target_link_libraries(drag_racing PRIVATE raylib)
+
+if(MSVC)
+    target_compile_options(drag_racing PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(drag_racing PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(WIN32)
+    target_link_libraries(drag_racing PRIVATE winmm gdi32 opengl32)
+    if(MINGW)
+        # Bundle MinGW runtime statically so drag_racing.exe runs standalone on Windows
+        target_link_options(drag_racing PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+endif()
+
+# Copy data/ next to the built executable for convenient direct execution
+add_custom_command(TARGET drag_racing POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/data"
+        "$<TARGET_FILE_DIR:drag_racing>/data"
+)
