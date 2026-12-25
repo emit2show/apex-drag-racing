@@ -26,3 +26,4 @@ android/*.keystore
 /third_party/raylib_android/
 /third_party/raylib_switch/
 compilar.log
+publicar.log
