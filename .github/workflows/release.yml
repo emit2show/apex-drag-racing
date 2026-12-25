@@ -87,5 +87,5 @@ jobs:
           gh release create "$TAG" out/drag_racing.* \
             --target "${{ github.sha }}" \
             --title "Apex Drag Racing $TAG" \
-            --notes "$(git log -1 --format=%B)" \
+            --notes-file NOVIDADES.md \
             --latest
