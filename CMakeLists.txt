@@ -60,7 +60,9 @@ set(DRAG_SOURCES
     physics/dyno_sim.cpp
     audio/engine_synth.cpp
     render/particle_system.cpp
+    render/fx_textures.cpp
     render/car_renderer.cpp
+    render/car_renderer_hd.cpp
     render/track_renderer.cpp
     ui/hud_renderer.cpp
     ui/ui_screens.cpp

@@ -1,0 +1,835 @@
+#include "car_renderer.h"
+#include "fx_textures.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+
+#include <rlgl.h>
+
+// Layered car renderer. Every aftermarket part is placed from the car's own outline (CarAnchors), in metres,
+// so the same part sits correctly on a low coupe, a hatchback or a wagon.
+
+namespace drag {
+
+namespace {
+
+constexpr float kDeg = 0.0174532925f;
+
+const char* kVs330 =
+    "#version 330\n"
+    "in vec3 vertexPosition; in vec2 vertexTexCoord; in vec4 vertexColor;\n"
+    "out vec2 fragTexCoord; out vec4 fragColor; out vec2 fragPos;\n"
+    "uniform mat4 mvp;\n"
+    "void main(){ fragTexCoord=vertexTexCoord; fragColor=vertexColor; fragPos=vertexPosition.xy; gl_Position=mvp*vec4(vertexPosition,1.0); }\n";
+
+const char* kVs100 =
+    "#version 100\n"
+    "attribute vec3 vertexPosition; attribute vec2 vertexTexCoord; attribute vec4 vertexColor;\n"
+    "varying vec2 fragTexCoord; varying vec4 fragColor; varying vec2 fragPos;\n"
+    "uniform mat4 mvp;\n"
+    "void main(){ fragTexCoord=vertexTexCoord; fragColor=vertexColor; fragPos=vertexPosition.xy; gl_Position=mvp*vec4(vertexPosition,1.0); }\n";
+
+const char* kFsHead330 =
+    "#version 330\n"
+    "in vec2 fragTexCoord; in vec4 fragColor; in vec2 fragPos; out vec4 finalColor;\n"
+    "#define TEX texture\n"
+    "#define OUT finalColor\n";
+
+const char* kFsHead100 =
+    "#version 100\n"
+    "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+    "precision highp float;\n"
+    "#else\n"
+    "precision mediump float;\n"
+    "#endif\n"
+    "varying vec2 fragTexCoord; varying vec4 fragColor; varying vec2 fragPos;\n"
+    "#define TEX texture2D\n"
+    "#define OUT gl_FragColor\n";
+
+// Bodywork: tint, finish, vertical shading, neon bounce and passing track lights. Glass and removed OEM wings are cut out.
+const char* kPaintFs =
+    "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
+    "uniform vec4 uColor; uniform vec4 uPearl; uniform vec4 uNeon;\n"
+    "uniform float uFinish; uniform float uHideWing; uniform float uAmbient; uniform float uSweep;\n"
+    "float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }\n"
+    "void main(){\n"
+    "  vec4 p=TEX(texture0,fragTexCoord); vec4 m=TEX(maskTex,fragTexCoord);\n"
+    "  float a=p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
+    "  if(a<0.004) discard;\n"
+    "  float v=fragTexCoord.y;\n"
+    "  float crease=mix(0.30,1.0,smoothstep(0.30,0.96,p.r));\n"
+    "  float shade=mix(1.12,0.50,smoothstep(0.18,0.86,v));\n"
+    "  vec3 c=uColor.rgb;\n"
+    "  if(uFinish>1.5 && uFinish<2.5){ float k=clamp(1.15-v*1.5,0.0,1.0); c=mix(c,uPearl.rgb,k*0.55); }\n"
+    "  if(uFinish>2.5){ shade=mix(shade,0.82,0.45); }\n"
+    "  c*=shade*crease;\n"
+    "  if(uFinish>0.5 && uFinish<2.5){ float n=hash(floor(fragTexCoord*vec2(1100.0,360.0))); c+=c*(n-0.5)*0.09*(1.0-v*0.6); }\n"
+    "  if(uFinish<2.5){\n"
+    "    float hor=smoothstep(0.50,0.56,v)*(1.0-smoothstep(0.56,0.74,v));\n"
+    "    c*=1.0-0.20*hor;\n"
+    "    c+=vec3(0.75,0.85,1.0)*0.055*smoothstep(0.50,0.30,v);\n"
+    "    float d=(fragTexCoord.x-uSweep+0.35*(v-0.5))*5.0;\n"
+    "    c+=vec3(1.0,0.97,0.90)*exp(-d*d)*0.42*smoothstep(0.75,0.25,v)*step(-0.5,uSweep);\n"
+    "  }\n"
+    "  c*=uAmbient;\n"
+    "  c+=uNeon.rgb*uNeon.a*smoothstep(0.58,0.90,v)*0.55;\n"
+    "  OUT=vec4(c,a*fragColor.a);\n"
+    "}\n";
+
+// Vinyls: any shape or text, clipped to painted panels and following their shading.
+const char* kVinylFs =
+    "uniform sampler2D texture0; uniform sampler2D maskTex; uniform sampler2D paintTex;\n"
+    "uniform vec2 uPivot; uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uRot; uniform float uMirrorY; uniform float uHideWing; uniform float uAmbient;\n"
+    "void main(){\n"
+    "  vec2 q=fragPos; if(uMirrorY>0.0) q.y=2.0*uMirrorY-q.y;\n"
+    "  vec2 d=q-uPivot; d=vec2(d.x*uRot.x+d.y*uRot.y, -d.x*uRot.y+d.y*uRot.x);\n"
+    "  vec2 uv=(d+uOrigin)/uSize;\n"
+    "  if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) discard;\n"
+    "  vec4 m=TEX(maskTex,uv); vec4 p=TEX(paintTex,uv);\n"
+    "  vec4 c=TEX(texture0,fragTexCoord)*fragColor;\n"
+    "  float a=c.a*p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
+    "  float shade=mix(1.08,0.55,smoothstep(0.18,0.86,uv.y))*mix(0.35,1.0,smoothstep(0.30,0.96,p.r));\n"
+    "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"
+    "}\n";
+
+// Panel gaps, rubber, lamps and clearcoat sheen from the artwork.
+const char* kTrimFs =
+    "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
+    "uniform float uHideWing; uniform float uAmbient; uniform float uSheen;\n"
+    "void main(){\n"
+    "  vec4 t=TEX(texture0,fragTexCoord); vec4 m=TEX(maskTex,fragTexCoord);\n"
+    "  float white=smoothstep(0.80,0.95,min(t.r,min(t.g,t.b)));\n"
+    "  float a=t.a*(1.0-m.r)*(1.0-uHideWing*m.g)*mix(1.0,uSheen,white);\n"
+    "  OUT=vec4(t.rgb*mix(uAmbient,1.0,0.25),a*fragColor.a);\n"
+    "}\n";
+
+// uMode 0 = opaque dark cabin behind the glass, 1 = the glass itself (tint, sky gradient, diagonal reflection, rubber seal).
+const char* kGlassFs =
+    "uniform sampler2D texture0;\n"
+    "uniform float uMode; uniform float uTint; uniform float uAmbient; uniform float uAspect; uniform vec2 uSpan;\n"
+    "void main(){\n"
+    "  float g=TEX(texture0,fragTexCoord).r;\n"
+    "  if(g<0.01) discard;\n"
+    "  if(uMode<0.5){ OUT=vec4(vec3(0.055,0.062,0.078)*uAmbient,g*fragColor.a); return; }\n"
+    "  float k=clamp((fragTexCoord.y-uSpan.x)/max(0.01,uSpan.y-uSpan.x),0.0,1.0);\n"
+    "  float d=fragTexCoord.x*uAspect+fragTexCoord.y*1.1;\n"
+    "  float s=fract(d*0.62+0.12);\n"
+    "  float streak=smoothstep(0.30,0.33,s)*(1.0-smoothstep(0.52,0.55,s))+0.6*smoothstep(0.60,0.62,s)*(1.0-smoothstep(0.66,0.68,s));\n"
+    "  vec3 base=mix(vec3(0.10,0.14,0.18),vec3(0.012,0.014,0.020),uTint);\n"
+    "  vec3 sky=vec3(0.46,0.58,0.74)*(1.0-k)*(0.62-0.30*uTint);\n"
+    "  vec3 c=base+sky*0.75+vec3(0.55,0.65,0.78)*streak*(0.20-0.09*uTint);\n"
+    "  float a=clamp(mix(0.24,0.94,uTint)+(1.0-k)*0.20+streak*0.12,0.0,1.0);\n"
+    "  float seal=1.0-smoothstep(0.55,0.98,g);\n"
+    "  c=mix(c,vec3(0.02),seal); a=mix(a,0.95,seal);\n"
+    "  OUT=vec4(c*uAmbient,a*g*fragColor.a);\n"
+    "}\n";
+
+Color Shade(Color c, float f) {
+    return Color{static_cast<unsigned char>(std::clamp(c.r * f, 0.0f, 255.0f)),
+                 static_cast<unsigned char>(std::clamp(c.g * f, 0.0f, 255.0f)),
+                 static_cast<unsigned char>(std::clamp(c.b * f, 0.0f, 255.0f)), c.a};
+}
+
+Color WithAlpha(Color c, float a) {
+    c.a = static_cast<unsigned char>(std::clamp(a, 0.0f, 1.0f) * 255.0f);
+    return c;
+}
+
+void SetF(const Shader& sh, const char* name, float v) {
+    SetShaderValue(sh, GetShaderLocation(sh, name), &v, SHADER_UNIFORM_FLOAT);
+}
+
+void SetV2(const Shader& sh, const char* name, Vector2 v) {
+    SetShaderValue(sh, GetShaderLocation(sh, name), &v, SHADER_UNIFORM_VEC2);
+}
+
+void SetCol(const Shader& sh, const char* name, Color c, float a) {
+    Vector4 v{c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, a};
+    SetShaderValue(sh, GetShaderLocation(sh, name), &v, SHADER_UNIFORM_VEC4);
+}
+
+void Tri(Vector2 a, Vector2 b, Vector2 c, Color col) {
+    float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (cross > 0.0f) std::swap(b, c);
+    DrawTriangle(a, b, c, col);
+}
+
+void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col) {
+    Tri(a, b, c, col);
+    Tri(a, c, d, col);
+}
+
+// Fills the area between two polylines with the same number of points.
+void Ribbon(const std::vector<Vector2>& up, const std::vector<Vector2>& down, Color col) {
+    for (size_t i = 0; i + 1 < up.size() && i + 1 < down.size(); ++i) Quad(up[i], up[i + 1], down[i + 1], down[i], col);
+}
+
+void RoundLine(Vector2 a, Vector2 b, float t, Color col) {
+    DrawLineEx(a, b, t, col);
+    DrawCircleV(a, t * 0.5f, col);
+    DrawCircleV(b, t * 0.5f, col);
+}
+
+}  // namespace
+
+void CarRenderer::EnsureShaders() {
+    if (shaders_ready_) return;
+    const int ver = rlGetVersion();
+    const bool es2 = (ver == RL_OPENGL_ES_20 || ver == RL_OPENGL_ES_30);
+    const char* vs = es2 ? kVs100 : kVs330;
+    const std::string head = es2 ? kFsHead100 : kFsHead330;
+    paint_sh_ = LoadShaderFromMemory(vs, (head + kPaintFs).c_str());
+    vinyl_sh_ = LoadShaderFromMemory(vs, (head + kVinylFs).c_str());
+    trim_sh_ = LoadShaderFromMemory(vs, (head + kTrimFs).c_str());
+    glass_sh_ = LoadShaderFromMemory(vs, (head + kGlassFs).c_str());
+    shaders_ready_ = true;
+}
+
+CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col) {
+    EnsureShaders();
+    CarRenderAnchors out{};
+    const CarVisualProfile& vis = cdef.visual;
+    const CarAnchors& an = vis.anchors;
+
+    // ---- Artwork layers -------------------------------------------------------------------------------------------
+    const std::string base_path = "assets/cars/" + cdef.id;
+    std::string layer = base_path;
+    bool kit_art = false;
+    if (owned.bodykit_preset >= 1 && owned.bodykit_preset <= 4) {
+        const std::string kit = base_path + "_kit" + std::to_string(owned.bodykit_preset);
+        if (TryGetOptionalSprite(kit + "_mask.png") != nullptr) {
+            layer = kit;
+            kit_art = true;
+        }
+    }
+    const Texture2D* paint_p = TryGetOptionalSprite(layer + "_paint.png");
+    const Texture2D* trim_p = TryGetOptionalSprite(layer + "_trim.png");
+    const Texture2D* mask_p = TryGetOptionalSprite(layer + "_mask.png");
+    if (paint_p == nullptr || trim_p == nullptr || mask_p == nullptr) return out;
+    const Texture2D paint_tex = *paint_p;
+    const Texture2D trim_tex = *trim_p;
+    const Texture2D mask_tex = *mask_p;
+
+    // Presets without dedicated artwork are built from the regular parts catalogue
+    OwnedCar look = owned;
+    if (owned.bodykit_preset >= 1 && !kit_art) {
+        static const int kPreset[4][5] = {
+            // front, rear, skirt, hood, spoiler
+            {1, 2, 1, 0, 2}, {8, 8, 8, 2, 4}, {3, 6, 3, 8, 9}, {9, 5, 9, 3, 6}};
+        const int* k = kPreset[std::clamp(owned.bodykit_preset, 1, 4) - 1];
+        if (look.front_bumper_style == 0) look.front_bumper_style = k[0];
+        if (look.rear_bumper_style == 0) look.rear_bumper_style = k[1];
+        if (look.side_skirt_style == 0) look.side_skirt_style = k[2];
+        if (look.hood_style == 0) look.hood_style = k[3];
+        if (look.spoiler_style == 0) look.spoiler_style = k[4];
+    }
+
+    // ---- Geometry -------------------------------------------------------------------------------------------------
+    const float ppm = pose.px_per_meter;
+    const float len = vis.length_m * ppm;
+    const float hgt = vis.height_m * ppm;
+    const float mx = 1.0f / vis.length_m;   // one metre along the car
+    const float mv = 1.0f / vis.height_m;   // one metre of height
+    const float tire_r = vis.wheel_radius_m * ppm;
+    const float ride = (owned.tuning.ride_height_offset_mm / 1000.0f) * ppm;
+    const float x0 = pose.rear_bumper_screen_x;
+    const float gy = pose.ground_screen_y;
+    const Vector2 rear_w{x0 + vis.rear_axle_x * len, gy - tire_r};
+    const float pitch = -pose.chassis_pitch_deg * kDeg;
+    const float sn = std::sin(pitch);
+    const float cs = std::cos(pitch);
+
+    auto rotate = [&](Vector2 p) {
+        float dx = p.x - rear_w.x;
+        float dy = p.y - rear_w.y;
+        return Vector2{rear_w.x + dx * cs - dy * sn, rear_w.y + dx * sn + dy * cs};
+    };
+    auto P = [&](float nx, float v) { return rotate(Vector2{x0 + nx * len, gy - ride - v * hgt}); };
+    Vector2 front_w = rotate(Vector2{x0 + vis.front_axle_x * len, gy - tire_r});
+    front_w.y = std::min(front_w.y, gy - tire_r);
+
+    const Color body = Shade(owned.paint_color.ToRaylib(), pose.ambient);
+    const Color dark = Shade(Color{24, 26, 31, 255}, pose.ambient);
+    const Color dark_hi = Shade(Color{70, 76, 88, 255}, pose.ambient);
+    const Color metal = Shade(Color{196, 203, 213, 255}, pose.ambient);
+    const float fine = std::max(1.2f, ppm * 0.012f);
+
+    if (pose.reflection) {
+        rlDrawRenderBatchActive();
+        rlDisableBackfaceCulling();
+        rlPushMatrix();
+        rlTranslatef(0.0f, 2.0f * gy, 0.0f);
+        rlScalef(1.0f, -1.0f, 1.0f);
+    }
+
+    // ---- Ground shadow and underglow --------------------------------------------------------------------------------
+    const bool neon_on = owned.neon_enabled && owned.neon_color.a > 10;
+    const Color neon = owned.neon_color.ToRaylib();
+    if (!pose.reflection) {
+        const Vector2 sc{x0 + len * 0.5f, gy - ppm * 0.02f};
+        DrawGlow(sc, len * 0.62f, ppm * 0.26f, Color{0, 0, 0, 215});
+        DrawGlow(sc, len * 0.52f, ppm * 0.13f, Color{0, 0, 0, 235});
+        if (neon_on) {
+            BeginBlendMode(BLEND_ADDITIVE);
+            DrawGlow(Vector2{sc.x, gy + ppm * 0.05f}, len * 0.66f, ppm * 0.42f, WithAlpha(neon, 0.75f));
+            DrawGlow(Vector2{sc.x, gy + ppm * 0.02f}, len * 0.50f, ppm * 0.14f, WithAlpha(neon, 0.85f));
+            EndBlendMode();
+        }
+        for (const Vector2& w : {rear_w, front_w}) {
+            DrawGlow(Vector2{w.x, w.y + tire_r}, tire_r * 0.95f, ppm * 0.07f, Color{0, 0, 0, 255});
+        }
+        // Far-side wheels seen under the car
+        for (const Vector2& w : {rear_w, front_w}) {
+            DrawCircleV(Vector2{w.x + ppm * 0.07f, w.y - ppm * 0.02f}, tire_r * 0.95f, Color{9, 10, 13, 255});
+        }
+    }
+
+    // ---- Parts mounted behind the bodywork: the body hides their base ------------------------------------------------
+    const int sps = look.spoiler_style;
+    const bool hatch = vis.archetype == "hatchback_90s" || vis.archetype == "boxy_hatch" || vis.archetype == "wagon_sleeper";
+    const bool hide_oem_wing = an.has_oem_wing && sps >= 1 && !kit_art;
+    const float tail_x = hatch ? 0.075f : 0.025f;
+    auto wing_profile = [&](float cx, float v, float chord_m, float thick_m, float tilt_m, Color col, Color hi) {
+        const int n = 10;
+        std::vector<Vector2> up;
+        std::vector<Vector2> dn;
+        for (int i = 0; i <= n; ++i) {
+            float t = static_cast<float>(i) / n;  // 0 = trailing edge (rear), 1 = leading edge
+            float x = cx + (t - 0.5f) * chord_m * mx;
+            float camber = v + tilt_m * mv * (1.0f - t) * (1.0f - t);
+            float th = thick_m * mv * std::sqrt(std::max(0.0f, t)) * (1.0f - t * t * 0.55f) + 0.004f * mv;
+            up.push_back(P(x, camber + th * 0.5f));
+            dn.push_back(P(x, camber - th * 0.5f));
+        }
+        Ribbon(up, dn, col);
+        for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine, hi);
+    };
+
+    if (sps >= 2 && !kit_art) {
+        const Color paint_lo = Shade(body, 0.72f);
+        const Color paint_hi = Shade(body, 1.25f);
+        const float s_v = an.TopAt(tail_x + 0.045f);
+        auto stands = [&](float height_m, float x_bot, float x_top, Color col, float w_m) {
+            for (float off : {0.0f, 0.10f}) {
+                Vector2 b = P(x_bot + off * mx, an.TopAt(x_bot + off * mx) - 0.05f * mv);
+                Vector2 t = P(x_top + off * mx, s_v + height_m * mv);
+                DrawLineEx(b, t, std::max(2.0f, w_m * ppm), off > 0.0f ? col : Shade(col, 0.7f));
+            }
+        };
+        if (sps == 2) {
+            std::vector<Vector2> up;
+            std::vector<Vector2> dn;
+            for (int i = 0; i <= 8; ++i) {
+                float t = i / 8.0f;
+                float x = tail_x - 0.05f * mx + t * 0.42f * mx;
+                float surf = an.TopAt(std::max(x, 0.012f));
+                up.push_back(P(x, surf + 0.10f * mv * (1.0f - t) * (1.0f - t)));
+                dn.push_back(P(x, surf - 0.06f * mv));
+            }
+            Ribbon(up, dn, dark);
+            for (int i = 0; i < 8; ++i) DrawLineEx(up[i], up[i + 1], fine, dark_hi);
+        } else if (sps == 3) {
+            stands(0.20f, tail_x + 0.05f, tail_x + 0.03f, paint_lo, 0.035f);
+            wing_profile(tail_x + 0.02f, s_v + 0.21f * mv, 0.34f, 0.045f, 0.05f, body, paint_hi);
+        } else if (sps == 4 || sps == 5 || sps == 9) {
+            const float h = (sps == 9) ? 0.44f : ((sps == 5) ? 0.32f : 0.28f);
+            const float chord = (sps == 9) ? 0.46f : 0.36f;
+            const Color mount = (sps == 4) ? metal : dark;
+            const float cx = tail_x + ((sps == 9) ? -0.01f : 0.005f);
+            stands(h + ((sps == 5) ? 0.05f : -0.01f), tail_x + 0.055f, cx + 0.01f, mount, 0.022f);
+            if (sps == 5) {
+                Vector2 a = P(cx + 0.035f, s_v + (h + 0.05f) * mv);
+                Vector2 b = P(cx, s_v + (h + 0.03f) * mv);
+                DrawLineEx(a, b, std::max(2.0f, 0.022f * ppm), dark);
+            }
+            wing_profile(cx, s_v + h * mv, chord, 0.040f, 0.06f, dark, dark_hi);
+            const float ep_h = (sps == 9) ? 0.24f : 0.15f;
+            const float ex0 = cx - chord * 0.56f * mx;
+            const float ex1 = cx + chord * 0.48f * mx;
+            const float ev = s_v + h * mv;
+            const Color plate = (sps == 9) ? body : Shade(dark, 1.25f);
+            Quad(P(ex0, ev + ep_h * 0.62f * mv), P(ex1, ev + ep_h * 0.30f * mv), P(ex1, ev - ep_h * 0.38f * mv), P(ex0 + 0.03f * mx, ev - ep_h * 0.38f * mv), plate);
+            DrawLineEx(P(ex0, ev + ep_h * 0.62f * mv), P(ex1, ev + ep_h * 0.30f * mv), fine, Shade(plate, 1.6f));
+        } else if (sps == 6) {
+            const float v = an.TopAt(tail_x + 0.02f);
+            const float rear = -0.34f * mx;
+            for (float off : {0.0f, 0.09f}) {
+                DrawLineEx(P(0.02f, v - 0.26f * mv), P(rear + (0.05f + off) * mx, v + 0.01f * mv), std::max(1.8f, 0.018f * ppm), metal);
+            }
+            Quad(P(0.06f, v + 0.01f * mv), P(rear, v + 0.045f * mv), P(rear, v + 0.012f * mv), P(0.06f, v - 0.03f * mv), metal);
+            Quad(P(rear, v + 0.10f * mv), P(rear + 0.02f * mx, v + 0.10f * mv), P(rear + 0.02f * mx, v), P(rear, v), Shade(metal, 0.7f));
+        } else if (sps == 7) {
+            std::vector<Vector2> up;
+            std::vector<Vector2> dn;
+            for (int i = 0; i <= 10; ++i) {
+                float t = i / 10.0f;
+                float x = -0.10f * mx + t * 0.62f * mx;
+                float surf = an.TopAt(std::max(x, 0.012f));
+                float lift = 0.13f * mv * (1.0f - t) * (1.0f - t);
+                up.push_back(P(x, std::max(an.TopAt(0.03f), surf) + lift));
+                dn.push_back(P(x, std::max(an.TopAt(0.03f) - 0.03f * mv, surf - 0.07f * mv) + lift * 0.55f));
+            }
+            Ribbon(up, dn, Shade(body, 0.85f));
+            DrawLineEx(up[0], dn[0], std::max(2.5f, 0.03f * ppm), dark);
+            for (int i = 0; i < 10; ++i) DrawLineEx(up[i], up[i + 1], fine, paint_hi);
+        } else if (sps == 8) {
+            const float cx = tail_x + 0.01f;
+            stands(0.24f, tail_x + 0.045f, cx + 0.02f, dark, 0.03f);
+            wing_profile(cx + 0.01f, s_v + 0.12f * mv, 0.30f, 0.045f, 0.05f, body, paint_hi);
+            wing_profile(cx, s_v + 0.25f * mv, 0.34f, 0.045f, 0.06f, body, paint_hi);
+            Quad(P(cx - 0.20f * mx, s_v + 0.36f * mv), P(cx + 0.14f * mx, s_v + 0.28f * mv), P(cx + 0.14f * mx, s_v + 0.06f * mv), P(cx - 0.16f * mx, s_v + 0.06f * mv), Shade(body, 0.88f));
+        }
+    }
+
+    // Tail pipes come out from under the rear bumper
+    const float pipe_v = an.rear_bottom + 0.012f * mv;
+    const int exs = look.exhaust_visual_style;
+    out.exhaust_dir = Vector2{-1.0f, 0.0f};
+    if (exs == 6) {
+        for (float off : {0.0f, 0.06f}) RoundLine(P(0.05f, pipe_v), P(-0.42f * mx, pipe_v + (0.34f + off) * mv), 0.045f * ppm, off > 0.0f ? metal : Shade(metal, 0.7f));
+        out.exhaust_screen_pos = P(-0.42f * mx, pipe_v + 0.38f * mv);
+        out.exhaust_dir = Vector2{-1.0f, -0.45f};
+    } else if (exs < 7) {
+        const float dia = (exs == 1 || exs == 5) ? 0.105f : ((exs == 0) ? 0.055f : 0.070f);
+        const float up_m = (exs == 1) ? 0.05f : 0.0f;
+        const Color tip = (exs == 2) ? Shade(Color{96, 140, 226, 255}, pose.ambient) : metal;
+        const int tips = (exs == 3) ? 2 : ((exs == 4) ? 2 : 1);
+        for (int i = tips - 1; i >= 0; --i) {
+            Vector2 a = P(0.05f, pipe_v);
+            Vector2 b = P((-0.03f + i * 0.035f) * mx, pipe_v + (up_m + i * 0.012f) * mv);
+            DrawLineEx(a, b, dia * ppm, Shade(tip, i == 0 ? 0.85f : 0.6f));
+            DrawLineEx(Vector2{a.x, a.y - dia * ppm * 0.22f}, Vector2{b.x, b.y - dia * ppm * 0.22f}, dia * ppm * 0.18f, Shade(tip, 1.25f));
+            DrawEllipse(static_cast<int>(b.x), static_cast<int>(b.y), dia * ppm * 0.16f, dia * ppm * 0.48f, Color{12, 12, 14, 255});
+        }
+        out.exhaust_screen_pos = P(-0.04f * mx, pipe_v + up_m * mv);
+    }
+
+    if (look.rear_bumper_style == 5 && !kit_art) {
+        const float v = an.TopAt(0.02f) * 0.62f;
+        DrawLineEx(P(0.03f, v), P(-0.12f * mx, v + 0.02f * mv), std::max(2.0f, 0.03f * ppm), metal);
+        Vector2 a = P(-0.27f * mx, v + 0.13f * mv);
+        Rectangle pack{a.x, a.y, 0.17f * ppm, 0.24f * ppm};
+        DrawRectangleRounded(pack, 0.45f, 6, dark);
+        DrawRectangleRounded(Rectangle{pack.x + pack.width * 0.12f, pack.y + pack.height * 0.40f, pack.width * 0.76f, pack.height * 0.16f}, 0.4f, 4, Color{205, 38, 38, 255});
+    }
+
+    // ---- Wheel wells and wheels: the arch covers the top of the tyre, so lowering the car really tucks it --------------
+    const bool slicks = owned.tires_id == "tires_s3" || owned.tires_id == "tires_s4";
+    const float rim_scale = 1.0f + (owned.rim_size_inch - 17) * 0.004f;
+    const float wheel_r = tire_r * rim_scale;
+    const float profile = std::clamp(owned.tire_profile - (owned.rim_size_inch - 17) * 0.030f, 0.24f, 0.60f);
+    for (Vector2 w : {rear_w, front_w}) {
+        const Vector2 arch{w.x, w.y - ride};
+        DrawCircleSector(arch, tire_r * 1.045f, 180.0f, 360.0f, 28, Color{8, 9, 12, 255});
+        DrawRectangleV(Vector2{arch.x - tire_r * 1.045f, arch.y - 1.0f}, Vector2{tire_r * 2.09f, std::max(0.0f, tire_r - an.sill * hgt) + 1.0f}, Color{8, 9, 12, 255});
+        const Vector2 c{w.x, w.y + (tire_r - wheel_r)};
+        DrawWheelShowcase(c, wheel_r, profile, owned.rims_style, Shade(owned.rim_color.ToRaylib(), pose.ambient), caliper_col, pose.wheel_rotation_rad, slicks);
+        const float rim_r = wheel_r * std::clamp(0.75f - (profile - 0.30f) * 0.54f, 0.52f, 0.78f);
+        const float blur = std::clamp((std::abs(pose.wheel_speed_rad) - 18.0f) / 45.0f, 0.0f, 1.0f);
+        if (blur > 0.01f) {
+            const Color rc = Shade(owned.rim_color.ToRaylib(), pose.ambient);
+            DrawRing(c, rim_r * 0.26f, rim_r * 0.87f, 0.0f, 360.0f, 40, WithAlpha(Shade(rc, 0.50f), blur * 0.80f));
+            DrawRing(c, rim_r * 0.42f, rim_r * 0.52f, 0.0f, 360.0f, 40, WithAlpha(Shade(rc, 0.95f), blur * 0.35f));
+            DrawRing(c, rim_r * 0.68f, rim_r * 0.80f, 0.0f, 360.0f, 40, WithAlpha(Shade(rc, 0.90f), blur * 0.30f));
+        }
+        DrawGlow(Vector2{c.x, c.y - wheel_r * 0.80f}, wheel_r * 1.10f, wheel_r * 0.42f, Color{0, 0, 0, 215});
+    }
+
+    // ---- Bodywork layers ------------------------------------------------------------------------------------------
+    const float spr_w = kit_art ? 1.26f * len : len;
+    const float spr_h = kit_art ? 1.22f * hgt : hgt;
+    const Vector2 origin{(kit_art ? vis.rear_axle_x + 0.18f : vis.rear_axle_x) * len, spr_h + ride - tire_r};
+    const Rectangle dst{rear_w.x, rear_w.y, spr_w, spr_h};
+    auto layer_quad = [&](const Texture2D& t) {
+        DrawTexturePro(t, Rectangle{0.0f, 0.0f, static_cast<float>(t.width), static_cast<float>(t.height)}, dst, origin, -pose.chassis_pitch_deg, WHITE);
+    };
+    const float tint = std::clamp(owned.window_tint, 0.0f, 1.0f);
+    const float hide = hide_oem_wing ? 1.0f : 0.0f;
+    auto glass_pass = [&](float mode) {
+        const float vh = kit_art ? 1.22f : 1.0f;
+        SetF(glass_sh_, "uMode", mode);
+        SetF(glass_sh_, "uTint", tint);
+        SetF(glass_sh_, "uAmbient", std::max(0.55f, pose.ambient));
+        SetF(glass_sh_, "uAspect", spr_w / spr_h);
+        SetV2(glass_sh_, "uSpan", Vector2{1.0f - an.glass[3] / vh, 1.0f - an.glass[2] / vh});
+        BeginShaderMode(glass_sh_);
+        layer_quad(mask_tex);
+        EndShaderMode();
+    };
+
+    glass_pass(0.0f);
+
+    // Cabin: the painted body drawn next hides everything outside the windows
+    {
+        const float g0 = an.glass[0];
+        const float g1 = an.glass[1];
+        const float gb = an.glass[2];
+        const float gt = an.glass[3];
+        const int in = owned.interior_style;
+        Color seat{74, 78, 86, 255};
+        if (in == 2) seat = Color{206, 34, 36, 255};
+        else if (in == 3) seat = Color{176, 160, 60, 255};
+        else if (in == 7) seat = Color{188, 194, 202, 255};
+        else if (in == 8) seat = Color{168, 122, 70, 255};
+        seat = Shade(seat, 0.55f + 0.45f * pose.ambient);
+        const float sx = std::max(g0 + 0.30f * mx, g1 - 1.02f * mx);
+        const float head_v = gb + (gt - gb) * 0.62f;
+        if (in >= 4) {
+            Color cage{206, 210, 218, 255};
+            if (in == 5) cage = Color{222, 48, 42, 255};
+            else if (in == 6) cage = Color{46, 140, 235, 255};
+            else if (in == 8) cage = Color{228, 184, 60, 255};
+            else if (in == 9) cage = Color{120, 230, 86, 255};
+            const float ct = std::max(2.0f, 0.040f * ppm);
+            const float hx = sx - 0.26f * mx;
+            DrawLineEx(P(hx, gb - 0.1f), P(hx + 0.05f * mx, gt + 0.05f), ct, cage);
+            DrawLineEx(P(hx + 0.05f * mx, gt), P(hx - 0.85f * mx, gb - 0.02f), ct, cage);
+            if (in >= 5 && in != 7) {
+                DrawLineEx(P(hx, gt - 0.012f), P(g1 - 0.45f * mx, gt - 0.012f), ct, cage);
+                DrawLineEx(P(g1 - 0.45f * mx, gt - 0.012f), P(g1 + 0.06f * mx, gb - 0.02f), ct, cage);
+                DrawLineEx(P(hx, gb + (gt - gb) * 0.18f), P(g1, gb + (gt - gb) * 0.05f), ct, cage);
+            }
+        }
+        const float sw = std::max(3.0f, 0.17f * ppm);
+        RoundLine(P(sx + 0.05f * mx, gb - 0.16f), P(sx, head_v - 0.05f), sw, seat);
+        RoundLine(P(sx - 0.005f, head_v), P(sx - 0.01f, head_v + 0.03f), sw * 0.62f, Shade(seat, 1.15f));
+        const Vector2 wheel_c = P(g1 - 0.48f * mx, gb + 0.015f);
+        rlDrawRenderBatchActive();
+        DrawLineEx(Vector2{wheel_c.x + 0.05f * ppm, wheel_c.y + 0.16f * ppm}, Vector2{wheel_c.x - 0.05f * ppm, wheel_c.y - 0.12f * ppm}, std::max(2.0f, 0.028f * ppm), Color{16, 17, 20, 255});
+    }
+
+    SetCol(paint_sh_, "uColor", owned.paint_color.ToRaylib(), 1.0f);
+    SetCol(paint_sh_, "uPearl", owned.pearl_color.ToRaylib(), 1.0f);
+    SetCol(paint_sh_, "uNeon", neon, neon_on ? 1.0f : 0.0f);
+    SetF(paint_sh_, "uFinish", static_cast<float>(static_cast<int>(owned.paint_finish)));
+    SetF(paint_sh_, "uHideWing", hide);
+    SetF(paint_sh_, "uAmbient", pose.ambient);
+    SetF(paint_sh_, "uSweep", pose.light_sweep < 0.0f ? -9.0f : pose.light_sweep * 1.8f - 0.4f);
+    BeginShaderMode(paint_sh_);
+    SetShaderValueTexture(paint_sh_, GetShaderLocation(paint_sh_, "maskTex"), mask_tex);
+    layer_quad(paint_tex);
+    EndShaderMode();
+
+    if (!owned.vinyls.empty()) {
+        SetV2(vinyl_sh_, "uPivot", rear_w);
+        SetV2(vinyl_sh_, "uOrigin", origin);
+        SetV2(vinyl_sh_, "uSize", Vector2{spr_w, spr_h});
+        SetV2(vinyl_sh_, "uRot", Vector2{cs, sn});
+        SetF(vinyl_sh_, "uMirrorY", pose.reflection ? gy : 0.0f);
+        SetF(vinyl_sh_, "uHideWing", hide);
+        SetF(vinyl_sh_, "uAmbient", pose.ambient);
+        BeginShaderMode(vinyl_sh_);
+        for (const auto& vl : owned.vinyls) {
+            // Text switches textures inside the batch, so the samplers are bound again for each layer
+            rlDrawRenderBatchActive();
+            SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "maskTex"), mask_tex);
+            SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "paintTex"), paint_tex);
+            const Vector2 c = P(vl.pos_x, vl.pos_y);
+            const float vw = vl.scale_x * len;
+            const float vh = vl.scale_y * hgt;
+            const Color col = vl.color.ToRaylib();
+            rlPushMatrix();
+            rlTranslatef(c.x, c.y, 0.0f);
+            rlRotatef(vl.rotation_deg - pose.chassis_pitch_deg, 0.0f, 0.0f, 1.0f);
+            switch (vl.shape) {
+                case 0:
+                    DrawRectangleV(Vector2{-vw * 0.5f, -vh * 0.21f}, Vector2{vw, vh * 0.42f}, col);
+                    break;
+                case 1:
+                    DrawRectangleV(Vector2{-vw * 0.5f, -vh * 0.33f}, Vector2{vw, vh * 0.24f}, col);
+                    DrawRectangleV(Vector2{-vw * 0.5f, vh * 0.09f}, Vector2{vw, vh * 0.24f}, col);
+                    break;
+                case 2:
+                    Tri(Vector2{-vw * 0.50f, vh * 0.10f}, Vector2{vw * 0.10f, -vh * 0.50f}, Vector2{vw * 0.02f, vh * 0.02f}, col);
+                    Tri(Vector2{vw * 0.50f, -vh * 0.10f}, Vector2{-vw * 0.10f, vh * 0.50f}, Vector2{-vw * 0.02f, -vh * 0.02f}, col);
+                    break;
+                case 3: {
+                    // Flowing claw marks that taper towards the rear
+                    for (int k = 0; k < 3; ++k) {
+                        std::vector<Vector2> up;
+                        std::vector<Vector2> dn;
+                        const float l = 1.0f - k * 0.18f;
+                        for (int i = 0; i <= 14; ++i) {
+                            float t = i / 14.0f;
+                            float x = vw * (0.5f - t * l);
+                            float y = vh * (-0.32f + k * 0.30f + 0.16f * std::sin(t * 3.4f + k * 0.5f));
+                            float w = vh * 0.13f * (1.0f - t) * std::min(1.0f, t * 6.0f + 0.15f);
+                            up.push_back(Vector2{x, y - w});
+                            dn.push_back(Vector2{x, y + w});
+                        }
+                        Ribbon(up, dn, col);
+                    }
+                    break;
+                }
+                case 4: {
+                    const float r = std::min(vw, vh) * 0.52f;
+                    DrawCircleV(Vector2{0.0f, 0.0f}, r, col);
+                    DrawRing(Vector2{0.0f, 0.0f}, r * 0.88f, r * 0.94f, 0.0f, 360.0f, 40, (col.r + col.g + col.b > 380) ? Color{18, 18, 22, col.a} : Color{240, 242, 246, col.a});
+                    const char* num = TextFormat("%02d", (cdef.number % 100));
+                    const int fs = std::max(8, static_cast<int>(r * 1.05f));
+                    const int tw = MeasureText(num, fs);
+                    DrawText(num, -tw / 2, -fs / 2, fs, (col.r + col.g + col.b > 380) ? Color{18, 18, 22, col.a} : Color{240, 242, 246, col.a});
+                    break;
+                }
+                case 5: {
+                    const int nx = 12;
+                    const float cw = vw / nx;
+                    const int ny = std::max(2, static_cast<int>(vh * 0.8f / cw));
+                    for (int i = 0; i < nx; ++i) {
+                        for (int j = 0; j < ny; ++j) {
+                            if ((i + j) % 2 == 0) DrawRectangleV(Vector2{-vw * 0.5f + i * cw, -ny * cw * 0.5f + j * cw}, Vector2{cw, cw}, col);
+                        }
+                    }
+                    break;
+                }
+                case 6: {
+                    const float r = std::max(vw, vh) * 0.75f;
+                    for (int k = 0; k < 16; ++k) {
+                        float a0 = k * 22.5f * kDeg;
+                        float a1 = a0 + 11.25f * kDeg;
+                        Tri(Vector2{0.0f, 0.0f}, Vector2{std::cos(a0) * r, std::sin(a0) * r}, Vector2{std::cos(a1) * r, std::sin(a1) * r}, col);
+                    }
+                    DrawCircleV(Vector2{0.0f, 0.0f}, vh * 0.26f, col);
+                    break;
+                }
+                default:
+                    for (int k = -2; k <= 2; ++k) {
+                        const float x = k * vw * 0.19f;
+                        const float w = vw * 0.09f;
+                        const float s = vh * 0.38f;
+                        Quad(Vector2{x - s * 0.5f, -s}, Vector2{x - s * 0.5f + w, -s}, Vector2{x + s * 0.5f + w, 0.0f}, Vector2{x + s * 0.5f, 0.0f}, col);
+                        Quad(Vector2{x + s * 0.5f, 0.0f}, Vector2{x + s * 0.5f + w, 0.0f}, Vector2{x - s * 0.5f + w, s}, Vector2{x - s * 0.5f, s}, col);
+                    }
+                    break;
+            }
+            rlPopMatrix();
+        }
+        EndShaderMode();
+    }
+
+    SetF(trim_sh_, "uHideWing", hide);
+    SetF(trim_sh_, "uAmbient", pose.ambient);
+    SetF(trim_sh_, "uSheen", owned.paint_finish == PaintFinish::MATTE ? 0.15f : 0.62f * (0.35f + 0.65f * pose.ambient));
+    BeginShaderMode(trim_sh_);
+    SetShaderValueTexture(trim_sh_, GetShaderLocation(trim_sh_, "maskTex"), mask_tex);
+    layer_quad(trim_tex);
+    EndShaderMode();
+
+    glass_pass(1.0f);
+
+    // ---- Parts mounted on top of the bodywork ---------------------------------------------------------------------
+    const float h0 = an.hood_x0;
+    const float h1 = 0.955f;
+    auto hood_ribbon = [&](float t0, float t1, auto top_m, auto bot_m, Color col, float edge) {
+        const int n = 16;
+        std::vector<Vector2> up;
+        std::vector<Vector2> dn;
+        for (int i = 0; i <= n; ++i) {
+            float t = t0 + (t1 - t0) * i / n;
+            float x = h0 + (h1 - h0) * t;
+            float k = (t - t0) / (t1 - t0);
+            up.push_back(P(x, an.TopAt(x) + top_m(k) * mv));
+            dn.push_back(P(x, an.TopAt(x) + bot_m(k) * mv));
+        }
+        Ribbon(up, dn, col);
+        if (edge > 0.0f) {
+            for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine, Shade(col, edge));
+        }
+    };
+    auto konst = [](float v) { return [v](float) { return v; }; };
+
+    if (!kit_art) {
+        const int hs = look.hood_style;
+        if (hs == 1 || hs == 8) hood_ribbon(0.02f, 0.97f, konst(0.004f), konst(-0.050f), dark, 2.6f);
+        if (hs == 2 || hs == 7 || hs == 8) {
+            for (int k = 0; k < 4; ++k) hood_ribbon(0.30f + k * 0.11f, 0.36f + k * 0.11f, konst(0.004f), konst(-0.034f), Color{9, 10, 12, 255}, 0.0f);
+        } else if (hs == 3) {
+            hood_ribbon(0.02f, 0.92f, [](float k) { return 0.085f * std::pow(1.0f - k, 0.7f); }, konst(-0.012f), Shade(body, 0.95f), 1.35f);
+            hood_ribbon(0.0f, 0.04f, konst(0.080f), konst(0.0f), Color{9, 10, 12, 255}, 0.0f);
+        } else if (hs == 4 || hs == 9) {
+            const float sh = (hs == 9) ? 0.19f : 0.10f;
+            hood_ribbon(0.08f, 0.78f, [sh](float k) { return sh * std::min(1.0f, k * 2.4f) * (0.65f + 0.35f * k); }, konst(-0.012f), Shade(body, 0.95f), 1.35f);
+            hood_ribbon(0.755f, 0.80f, [sh](float k) { return sh * (1.0f - 0.10f * k); }, konst(0.012f), Color{9, 10, 12, 255}, 0.0f);
+        } else if (hs == 5) {
+            const float bx = h0 + (h1 - h0) * 0.30f;
+            const float bv = an.TopAt(bx);
+            const float w = 0.40f * mx;
+            Quad(P(bx, bv + 0.19f * mv), P(bx + w, bv + 0.17f * mv), P(bx + w, an.TopAt(bx + w) - 0.03f * mv), P(bx, bv - 0.03f * mv), metal);
+            for (int k = 1; k < 6; ++k) DrawLineEx(P(bx + w * k / 6.0f, bv + 0.175f * mv), P(bx + w * k / 6.0f, bv + 0.02f * mv), fine, Shade(metal, 0.62f));
+            Quad(P(bx + 0.02f * mx, bv + 0.30f * mv), P(bx + w * 0.94f, bv + 0.28f * mv), P(bx + w * 0.86f, bv + 0.17f * mv), P(bx + 0.05f * mx, bv + 0.19f * mv), Color{200, 34, 34, 255});
+            DrawLineEx(P(bx + w * 0.94f, bv + 0.28f * mv), P(bx + w * 0.86f, bv + 0.18f * mv), std::max(2.0f, 0.03f * ppm), Color{12, 12, 14, 255});
+            DrawCircleV(P(bx + w + 0.03f * mx, bv + 0.09f * mv), 0.055f * ppm, dark);
+            DrawCircleV(P(bx + w + 0.03f * mx, bv + 0.09f * mv), 0.025f * ppm, metal);
+        } else if (hs == 6) {
+            hood_ribbon(0.25f, 0.72f, konst(0.003f), konst(-0.040f), Color{86, 118, 150, 210}, 1.7f);
+        }
+
+        auto flare = [&](Vector2 w, Color col) {
+            const Vector2 a{w.x, w.y - ride};
+            const float half = std::asin(std::clamp((an.sill * hgt - tire_r) / (tire_r * 1.1f), -0.9f, 0.9f)) / kDeg;
+            const float a0 = 180.0f + std::max(-20.0f, half) * 1.0f;
+            const float a1 = 360.0f - std::max(-20.0f, half) * 1.0f;
+            const int n = 26;
+            std::vector<Vector2> up;
+            std::vector<Vector2> dn;
+            for (int i = 0; i <= n; ++i) {
+                float t = static_cast<float>(i) / n;
+                float ang = (a0 + (a1 - a0) * t) * kDeg;
+                float width = 0.055f + 0.12f * std::sin(t * 3.14159f);
+                up.push_back(Vector2{a.x + std::cos(ang) * tire_r * (1.02f + width), a.y + std::sin(ang) * tire_r * (1.02f + width)});
+                dn.push_back(Vector2{a.x + std::cos(ang) * tire_r * 1.02f, a.y + std::sin(ang) * tire_r * 1.02f});
+            }
+            Ribbon(up, dn, Shade(col, 0.80f));
+            for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine, Shade(col, 1.20f));
+            for (int i = 3; i < n; i += 4) {
+                Vector2 m{(up[i].x * 0.6f + dn[i].x * 0.4f), (up[i].y * 0.6f + dn[i].y * 0.4f)};
+                DrawCircleV(m, std::max(1.0f, 0.011f * ppm), Color{18, 19, 22, 255});
+            }
+        };
+
+        const int fbs = look.front_bumper_style;
+        if (fbs >= 1) {
+            const float fb = an.front_bottom;
+            const float bx = vis.front_axle_x + vis.wheel_radius_m * 1.18f * mx;
+            const float ext = (fbs == 3) ? 0.10f : ((fbs == 9) ? 0.05f : 0.018f);
+            const float drop = (fbs == 2 || fbs == 4 || fbs == 8 || fbs == 9) ? 0.062f : 0.030f;
+            const bool painted = fbs == 2 || fbs == 4 || fbs == 8 || fbs == 9;
+            Quad(P(bx, fb + 0.02f * mv), P(1.0f + ext * mx * 0.5f, fb + 0.035f * mv), P(1.0f + ext * mx, fb - drop * mv), P(bx + 0.03f * mx, fb - drop * mv), painted ? Shade(body, 0.62f) : dark);
+            Quad(P(bx + 0.03f * mx, fb - drop * mv + 0.012f * mv), P(1.0f + (ext + 0.02f) * mx, fb - drop * mv + 0.012f * mv), P(1.0f + (ext + 0.02f) * mx, fb - drop * mv - 0.008f * mv), P(bx + 0.03f * mx, fb - drop * mv - 0.008f * mv), Color{12, 13, 16, 255});
+            if (fbs == 3) {
+                DrawLineEx(P(0.985f, fb + 0.20f * mv), P(1.0f + 0.075f * mx, fb - 0.02f * mv), std::max(1.5f, 0.012f * ppm), metal);
+            } else if (fbs == 5) {
+                const float ix = 1.0f - 0.10f * mx;
+                Quad(P(ix, fb + 0.21f * mv), P(1.0f + 0.012f * mx, fb + 0.20f * mv), P(1.0f + 0.012f * mx, fb + 0.05f * mv), P(ix, fb + 0.05f * mv), Shade(metal, 0.85f));
+                for (int k = 1; k < 6; ++k) DrawLineEx(P(ix, fb + (0.05f + k * 0.026f) * mv), P(1.0f + 0.010f * mx, fb + (0.05f + k * 0.026f) * mv), fine, Shade(metal, 0.5f));
+            } else if (fbs == 6) {
+                for (float v : {0.10f, 0.22f}) {
+                    Tri(P(1.0f - 0.36f * mx, fb + (v + 0.10f) * mv), P(1.0f - 0.03f * mx, fb + v * mv), P(1.0f - 0.34f * mx, fb + (v + 0.055f) * mv), dark);
+                    DrawLineEx(P(1.0f - 0.36f * mx, fb + (v + 0.10f) * mv), P(1.0f - 0.03f * mx, fb + v * mv), fine, dark_hi);
+                }
+            } else if (fbs == 8) {
+                flare(front_w, body);
+            }
+        }
+
+        const int sss = look.side_skirt_style;
+        if (sss >= 1) {
+            const float s0 = vis.rear_axle_x + vis.wheel_radius_m * 1.12f * mx;
+            const float s1 = vis.front_axle_x - vis.wheel_radius_m * 1.12f * mx;
+            const bool painted = sss == 2 || sss == 4 || sss == 8;
+            const float low = (sss == 2 || sss == 9 || sss == 8) ? 0.075f : 0.042f;
+            const Color col = painted ? Shade(body, 0.58f) : ((sss == 7) ? metal : dark);
+            Quad(P(s0, an.sill + 0.025f * mv), P(s1, an.sill + 0.025f * mv), P(s1 - 0.03f * mx, an.sill - low * mv), P(s0 + 0.03f * mx, an.sill - low * mv), col);
+            DrawLineEx(P(s0, an.sill + 0.025f * mv), P(s1, an.sill + 0.025f * mv), fine, Shade(col, painted ? 1.5f : 2.4f));
+            if (sss == 3 || sss == 6) Tri(P(s0, an.sill - 0.02f * mv), P(s0 + 0.20f * mx, an.sill - 0.02f * mv), P(s0 + 0.02f * mx, an.sill + 0.17f * mv), dark);
+            if (sss == 5) RoundLine(P(s0 + 0.30f * mx, an.sill - 0.005f * mv), P(s0 + 0.12f * mx, an.sill - 0.03f * mv), 0.06f * ppm, metal);
+        }
+
+        const int rbs = look.rear_bumper_style;
+        if (rbs >= 1 && rbs != 5 && rbs != 7) {
+            const float rb = an.rear_bottom;
+            const float rx = vis.rear_axle_x - vis.wheel_radius_m * 1.18f * mx;
+            const bool painted = rbs == 1 || rbs == 8;
+            const float out_m = (rbs == 6 || rbs == 9) ? 0.10f : 0.02f;
+            const Color col = painted ? Shade(body, 0.60f) : dark;
+            Quad(P(-out_m * mx, rb + 0.07f * mv), P(rx, rb + 0.02f * mv), P(rx - 0.03f * mx, rb - 0.055f * mv), P(-out_m * mx, rb + 0.015f * mv), col);
+            if (!painted) {
+                for (int k = 0; k < 3; ++k) {
+                    const float fx = -out_m * mx + (0.03f + k * 0.07f) * mx;
+                    DrawLineEx(P(fx, rb + 0.05f * mv), P(fx + 0.05f * mx, rb - 0.02f * mv), fine, dark_hi);
+                }
+            }
+            if (rbs == 8) flare(rear_w, body);
+        }
+    }
+
+    // ---- Side exhausts --------------------------------------------------------------------------------------------
+    if (exs == 7) {
+        const float ex = vis.rear_axle_x + vis.wheel_radius_m * 1.25f * mx;
+        RoundLine(P(ex + 0.35f * mx, an.sill - 0.005f * mv), P(ex, an.sill - 0.025f * mv), 0.07f * ppm, metal);
+        out.exhaust_screen_pos = P(ex - 0.02f * mx, an.sill - 0.025f * mv);
+        out.exhaust_dir = Vector2{-0.75f, 0.25f};
+    } else if (exs == 8) {
+        const Vector2 p = P(h0 + 0.45f * (h1 - h0), an.TopAt(h0 + 0.45f * (h1 - h0)) - 0.09f * mv);
+        DrawEllipse(static_cast<int>(p.x), static_cast<int>(p.y), 0.065f * ppm, 0.05f * ppm, metal);
+        DrawEllipse(static_cast<int>(p.x), static_cast<int>(p.y), 0.045f * ppm, 0.034f * ppm, Color{12, 12, 14, 255});
+        out.exhaust_screen_pos = p;
+        out.exhaust_dir = Vector2{-0.35f, -0.92f};
+    } else if (exs == 9) {
+        const float ex = vis.front_axle_x - vis.wheel_radius_m * 1.35f * mx;
+        for (int k = 0; k < 4; ++k) {
+            const Vector2 a = P(ex - k * 0.09f * mx, an.sill + 0.05f * mv);
+            const Vector2 b = P(ex - (k * 0.09f + 0.10f) * mx, an.sill + 0.20f * mv);
+            RoundLine(a, b, 0.045f * ppm, Shade(metal, 0.95f - k * 0.08f));
+            DrawCircleV(b, 0.016f * ppm, Color{12, 12, 14, 255});
+        }
+        out.exhaust_screen_pos = P(ex - 0.25f * mx, an.sill + 0.20f * mv);
+        out.exhaust_dir = Vector2{-0.75f, -0.55f};
+    }
+
+    // ---- Lights ---------------------------------------------------------------------------------------------------
+    Color hl{255, 244, 222, 255};
+    const int hls = owned.headlights_style;
+    if (hls == 1 || hls == 5) hl = Color{235, 244, 255, 255};
+    else if (hls == 2) hl = Color{255, 214, 70, 255};
+    else if (hls == 4) hl = Color{214, 234, 255, 255};
+    else if (hls == 8) hl = Color{110, 200, 255, 255};
+    else if (hls == 9) hl = Color{0, 255, 214, 255};
+    const float hx = 0.968f;
+    const Vector2 hp = P(hx, an.TopAt(0.955f) - 0.115f * mv);
+    if (hls == 3 || hls == 7) {
+        DrawEllipse(static_cast<int>(hp.x - 0.05f * ppm), static_cast<int>(hp.y), 0.12f * ppm, 0.05f * ppm, Color{14, 15, 18, static_cast<unsigned char>(hls == 7 ? 255 : 170)});
+    }
+    if (pose.headlights_on && hls != 7) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        const float power = (hls == 3) ? 0.55f : 1.0f;
+        if (!pose.reflection) {
+            const Texture2D& beam = BeamTexture();
+            const float bl = ppm * 5.2f;
+            const float bh = ppm * 1.9f;
+            DrawTexturePro(beam, Rectangle{0.0f, 0.0f, static_cast<float>(beam.width), static_cast<float>(beam.height)},
+                           Rectangle{hp.x, hp.y, bl, bh}, Vector2{0.0f, bh * 0.5f}, 3.0f - pose.chassis_pitch_deg, WithAlpha(hl, 0.30f * power));
+            DrawGlow(Vector2{hp.x + ppm * 2.3f, gy + ppm * 0.03f}, ppm * 2.0f, ppm * 0.16f, WithAlpha(hl, 0.26f * power));
+        }
+        DrawGlow(hp, ppm * 0.42f, ppm * 0.30f, WithAlpha(hl, 0.55f * power));
+        DrawGlow(hp, ppm * 0.13f, ppm * 0.09f, WithAlpha(WHITE, power));
+        if (hls == 4) DrawRing(Vector2{hp.x - 0.04f * ppm, hp.y}, 0.035f * ppm, 0.050f * ppm, 0.0f, 360.0f, 20, hl);
+        if (hls == 5 || hls == 9) DrawLineEx(P(hx - 0.16f * mx, an.TopAt(0.93f) - 0.10f * mv), hp, std::max(2.0f, 0.022f * ppm), hl);
+        EndBlendMode();
+    }
+
+    Color tl{255, 34, 30, 255};
+    const int tls = owned.taillights_style;
+    if (tls == 5) tl = Color{255, 110, 30, 255};
+    else if (tls == 9) tl = Color{255, 40, 190, 255};
+    const Vector2 tp = P(0.014f, std::max(an.rear_bottom + 0.12f, an.TopAt(0.02f) - 0.20f * mv));
+    if (tls == 1 || tls == 6) {
+        DrawEllipse(static_cast<int>(tp.x + 0.03f * ppm), static_cast<int>(tp.y), 0.05f * ppm, 0.08f * ppm, Color{16, 8, 9, static_cast<unsigned char>(tls == 6 ? 230 : 165)});
+    }
+    if (pose.headlights_on || pose.braking) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        const float p = (pose.braking ? 1.0f : 0.42f) * ((tls == 1 || tls == 6) ? 0.55f : 1.0f);
+        DrawGlow(tp, ppm * (0.24f + 0.20f * p), ppm * (0.20f + 0.14f * p), WithAlpha(tl, 0.75f * p));
+        DrawGlow(tp, ppm * 0.07f, ppm * 0.09f, WithAlpha(Color{255, 170, 150, 255}, p));
+        if (tls == 3) {
+            for (float off : {-0.05f, 0.05f}) DrawRing(Vector2{tp.x + 0.02f * ppm, tp.y + off * ppm}, 0.022f * ppm, 0.034f * ppm, 0.0f, 360.0f, 16, tl);
+        } else if (tls == 4 || tls == 7) {
+            DrawLineEx(Vector2{tp.x, tp.y - 0.09f * ppm}, Vector2{tp.x, tp.y + 0.09f * ppm}, std::max(2.0f, 0.025f * ppm), tl);
+        }
+        EndBlendMode();
+    }
+
+    if (pose.reflection) {
+        rlDrawRenderBatchActive();
+        rlPopMatrix();
+        rlEnableBackfaceCulling();
+    }
+
+    out.driven_tire_contact = Vector2{(cdef.drivetrain == "FWD") ? front_w.x : rear_w.x, gy - 3.0f};
+    out.engine_bay_pos = P(h0 + 0.45f * (h1 - h0), an.TopAt(h0 + 0.45f * (h1 - h0)) - 0.10f * mv);
+    return out;
+}
+
+}  // namespace drag

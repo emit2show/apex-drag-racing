@@ -310,6 +310,28 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 career_tiers_.push_back(std::move(t));
             }
         }
+        // Optional artwork anchors: cars without an entry fall back to the vector renderer
+        {
+            nlohmann::json j;
+            std::string anchor_error = out_error;
+            if (load_json_doc("car_anchors.json", j)) {
+                for (auto& c : cars_) {
+                    auto it = j.at("cars").find(c.id);
+                    if (it == j.at("cars").end()) continue;
+                    CarAnchors& a = c.visual.anchors;
+                    a.top = it->at("top").get<std::vector<float>>();
+                    a.hood_x0 = it->at("hood_x0").get<float>();
+                    a.front_bottom = it->at("front_bottom").get<float>();
+                    a.rear_bottom = it->at("rear_bottom").get<float>();
+                    a.sill = it->at("sill").get<float>();
+                    auto g = it->at("glass").get<std::vector<float>>();
+                    if (g.size() == 4) std::copy(g.begin(), g.end(), a.glass.begin());
+                    a.has_oem_wing = it->at("wing").get<bool>();
+                }
+            } else {
+                out_error = anchor_error;
+            }
+        }
     } catch (const std::exception& ex) {
         out_error = std::string("Erro JSON: ") + ex.what();
         return false;

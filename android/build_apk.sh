@@ -48,7 +48,9 @@ GAME_SRCS=(
     physics/drag_physics.cpp
     physics/dyno_sim.cpp
     audio/engine_synth.cpp
+    render/fx_textures.cpp
     render/car_renderer.cpp
+    render/car_renderer_hd.cpp
     render/particle_system.cpp
     render/track_renderer.cpp
     ui/hud_renderer.cpp

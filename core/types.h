@@ -119,6 +119,27 @@ struct VisualPartDef {
     int price = 0;
 };
 
+// Attachment points measured on each car's own artwork (data/car_anchors.json, built by tools/build_car_layers.py).
+// X is a fraction of the car length (0 = rear), heights are fractions of the car height above the ground.
+struct CarAnchors {
+    std::vector<float> top;       // 51 samples of the body's upper outline
+    float hood_x0 = 0.69f;        // base of the windshield
+    float front_bottom = 0.15f;
+    float rear_bottom = 0.18f;
+    float sill = 0.15f;
+    std::array<float, 4> glass{0.30f, 0.62f, 0.60f, 0.92f};  // x0, x1, bottom, top
+    bool has_oem_wing = false;
+
+    bool Valid() const { return top.size() > 1; }
+    float TopAt(float nx) const {
+        float f = (nx < 0.0f ? 0.0f : (nx > 1.0f ? 1.0f : nx)) * static_cast<float>(top.size() - 1);
+        size_t i = static_cast<size_t>(f);
+        if (i + 1 >= top.size()) return top.back();
+        float t = f - static_cast<float>(i);
+        return top[i] * (1.0f - t) + top[i + 1] * t;
+    }
+};
+
 struct CarVisualProfile {
     std::string archetype;
     float length_m = 4.4f;
@@ -131,6 +152,7 @@ struct CarVisualProfile {
     bool has_popup_headlights = false;
     std::vector<Vector2> body_points;
     std::vector<Vector2> window_points;
+    CarAnchors anchors;
 };
 
 struct CarDef {

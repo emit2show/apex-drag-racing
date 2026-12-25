@@ -1,4 +1,5 @@
 #include "car_renderer.h"
+#include "fx_textures.h"
 
 #include <algorithm>
 #include <cmath>
@@ -201,7 +202,7 @@ void DrawWheelDetailed(Vector2 center,
 }  // namespace
 
 CarRenderer::~CarRenderer() {
-    UnloadCachedTextures();
+    if (IsWindowReady()) UnloadCachedTextures();
 }
 
 void CarRenderer::DrawWheelShowcase(Vector2 center,
@@ -223,6 +224,11 @@ void CarRenderer::UnloadCachedTextures() {
     }
     sprite_cache_.clear();
     sprite_checked_.clear();
+    if (shaders_ready_) {
+        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &trim_sh_, &glass_sh_}) UnloadShader(*sh);
+        shaders_ready_ = false;
+    }
+    UnloadFxTextures();
 }
 
 const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_path) {
@@ -292,6 +298,11 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     CarRenderAnchors anchors{};
     const CarDef* cdef = db.FindCar(owned.car_id);
     if (cdef == nullptr) return anchors;
+
+    if (cdef->visual.anchors.Valid()) {
+        const MechPartDef* hd_brakes = db.FindMechPart(owned.brakes_id);
+        return DrawCarHd(*cdef, owned, pose, hd_brakes ? hd_brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255});
+    }
 
     const float scale = pose.px_per_meter;
     const float len_px = cdef->visual.length_m * scale;

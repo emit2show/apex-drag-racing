@@ -17,6 +17,10 @@ struct CarRenderPose {
     bool braking = false;
     bool headlights_on = true;
     float wheel_slip = 0.0f;
+    float wheel_speed_rad = 0.0f;     // Blurs the spokes at speed
+    float ambient = 1.0f;             // Scene brightness applied to the bodywork
+    float light_sweep = -1.0f;        // 0..1 position of a passing overhead light along the car, <0 = none
+    bool reflection = false;          // Draw only the mirrored image below ground_screen_y (wet asphalt / polished floor)
 };
 
 struct CarRenderAnchors {
@@ -45,10 +49,19 @@ public:
                                   bool is_slick);
 
 private:
+    CarRenderAnchors DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col);
+    void EnsureShaders();
+
     const Texture2D* TryGetOptionalSprite(const std::string& relative_path);
 
     std::unordered_map<std::string, Texture2D> sprite_cache_;
     std::unordered_map<std::string, bool> sprite_checked_;
+
+    bool shaders_ready_ = false;
+    Shader paint_sh_{};
+    Shader vinyl_sh_{};
+    Shader trim_sh_{};
+    Shader glass_sh_{};
 };
 
 }  // namespace drag
