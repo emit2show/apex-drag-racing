@@ -486,7 +486,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     auto emit = [&](const VehicleSimState& st, const CarRenderAnchors& a, bool is_player) {
         if (st.wheel_slip_ratio > 0.12f) particles.EmitTireSmoke(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.wheel_slip_ratio, st.speed_mps);
         if (st.nitro_firing) particles.EmitExhaustFlame(to_world(a.exhaust_screen_pos.x), a.exhaust_screen_pos.y, a.exhaust_dir, true, st.speed_mps);
-        else if (st.backfire_intensity > 0.30f) particles.EmitExhaustFlame(to_world(a.exhaust_screen_pos.x), a.exhaust_screen_pos.y, a.exhaust_dir, false, st.speed_mps);
+        else if (st.backfire_intensity * st.exhaust_flame > 0.30f) particles.EmitExhaustFlame(to_world(a.exhaust_screen_pos.x), a.exhaust_screen_pos.y, a.exhaust_dir, false, st.speed_mps);
         if (is_player && st.engine_blown) particles.EmitEngineBlow(to_world(a.engine_bay_pos.x), a.engine_bay_pos.y, st.speed_mps, st.just_blew_engine);
     };
 

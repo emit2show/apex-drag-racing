@@ -79,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.0.${{ github.run_number }}"
+          TAG="v2.0.${{ github.run_number }}"
           gh release create "$TAG" drag_racing.apk drag_racing.nro \
             --repo "${{ github.repository }}" \
             --title "Apex Drag Racing 2.5D $TAG" \

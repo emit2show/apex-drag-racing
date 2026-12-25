@@ -168,6 +168,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float dt = kFixedDt;
     st.just_blew_engine = false;
     st.just_backfired = false;
+    st.exhaust_flame = stats.has_turbo ? 1.0f : std::clamp((stats.peak_hp - 120.0f) / 160.0f, 0.0f, 1.0f);
     st.bov_event_strength = std::max(0.0f, st.bov_event_strength - dt * 3.5f);
     st.backfire_intensity = std::max(0.0f, st.backfire_intensity - dt * 6.5f);
 

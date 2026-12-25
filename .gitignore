@@ -25,3 +25,4 @@ android/*.keystore
 # Prebuilt platform static libs (keep headers & customized raylib src)
 /third_party/raylib_android/
 /third_party/raylib_switch/
+compilar.log

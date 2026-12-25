@@ -310,6 +310,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
 
         audio_.UpdateStream();
 
+        car_renderer_.BeginFrame();
         BeginDrawing();
         ClearBackground(Color{10, 13, 20, 255});
         ui_.UpdateAndDraw(db_, save_, save_mgr_, in, audio_,
@@ -331,6 +332,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
     const int per_sheet = cols * rows;
     const int sheets = static_cast<int>((cars.size() + per_sheet - 1) / per_sheet);
     for (int s = 0; s < sheets; ++s) {
+        car_renderer_.BeginFrame();
         BeginDrawing();
         ClearBackground(Color{228, 230, 234, 255});
         DrawText(TextFormat("CATÁLOGO DE CARROS - FOLHA %d / %d (%zu modelos em data/cars.json)", s + 1, sheets, cars.size()),

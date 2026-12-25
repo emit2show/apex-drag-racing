@@ -33,10 +33,13 @@ RGBAColor ParseRGBArray(const nlohmann::json& arr, uint8_t default_a = 255) {
 
 }  // namespace
 
+bool GameDatabase::IsCompatibleData(const nlohmann::json& doc) {
+    return doc.is_object() && doc.value("data_version", 1) == kDataVersion;
+}
+
 std::string GameDatabase::ResolveDataFilePath(const std::string& filename) const {
     std::vector<std::string> candidates;
 #ifdef __SWITCH__
-    candidates.push_back("sdmc:/switch/drag_racing/data/" + filename);
     candidates.push_back("romfs:/data/" + filename);
     candidates.push_back("romfs:/" + filename);
 #endif
@@ -81,14 +84,24 @@ bool GameDatabase::LoadAll(std::string& out_error) {
         for (const auto& cand : {std::string("ota_") + filename, std::string("data/") + filename, filename}) {
             char* txt = LoadFileText(cand.c_str());
             if (txt != nullptr) {
-                out_j = nlohmann::json::parse(txt);
+                out_j = nlohmann::json::parse(txt, nullptr, false);
                 UnloadFileText(txt);
-                return true;
+                if (IsCompatibleData(out_j)) return true;
             }
         }
         out_error = "Falha ao abrir asset Android: " + filename;
         return false;
 #else
+#ifdef __SWITCH__
+        // Data downloaded from GitHub wins over the packaged one, unless it was made for another version
+        {
+            std::ifstream synced("sdmc:/switch/drag_racing/data/" + filename);
+            if (synced.is_open()) {
+                out_j = nlohmann::json::parse(synced, nullptr, false);
+                if (IsCompatibleData(out_j)) return true;
+            }
+        }
+#endif
         std::string path = ResolveDataFilePath(filename);
         std::ifstream f(path);
         if (!f.is_open()) {

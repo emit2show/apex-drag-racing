@@ -81,6 +81,7 @@ struct VehicleSimState {
     float bov_event_strength = 0.0f;
     float backfire_intensity = 0.0f;
     bool just_backfired = false;
+    float exhaust_flame = 1.0f;     // how visible a backfire is: small engines without a turbo only pop
 
     bool staged = false;
     bool finished = false;

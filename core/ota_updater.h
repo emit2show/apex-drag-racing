@@ -7,7 +7,7 @@ namespace drag {
 
 class OtaUpdater {
 public:
-    static constexpr const char* kAppVersion = "v1.0.2";
+    static constexpr const char* kAppVersion = "v2.0.0";
     static constexpr const char* kDefaultRepo = "emit2show/apex-drag-racing";
     static constexpr const char* kDefaultBranch = "main";
 

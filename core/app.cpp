@@ -124,6 +124,7 @@ void DragRacingApp::Run() {
         // Real-time procedural engine audio stream refill
         audio_.UpdateStream();
 
+        car_renderer_.BeginFrame();
         BeginDrawing();
         ClearBackground(Color{10, 13, 20, 255});
 

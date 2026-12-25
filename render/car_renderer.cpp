@@ -224,6 +224,7 @@ void CarRenderer::UnloadCachedTextures() {
     }
     sprite_cache_.clear();
     sprite_checked_.clear();
+    sprite_last_use_.clear();
     if (shaders_ready_) {
         for (Shader* sh : {&paint_sh_, &vinyl_sh_, &trim_sh_, &glass_sh_}) UnloadShader(*sh);
         shaders_ready_ = false;
@@ -231,7 +232,24 @@ void CarRenderer::UnloadCachedTextures() {
     UnloadFxTextures();
 }
 
+void CarRenderer::BeginFrame() {
+    constexpr size_t kMaxSprites = 72;
+    ++frame_index_;
+    while (sprite_cache_.size() > kMaxSprites) {
+        auto oldest = sprite_cache_.begin();
+        for (auto it = sprite_cache_.begin(); it != sprite_cache_.end(); ++it) {
+            if (sprite_last_use_[it->first] < sprite_last_use_[oldest->first]) oldest = it;
+        }
+        const std::string key = oldest->first;
+        UnloadTexture(oldest->second);
+        sprite_cache_.erase(oldest);
+        sprite_checked_.erase(key);
+        sprite_last_use_.erase(key);
+    }
+}
+
 const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_path) {
+    sprite_last_use_[relative_path] = frame_index_;
     auto chk = sprite_checked_.find(relative_path);
     if (chk != sprite_checked_.end()) {
         if (!chk->second) return nullptr;

@@ -331,7 +331,7 @@ def main():
                 "glass": [round(float(v), 4) for v in (gx[0] / W, gx[-1] / W, 1 - gy[-1] / H, 1 - gy[0] / H)] if len(gx) else [],
                 "wing": bool(wing.sum() > 60),
             }
-    json.dump({"cars": anchors}, open(os.path.join(ROOT, "data/car_anchors.json"), "w"), separators=(",", ":"))
+    json.dump({"data_version": 2, "cars": anchors}, open(os.path.join(ROOT, "data/car_anchors.json"), "w"), separators=(",", ":"))
     print(len(anchors), "carros;", sum(a["wing"] for a in anchors.values()), "com asa de origem separavel;",
           sum(not a["glass"] for a in anchors.values()), "sem vidro")
 

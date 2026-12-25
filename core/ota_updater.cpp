@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 #include <raylib.h>
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -28,6 +29,12 @@ std::string TrimWhitespace(const std::string& s) {
     size_t e = s.size();
     while (e > b && (s[e - 1] == ' ' || s[e - 1] == '\t' || s[e - 1] == '\r' || s[e - 1] == '\n')) --e;
     return s.substr(b, e - b);
+}
+
+std::array<int, 3> ParseVersion(const std::string& tag) {
+    std::array<int, 3> v{0, 0, 0};
+    std::sscanf(tag.c_str(), "v%d.%d.%d", &v[0], &v[1], &v[2]);
+    return v;
 }
 
 std::string GetUpdaterConfigPath() {
@@ -368,6 +375,10 @@ bool OtaUpdater::SyncJsonDatabase(GameDatabase& db, std::string& out_msg) {
                 out_msg = std::string("JSON inválido recebido em ") + files[i];
                 return false;
             }
+            if (!GameDatabase::IsCompatibleData(parsed)) {
+                out_msg = "Os dados no GitHub são de outra versão do jogo. Nada foi alterado.";
+                return false;
+            }
         } catch (...) {
             out_msg = std::string("Erro ao validar JSON de ") + files[i];
             return false;
@@ -419,6 +430,10 @@ bool OtaUpdater::CheckAndUpdateAppBinary(std::string& out_msg) {
 
     std::string tag = rel.value("tag_name", "");
     std::string html_url = rel.value("html_url", "https://github.com/" + repo_ + "/releases");
+    if (ParseVersion(tag) < ParseVersion(kAppVersion)) {
+        out_msg = "Já tens uma versão mais recente (" + std::string(kAppVersion) + ") do que a do GitHub (" + tag + ").";
+        return true;
+    }
 
 #ifdef __SWITCH__
     std::string asset_api_url;
@@ -468,6 +483,10 @@ bool OtaUpdater::CheckAndUpdateAppBinary(std::string& out_msg) {
     }
     std::remove(target_nro.c_str());
     std::rename(tmp_nro.c_str(), target_nro.c_str());
+    // The new build brings its own data: older synced files must not hide it
+    for (const char* name : {"cars.json", "engines.json", "parts.json", "career.json"}) {
+        std::remove((std::string("sdmc:/switch/drag_racing/data/") + name).c_str());
+    }
     out_msg = "Switch atualizada p/ " + tag + " (" + target_nro + ")! Reinicia o jogo no Homebrew Menu.";
     return true;
 
