@@ -28,6 +28,7 @@ else
   echo "== 2/3 raylib ja estava feito"
 fi
 echo "== 3/3 drag_racing.nro"
+rm -f drag_racing.nro drag_racing.nacp   # a versao e os dados vao dentro do .nro
 make -j4
 ls -l drag_racing.nro
 echo "== PRONTO"

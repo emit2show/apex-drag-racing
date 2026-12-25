@@ -1,4 +1,5 @@
 #include "app.h"
+#include "ota_updater.h"
 
 #include <raylib.h>
 #include <algorithm>
@@ -77,6 +78,10 @@ bool DragRacingApp::Initialize() {
 
 void DragRacingApp::Run() {
     if (!initialized_) return;
+
+#ifdef __SWITCH__
+    OtaUpdater::Instance().StartCheck(true);
+#endif
 
     bool quit_requested = false;
     while (!WindowShouldClose() && !quit_requested) {

@@ -71,6 +71,8 @@ private:
                          EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                          DynoSimulator& dyno_sim, float dt, int sw, int sh, bool& quit_req);
 
+    void DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, int sw, int sh, bool& quit_req);
+
     void HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                              EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                              int sw, int sh);
@@ -152,7 +154,6 @@ private:
     bool show_sell_modal_ = false;
     bool show_ota_modal_ = false;
     bool header_back_clicked_ = false;
-    std::string ota_status_msg_;
 
     std::string toast_text_;
     Color toast_color_{80, 235, 130, 255};

@@ -3,14 +3,39 @@
 #include <cstring>
 
 #ifdef __SWITCH__
+#include <curl/curl.h>
 #include <switch.h>
 #endif
 
-int main(int argc, char** argv) {
+namespace {
+
+void OpenSystemServices() {
 #ifdef __SWITCH__
     romfsInit();
-    socketInitializeDefault();
+    // Wider TCP windows than the default: the console downloads new versions much faster
+    SocketInitConfig cfg = *socketGetDefaultInitConfig();
+    cfg.tcp_rx_buf_size = 0x40000;
+    cfg.tcp_rx_buf_max_size = 0x100000;
+    cfg.sb_efficiency = 8;
+    if (R_FAILED(socketInitialize(&cfg))) socketInitializeDefault();
+    curl_global_init(CURL_GLOBAL_DEFAULT);
 #endif
+}
+
+void CloseSystemServices() {
+    drag::OtaUpdater::Instance().Finish();
+#ifdef __SWITCH__
+    curl_global_cleanup();
+    socketExit();
+    romfsExit();
+#endif
+    drag::OtaUpdater::Instance().ApplyPendingUpdate();
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    OpenSystemServices();
     if (argc > 0 && argv != nullptr) {
         drag::OtaUpdater::Instance().SetExecutablePath(argv[0]);
     }
@@ -21,10 +46,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--validate") == 0) {
             int rc = app.RunHeadlessValidation();
-#ifdef __SWITCH__
-            socketExit();
-            romfsExit();
-#endif
+            CloseSystemServices();
             return rc;
         }
         if (std::strcmp(argv[i], "--screenshots") == 0 && i + 1 < argc) {
@@ -36,19 +58,13 @@ int main(int argc, char** argv) {
         if (screenshots_dir != nullptr) {
             int rc = app.RunScreenshotTour(screenshots_dir);
             app.Shutdown();
-#ifdef __SWITCH__
-            socketExit();
-            romfsExit();
-#endif
+            CloseSystemServices();
             return rc;
         }
         app.Run();
         app.Shutdown();
     }
 
-#ifdef __SWITCH__
-    socketExit();
-    romfsExit();
-#endif
+    CloseSystemServices();
     return 0;
 }

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "types.h"
-#include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -10,9 +9,6 @@ namespace drag {
 
 class GameDatabase {
 public:
-    static constexpr int kDataVersion = 2;  // must match "data_version" in data/*.json
-    static bool IsCompatibleData(const nlohmann::json& doc);
-
     bool LoadAll(std::string& out_error);
     std::string ResolveDataFilePath(const std::string& filename) const;
 

@@ -144,6 +144,102 @@ void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save
     }
 }
 
+void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, int sw, int sh, bool& quit_req) {
+    auto& ota = OtaUpdater::Instance();
+    const UpdateStatus st = ota.Status();
+    if (in.cancel) {
+        show_ota_modal_ = false;
+        audio.TriggerUiClick();
+        return;
+    }
+
+    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 200});
+    const Rectangle md{sw * 0.5f - 340.0f, sh * 0.5f - 200.0f, 680.0f, 400.0f};
+    const float x = md.x + 30.0f;
+    const float inner = md.width - 60.0f;
+    DrawRectangleRounded(md, 0.05f, 6, Color{15, 20, 30, 252});
+    DrawRectangleRoundedLinesEx(md, 0.05f, 6, 2.0f, Color{65, 175, 245, 245});
+    DrawText("ATUALIZAÇÕES", static_cast<int>(x), static_cast<int>(md.y + 22), 24, Color{250, 210, 60, 255});
+    DrawText(TextFormat("Versão instalada: %s", OtaUpdater::kAppVersion), static_cast<int>(x), static_cast<int>(md.y + 62), 18, Color{195, 215, 242, 255});
+
+    std::string title;
+    std::string detail;
+    Color title_color = RAYWHITE;
+    const char* action = nullptr;
+    const float mb_done = static_cast<float>(st.bytes_done) / 1048576.0f;
+    const float mb_total = static_cast<float>(st.bytes_total) / 1048576.0f;
+    switch (st.phase) {
+        case UpdatePhase::IDLE:
+            title = "Procura versões novas no GitHub.";
+            action = "PROCURAR [A]";
+            break;
+        case UpdatePhase::CHECKING:
+            title = "A procurar...";
+            break;
+        case UpdatePhase::UP_TO_DATE:
+            title = "Já tens a versão mais recente.";
+            title_color = Color{80, 235, 130, 255};
+            action = "PROCURAR OUTRA VEZ [A]";
+            break;
+        case UpdatePhase::AVAILABLE:
+            title = TextFormat("Nova versão %s  (%.0f MB)", st.latest.c_str(), static_cast<double>(mb_total));
+            detail = st.notes;
+            title_color = Color{80, 235, 130, 255};
+            action = "ATUALIZAR AGORA [A]";
+            break;
+        case UpdatePhase::DOWNLOADING:
+            title = TextFormat("A descarregar %s...", st.latest.c_str());
+            detail = "Podes fechar esta janela e continuar a jogar.";
+            break;
+        case UpdatePhase::READY:
+            title = TextFormat("A %s está pronta.", st.latest.c_str());
+            detail = "É instalada quando o jogo fechar. O teu progresso fica guardado.";
+            title_color = Color{80, 235, 130, 255};
+            action = "REINICIAR E INSTALAR [A]";
+            break;
+        case UpdatePhase::FAILED:
+            title = "Não foi possível atualizar.";
+            detail = st.message;
+            title_color = Color{255, 110, 95, 255};
+            action = "TENTAR OUTRA VEZ [A]";
+            break;
+    }
+    DrawTextFit(title.c_str(), x, md.y + 108.0f, 24, inner, title_color);
+    float y = md.y + 146.0f;
+    for (size_t pos = 0; pos < detail.size();) {
+        size_t end = detail.find('\n', pos);
+        if (end == std::string::npos) end = detail.size();
+        DrawTextFit(detail.substr(pos, end - pos).c_str(), x, y, 17, inner, Color{190, 202, 222, 255});
+        y += 25.0f;
+        pos = end + 1;
+    }
+    if (st.phase == UpdatePhase::DOWNLOADING) {
+        const Rectangle bar{x, md.y + 196.0f, inner, 20.0f};
+        const float done = (mb_total > 0.0f) ? std::clamp(mb_done / mb_total, 0.0f, 1.0f) : 0.0f;
+        DrawRectangleRounded(bar, 0.5f, 6, Color{38, 46, 64, 255});
+        if (done > 0.02f) DrawRectangleRounded(Rectangle{bar.x, bar.y, bar.width * done, bar.height}, 0.5f, 6, Color{70, 185, 255, 255});
+        DrawText(TextFormat("%.1f / %.1f MB", static_cast<double>(mb_done), static_cast<double>(mb_total)),
+                 static_cast<int>(x), static_cast<int>(bar.y + 32), 17, Color{195, 215, 242, 255});
+    }
+
+    if (action != nullptr &&
+        (DrawInteractiveButton(Rectangle{x, md.y + md.height - 78.0f, 400.0f, 52.0f}, action, true, Color{38, 155, 85, 255}) || in.confirm)) {
+        audio.TriggerUiClick();
+        if (st.phase == UpdatePhase::AVAILABLE) {
+            ota.StartDownload();
+        } else if (st.phase == UpdatePhase::READY) {
+            ota.RequestRelaunch();
+            quit_req = true;
+        } else {
+            ota.StartCheck(false);
+        }
+    }
+    if (DrawInteractiveButton(Rectangle{md.x + md.width - 210.0f, md.y + md.height - 78.0f, 180.0f, 52.0f}, "FECHAR [B]", false, Color{62, 76, 102, 255})) {
+        show_ota_modal_ = false;
+        audio.TriggerUiClick();
+    }
+}
+
 void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                                 EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                 DynoSimulator& dyno_sim, float dt, int sw, int sh, bool& quit_req) {
@@ -198,7 +294,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     int base_sell = 0, upg_sell = 0;
     int total_sell = ComputeCarResaleValue(db, *active, base_sell, upg_sell);
 
-    if (!show_sell_modal_ && (in.tab_prev || DrawInteractiveButton(Rectangle{45.0f, sh * 0.68f, 116.0f, 40.0f}, "< Anterior", false))) {
+    if (!show_sell_modal_ && !show_ota_modal_ && !show_new_game_modal_ && (in.tab_prev || DrawInteractiveButton(Rectangle{45.0f, sh * 0.68f, 116.0f, 40.0f}, "< Anterior", false))) {
         active_idx = (active_idx - 1 + static_cast<int>(save.garage.size())) % static_cast<int>(save.garage.size());
         save.active_car_uid = save.garage[active_idx].uid;
         save_mgr.Save(save);
@@ -215,7 +311,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         show_sell_modal_ = true;
         audio.TriggerUiClick();
     }
-    if (!show_sell_modal_ && (in.tab_next || DrawInteractiveButton(Rectangle{592.0f, sh * 0.68f, 128.0f, 40.0f}, "Seguinte >", false))) {
+    if (!show_sell_modal_ && !show_ota_modal_ && !show_new_game_modal_ && (in.tab_next || DrawInteractiveButton(Rectangle{592.0f, sh * 0.68f, 128.0f, 40.0f}, "Seguinte >", false))) {
         active_idx = (active_idx + 1) % static_cast<int>(save.garage.size());
         save.active_car_uid = save.garage[active_idx].uid;
         save_mgr.Save(save);
@@ -279,12 +375,15 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
 
     bool modal_open = show_sell_modal_ || show_ota_modal_ || show_new_game_modal_;
 
-    if (!modal_open && DrawInteractiveButton(Rectangle{45.0f, 68.0f, 226.0f, 36.0f},
-                                             TextFormat("GitHub Update (%s)", OtaUpdater::kAppVersion),
-                                             false, Color{38, 128, 195, 255})) {
-        OtaUpdater::Instance().LoadConfig();
-        ota_status_msg_ = "Pronto para sincronizar com github.com/" + OtaUpdater::Instance().Repo();
+    const UpdatePhase update_phase = OtaUpdater::Instance().Status().phase;
+    const bool update_news = update_phase == UpdatePhase::AVAILABLE || update_phase == UpdatePhase::READY;
+    if (!modal_open && (in.special_action ||
+                        DrawInteractiveButton(Rectangle{45.0f, 68.0f, 300.0f, 36.0f},
+                                              update_news ? TextFormat("[Y] Nova versão %s!", OtaUpdater::Instance().Status().latest.c_str())
+                                                          : TextFormat("[Y] Atualizações (%s)", OtaUpdater::kAppVersion),
+                                              update_news, update_news ? Color{38, 155, 85, 255} : Color{38, 88, 135, 255}))) {
         show_ota_modal_ = true;
+        if (!update_news) OtaUpdater::Instance().StartCheck(false);
         audio.TriggerUiClick();
     }
 
@@ -321,71 +420,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     }
     if (!modal_open && in.confirm) triggered = hub_cursor_;
 
-    if (show_ota_modal_) {
-        if (in.cancel) {
-            show_ota_modal_ = false;
-            audio.TriggerUiClick();
-        } else {
-            auto& ota = OtaUpdater::Instance();
-            DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
-            Rectangle md{sw * 0.5f - 340.0f, sh * 0.5f - 210.0f, 680.0f, 420.0f};
-            DrawRectangleRounded(md, 0.06f, 6, Color{15, 20, 30, 252});
-            DrawRectangleRoundedLinesEx(md, 0.06f, 6, 2.0f, Color{65, 175, 245, 245});
-
-            DrawText("ATUALIZADOR OTA GITHUB (SWITCH & ANDROID)", static_cast<int>(md.x + 24), static_cast<int>(md.y + 18), 20, Color{250, 210, 60, 255});
-            DrawText(TextFormat("Repositório: %s (%s)   |   Versão Instalada: %s",
-                                ota.Repo().c_str(), ota.Branch().c_str(), OtaUpdater::kAppVersion),
-                     static_cast<int>(md.x + 24), static_cast<int>(md.y + 52), 15, Color{195, 215, 242, 255});
-            DrawText(TextFormat("Acesso / Token: %s", ota.MaskedToken().c_str()),
-                     static_cast<int>(md.x + 24), static_cast<int>(md.y + 80), 14,
-                     ota.HasToken() ? Color{85, 240, 140, 255} : Color{235, 195, 95, 255});
-
-            if (DrawInteractiveButton(Rectangle{md.x + 24.0f, md.y + 108.0f, 305.0f, 40.0f},
-                                      "Colar Token GitHub (Repo Privado)", false, Color{58, 92, 165, 255})) {
-                ota.PasteTokenFromClipboard(ota_status_msg_);
-                audio.TriggerUiClick();
-            }
-            if (DrawInteractiveButton(Rectangle{md.x + 344.0f, md.y + 108.0f, 175.0f, 40.0f},
-                                      "Limpar Token", false, Color{125, 52, 56, 255})) {
-                ota.ClearToken();
-                ota_status_msg_ = "Token removido (modo repositório público).";
-                audio.TriggerUiClick();
-            }
-
-            if (DrawInteractiveButton(Rectangle{md.x + 24.0f, md.y + 164.0f, 632.0f, 52.0f},
-                                      "1. Atualizar Carros, Motores & Peças (JSON Direto - Sem Reinstalar)",
-                                      true, Color{36, 152, 102, 255})) {
-                ota_status_msg_ = "A transferir dados JSON do GitHub...";
-                bool ok = ota.SyncJsonDatabase(db, ota_status_msg_);
-                ShowToast(ota_status_msg_, ok ? Color{80, 245, 130, 255} : Color{255, 85, 85, 255});
-                audio.TriggerUiClick();
-            }
-
-#ifdef __SWITCH__
-            const char* bin_lbl = "2. Descarregar & Atualizar Jogo Completo (.NRO no Cartão SD)";
-#elif defined(__ANDROID__)
-            const char* bin_lbl = "2. Procurar & Transferir Nova Release Android (.APK)";
-#else
-            const char* bin_lbl = "2. Verificar Última Versão / Release no GitHub";
-#endif
-            if (DrawInteractiveButton(Rectangle{md.x + 24.0f, md.y + 228.0f, 632.0f, 52.0f},
-                                      bin_lbl, false, Color{42, 122, 218, 255})) {
-                bool ok = ota.CheckAndUpdateAppBinary(ota_status_msg_);
-                ShowToast(ota_status_msg_, ok ? Color{80, 245, 130, 255} : Color{255, 85, 85, 255});
-                audio.TriggerUiClick();
-            }
-
-            Rectangle st_box{md.x + 24.0f, md.y + 294.0f, 632.0f, 52.0f};
-            DrawRectangleRounded(st_box, 0.16f, 4, Color{10, 14, 22, 240});
-            DrawText(ota_status_msg_.c_str(), static_cast<int>(st_box.x + 12), static_cast<int>(st_box.y + 17), 14, Color{135, 225, 255, 255});
-
-            if (DrawInteractiveButton(Rectangle{md.x + 230.0f, md.y + 358.0f, 220.0f, 44.0f},
-                                      "Fechar", false, Color{62, 76, 102, 255})) {
-                show_ota_modal_ = false;
-                audio.TriggerUiClick();
-            }
-        }
-    }
+    if (show_ota_modal_ && modal_open) DrawUpdateModal(in, audio, sw, sh, quit_req);
 
     if (show_sell_modal_) {
         if (in.cancel) {
