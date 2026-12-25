@@ -309,8 +309,6 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     float ww = st.driven_wheel_omega;
     float v = st.speed_mps;
     float heat_w = 0.0f;
-    float force_sum = 0.0f;
-    float decel_sum = 0.0f;
     st.clutch_slipping = false;
 
     for (int i = 0; i < kSub; ++i) {
@@ -388,14 +386,11 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (burnout_lock || hold_at_line) {
             // Line-lock or handbrake holds the free axle while the driven one spins
             v = std::max(0.0f, v - 8.0f * h);
-            force_sum += 0.0f;
         } else {
             const float net = applied - aero - roll - brake;
             const float a = net / setup.mass;
             if (v <= 0.02f && a < 0.0f) v = 0.0f;
             else v = std::max(0.0f, v + a * h);
-            force_sum += applied;
-            decel_sum += aero + roll + brake;
         }
         st.accel_mps2 = (burnout_lock || hold_at_line) ? 0.0f : ((v <= 0.0f && applied <= brake) ? 0.0f : (applied - aero - roll - brake) / setup.mass);
         we = std::max(0.0f, we_new);
