@@ -108,6 +108,9 @@ if(WIN32)
     if(MINGW)
         # Bundle MinGW runtime statically so drag_racing.exe runs standalone on Windows
         target_link_options(drag_racing PRIVATE -static -static-libgcc -static-libstdc++)
+        # The game icon, and no console window behind the game
+        target_sources(drag_racing PRIVATE windows/drag_racing.rc)
+        set_target_properties(drag_racing PROPERTIES WIN32_EXECUTABLE ON)
     endif()
 endif()
 
