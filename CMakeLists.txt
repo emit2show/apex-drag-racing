@@ -53,6 +53,7 @@ set(DRAG_SOURCES
     core/app.cpp
     core/screenshot_tour.cpp
     core/game_db.cpp
+    core/crash_log.cpp
     core/save_manager.cpp
     core/ota_updater.cpp
     core/input_manager.cpp

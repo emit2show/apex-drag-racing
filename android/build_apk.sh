@@ -41,6 +41,7 @@ GAME_SRCS=(
     main.cpp
     core/app.cpp
     core/game_db.cpp
+    core/crash_log.cpp
     core/input_manager.cpp
     core/save_manager.cpp
     core/ota_updater.cpp

@@ -1,4 +1,5 @@
 #include "core/app.h"
+#include "core/crash_log.h"
 #include "core/ota_updater.h"
 #include <cstring>
 
@@ -35,6 +36,7 @@ void CloseSystemServices() {
 }  // namespace
 
 int main(int argc, char** argv) {
+    drag::OpenCrashLog(drag::OtaUpdater::kAppVersion);
     OpenSystemServices();
     if (argc > 0 && argv != nullptr) {
         drag::OtaUpdater::Instance().SetExecutablePath(argv[0]);

@@ -12,12 +12,17 @@ extern "C" void SetCustomUiFont(Font font, float sizeScale);
 namespace drag {
 
 bool DragRacingApp::Initialize() {
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__SWITCH__)
+    // The Switch driver has no multisampled modes: asking for one makes the window fail to open
     SetConfigFlags(FLAG_VSYNC_HINT);
 #else
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
 #endif
     InitWindow(kScreenWidth, kScreenHeight, "APEX DRAG RACING 2.5D - Switch & PC Edition");
+    if (!IsWindowReady()) {
+        TraceLog(LOG_FATAL, "Não foi possível abrir a janela do jogo.");
+        return false;
+    }
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);  // ESC is handled cleanly by our in-game navigation & pause menu
 
