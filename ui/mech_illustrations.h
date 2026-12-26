@@ -655,6 +655,40 @@ inline int ClutchDiscPrice(const GameDatabase& db, const std::string& clutch_id)
     return std::max(280, mp != nullptr ? static_cast<int>(static_cast<float>(mp->price) * 0.35f) / 10 * 10 : 0);
 }
 
+// Below this a part can let go at any moment
+inline constexpr float kWornOut = 0.10f;
+
+struct PartCondition {
+    const char* name = "";
+    float health = 1.0f;
+    int shop_tab = 0;     // where it is repaired in the workshop, and which line
+    int shop_item = 0;
+};
+
+// Everything that wears on a car, the turbo only if it has one
+inline std::vector<PartCondition> CarCondition(const OwnedCar& car, bool has_turbo) {
+    constexpr int kRepairs = 16;
+    constexpr int kClutch = 7;
+    constexpr int kLast = 99;  // the list stops at its last line, the new discs
+    std::vector<PartCondition> out;
+    out.push_back({"Motor", car.Health(WearPart::ENGINE), kRepairs, 0});
+    if (has_turbo) out.push_back({"Turbo", car.Health(WearPart::TURBO), kRepairs, 1});
+    out.push_back({"Caixa", car.Health(WearPart::GEARBOX), kRepairs, has_turbo ? 2 : 1});
+    out.push_back({"Pneus", car.Health(WearPart::TIRES), kRepairs, has_turbo ? 3 : 2});
+    out.push_back({"Embraiagem", car.ClutchHealth(), kClutch, kLast});
+    return out;
+}
+
+inline bool IsWornOut(const std::vector<PartCondition>& parts) {
+    return std::any_of(parts.begin(), parts.end(), [](const PartCondition& p) { return p.health < kWornOut; });
+}
+
+inline Color ConditionColor(float health) {
+    if (health < kWornOut) return Color{255, 62, 54, 255};
+    if (health < 0.35f) return Color{255, 138, 58, 255};
+    return health < 0.65f ? Color{250, 208, 84, 255} : Color{92, 226, 134, 255};
+}
+
 inline const char* WearName(WearPart part) {
     switch (part) {
         case WearPart::ENGINE: return "Motor";

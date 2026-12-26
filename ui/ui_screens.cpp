@@ -298,6 +298,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         if (save.garage[i].uid == active->uid) { active_idx = static_cast<int>(i); break; }
     }
 
+    DrawConditionPanel(*active, stats, Rectangle{45.0f, 112.0f, 675.0f, 78.0f});
+
     // Which car it is and its class. Another one is chosen, and sold, in the garage
     const Rectangle plate{45.0f, sh * 0.68f, 675.0f, 42.0f};
     DrawRectangleRounded(plate, 0.25f, 6, Color{14, 18, 26, 232});
@@ -2296,11 +2298,16 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
             HandleDynoRoom(db, save, input, audio, car_renderer, track_renderer, dyno_sim, screen_w, screen_h);
             break;
         case AppScreen::CAREER_SELECT:
-            HandleCareerSelect(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+        case AppScreen::FREE_RUN_SETUP: {
+            const bool asking = show_wear_warning_;
+            const InputState page = asking ? input.WithoutMenu() : input;
+            g_pointer_blocked = asking;
+            if (screen_ == AppScreen::CAREER_SELECT) HandleCareerSelect(db, save, page, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            else HandleFreeRunSetup(db, save, page, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            g_pointer_blocked = false;
+            if (asking) DrawWearWarning(db, save, input, audio, screen_w, screen_h);
             break;
-        case AppScreen::FREE_RUN_SETUP:
-            HandleFreeRunSetup(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
-            break;
+        }
         case AppScreen::HELP:
             HandleHelp(db, save, input, audio, track_renderer, screen_w, screen_h);
             break;

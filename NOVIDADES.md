@@ -17,6 +17,7 @@ Primeira versão pública para Nintendo Switch (homebrew).
 - Cada corrida tem o seu dia: temperatura, altitude e aderência
 - Menu da carreira novo: o teu carro e o do rival lado a lado, com o tempo previsto dos dois
 - Motor, turbo, caixa e pneus gastam-se e reparam-se na oficina
+- Estado do carro no menu principal, e aviso antes da corrida quando uma peça está abaixo dos 10%
 - Corridas com handicap, em que ganha quem é mais regular
 - Página de Ajuda com guia de afinação, problemas e soluções, e conselhos para o teu carro
 - Pneus que rebentam, embraiagens que se gastam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
