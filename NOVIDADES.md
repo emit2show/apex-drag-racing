@@ -7,7 +7,9 @@ Primeira versão pública para Nintendo Switch (homebrew).
 - Vinis novos (mais de 100), com camadas e colocação direta no carro, e 48 cores prontas
 - Som próprio para cada motor, que muda com o escape, e som de pneus novo
 - Troca de motor e de tração (FWD, RWD, AWD)
-- Pneus que rebentam e motores que estouram quando aquecem demais
+- Pneus que rebentam, embraiagens que se gastam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
+- Rateres no escape dos carros modificados
+- Cinco jogos guardados
 - Física de arranque refeita e caixas de 4 a 10 velocidades
 - Pista, garagem, menus e oficina redesenhados, tudo com o comando
 - Atualizações dentro do jogo: carrega em Y na garagem

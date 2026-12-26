@@ -29,6 +29,7 @@ void DragRaceSession::InitVehicleState(const GameDatabase& db,
     st.gear = 1;
     st.tire_temp_c = 30.0f;
     st.engine_temp_c = 86.0f;
+    st.clutch_health = car.ClutchHealth();
 
     const NitrousDef* nos = db.FindNitrous(car.nos_id);
     if (nos != nullptr) {
@@ -217,8 +218,9 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             st.current_boost_bar *= 1.0f - std::min(0.26f, st.shift_timer * 0.80f) * stats.shift_power_cut;
         }
         if (st.rpm > stats.redline_rpm * 0.72f) {
-            st.backfire_intensity = 1.0f;
+            st.backfire_intensity = 0.35f + 0.65f * stats.crackle;
             st.just_backfired = true;
+            st.overrun_timer = 0.55f * stats.crackle;
         }
     } else if (in.shift_down && st.gear > 0 && st.shift_timer <= 0.0f) {
         st.gear--;
@@ -239,6 +241,17 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
 
     float eff_throttle = (st.engine_blown || st.rev_limiter_timer > 0.0f) ? 0.0f : in.throttle;
     if (st.shift_timer > 0.0f) eff_throttle *= 1.0f - 0.92f * stats.shift_power_cut;
+
+    // Lifting off with revs on: a tuned engine keeps throwing fuel into the hot exhaust for a moment
+    if (st.last_throttle > 0.55f && in.throttle < 0.25f && st.rpm > stats.redline_rpm * 0.42f && stats.crackle > 0.10f) st.overrun_timer = 0.35f + 1.05f * stats.crackle;
+    st.last_throttle += (in.throttle - st.last_throttle) * std::min(1.0f, dt * 9.0f);
+    if (st.overrun_timer > 0.0f && !st.engine_blown) {
+        st.overrun_timer -= dt;
+        if (FailsNow(st, 4.0f + 9.0f * stats.crackle, dt)) {
+            st.backfire_intensity = std::max(st.backfire_intensity, 0.40f + 0.60f * stats.crackle);
+            st.just_backfired = true;
+        }
+    }
 
     // Launch control when staged or holding clutch at low speed
     bool launch_ctrl_active = (!in_burnout_phase && st.speed_mps < 1.2f &&
@@ -330,6 +343,14 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     float v = st.speed_mps;
     float heat_w = 0.0f;
     st.clutch_slipping = false;
+    // A glazed or overheated disc holds less; with nothing left it only drags
+    float clutch_hold = 1.0f;
+    if (st.luck != 0) {
+        const float worn = st.clutch_health < 0.5f ? 0.28f + 1.44f * st.clutch_health : 1.0f;
+        const float fade = 1.0f - 0.40f * std::clamp((st.clutch_temp_c - 260.0f) / 260.0f, 0.0f, 1.0f);
+        clutch_hold = st.clutch_health > 0.01f ? worn * fade : 0.07f;
+    }
+    float clutch_w = 0.0f;
 
     for (int i = 0; i < kSub; ++i) {
         // Load on the driven axle, following the body as it squats
@@ -382,13 +403,14 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             const float road_w = total_ratio * ww;
             const float stall = (road_w > slip_hi) ? 1.0f : std::clamp((we - slip_lo) / (slip_hi - slip_lo), 0.0f, 1.0f);
             const float bite = st.clutch_bite * std::max(stall * stall, std::clamp((road_w / slip_lo - 0.92f) * 6.0f, 0.0f, 1.0f));
-            const float impulse_max = stats.clutch_capacity_nm * bite * h;
+            const float impulse_max = stats.clutch_capacity_nm * clutch_hold * bite * h;
             // A torque converter multiplies torque while the turbine is still catching up
             const float converter = stats.torque_converter ? 1.0f + 0.95f * std::clamp(1.0f - road_w / std::max(1.0f, we * 0.88f), 0.0f, 1.0f) : 1.0f;
             const float eff = stats.driveline_efficiency * converter;
             const float need = (we_free - total_ratio * ww_free) / (1.0f / stats.engine_inertia + total_ratio * total_ratio * eff / iw);
             const float impulse = std::clamp(need, -impulse_max, impulse_max);
             if (std::abs(need) > impulse_max * 1.02f && st.clutch_bite > 0.98f && stall > 0.98f && v > 6.0f) st.clutch_slipping = true;
+            clutch_w += std::abs(impulse / h * (we - total_ratio * ww));
             we_new = we_free - impulse / stats.engine_inertia;
             ww_new = ww_free + impulse * total_ratio * eff / iw;
         }
@@ -417,6 +439,16 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         ww = ww_new;
         st.tire_slip = (ww * wheel_r - v) / std::max(v, 2.4f);
         st.grip_use = std::abs(applied) / peak_n;
+    }
+    clutch_w /= static_cast<float>(kSub);
+    if (st.luck != 0 && !stats.torque_converter) {
+        // Small discs heat quickly. Slipping always costs some material, and a lot of it once the disc is hot
+        st.clutch_temp_c += clutch_w / (stats.clutch_capacity_nm * 3.2f) * dt;
+        st.clutch_temp_c += (60.0f - st.clutch_temp_c) * 0.05f * dt;
+        const float hot = std::clamp((st.clutch_temp_c - 95.0f) / 130.0f, 0.0f, 1.4f);
+        float wear = clutch_w / (stats.clutch_capacity_nm * 24000.0f);
+        if (clutch_w > 1500.0f) wear += 0.055f * hot * std::sqrt(hot);
+        st.clutch_health = std::max(0.0f, st.clutch_health - wear * dt);
     }
     if (in.brake > 0.3f && !burnout_lock) ww = std::min(ww, v / wheel_r);
 
@@ -488,17 +520,19 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         }
         if (st.current_boost_bar > 0.8f) {
             float fi_heat = (fi != nullptr) ? fi->heat_factor : 1.1f;
-            heat_gen += (st.current_boost_bar - 0.8f) * 4.8f * fi_heat * in.throttle;
+            heat_gen += (st.current_boost_bar - 0.8f) * 4.8f * fi_heat * stats.boost_heat_mult * in.throttle;
         }
         if (st.nitro_firing && nos != nullptr) {
             heat_gen += nos->heat_per_sec;
         }
 
+        // Hot internals, cams and mapping change the heat; so does the cooler fuel
         const MechPartDef* internals = db.FindMechPart(car.internals_id);
-        float int_heat_mult = internals ? internals->heat_mult : 1.0f;
+        const MechPartDef* fuel = db.FindMechPart(car.fuel_cooler_id);
+        const float int_heat_mult = (internals ? internals->heat_mult : 1.0f) * (fuel ? fuel->heat_mult : 1.0f);
         heat_gen = (heat_gen * int_heat_mult) / std::max(0.8f, edef->thermal_capacity);
 
-        float airflow_cool = (1.6f + st.speed_mps * 0.065f) * std::max(0.0f, (st.engine_temp_c - 88.0f) / 22.0f);
+        float airflow_cool = (1.6f + st.speed_mps * 0.065f) * stats.airflow_mult * std::max(0.0f, (st.engine_temp_c - 88.0f) / 22.0f);
         st.engine_temp_c = std::clamp(st.engine_temp_c + (heat_gen - airflow_cool) * dt, 75.0f, 165.0f);
 
         if (st.engine_temp_c >= stats.max_safe_temp_c) {

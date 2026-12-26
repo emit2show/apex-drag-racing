@@ -241,14 +241,14 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     const Color grip_c = (st.tire_slip > stats.tire_slip_peak * 2.2f) ? Color{255, 74, 54, 255} : Color{250, 208, 70, 255};
     const bool has_nos = st.nos_capacity_sec > 0.01f;
 
-    Rectangle strip{16.0f, static_cast<float>(sh - 58), has_nos ? 744.0f : 566.0f, 46.0f};
+    Rectangle strip{16.0f, static_cast<float>(sh - 58), has_nos ? 782.0f : 630.0f, 46.0f};
     DrawRectangleRounded(strip, 0.28f, 6, panel);
     DrawRectangleRoundedLinesEx(strip, 0.28f, 6, 1.4f, edge);
     auto gauge = [&](int slot, const char* label, float norm, Color col, const char* value) {
-        const float x = strip.x + 16.0f + slot * 182.0f;
+        const float x = strip.x + 16.0f + slot * 152.0f;
         DrawText(label, static_cast<int>(x), static_cast<int>(strip.y + 7), 15, Color{172, 186, 212, 255});
-        DrawText(value, static_cast<int>(x + 164.0f - MeasureText(value, 16)), static_cast<int>(strip.y + 6), 16, RAYWHITE);
-        Rectangle bg{x, strip.y + 28.0f, 164.0f, 8.0f};
+        DrawText(value, static_cast<int>(x + 136.0f - MeasureText(value, 16)), static_cast<int>(strip.y + 6), 16, RAYWHITE);
+        Rectangle bg{x, strip.y + 28.0f, 136.0f, 8.0f};
         DrawRectangleRounded(bg, 1.0f, 4, Color{36, 42, 58, 255});
         const float w = bg.width * std::clamp(norm, 0.0f, 1.0f);
         if (w > 5.0f) DrawRectangleRounded(Rectangle{bg.x, bg.y, w, bg.height}, 1.0f, 4, col);
@@ -256,7 +256,10 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     gauge(0, "Pneus", (st.tire_temp_c - 20.0f) / (stats.optimal_tire_temp_c + 50.0f), tire_c, TextFormat("%.0f°C", st.tire_temp_c));
     gauge(1, "Motor", eng_norm, eng_c, TextFormat("%.0f°C", st.engine_temp_c));
     gauge(2, "Aderência", st.grip_use, grip_c, st.tire_slip > stats.tire_slip_peak * 2.2f ? "a patinar" : TextFormat("%.0f%%", std::min(1.0f, st.grip_use) * 100.0f));
-    if (has_nos) gauge(3, "Nitro", st.nos_remaining_sec / st.nos_capacity_sec, Color{64, 208, 255, 255}, TextFormat("%.1f s", st.nos_remaining_sec));
+    const bool clutch_hot = st.clutch_temp_c > 200.0f;
+    const Color clutch_c = st.clutch_health < 0.25f || clutch_hot ? Color{255, 70, 52, 255} : (st.clutch_health < 0.5f ? Color{255, 186, 40, 255} : Color{96, 200, 255, 255});
+    gauge(3, "Embr.", st.clutch_health, clutch_c, st.clutch_health <= 0.01f ? "queimada" : (clutch_hot ? "quente" : TextFormat("%.0f%%", st.clutch_health * 100.0f)));
+    if (has_nos) gauge(4, using_gamepad ? "Nitro [X]" : "Nitro", st.nos_remaining_sec / st.nos_capacity_sec, Color{64, 208, 255, 255}, TextFormat("%.1f s", st.nos_remaining_sec));
 
     // Shift feedback right after each gear change
     if (st.shift_grade_timer > 0.0f && session.Phase() == RacePhase::RACING) {
@@ -268,7 +271,10 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(118.0f - (1.0f - k) * 18.0f), fs, col);
     }
     if (st.clutch_slipping && session.Phase() == RacePhase::RACING) {
-        DrawTextCentered("A EMBRAIAGEM ESTÁ A PATINAR: precisas de uma mais forte", sw * 0.5f, 96.0f, 18, 700.0f, Color{255, 170, 72, 255});
+        const char* why = st.clutch_health <= 0.01f ? "EMBRAIAGEM QUEIMADA: troca os discos na mecânica"
+                        : st.clutch_health < 0.5f   ? "A EMBRAIAGEM ESTÁ GASTA E A PATINAR: troca os discos"
+                                                    : "A EMBRAIAGEM ESTÁ A PATINAR: precisas de uma mais forte";
+        DrawTextCentered(why, sw * 0.5f, 96.0f, 18, 700.0f, Color{255, 170, 72, 255});
     }
 
     // Phase-specific center banners (Burnout Guide, Christmas Tree RT, Overheat, Engine Blown)

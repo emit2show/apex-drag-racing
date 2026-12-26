@@ -50,7 +50,8 @@ void UiScreens::StartRun(const GameDatabase& db, DragRaceSession& race_session, 
     screen_ = AppScreen::RACE_ACTIVE;
 }
 
-void UiScreens::RestartRun(const GameDatabase& db, DragRaceSession& race_session, ParticleSystem& particles) {
+void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles) {
+    KeepClutchWear(save, race_session);
     particles.Clear();
     reward_summary_ = RaceRewardSummary{};
     race_session.Initialize(db, race_car_, nullptr, 0.8f, race_session.TargetDistanceM());
@@ -303,6 +304,149 @@ void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, Playe
     if (done || in.confirm || in.cancel || in.pause_pressed) {
         show_hud_picker_ = false;
         save_mgr.Save(save);
+        audio.TriggerUiClick();
+    }
+}
+
+void UiScreens::OpenSaves(const GameDatabase& db, const PlayerSaveData& save, SaveManager& save_mgr) {
+    save_mgr.Save(save);
+    slot_views_.assign(static_cast<size_t>(SaveManager::kSlots), SlotView{});
+    for (int i = 0; i < SaveManager::kSlots; ++i) {
+        SlotView& v = slot_views_[static_cast<size_t>(i)];
+        v.used = save_mgr.LoadSlot(db, i, v.game) && !v.game.choosing_starter;
+    }
+    slot_cursor_ = save_mgr.Slot();
+    slot_delete_ = -1;
+    show_saves_ = true;
+}
+
+void UiScreens::DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh) {
+    constexpr int kSlots = SaveManager::kSlots;
+    const bool pad = in.using_gamepad;
+    const bool asking = slot_delete_ >= 0;
+    g_pointer_blocked = asking;
+    DrawRectangle(0, 0, sw, sh, Color{6, 9, 15, 150});
+    DrawRectangle(0, 0, sw, 54, Color{10, 13, 20, 245});
+    DrawText("JOGOS GUARDADOS", 28, 13, 27, Color{245, 205, 45, 255});
+    DrawTextFit("Cada um tem os seus carros, dinheiro e carreiras. O jogo grava sozinho.", 380.0f, 19.0f, 17, sw - 410.0f, Color{190, 204, 228, 255});
+
+    if (!asking) {
+        if (in.nav_up) { slot_cursor_ = (slot_cursor_ + kSlots - 1) % kSlots; audio.TriggerUiClick(); }
+        if (in.nav_down) { slot_cursor_ = (slot_cursor_ + 1) % kSlots; audio.TriggerUiClick(); }
+    }
+    int opened = -1;
+    for (int i = 0; i < kSlots; ++i) {
+        const SlotView& v = slot_views_[static_cast<size_t>(i)];
+        const Rectangle r{140.0f, 72.0f + static_cast<float>(i) * 112.0f, sw - 280.0f, 104.0f};
+        const bool sel = slot_cursor_ == i;
+        const bool hover = !asking && CheckCollisionPointRec(GetMousePosition(), r);
+        DrawRectangleRounded(r, 0.12f, 6, sel ? Color{30, 62, 112, 250} : (hover ? Color{26, 34, 52, 248} : Color{14, 18, 28, 244}));
+        DrawRectangleRoundedLinesEx(r, 0.12f, 6, sel ? 2.4f : 1.2f, sel ? RAYWHITE : Color{66, 78, 106, 220});
+        DrawText(TextFormat("%d", i + 1), static_cast<int>(r.x + 24.0f), static_cast<int>(r.y + 32.0f), 38, Color{245, 205, 45, 255});
+        if (v.used) {
+            const OwnedCar* active = v.game.garage.empty() ? nullptr : &v.game.garage.front();
+            for (const auto& c : v.game.garage) {
+                if (c.uid == v.game.active_car_uid) active = &c;
+            }
+            const CarDef* cd = active != nullptr ? db.FindCar(active->car_id) : nullptr;
+            if (cd != nullptr) {
+                CarRenderPose mini;
+                mini.px_per_meter = 44.0f;
+                mini.rear_bumper_screen_x = r.x + 190.0f - cd->visual.length_m * 22.0f;
+                mini.ground_screen_y = r.y + 86.0f;
+                mini.headlights_on = false;
+                car_renderer.DrawCar(db, *active, mini);
+            }
+            DrawTextFit(cd != nullptr ? cd->name : std::string("Sem carro"), r.x + 320.0f, r.y + 18.0f, 24, 360.0f, RAYWHITE);
+            std::string line = TextFormat("Carros: %zu  |  Vitórias: %d", v.game.garage.size(), v.game.total_wins);
+            for (const auto& c : db.Careers()) line += TextFormat("  |  %s: tier %d", c.name.c_str(), v.game.UnlockedTier(c.id));
+            DrawTextFit(line, r.x + 320.0f, r.y + 56.0f, 17, r.width - 350.0f, Color{190, 204, 228, 255});
+            const std::string money = FormatMoney(v.game.money);
+            DrawText(money.c_str(), static_cast<int>(r.x + r.width - 24.0f - MeasureText(money.c_str(), 24)), static_cast<int>(r.y + 18.0f), 24, Color{96, 240, 134, 255});
+        } else {
+            DrawTextFit("Vazio: começar um jogo novo", r.x + 320.0f, r.y + 40.0f, 22, 500.0f, Color{170, 184, 210, 255});
+        }
+        if (i == save_mgr.Slot()) {
+            const char* tag = "A JOGAR";
+            DrawText(tag, static_cast<int>(r.x + r.width - 24.0f - MeasureText(tag, 15)), static_cast<int>(r.y + 80.0f), 15, Color{250, 208, 84, 255});
+        }
+        if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            if (sel) opened = i;
+            slot_cursor_ = i;
+            audio.TriggerUiClick();
+        }
+    }
+
+    const SlotView& chosen = slot_views_[static_cast<size_t>(slot_cursor_)];
+    const float by = static_cast<float>(sh) - 76.0f;
+    const bool open = DrawInteractiveButton(Rectangle{140.0f, by, 420.0f, 54.0f}, (std::string(pad ? "[A] " : "") + (chosen.used ? "Jogar este" : "Começar jogo novo")).c_str(), true, Color{38, 155, 85, 255});
+    const bool wipe = DrawInteractiveButton(Rectangle{576.0f, by, 280.0f, 54.0f}, pad ? "[Y] Apagar" : "Apagar", false, chosen.used ? Color{176, 46, 50, 255} : Color{60, 64, 74, 255});
+    const bool back = DrawInteractiveButton(Rectangle{872.0f, by, 268.0f, 54.0f}, pad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
+
+    auto enter = [&](int slot) {
+        save_mgr.SelectSlot(slot);
+        const SlotView& v = slot_views_[static_cast<size_t>(slot)];
+        if (v.used) {
+            save = v.game;
+            save_mgr.EnsurePlayableState(db, save);
+        } else {
+            save_mgr.ResetToNewGame(save);
+            starter_idx_ = 0;
+        }
+        save_mgr.Save(save);
+        draft_car_uid_ = -1;
+        career_rival_idx_ = -1;
+        career_tier_idx_ = 0;
+        hub_cursor_ = 0;
+        show_saves_ = false;
+        screen_ = save.choosing_starter ? AppScreen::STARTER_SELECT : (save.garage.empty() ? AppScreen::DEALERSHIP : AppScreen::GARAGE_HUB);
+        audio.TriggerBackfire(0.5f);
+    };
+
+    if (asking) {
+        g_pointer_blocked = false;
+        g_pad_menu.Begin(in, 6, 0);
+        DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
+        const Rectangle md{sw * 0.5f - 310.0f, sh * 0.5f - 115.0f, 620.0f, 230.0f};
+        DrawRectangleRounded(md, 0.08f, 6, Color{15, 20, 30, 252});
+        DrawRectangleRoundedLinesEx(md, 0.08f, 6, 2.0f, Color{235, 72, 72, 245});
+        DrawTextCentered(TextFormat("APAGAR O JOGO %d?", slot_delete_ + 1), md.x + 310.0f, md.y + 26.0f, 26, 580.0f, RAYWHITE);
+        DrawTextCentered("Perdes os carros, o dinheiro e as carreiras deste jogo.", md.x + 310.0f, md.y + 76.0f, 18, 580.0f, Color{255, 150, 140, 255});
+        const bool no = DrawInteractiveButton(Rectangle{md.x + 30.0f, md.y + 144.0f, 270.0f, 54.0f}, "Não apagar", true, Color{48, 92, 168, 255});
+        const bool yes = DrawInteractiveButton(Rectangle{md.x + 320.0f, md.y + 144.0f, 270.0f, 54.0f}, "Apagar", false, Color{190, 44, 48, 255});
+        g_pad_menu.End();
+        if (yes) {
+            save_mgr.DeleteSlot(slot_delete_);
+            slot_views_[static_cast<size_t>(slot_delete_)] = SlotView{};
+            const bool current = slot_delete_ == save_mgr.Slot();
+            slot_delete_ = -1;
+            if (current) {
+                // Go on with another saved game if there is one, otherwise with a fresh start here
+                int next = save_mgr.Slot();
+                for (int i = kSlots - 1; i >= 0; --i) {
+                    if (slot_views_[static_cast<size_t>(i)].used) next = i;
+                }
+                enter(next);
+            }
+            audio.TriggerUiClick();
+        } else if (no || in.cancel) {
+            slot_delete_ = -1;
+            audio.TriggerUiClick();
+        }
+        return;
+    }
+    if (opened >= 0 || open || in.confirm) {
+        if (slot_cursor_ == save_mgr.Slot() && chosen.used) {
+            show_saves_ = false;
+            audio.TriggerUiClick();
+        } else {
+            enter(slot_cursor_);
+        }
+    } else if ((wipe || in.special_action) && chosen.used) {
+        slot_delete_ = slot_cursor_;
+        audio.TriggerUiClick();
+    } else if (back || in.cancel) {
+        show_saves_ = false;
         audio.TriggerUiClick();
     }
 }

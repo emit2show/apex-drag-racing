@@ -193,6 +193,9 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.slip_peak = jm.value("slip_peak", 0.10f);
                 m.slide_ratio = jm.value("slide_ratio", 0.78f);
                 m.width_mult = jm.value("width_mult", 1.0f);
+                m.boost_heat_mult = jm.value("boost_heat_mult", 1.0f);
+                m.boost_torque = jm.value("boost_torque", 0.0f);
+                m.airflow_mult = jm.value("airflow_mult", 1.0f);
                 if (jm.contains("caliper_color")) {
                     m.caliper_color = ParseRGBArray(jm.at("caliper_color"));
                 }
@@ -744,7 +747,8 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     const std::string part_ids[] = {
         owned.intake_id, owned.exhaust_id, owned.camshaft_id,
         owned.internals_id, owned.ecu_id, owned.weight_id,
-        owned.brakes_id, owned.clutch_id, owned.tires_id
+        owned.brakes_id, owned.clutch_id, owned.tires_id,
+        owned.intercooler_id, owned.oil_cooler_id, owned.fuel_cooler_id
     };
 
     for (const auto& pid : part_ids) {
@@ -762,7 +766,14 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
             st.tire_slide_ratio = mp->slide_ratio;
             st.tire_width_mm = car->chassis.tire_width_mm * mp->width_mult;
         }
-        if (mp->category == "ecu") st.traction_control = mp->traction_control;
+        st.boost_heat_mult *= mp->boost_heat_mult;
+        st.airflow_mult *= mp->airflow_mult;
+        // It takes an open exhaust to hear it, and a remapped ECU to throw fuel at it
+        if (mp->category == "exhaust") st.crackle += mp->exhaust_bass * 0.62f;
+        if (mp->category == "ecu") {
+            st.traction_control = mp->traction_control;
+            st.crackle += static_cast<float>(mp->stage) * 0.16f;
+        }
         if (mp->category == "clutch") {
             clutch_mult = mp->clutch_capacity_mult;
             flywheel_mult = mp->flywheel_mult;
@@ -813,6 +824,8 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     st.optimal_tire_temp_c = opt_temp;
     st.brake_force_n = 13500.0f * brake_mult;
     st.exhaust_bass = std::clamp(exhaust_bass, 0.0f, 1.0f);
+    if (const MechPartDef* ex = FindMechPart(owned.exhaust_id); ex == nullptr || ex->stage == 0) st.crackle *= 0.15f;
+    st.crackle = std::clamp(st.crackle, 0.0f, 1.0f);
 
     if (fi != nullptr && fi->type != "STOCK") {
         st.max_boost_bar = fi->max_boost_bar;
@@ -880,6 +893,7 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
         fi_mult = 1.0f + std::max(0.0f, current_boost_bar) * 0.58f;
     }
 
+    if (const MechPartDef* ic = FindMechPart(owned.intercooler_id)) fi_mult *= 1.0f + ic->boost_torque * std::clamp(current_boost_bar, 0.0f, 1.5f);
     float final_tq = na_base_tq * fi_mult * mech_torque_mult;
 
     // A compressor can only move so much air: power flattens out as it nears its limit

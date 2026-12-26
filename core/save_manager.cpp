@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 namespace drag {
 
@@ -25,12 +26,79 @@ RGBAColor JsonToColor(const nlohmann::json& j, RGBAColor fallback = RGBAColor{18
 
 }  // namespace
 
-std::string SaveManager::GetSaveFilePath() {
-#ifdef __SWITCH__
-    return "sdmc:/switch/drag_racing/save.json";
+namespace {
+
+// Android keeps these in the private folder of the app, reached through raylib
+bool ReadText(const std::string& path, std::string& out) {
+#ifdef __ANDROID__
+    char* text = LoadFileText(path.c_str());
+    if (text == nullptr) return false;
+    out = text;
+    UnloadFileText(text);
+    return true;
 #else
-    return "save.json";
+    std::ifstream f(path, std::ios::binary);
+    if (!f.is_open()) return false;
+    out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    return true;
 #endif
+}
+
+bool WriteText(const std::string& path, std::string text) {
+#ifdef __ANDROID__
+    return SaveFileText(path.c_str(), text.data());
+#else
+    const std::filesystem::path fs_path(path);
+    if (fs_path.has_parent_path()) {
+        std::error_code ec;
+        std::filesystem::create_directories(fs_path.parent_path(), ec);
+    }
+    std::ofstream f(path, std::ios::trunc | std::ios::binary);
+    if (!f.is_open()) return false;
+    f << text;
+    return static_cast<bool>(f);
+#endif
+}
+
+std::string InSaveFolder(const std::string& name) {
+#ifdef __SWITCH__
+    return "sdmc:/switch/drag_racing/" + name;
+#else
+    return name;
+#endif
+}
+
+}  // namespace
+
+std::string SaveManager::SlotPath(int slot) { return InSaveFolder(slot == 0 ? std::string("save.json") : "save_" + std::to_string(slot + 1) + ".json"); }
+
+void SaveManager::SelectSlot(int slot) {
+    slot_ = std::clamp(slot, 0, kSlots - 1);
+    WriteText(InSaveFolder("slot.txt"), std::to_string(slot_));
+}
+
+bool SaveManager::HasGame(int slot) const {
+    std::string text;
+    return ReadText(SlotPath(slot), text) && text.size() > 2;
+}
+
+void SaveManager::DeleteSlot(int slot) const {
+#ifdef __ANDROID__
+    WriteText(SlotPath(slot), "");
+#else
+    std::error_code ec;
+    std::filesystem::remove(SlotPath(slot), ec);
+#endif
+}
+
+bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_save) {
+    std::string text;
+    if (ReadText(InSaveFolder("slot.txt"), text) && !text.empty() && text[0] >= '0' && text[0] < '0' + kSlots) slot_ = text[0] - '0';
+    if (LoadSlot(db, slot_, out_save)) return true;
+    if (HasGame(slot_) && ReadText(SlotPath(slot_), text)) WriteText(SlotPath(slot_) + ".danificado", text);  // unreadable: keep a copy before starting again
+    ResetToNewGame(out_save);
+    Save(out_save);
+    return false;
 }
 
 void SaveManager::ResetToNewGame(PlayerSaveData& out_save) const {
@@ -76,30 +144,11 @@ void SaveManager::EnsurePlayableState(const GameDatabase& db, PlayerSaveData& sa
     }
 }
 
-bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_save) {
-    nlohmann::json j;
-#ifdef __ANDROID__
-    char* raw_txt = LoadFileText("save.json");
-    if (raw_txt == nullptr) {
-        ResetToNewGame(out_save);
-        Save(out_save);
-        return true;
-    }
+bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out_save) const {
+    std::string text;
+    if (!ReadText(SlotPath(slot), text) || text.empty()) return false;
     try {
-        j = nlohmann::json::parse(raw_txt);
-        UnloadFileText(raw_txt);
-#else
-    std::string path = GetSaveFilePath();
-    std::ifstream f(path);
-    if (!f.is_open()) {
-        ResetToNewGame(out_save);
-        Save(out_save);
-        return true;
-    }
-
-    try {
-        f >> j;
-#endif
+        const nlohmann::json j = nlohmann::json::parse(text);
 
         PlayerSaveData loaded;
         loaded.money = j.value("money", int64_t(18500));
@@ -144,6 +193,12 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                 oc.clutch_id = jc.value("clutch_id", oc.clutch_id);
                 oc.tires_id = jc.value("tires_id", oc.tires_id);
                 oc.fi_id = jc.value("fi_id", oc.fi_id);
+                oc.intercooler_id = jc.value("intercooler_id", oc.intercooler_id);
+                oc.oil_cooler_id = jc.value("oil_cooler_id", oc.oil_cooler_id);
+                oc.fuel_cooler_id = jc.value("fuel_cooler_id", oc.fuel_cooler_id);
+                if (jc.contains("clutch_health") && jc["clutch_health"].is_object()) {
+                    for (const auto& [id, h] : jc["clutch_health"].items()) oc.clutch_health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
+                }
                 oc.nos_id = jc.value("nos_id", oc.nos_id);
                 const bool has_gearbox = jc.contains("gearbox_id");
                 oc.gearbox_id = jc.value("gearbox_id", oc.gearbox_id);
@@ -237,6 +292,9 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                         k.internals_id = jk.value("internals_id", k.internals_id);
                         k.ecu_id = jk.value("ecu_id", k.ecu_id);
                         k.fi_id = jk.value("fi_id", k.fi_id);
+                        k.intercooler_id = jk.value("intercooler_id", k.intercooler_id);
+                        k.oil_cooler_id = jk.value("oil_cooler_id", k.oil_cooler_id);
+                        k.fuel_cooler_id = jk.value("fuel_cooler_id", k.fuel_cooler_id);
                         oc.engine_kits[engine] = k;
                     }
                 }
@@ -258,21 +316,12 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
         out_save = std::move(loaded);
         return true;
     } catch (...) {
-        ResetToNewGame(out_save);
-        Save(out_save);
         return false;
     }
 }
 
 bool SaveManager::Save(const PlayerSaveData& save_data) const {
     try {
-        std::string path = GetSaveFilePath();
-        std::filesystem::path fs_path(path);
-        if (fs_path.has_parent_path() && !fs_path.parent_path().empty()) {
-            std::error_code ec;
-            std::filesystem::create_directories(fs_path.parent_path(), ec);
-        }
-
         nlohmann::json j;
         j["money"] = save_data.money;
         j["active_car_uid"] = save_data.active_car_uid;
@@ -305,6 +354,10 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
             jc["clutch_id"] = oc.clutch_id;
             jc["tires_id"] = oc.tires_id;
             jc["fi_id"] = oc.fi_id;
+            jc["intercooler_id"] = oc.intercooler_id;
+            jc["oil_cooler_id"] = oc.oil_cooler_id;
+            jc["fuel_cooler_id"] = oc.fuel_cooler_id;
+            jc["clutch_health"] = oc.clutch_health;
             jc["nos_id"] = oc.nos_id;
             jc["gearbox_id"] = oc.gearbox_id;
             jc["drive"] = oc.drive;
@@ -364,7 +417,8 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
             jc["engine_kits"] = nlohmann::json::object();
             for (const auto& [engine, k] : oc.engine_kits) {
                 jc["engine_kits"][engine] = {{"intake_id", k.intake_id},       {"exhaust_id", k.exhaust_id}, {"camshaft_id", k.camshaft_id},
-                                             {"internals_id", k.internals_id}, {"ecu_id", k.ecu_id},         {"fi_id", k.fi_id}};
+                                             {"internals_id", k.internals_id}, {"ecu_id", k.ecu_id},         {"fi_id", k.fi_id},
+                                             {"intercooler_id", k.intercooler_id}, {"oil_cooler_id", k.oil_cooler_id}, {"fuel_cooler_id", k.fuel_cooler_id}};
             }
 
             jc["wins"] = oc.wins;
@@ -377,15 +431,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
             j["garage"].push_back(jc);
         }
 
-        std::string dumped = j.dump(2);
-#ifdef __ANDROID__
-        return SaveFileText("save.json", dumped.data());
-#else
-        std::ofstream f(path, std::ios::trunc);
-        if (!f.is_open()) return false;
-        f << dumped;
-        return true;
-#endif
+        return WriteText(SlotPath(slot_), j.dump(2));
     } catch (...) {
         return false;
     }

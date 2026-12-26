@@ -199,11 +199,17 @@ void EngineVoice::Render(float& left, float& right) {
                 const float spread = 0.05f + idle_part * (0.10f + 0.55f * s.cam_lope);
                 c.shot = 1.0f + noise_.Next() * spread;
                 const float dice = noise_.Next() * 0.5f + 0.5f;
+                auto bang = [&](float strength) {
+                    if (strength <= pop_) return;
+                    pop_ = strength;
+                    pop_keep_ = 0.9966f + 0.0023f * (noise_.Next() * 0.5f + 0.5f);  // some crack, some boom
+                };
+                const float loud = 0.25f + 0.75f * (noise_.Next() * 0.5f + 0.5f);
                 if (s.ignition_cut) {
                     c.shot *= 0.10f;
-                    if (dice < 0.16f) pop_ = std::max(pop_, 0.45f + 0.55f * open);
-                } else if (throttle_ < 0.12f && rev > 0.42f && dice < 0.045f * open) {
-                    pop_ = std::max(pop_, 0.25f + 0.55f * open);  // unburnt fuel popping in an open pipe
+                    if (dice < 0.05f + 0.22f * s.crackle) bang((0.35f + 0.9f * open) * loud);
+                } else if (overrun_ > 0.0f && dice < 0.07f + 0.20f * s.crackle) {
+                    bang((0.35f + 1.15f * s.crackle) * loud);  // unburnt fuel going off in the hot pipe
                 }
             }
         } else {
@@ -226,6 +232,18 @@ void EngineVoice::Render(float& left, float& right) {
     // Hot gas is noisy exactly while a pulse is passing
     hiss_ += (white - hiss_) * 0.55f;
     gas *= 0.30f + 0.70f * throttle_ + 0.10f * idle_part;
+    // Bangs start inside the pipe, so they ring like it does
+    if (throttle_ > 0.55f) pulling_ = true;
+    if (pulling_ && throttle_ < 0.22f) {
+        pulling_ = false;
+        if (rev > 0.40f && s.crackle > 0.05f) overrun_ = 0.30f + 1.25f * s.crackle * (0.6f + 0.4f * rev);
+    }
+    if (overrun_ > 0.0f) overrun_ -= 1.0f / kRate;
+    if (pop_ > 0.002f) {
+        pop_low_ += (white * 2.6f - pop_low_) * 0.10f;
+        gas += std::tanh((pop_low_ * 2.4f + white * 0.55f) * (0.6f + pop_)) * pop_ * 1.9f;
+        pop_ *= pop_keep_;
+    }
     gas += (white - hiss_) * std::max(0.0f, gas) * grit_ * (0.5f + 0.9f * rev);
 
     // Standing waves in the header and in the full length of the pipe
@@ -241,11 +259,6 @@ void EngineVoice::Render(float& left, float& right) {
     body_.Step(pipe);
     float exhaust = muff2_ * (0.46f + 0.26f * open) + body_.Band() * (0.26f + 0.42f * open) + pipe * (0.030f + 0.110f * open);
 
-    if (pop_ > 0.002f) {
-        pop_low_ += (white * pop_ * 2.4f - pop_low_) * 0.09f;
-        exhaust += (pop_low_ * 1.7f + white * pop_ * 0.18f) * pop_;
-        pop_ *= 0.9972f;
-    }
     // An open pipe end radiates the changes in flow, not the flow itself: the overtones carry further than the note
     tip_lp_ += (exhaust - tip_lp_) * 0.075f;
     exhaust = exhaust * 0.30f + (exhaust - tip_lp_) * 1.45f + body_.Band() * (0.06f + 0.50f * open);

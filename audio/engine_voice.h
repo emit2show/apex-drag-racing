@@ -17,6 +17,7 @@ struct EngineSoundState {
     float whistle_gain = 0.35f;
     float exhaust_open = 0.0f;   // 0 = factory silencer, 1 = straight pipe
     float intake_open = 0.0f;    // 0 = factory airbox, 1 = open throttle bodies
+    float crackle = 0.0f;        // 0 = clean factory map, 1 = race map with an open exhaust
     float cam_lope = 0.0f;       // 0 = factory camshaft, 1 = drag camshaft
     bool turbo = false;
     bool supercharger = false;
@@ -99,6 +100,9 @@ private:
     float muffler_a_ = 0.1f;
     float pop_ = 0.0f;
     float pop_low_ = 0.0f;
+    float pop_keep_ = 0.9975f;
+    float overrun_ = 0.0f;       // seconds of pops left after lifting off
+    bool pulling_ = false;
     float turbo_phase_ = 0.0f;
     float blower_phase_ = 0.0f;
 

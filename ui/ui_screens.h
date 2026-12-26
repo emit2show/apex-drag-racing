@@ -127,7 +127,7 @@ private:
     // Free run, career race (with a rival) or test drive of a car that is still for sale
     void StartRun(const GameDatabase& db, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
                   float distance_m, bool test);
-    void RestartRun(const GameDatabase& db, DragRaceSession& race_session, ParticleSystem& particles);
+    void RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
 
     void DrawHudPicker(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                        EngineAudioSynth& audio, const HudRenderer& hud_renderer, int sw, int sh);
@@ -136,12 +136,19 @@ private:
     void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
                    bool idle_audible);
 
+    // The clutch stays as worn as the run left it
+    void KeepClutchWear(PlayerSaveData& save, const DragRaceSession& race_session);
+
+    // Saved games: choose, start or delete one
+    void OpenSaves(const GameDatabase& db, const PlayerSaveData& save, SaveManager& save_mgr);
+    void DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
+
     void SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DragRaceSession& race_session);
 
     AppScreen screen_ = AppScreen::GARAGE_HUB;
     int hub_cursor_ = 0;
     int starter_idx_ = 0;
-    bool show_new_game_modal_ = false;
+    bool show_saves_ = false;
     float showroom_rpm_ = 900.0f;
 
     // Dealership state
@@ -181,6 +188,13 @@ private:
     bool race_paused_ = false;
     OwnedCar race_car_{};        // the car on the strip, kept even if pink slips take it from the garage
     bool test_drive_ = false;
+    struct SlotView {
+        bool used = false;
+        PlayerSaveData game;
+    };
+    std::vector<SlotView> slot_views_;
+    int slot_cursor_ = 0;
+    int slot_delete_ = -1;       // slot waiting for "yes, delete it"
     bool show_test_modal_ = false;
     bool show_hud_picker_ = false;
 

@@ -80,6 +80,10 @@ struct VehicleSimState {
     float tire_slip = 0.0f;         // true slip ratio of the driven tyres
     float grip_use = 0.0f;          // 0..1+ share of the available grip in use
     float clutch_bite = 0.0f;       // 0 = open, 1 = fully clamped
+    float clutch_health = 1.0f;     // 1 = new, 0 = burnt
+    float clutch_temp_c = 60.0f;
+    float overrun_timer = 0.0f;     // fuel still burning in the exhaust after lifting off
+    float last_throttle = 0.0f;
     bool clutch_slipping = false;   // engine torque beats a closed clutch
     float accel_filtered = 0.0f;    // load transfer follows the body, not the instant force
     float front_lift = 0.0f;        // share of the weight lifted off the front wheels

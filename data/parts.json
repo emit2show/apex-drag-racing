@@ -581,6 +581,129 @@
       "slip_peak": 0.18,
       "slide_ratio": 0.9,
       "width_mult": 1.38
+    },
+    {
+      "id": "intercooler_stock",
+      "category": "intercooler",
+      "name": "Permutador de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "intercooler_s1",
+      "category": "intercooler",
+      "name": "Intercooler Frontal Desportivo",
+      "stage": 1,
+      "price": 1400,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 6,
+      "boost_heat_mult": 0.8,
+      "boost_torque": 0.02
+    },
+    {
+      "id": "intercooler_s2",
+      "category": "intercooler",
+      "name": "Intercooler Barra e Placa 600x300",
+      "stage": 2,
+      "price": 3600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 10,
+      "boost_heat_mult": 0.62,
+      "boost_torque": 0.04
+    },
+    {
+      "id": "intercooler_s3",
+      "category": "intercooler",
+      "name": "Intercooler Água-Ar com Gelo",
+      "stage": 3,
+      "price": 8200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 16,
+      "boost_heat_mult": 0.42,
+      "boost_torque": 0.06
+    },
+    {
+      "id": "oil_cooler_stock",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "oil_cooler_s1",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo de 13 Filas",
+      "stage": 1,
+      "price": 750,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 3,
+      "airflow_mult": 1.3
+    },
+    {
+      "id": "oil_cooler_s2",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo de 19 Filas + Termóstato",
+      "stage": 2,
+      "price": 1900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 5,
+      "airflow_mult": 1.65
+    },
+    {
+      "id": "oil_cooler_s3",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo Duplo com Cárter Seco",
+      "stage": 3,
+      "price": 5600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 9,
+      "airflow_mult": 2.15
+    },
+    {
+      "id": "fuel_cooler_stock",
+      "category": "fuel_cooler",
+      "name": "Linha de Combustível de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "fuel_cooler_s1",
+      "category": "fuel_cooler",
+      "name": "Radiador de Combustível em Alumínio",
+      "stage": 1,
+      "price": 600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 2,
+      "heat_mult": 0.93,
+      "max_temp_bonus_c": 1
+    },
+    {
+      "id": "fuel_cooler_s2",
+      "category": "fuel_cooler",
+      "name": "Radiador de Combustível + Bomba Reforçada",
+      "stage": 2,
+      "price": 1700,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 3,
+      "heat_mult": 0.86,
+      "max_temp_bonus_c": 2
+    },
+    {
+      "id": "fuel_cooler_s3",
+      "category": "fuel_cooler",
+      "name": "Cool Can com Gelo + Injetores Drag",
+      "stage": 3,
+      "price": 4300,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 5,
+      "heat_mult": 0.77,
+      "max_temp_bonus_c": 4
     }
   ],
   "forced_induction": [

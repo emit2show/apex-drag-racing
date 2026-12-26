@@ -265,6 +265,11 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         else show_hud_picker_ = false;
         return;
     }
+    if (show_saves_) {
+        track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+        DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+        return;
+    }
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
     DrawTopHeader(db, save, "GARAGEM", in.using_gamepad, sw);
 
@@ -293,7 +298,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     int base_sell = 0, upg_sell = 0;
     int total_sell = ComputeCarResaleValue(db, *active, base_sell, upg_sell);
 
-    if (!show_sell_modal_ && !show_ota_modal_ && !show_new_game_modal_ && (in.tab_prev || DrawInteractiveButton(Rectangle{45.0f, sh * 0.68f, 116.0f, 40.0f}, "< Anterior", false))) {
+    if (!show_sell_modal_ && !show_ota_modal_ && !show_saves_ && (in.tab_prev || DrawInteractiveButton(Rectangle{45.0f, sh * 0.68f, 116.0f, 40.0f}, "< Anterior", false))) {
         active_idx = (active_idx - 1 + static_cast<int>(save.garage.size())) % static_cast<int>(save.garage.size());
         save.active_car_uid = save.garage[active_idx].uid;
         save_mgr.Save(save);
@@ -304,14 +309,14 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         stats = db.ComputeCarStats(*active);
         total_sell = ComputeCarResaleValue(db, *active, base_sell, upg_sell);
     }
-    if (!show_sell_modal_ && !show_ota_modal_ && !show_new_game_modal_ &&
+    if (!show_sell_modal_ && !show_ota_modal_ && !show_saves_ &&
         (DrawInteractiveButton(Rectangle{446.0f, sh * 0.68f, 138.0f, 40.0f},
                                TextFormat(in.using_gamepad ? "[+] Vender ($%d)" : "Vender ($%d)", total_sell), false, Color{168, 56, 46, 255}) ||
          in.plus_pressed)) {
         show_sell_modal_ = true;
         audio.TriggerUiClick();
     }
-    if (!show_sell_modal_ && !show_ota_modal_ && !show_new_game_modal_ && (in.tab_next || DrawInteractiveButton(Rectangle{592.0f, sh * 0.68f, 128.0f, 40.0f}, "Seguinte >", false))) {
+    if (!show_sell_modal_ && !show_ota_modal_ && !show_saves_ && (in.tab_next || DrawInteractiveButton(Rectangle{592.0f, sh * 0.68f, 128.0f, 40.0f}, "Seguinte >", false))) {
         active_idx = (active_idx + 1) % static_cast<int>(save.garage.size());
         save.active_car_uid = save.garage[active_idx].uid;
         save_mgr.Save(save);
@@ -357,6 +362,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     struct HubItem { const char* title; const char* hint; Color accent; };
     const std::string dealer_line = std::to_string(db.Cars().size()) + " carros à venda, com teste antes de comprar";
     const std::string hud_line = HudRenderer::GetHudStyleName(save.hud_style);
+    const std::string slot_line = TextFormat("Gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots);
     constexpr int kHubItems = 10;
     const HubItem kHub[kHubItems] = {
         {"MODO CARREIRA", "1/4, 1/2 e 1 milha: 300 rivais, bosses e apostas", Color{226, 46, 78, 255}},
@@ -367,11 +373,11 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         {"BANCO DE POTÊNCIA", "Mede cavalos e binário em tempo real", Color{218, 160, 28, 255}},
         {"CONCESSIONÁRIO", dealer_line.c_str(), Color{48, 122, 198, 255}},
         {"VELOCÍMETRO", hud_line.c_str(), Color{70, 190, 215, 255}},
-        {"NOVO JOGO", "Recomeça a carreira com um carro básico", Color{120, 130, 150, 255}},
-        {"SAIR", "Guarda e fecha o jogo", Color{120, 130, 150, 255}},
+        {"JOGOS", slot_line.c_str(), Color{120, 130, 150, 255}},
+        {"SAIR", "Grava e fecha", Color{120, 130, 150, 255}},
     };
 
-    bool modal_open = show_sell_modal_ || show_ota_modal_ || show_new_game_modal_ || show_hud_picker_;
+    bool modal_open = show_sell_modal_ || show_ota_modal_ || show_saves_ || show_hud_picker_;
 
     const UpdatePhase update_phase = OtaUpdater::Instance().Status().phase;
     const bool update_news = update_phase == UpdatePhase::AVAILABLE || update_phase == UpdatePhase::READY;
@@ -386,8 +392,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     }
 
     if (!modal_open) {
-        if (in.nav_up) { hub_cursor_ = hub_cursor_ >= 7 ? 6 : (hub_cursor_ + kHubItems - 1) % kHubItems; audio.TriggerUiClick(); }
-        if (in.nav_down) { hub_cursor_ = hub_cursor_ >= 7 ? 0 : hub_cursor_ + 1; audio.TriggerUiClick(); }
+        if (in.nav_up) { hub_cursor_ = (hub_cursor_ + kHubItems - 1) % kHubItems; audio.TriggerUiClick(); }
+        if (in.nav_down) { hub_cursor_ = (hub_cursor_ + 1) % kHubItems; audio.TriggerUiClick(); }
         if (in.nav_left && hub_cursor_ > 7) { --hub_cursor_; audio.TriggerUiClick(); }
         if (in.nav_right && hub_cursor_ >= 7 && hub_cursor_ < kHubItems - 1) { ++hub_cursor_; audio.TriggerUiClick(); }
     }
@@ -475,30 +481,6 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         }
     }
 
-    if (show_new_game_modal_) {
-        DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 200});
-        Rectangle md{sw * 0.5f - 310.0f, sh * 0.5f - 130.0f, 620.0f, 260.0f};
-        DrawRectangleRounded(md, 0.08f, 6, Color{15, 20, 30, 252});
-        DrawRectangleRoundedLinesEx(md, 0.08f, 6, 2.0f, Color{235, 72, 72, 245});
-        DrawTextCentered("COMEÇAR UM JOGO NOVO?", md.x + md.width * 0.5f, md.y + 26.0f, 26, md.width - 40.0f, RAYWHITE);
-        DrawTextCentered("Perdes os carros, o dinheiro e o progresso da carreira atual.", md.x + md.width * 0.5f, md.y + 76.0f, 18, md.width - 40.0f, Color{255, 150, 140, 255});
-        DrawTextCentered("Escolhes depois um de 5 carros básicos para recomeçar.", md.x + md.width * 0.5f, md.y + 106.0f, 17, md.width - 40.0f, Color{190, 204, 228, 255});
-        const bool back = DrawInteractiveButton(Rectangle{md.x + 30.0f, md.y + 176.0f, 270.0f, 54.0f}, in.using_gamepad ? "[B] Continuar a jogar" : "Continuar a jogar", true, Color{48, 92, 168, 255});
-        const bool wipe = DrawInteractiveButton(Rectangle{md.x + 320.0f, md.y + 176.0f, 270.0f, 54.0f}, in.using_gamepad ? "[Y] Apagar e recomeçar" : "Apagar e recomeçar", false, Color{190, 44, 48, 255});
-        if (back || in.cancel) {
-            show_new_game_modal_ = false;
-            audio.TriggerUiClick();
-        } else if (wipe || in.special_action) {
-            show_new_game_modal_ = false;
-            save_mgr.ResetToNewGame(save);
-            save_mgr.Save(save);
-            starter_idx_ = 0;
-            screen_ = AppScreen::STARTER_SELECT;
-            audio.TriggerBackfire(0.7f);
-            return;
-        }
-    }
-
     if (triggered >= 0) {
         audio.TriggerUiClick();
         switch (triggered) {
@@ -544,7 +526,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 show_hud_picker_ = true;
                 break;
             case 8:
-                show_new_game_modal_ = true;
+                OpenSaves(db, save, save_mgr);
                 break;
             case 9:
                 save_mgr.Save(save);
@@ -560,6 +542,11 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
     const auto& starters = db.Starters();
     if (starters.empty()) {
         screen_ = AppScreen::DEALERSHIP;
+        return;
+    }
+    if (show_saves_) {
+        track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+        DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
         return;
     }
     const int n = static_cast<int>(starters.size());
@@ -635,6 +622,12 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
 
     const bool go = DrawInteractiveButton(Rectangle{sw * 0.5f - 210.0f, 660.0f, 420.0f, 48.0f},
                                           in.using_gamepad ? "[A] COMEÇAR COM ESTE CARRO" : "COMEÇAR COM ESTE CARRO", true, Color{34, 168, 84, 255});
+    const bool other = DrawInteractiveButton(Rectangle{28.0f, 660.0f, 300.0f, 48.0f}, in.using_gamepad ? "[Y] Jogos guardados" : "Jogos guardados", false, Color{58, 76, 108, 255});
+    if (other || in.special_action) {
+        OpenSaves(db, save, save_mgr);
+        audio.TriggerUiClick();
+        return;
+    }
     if (go || in.confirm) {
         save_mgr.StartNewGame(db, pick, save);
         save_mgr.Save(save);
@@ -847,7 +840,9 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
 
     auto pay = [&]() {
         save.money -= total_cost;
-        for (const auto& ci : cart) draft_car.unlocked_items.insert(ci.unlock_key);
+        for (const auto& ci : cart) {
+            if (!ci.unlock_key.empty()) draft_car.unlocked_items.insert(ci.unlock_key);
+        }
         saved_car = draft_car;
         save_mgr.Save(save);
         audio.TriggerBackfire(0.8f);
@@ -963,7 +958,7 @@ void UiScreens::DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& ca
     }
     auto names = [&](const EngineKit& k) {
         std::vector<std::string> out;
-        for (const std::string* id : {&k.intake_id, &k.exhaust_id, &k.camshaft_id, &k.internals_id, &k.ecu_id}) {
+        for (const std::string* id : {&k.intake_id, &k.exhaust_id, &k.camshaft_id, &k.internals_id, &k.ecu_id, &k.intercooler_id, &k.oil_cooler_id, &k.fuel_cooler_id}) {
             const MechPartDef* mp = db.FindMechPart(*id);
             if (mp != nullptr && mp->stage > 0) out.push_back(mp->name);
         }
@@ -990,7 +985,7 @@ void UiScreens::DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& ca
         float y = r.y + 74.0f;
         for (const auto& p : parts) {
             DrawTextFit("• " + p, r.x + 16.0f, y, 16, r.width - 32.0f, Color{205, 218, 240, 255});
-            y += 29.0f;
+            y += parts.size() > 6 ? 20.0f : 29.0f;
         }
         if (parts.empty()) DrawTextFit(none, r.x + 16.0f, y, 16, r.width - 32.0f, Color{165, 180, 205, 255});
     };
@@ -1056,9 +1051,9 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     }
 
     // Component tabs in 2 rows
-    const char* tab_names[14] = {
+    const char* tab_names[15] = {
         "1. Admissão", "2. Escape", "3. Cames", "4. Pistões", "5. ECU", "6. Alívio Peso",
-        "7. Travões", "8. Embraiagem", "9. Pneus", "10. Turbo / SC", "11. Nitro N2O", "12. Troca de Motor", "13. Caixa", "14. Tração"
+        "7. Travões", "8. Embraiagem", "9. Pneus", "10. Turbo / SC", "11. Nitro N2O", "12. Troca de Motor", "13. Caixa", "14. Tração", "15. Arrefecimento"
     };
     const char* mech_cats[9] = {
         "intake", "exhaust", "camshaft", "internals", "ecu",
@@ -1066,14 +1061,14 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     };
 
     if (!show_cart_modal_) {
-        if (in.tab_prev) { mech_tab_idx_ = (mech_tab_idx_ + 13) % 14; mech_item_idx_ = 0; audio.TriggerUiClick(); }
-        if (in.tab_next) { mech_tab_idx_ = (mech_tab_idx_ + 1) % 14; mech_item_idx_ = 0; audio.TriggerUiClick(); }
+        if (in.tab_prev) { mech_tab_idx_ = (mech_tab_idx_ + 14) % 15; mech_item_idx_ = 0; audio.TriggerUiClick(); }
+        if (in.tab_next) { mech_tab_idx_ = (mech_tab_idx_ + 1) % 15; mech_item_idx_ = 0; audio.TriggerUiClick(); }
     }
 
-    for (int t = 0; t < 14; ++t) {
-        const int row = (t < 7) ? 0 : 1;
-        const int col = (t < 7) ? t : t - 7;
-        const float w = 177.4f;
+    for (int t = 0; t < 15; ++t) {
+        const int row = (t < 8) ? 0 : 1;
+        const int col = (t < 8) ? t : t - 8;
+        const float w = (row == 0) ? 155.2f : 177.4f;
         Rectangle tr{20.0f + col * w, 58.0f + row * 36.0f, w - 6.0f, 32.0f};
         if (DrawInteractiveButton(tr, tab_names[t], mech_tab_idx_ == t) && !show_cart_modal_) {
             mech_tab_idx_ = t;
@@ -1121,6 +1116,14 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             const bool unl = mp->price == 0 || fitted || (engine_part ? car->OwnsEnginePart(draft_car_.engine_id, mp->id) : car->unlocked_items.count(mp->id) > 0);
             entries.push_back(UpgradeEntry{mp->id, mp->name, mp->price, eq, unl, pv});
         }
+        if (mech_tab_idx_ == 7) {
+            const float left = car->clutch_id == draft_car_.clutch_id ? car->ClutchHealth() : draft_car_.ClutchHealth();
+            OwnedCar pv = draft_car_;
+            pv.clutch_health[pv.clutch_id] = 1.0f;
+            const bool worn = car->clutch_health.count(draft_car_.clutch_id) > 0 && left < 0.995f;
+            entries.push_back(UpgradeEntry{"clutch_discs", worn ? TextFormat("Discos novos (estes estão a %.0f%%)", left * 100.0f) : "Discos novos (não precisas)",
+                                           worn ? ClutchDiscPrice(db, draft_car_.clutch_id) : 0, !worn || draft_car_.ClutchHealth() > 0.995f, !worn, pv});
+        }
     } else if (mech_tab_idx_ == 9) {
         for (const auto& fi : db.ForcedInductions()) {
             OwnedCar pv = draft_car_;
@@ -1145,6 +1148,18 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             bool eq = (draft_car_.nos_id == nos.id);
             bool unl = car->unlocked_items.count(nos.id) > 0 || nos.price == 0 || (car->nos_id == nos.id);
             entries.push_back(UpgradeEntry{nos.id, nos.name, nos.price, eq, unl, pv});
+        }
+    } else if (mech_tab_idx_ == 14) {
+        struct Cooler { const char* category; const char* label; std::string OwnedCar::*slot; };
+        const Cooler coolers[3] = {{"intercooler", "Intercooler", &OwnedCar::intercooler_id}, {"oil_cooler", "Óleo", &OwnedCar::oil_cooler_id}, {"fuel_cooler", "Combustível", &OwnedCar::fuel_cooler_id}};
+        for (const Cooler& c : coolers) {
+            for (const auto* mp : db.GetMechPartsByCategory(c.category)) {
+                OwnedCar pv = draft_car_;
+                pv.*c.slot = mp->id;
+                const bool fitted = car->*c.slot == mp->id && car->engine_id == draft_car_.engine_id;
+                const bool unl = mp->price == 0 || fitted || car->OwnsEnginePart(draft_car_.engine_id, mp->id);
+                entries.push_back(UpgradeEntry{mp->id, mp->name, mp->price, draft_car_.*c.slot == mp->id, unl, pv});
+            }
         }
     } else if (mech_tab_idx_ == 13 && cdef != nullptr) {
         for (const auto& d : db.Drivetrains()) {
@@ -1240,7 +1255,18 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                            true);
 
     // 4th contextual stat row tailored to component type (RPM, Grip, Shift speed, Brakes, Nitro, Thermal/Boost)
-    if (mech_tab_idx_ == 13) {
+    if (mech_tab_idx_ == 14) {
+        // Heat that stays in the engine at full boost and speed, against what leaves with the air
+        auto heat = [&](const OwnedCar& c, const ComputedCarStats& st) {
+            const MechPartDef* fuel = db.FindMechPart(c.fuel_cooler_id);
+            const bool boosted = st.has_turbo || st.has_supercharger;
+            return (fuel != nullptr ? fuel->heat_mult : 1.0f) * (boosted ? 0.45f + 0.55f * st.boost_heat_mult : 1.0f) / (0.55f + 0.45f * st.airflow_mult) * 100.0f;
+        };
+        const float before = heat(*car, base_stats);
+        const float after = heat(shown_car, new_stats);
+        DrawStatDeltaWithArrow(34.0f, cmp.y + 176.0f, 672.0f, "Calor no motor", TextFormat("%.0f -> %.0f %%", before, after), after - before,
+                               (std::abs(after - before) < 0.5f) ? "Mesma temperatura" : TextFormat("%+.0f %% de Calor", after - before), true);
+    } else if (mech_tab_idx_ == 13) {
         const float loss_now = (1.0f - base_stats.driveline_efficiency) * 100.0f;
         const float loss_new = (1.0f - new_stats.driveline_efficiency) * 100.0f;
         const float d_loss = loss_new - loss_now;
@@ -1944,9 +1970,18 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     }
 }
 
+void UiScreens::KeepClutchWear(PlayerSaveData& save, const DragRaceSession& race_session) {
+    if (test_drive_) return;
+    race_car_.clutch_health[race_car_.clutch_id] = race_session.Player().clutch_health;
+    for (OwnedCar& c : save.garage) {
+        if (c.uid == race_car_.uid) c.clutch_health = race_car_.clutch_health;
+    }
+}
+
 void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DragRaceSession& race_session) {
     if (reward_summary_.settled) return;
     reward_summary_.settled = true;
+    KeepClutchWear(save, race_session);
     reward_summary_.career_mode = active_race_is_career_;
     reward_summary_.pink_slips = active_race_is_career_ && career_pink_slips_;
     reward_summary_.player_won = race_session.PlayerWon();
@@ -2062,7 +2097,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     if (!active_race_is_career_ && IsKeyPressed(KEY_R) && race_session.Phase() != RacePhase::FINISHED) {
-        RestartRun(db, race_session, particles);
+        RestartRun(db, save, race_session, particles);
     }
 
     if (in.pause_pressed && race_session.Phase() != RacePhase::FINISHED) {
@@ -2157,7 +2192,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         by += 55.0f;
         if (!active_race_is_career_) {
             if (DrawInteractiveButton(Rectangle{bx, by, bw, 46.0f}, "Recomeçar", false)) {
-                RestartRun(db, race_session, particles);
+                RestartRun(db, save, race_session, particles);
                 race_paused_ = false;
             }
             by += 55.0f;
@@ -2173,6 +2208,8 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             audio.TriggerUiClick();
         }
         if (leave) {
+            KeepClutchWear(save, race_session);
+            save_mgr.Save(save);
             if (active_race_is_career_ && !career_pink_slips_) {
                 save.money = std::max<int64_t>(0, save.money - active_rival_.cash_bet);
                 save_mgr.Save(save);
@@ -2257,7 +2294,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         if (!active_race_is_career_) {
             if (DrawInteractiveButton(Rectangle{slip.x + 30.0f, by, 300.0f, 48.0f}, in.using_gamepad ? "[X] Repetir" : "Repetir", false, Color{38, 138, 225, 255}) ||
                 in.special_action || IsKeyPressed(KEY_R)) {
-                RestartRun(db, race_session, particles);
+                RestartRun(db, save, race_session, particles);
                 return;
             }
         }

@@ -92,6 +92,9 @@ struct MechPartDef {
     float slip_peak = 0.10f;
     float slide_ratio = 0.78f;
     float width_mult = 1.0f;
+    float boost_heat_mult = 1.0f;   // heat the turbo or blower puts into the engine
+    float boost_torque = 0.0f;      // denser air at 1 bar of boost
+    float airflow_mult = 1.0f;      // how much heat the moving air takes away
 };
 
 struct ForcedInductionDef {
@@ -331,6 +334,9 @@ struct EngineKit {
     std::string internals_id = "internals_stock";
     std::string ecu_id = "ecu_stock";
     std::string fi_id = "fi_stock";
+    std::string intercooler_id = "intercooler_stock";
+    std::string oil_cooler_id = "oil_cooler_stock";
+    std::string fuel_cooler_id = "fuel_cooler_stock";
 };
 
 struct OwnedCar {
@@ -350,6 +356,11 @@ struct OwnedCar {
     std::string tires_id = "tires_stock";
     std::string gearbox_id = "gearbox_stock";
     std::string drive;            // converted drivetrain, empty = as it left the factory
+
+    // Cooling
+    std::string intercooler_id = "intercooler_stock";
+    std::string oil_cooler_id = "oil_cooler_stock";
+    std::string fuel_cooler_id = "fuel_cooler_stock";
 
     // Forced induction & nitrous
     std::string fi_id = "fi_stock";
@@ -389,13 +400,20 @@ struct OwnedCar {
     std::set<std::string> unlocked_items;
     // Kits of the engines this car owns that are not fitted now
     std::map<std::string, EngineKit> engine_kits;
+    // What is left of each clutch this car has used, 1 = new. Ones never fitted are not here
+    std::map<std::string, float> clutch_health;
+
+    float ClutchHealth() const {
+        const auto it = clutch_health.find(clutch_id);
+        return it == clutch_health.end() ? 1.0f : it->second;
+    }
 
     const std::string& Drive(const CarDef& def) const { return drive.empty() ? def.drivetrain : drive; }
 
     static std::string EnginePartKey(const std::string& engine, const std::string& part) { return engine + "/" + part; }
     bool OwnsEnginePart(const std::string& engine, const std::string& part) const { return unlocked_items.count(EnginePartKey(engine, part)) > 0; }
 
-    EngineKit Kit() const { return EngineKit{intake_id, exhaust_id, camshaft_id, internals_id, ecu_id, fi_id}; }
+    EngineKit Kit() const { return EngineKit{intake_id, exhaust_id, camshaft_id, internals_id, ecu_id, fi_id, intercooler_id, oil_cooler_id, fuel_cooler_id}; }
     void SetKit(const EngineKit& k) {
         intake_id = k.intake_id;
         exhaust_id = k.exhaust_id;
@@ -403,6 +421,9 @@ struct OwnedCar {
         internals_id = k.internals_id;
         ecu_id = k.ecu_id;
         fi_id = k.fi_id;
+        intercooler_id = k.intercooler_id;
+        oil_cooler_id = k.oil_cooler_id;
+        fuel_cooler_id = k.fuel_cooler_id;
     }
     // The kit an engine has when it goes into this car: the one it was taken out with, or stock
     EngineKit KitOf(const std::string& engine) const {
@@ -518,6 +539,9 @@ struct ComputedCarStats {
     float shift_power_cut = 1.0f;
     float driveline_efficiency = 0.91f;
     bool torque_converter = false;
+    float boost_heat_mult = 1.0f;
+    float airflow_mult = 1.0f;
+    float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust
     float front_weight_shift = 0.0f;    // % moved to the front axle by a drivetrain conversion
 };
 

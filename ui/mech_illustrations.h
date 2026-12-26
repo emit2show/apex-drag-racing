@@ -56,6 +56,7 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
             return "Discos e pinças de travão originais de estrada.";
         }
         case 7: {
+            if (item_id == "clutch_discs") return "Discos novos para a embraiagem montada. Gasta, patina com menos binário; queimada, já não passa força às rodas.";
             const MechPartDef* mp = db.FindMechPart(item_id);
             if (mp && mp->stage >= 2) return "Embraiagem multidisco cerâmica/carbono: corta drasticamente o tempo de passagem de caixa sem patinar com alto binário.";
             if (mp && mp->stage == 1) return "Prensa reforçada e volante de motor leve: engates de mudanças mais rápidos e subida de RPM mais viva.";
@@ -87,6 +88,17 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
         case 12: {
             const GearboxDef* box = db.FindGearbox(item_id);
             return box != nullptr ? box->description : std::string();
+        }
+        case 14: {
+            const MechPartDef* mp = db.FindMechPart(item_id);
+            if (mp == nullptr) return std::string();
+            if (mp->category == "intercooler") {
+                return mp->stage == 0 ? "O de fábrica. Com mais pressão no turbo, o ar entra quente no motor." : "Arrefece o ar que sai do turbo: o motor aquece menos e ganha binário. Só faz efeito em motores sobrealimentados.";
+            }
+            if (mp->category == "oil_cooler") {
+                return mp->stage == 0 ? "O de fábrica, pensado para estrada." : "Mais área para o ar levar o calor do óleo. Quanto mais depressa o carro anda, mais arrefece.";
+            }
+            return mp->stage == 0 ? "Combustível à temperatura do depósito." : "Combustível mais frio baixa a temperatura da combustão e afasta o limite do motor.";
         }
         case 13: {
             const DrivetrainDef* d = db.FindDrivetrain(item_id);
@@ -124,6 +136,23 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
     if (const MechPartDef* mp = db.FindMechPart(item_id)) stage = mp->stage;
     Color hi_metal = (stage >= 3) ? Color{245, 195, 65, 255} : Color{200, 212, 228, 255};
     Color accent = (stage >= 3) ? Color{235, 55, 65, 255} : ((stage >= 1) ? Color{45, 165, 245, 255} : Color{120, 130, 145, 255});
+
+    if (tab_idx == 14) {
+        // Core with its tubes and tanks, taller the bigger the stage; frost on the coldest ones
+        const float w = 112.0f + 14.0f * static_cast<float>(stage);
+        const float h = 50.0f + 14.0f * static_cast<float>(stage);
+        const Rectangle core{cx - w * 0.5f, cy - h * 0.5f - 6.0f, w, h};
+        DrawRectangleRounded(Rectangle{core.x - 15.0f, core.y - 4.0f, 20.0f, core.height + 8.0f}, 0.5f, 6, hi_metal);
+        DrawRectangleRounded(Rectangle{core.x + core.width - 5.0f, core.y - 4.0f, 20.0f, core.height + 8.0f}, 0.5f, 6, hi_metal);
+        DrawRectangleRec(core, Color{52, 60, 76, 255});
+        for (float y = core.y + 5.0f; y < core.y + core.height - 3.0f; y += 10.0f) {
+            DrawRectangleRec(Rectangle{core.x, y, core.width, 4.0f}, Color{168, 178, 196, 255});
+            for (float x = core.x + 3.0f; x < core.x + core.width - 3.0f; x += 6.0f) DrawLineEx(Vector2{x, y + 4.0f}, Vector2{x + 3.0f, y + 10.0f}, 1.2f, Color{120, 130, 150, 255});
+        }
+        DrawRectangleRounded(Rectangle{core.x - 34.0f, core.y + 4.0f, 24.0f, 13.0f}, 0.4f, 5, accent);
+        DrawRectangleRounded(Rectangle{core.x + core.width + 10.0f, core.y + core.height - 17.0f, 24.0f, 13.0f}, 0.4f, 5, accent);
+        return;
+    }
 
     if (tab_idx == 13) {
         // Car seen from above: engine, shafts and the wheels that push, in colour
@@ -418,6 +447,10 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
             targets.push_back(Vector2{eng_pos.x + (rear_or_mid_engine ? -wb * 0.12f : -wb * 0.18f), body_y + 10.0f});
             zone_label = "LOCAL: ENTRE MOTOR & CAIXA DE VELOCIDADES";
             break;
+        case 14:  // Arrefecimento
+            targets.push_back(Vector2{fw.x + wb * 0.24f, body_y + 8.0f});
+            zone_label = "LOCAL: FRENTE DO CARRO, NO CAMINHO DO AR";
+            break;
         case 13:  // Tração
         case 8: { // Pneus motrizes
             const std::string& dt = drive;
@@ -524,10 +557,16 @@ struct CartLineItem {
     int slot_kind = 0;
 };
 
+// New friction discs for a clutch the car already has
+inline int ClutchDiscPrice(const GameDatabase& db, const std::string& clutch_id) {
+    const MechPartDef* mp = db.FindMechPart(clutch_id);
+    return std::max(280, mp != nullptr ? static_cast<int>(static_cast<float>(mp->price) * 0.35f) / 10 * 10 : 0);
+}
+
 inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const OwnedCar& orig, const OwnedCar& draft) {
     std::vector<CartLineItem> items;
     struct MechSlot { const char* cat; const std::string* o; const std::string* d; int kind; };
-    const MechSlot mslots[9] = {
+    const MechSlot mslots[12] = {
         {"Admissão",   &orig.intake_id,    &draft.intake_id,    0},
         {"Escape",     &orig.exhaust_id,   &draft.exhaust_id,   1},
         {"Cames",      &orig.camshaft_id,  &draft.camshaft_id,  2},
@@ -537,17 +576,26 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         {"Travões",    &orig.brakes_id,    &draft.brakes_id,    6},
         {"Embraiagem", &orig.clutch_id,    &draft.clutch_id,    7},
         {"Pneus",      &orig.tires_id,     &draft.tires_id,     8},
+        {"Intercooler", &orig.intercooler_id, &draft.intercooler_id, 15},
+        {"Radiador óleo", &orig.oil_cooler_id, &draft.oil_cooler_id, 16},
+        {"Rad. combustível", &orig.fuel_cooler_id, &draft.fuel_cooler_id, 17},
     };
-    // Slots 0 to 4 and the turbo belong to the engine: another engine needs its own
+    // Slots 0 to 4, the coolers and the turbo belong to the engine: another engine needs its own
     const bool new_engine = draft.engine_id != orig.engine_id;
     for (const auto& ms : mslots) {
-        const bool engine_part = ms.kind <= 4;
+        const bool engine_part = ms.kind <= 4 || ms.kind >= 15;
         const std::string key = engine_part ? OwnedCar::EnginePartKey(draft.engine_id, *ms.d) : *ms.d;
         if ((*ms.d != *ms.o || (engine_part && new_engine)) && orig.unlocked_items.count(key) == 0) {
             const MechPartDef* mp = db.FindMechPart(*ms.d);
             if (mp && mp->price > 0) {
                 items.push_back(CartLineItem{ms.cat, mp->name, key, mp->price, ms.kind});
             }
+        }
+    }
+    if (const auto now = draft.clutch_health.find(draft.clutch_id); now != draft.clutch_health.end()) {
+        const auto before = orig.clutch_health.find(draft.clutch_id);
+        if (before != orig.clutch_health.end() && now->second > before->second + 0.001f) {
+            items.push_back(CartLineItem{"Embraiagem", "Discos novos", "", ClutchDiscPrice(db, draft.clutch_id), 14});
         }
     }
     if ((draft.fi_id != orig.fi_id || new_engine) && !orig.OwnsEnginePart(draft.engine_id, draft.fi_id)) {
@@ -670,6 +718,10 @@ inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCa
             draft.tuning.final_drive = orig.tuning.final_drive;
             break;
         case 13: draft.drive = orig.drive; break;
+        case 14: draft.clutch_health = orig.clutch_health; break;
+        case 15: draft.intercooler_id = kit.intercooler_id; break;
+        case 16: draft.oil_cooler_id = kit.oil_cooler_id; break;
+        case 17: draft.fuel_cooler_id = kit.fuel_cooler_id; break;
         case 20: draft.bodykit_preset = orig.bodykit_preset; break;
         case 21: draft.front_bumper_style = orig.front_bumper_style; break;
         case 22: draft.rear_bumper_style = orig.rear_bumper_style; break;
@@ -690,9 +742,10 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
     out_base_val = static_cast<int>(std::round((cdef ? cdef->price : 5000) * 0.70));
 
     int upg_sum = 0;
-    const std::string mids[9] = {
+    const std::string mids[12] = {
         oc.intake_id, oc.exhaust_id, oc.camshaft_id, oc.internals_id,
-        oc.ecu_id, oc.weight_id, oc.brakes_id, oc.clutch_id, oc.tires_id
+        oc.ecu_id, oc.weight_id, oc.brakes_id, oc.clutch_id, oc.tires_id,
+        oc.intercooler_id, oc.oil_cooler_id, oc.fuel_cooler_id
     };
     for (const auto& pid : mids) {
         if (const MechPartDef* mp = db.FindMechPart(pid)) upg_sum += mp->price;
@@ -709,7 +762,7 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
         if (engine == oc.engine_id) continue;
         const EngineDef* eng = db.FindEngine(engine);
         if (eng != nullptr && cdef && engine != cdef->stock_engine_id) upg_sum += eng->swap_price;
-        for (const std::string* pid : {&k.intake_id, &k.exhaust_id, &k.camshaft_id, &k.internals_id, &k.ecu_id}) {
+        for (const std::string* pid : {&k.intake_id, &k.exhaust_id, &k.camshaft_id, &k.internals_id, &k.ecu_id, &k.intercooler_id, &k.oil_cooler_id, &k.fuel_cooler_id}) {
             if (const MechPartDef* mp = db.FindMechPart(*pid)) upg_sum += mp->price;
         }
         if (const ForcedInductionDef* fi = db.FindForcedInduction(k.fi_id)) upg_sum += fi->price;

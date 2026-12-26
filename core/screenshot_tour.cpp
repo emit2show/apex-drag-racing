@@ -97,11 +97,13 @@ constexpr const char* kScript[] = {
     "D", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
     "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "A", ".", "B",
     // Engine swap: the parts of the old engine must not follow
-    "U", "U", "U", "U", "A", "l", ".", "03f_tracao.png", "l", "l", "D", "D", "D", "D", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
+    "U", "U", "U", "U", "A", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", "D", "D", "D", "D", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
     // Paint, vinyls and wheels
     "D", "A", "r", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
-    "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "r", ".", "04m_rodas.png", "B", ".", "B"};
+    "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "r", ".", "04m_rodas.png", "B", ".",
+    // Saved games, and out through the menu
+    "D", "D", "D", "D", "D", "A", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "D", "D", "D", "D", "D", "D", "D", "D", "D", ".", "A", "."};
 
 const char* PressScripted(InputState& in, const char* step) {
     if (step[1] != '\0') return step;
@@ -359,9 +361,8 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames % 4 == 0) {
                     const size_t step = static_cast<size_t>(stage_frames / 4);
                     if (step >= std::size(kScript)) {
-                        if (!CheckEngineSwap(save_.garage.front())) return 1;
-                        next_stage(TourStage::CATALOG);
-                        break;
+                        TraceLog(LOG_ERROR, "FAILED: o menu nao deixou sair do jogo");
+                        return 1;
                     }
                     shot_name = PressScripted(in, kScript[step]);
                 }
@@ -413,6 +414,8 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
         ++frame;
         ++stage_frames;
     }
+
+    if (save_.garage.empty() || !CheckEngineSwap(save_.garage.front())) return 1;
 
     // Catalog sheets: every car in cars.json drawn by the procedural layered renderer (stock spec)
     const auto& cars = db_.Cars();
