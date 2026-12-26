@@ -234,7 +234,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     if (const RaceConditions& day = session.Rules().conditions; !day.place.empty()) {
         const Rectangle place{16.0f, 68.0f, 278.0f, 24.0f};
         DrawRectangleRounded(place, 0.35f, 6, panel);
-        DrawTextFit(TextFormat("%s  |  ar %.0f°C  |  aderência %+.0f%%", day.place.c_str(), day.air_c, (day.SurfaceGrip() - 1.0f) * 100.0f), 28.0f, 73.0f, 14, 256.0f, Color{186, 202, 230, 255});
+        DrawTextFit(TextFormat("%s  |  %s, %.0f°C", day.place.c_str(), WeatherName(day.weather), day.air_c), 28.0f, 73.0f, 14, 256.0f, Color{186, 202, 230, 255});
     }
 
     // Slim status strip along the bottom: it never covers the car

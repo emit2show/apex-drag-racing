@@ -508,7 +508,27 @@
       "exhaust_bass": 0.0,
       "slip_peak": 0.1,
       "slide_ratio": 0.78,
-      "width_mult": 1.0
+      "width_mult": 1.0,
+      "wet_grip": 0.86
+    },
+    {
+      "id": "tires_wet",
+      "category": "tires",
+      "name": "Pneus de Chuva",
+      "stage": 1,
+      "price": 1600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -2,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.05,
+      "opt_temp_c": 52.0,
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.11,
+      "slide_ratio": 0.82,
+      "width_mult": 1.0,
+      "wet_grip": 0.97
     },
     {
       "id": "tires_s1",
@@ -526,7 +546,8 @@
       "exhaust_bass": 0.0,
       "slip_peak": 0.1,
       "slide_ratio": 0.8,
-      "width_mult": 1.05
+      "width_mult": 1.05,
+      "wet_grip": 0.82
     },
     {
       "id": "tires_s2",
@@ -544,7 +565,8 @@
       "exhaust_bass": 0.0,
       "slip_peak": 0.11,
       "slide_ratio": 0.82,
-      "width_mult": 1.1
+      "width_mult": 1.1,
+      "wet_grip": 0.68
     },
     {
       "id": "tires_s3",
@@ -562,7 +584,8 @@
       "exhaust_bass": 0.0,
       "slip_peak": 0.14,
       "slide_ratio": 0.86,
-      "width_mult": 1.22
+      "width_mult": 1.22,
+      "wet_grip": 0.52
     },
     {
       "id": "tires_s4",
@@ -580,7 +603,8 @@
       "exhaust_bass": 0.0,
       "slip_peak": 0.18,
       "slide_ratio": 0.9,
-      "width_mult": 1.38
+      "width_mult": 1.38,
+      "wet_grip": 0.4
     },
     {
       "id": "intercooler_stock",

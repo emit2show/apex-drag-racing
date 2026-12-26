@@ -21,6 +21,8 @@ public:
                             int screen_w,
                             int screen_h);
 
+    // The scenery of a race as a picture, for the menus
+    static void DrawPostcard(CarRenderer& car_renderer, const RaceConditions& day, Rectangle box, bool may_load);
     void DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_room, float dyno_roller_rot);
     void UnloadTextures();
 
@@ -32,12 +34,32 @@ private:
         float speed = 0.0f;
         int w = 1280;
         int h = 720;
+        const Texture2D* sky = nullptr;
+        const Texture2D* scene = nullptr;
+        const Texture2D* lights = nullptr;
         float X(float world_m) const { return anchor_x + (world_m - cam_m) * ppm; }
     };
+
+    // Colours and light of the race, from the hour and the weather
+    struct Look {
+        const char* sky = "ceu_noite";
+        Color tint{56, 62, 92, 255};         // sunlight on the scenery
+        float lights = 1.0f;                 // windows and street lamps
+        float ambient = 0.90f;               // light on the cars
+        float walls = 1.0f;
+        Color asphalt_far{42, 44, 54, 255};
+        Color asphalt_near{19, 20, 27, 255};
+        float mirror = 0.27f;                // how much the asphalt reflects
+        bool lamps = true;
+        Color haze{0, 0, 0, 0};
+    };
+    static Look LookOf(const RaceConditions& c);
 
     void EnsureTextures();
     void UpdateCamera(const DragRaceSession& session, float dt);
     void DrawBackdrop(const SceneView& v);
+    void DrawLamps(const SceneView& v);
+    void DrawWeather(const SceneView& v, Weather weather, bool in_front);
     void DrawBarrier(const SceneView& v);
     void DrawAsphalt(const SceneView& v);
     void DrawAsphaltDetail(const SceneView& v);
@@ -48,6 +70,7 @@ private:
     Texture2D asphalt_{};
     Texture2D asphalt_streak_{};
 
+    Look look_;
     float zoom_ = 1.0f;
     float lead_ = 0.0f;
     float shake_ = 0.0f;

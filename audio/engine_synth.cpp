@@ -122,6 +122,16 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
         left += air;
         right += air;
 
+        // Rain: a steady hiss, and the odd heavier drop on the bodywork
+        rain_ += (params_.rain - rain_) * 0.0002f;
+        if (rain_ > 0.002f) {
+            rain_lp_ += (white - rain_lp_) * 0.45f;
+            if (white > 0.9992f) drop_env_ = 0.5f;
+            drop_env_ *= 0.994f;
+            left += ((white - rain_lp_) * 0.060f + rain_lp_ * drop_env_ * 0.20f) * rain_;
+            right += ((white - rain_lp_) * 0.052f + rain_lp_ * drop_env_ * 0.14f) * rain_;
+        }
+
         nitro_level_ += ((params_.nitro_active ? 1.0f : 0.0f) - nitro_level_) * 0.0015f;
         if (nitro_level_ > 0.001f) {
             nitro_lp_ += (white - nitro_lp_) * 0.35f;

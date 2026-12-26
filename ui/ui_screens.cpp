@@ -2072,6 +2072,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         sp.tire_slide_mps = pst.tread_slide_mps;
         sp.speed_mps = pst.speed_mps;
         sp.nitro_active = pst.nitro_firing;
+        sp.rain = race_session.Rules().conditions.weather == Weather::RAIN ? 1.0f : 0.0f;
     }
     audio.SetParams(sp);
 

@@ -96,6 +96,7 @@ struct MechPartDef {
     float boost_torque = 0.0f;      // denser air at 1 bar of boost
     float airflow_mult = 1.0f;      // how much heat the moving air takes away
     float diff_lock = 0.0f;         // most a differential can tie both wheels together
+    float wet_grip = 0.80f;         // share of its grip a tyre keeps in the rain
 };
 
 struct FuelDef {
@@ -349,16 +350,27 @@ struct CarTuning {
     float shift_red_rpm = 6700.0f;
 };
 
+enum class Weather : int { CLEAR = 0, CLOUDY = 1, RAIN = 2, FOG = 3, SAND = 4 };
+enum class Hour : int { DAY = 0, SUNSET = 1, NIGHT = 2 };
+const char* WeatherName(Weather w);
+const char* HourName(Hour h);
+
 // Air and asphalt of one race. The defaults are the reference the cars were measured in
 struct RaceConditions {
     std::string place;
+    std::string where;
+    std::string scene;            // artwork in data/assets/scenery
+    Weather weather = Weather::CLEAR;
+    Hour hour = Hour::NIGHT;
     float air_c = 20.0f;
     float altitude_m = 0.0f;
     float track_c = 28.0f;
     float prep = 1.0f;            // rubber and glue on the strip
 
     float AirDensity() const;     // relative to the reference
-    float SurfaceGrip() const;    // the same
+    float SurfaceGrip() const;    // the same, for a dry tyre on a dry strip
+    // What the weather leaves of it for a tyre that keeps wet_grip of its grip in the rain
+    float WeatherGrip(float wet_grip) const;
 };
 
 struct HelpTopic {
@@ -372,7 +384,11 @@ struct HelpSection {
 };
 
 struct TrackPlace {
+    std::string id;
     std::string name;
+    std::string where;
+    std::array<int, 5> weather{1, 0, 0, 0, 0};  // how often each Weather and Hour happens here
+    std::array<int, 3> hours{0, 0, 1};
     float altitude_m = 0.0f;
     float air_min_c = 10.0f;
     float air_max_c = 25.0f;
@@ -644,6 +660,7 @@ struct ComputedCarStats {
     float tire_slip_peak = 0.10f;       // slip ratio with the most grip
     float tire_slide_ratio = 0.78f;     // grip left once the tyre is fully spinning
     float tire_width_mm = 205.0f;
+    float wet_grip = 0.86f;
     float shift_power_cut = 1.0f;
     float driveline_efficiency = 0.91f;
     bool torque_converter = false;

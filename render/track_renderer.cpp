@@ -38,6 +38,11 @@ Color Alpha(Color c, float a) {
     return c;
 }
 
+Color Lit(Color c, float k) {
+    auto up = [k](unsigned char v) { return static_cast<unsigned char>(std::clamp(static_cast<float>(v) * k, 0.0f, 255.0f)); };
+    return Color{up(c.r), up(c.g), up(c.b), c.a};
+}
+
 Texture2D MakeAsphalt(bool streaked) {
     const int w = 512;
     const int h = 128;
@@ -67,7 +72,7 @@ Texture2D MakeAsphalt(bool streaked) {
 void DrawScrollingStrip(const Texture2D& t, Rectangle area, float scroll_px, float tile_w, float src_y, float src_h, Color tint) {
     float x = area.x - Wrap(scroll_px, tile_w);
     for (; x < area.x + area.width; x += tile_w) {
-        DrawTexturePro(t, Rectangle{0.0f, src_y, static_cast<float>(t.width), src_h}, Rectangle{x, area.y, tile_w + 0.5f, area.height}, Vector2{0.0f, 0.0f}, 0.0f, tint);
+        DrawTexturePro(t, Rectangle{0.0f, src_y + 1.0f, static_cast<float>(t.width), src_h - 2.0f}, Rectangle{x, area.y, tile_w + 0.5f, area.height}, Vector2{0.0f, 0.0f}, 0.0f, tint);
     }
 }
 
@@ -113,107 +118,130 @@ void TrackRenderer::UpdateCamera(const DragRaceSession& session, float dt) {
     shake_t_ += dt;
 }
 
+TrackRenderer::Look TrackRenderer::LookOf(const RaceConditions& c) {
+    Look k;
+    const bool grey = c.weather == Weather::CLOUDY || c.weather == Weather::FOG;
+    if (c.hour == Hour::NIGHT) {
+        if (c.weather != Weather::CLEAR) k.sky = "ceu_noite_nublado";
+    } else if (c.hour == Hour::SUNSET && c.weather != Weather::RAIN) {
+        k = Look{"ceu_poente", Color{255, 178, 146, 255}, 0.55f, 0.94f, 1.35f, Color{92, 76, 80, 255}, Color{44, 37, 44, 255}, 0.20f, true, Color{0, 0, 0, 0}};
+        if (grey) k.tint = Color{214, 160, 142, 255};
+    } else {
+        k = Look{"ceu_dia", Color{255, 255, 255, 255}, 0.0f, 1.04f, 1.95f, Color{122, 123, 128, 255}, Color{70, 70, 75, 255}, 0.07f, false, Color{0, 0, 0, 0}};
+        if (grey) k = Look{"ceu_nublado", Color{206, 211, 220, 255}, 0.12f, 0.96f, 1.65f, Color{98, 100, 107, 255}, Color{56, 57, 63, 255}, 0.10f, false, Color{0, 0, 0, 0}};
+    }
+    switch (c.weather) {
+        case Weather::RAIN:
+            if (c.hour != Hour::NIGHT) {
+                k = Look{"ceu_chuva", Color{136, 146, 164, 255}, 0.50f, 0.82f, 1.15f, Color{58, 63, 73, 255}, Color{30, 33, 40, 255}, 0.50f, true, Color{0, 0, 0, 0}};
+                if (c.hour == Hour::SUNSET) k.tint = Color{126, 112, 120, 255};
+            }
+            k.mirror = 0.50f;
+            k.haze = c.hour == Hour::NIGHT ? Color{46, 50, 72, 70} : Color{140, 150, 164, 84};
+            break;
+        case Weather::FOG:
+            k.haze = c.hour == Hour::NIGHT ? Color{66, 68, 88, 176} : (c.hour == Hour::SUNSET ? Color{226, 176, 148, 176} : Color{206, 212, 220, 190});
+            break;
+        case Weather::SAND:
+            k.haze = c.hour == Hour::NIGHT ? Color{74, 56, 40, 156} : (c.hour == Hour::SUNSET ? Color{214, 136, 82, 160} : Color{218, 178, 122, 168});
+            break;
+        default: break;
+    }
+    return k;
+}
+
 void TrackRenderer::DrawBackdrop(const SceneView& v) {
-    DrawRectangleGradientV(0, -20, v.w, static_cast<int>(kHorizonY * 0.62f) + 20, Color{5, 7, 18, 255}, Color{20, 20, 50, 255});
-    DrawRectangleGradientV(0, static_cast<int>(kHorizonY * 0.62f), v.w, static_cast<int>(kHorizonY * 0.38f) + 2, Color{20, 20, 50, 255}, Color{74, 42, 76, 255});
-
-    for (int i = 0; i < 90; ++i) {
-        float x = Hash01(i, 11) * v.w;
-        float y = Hash01(i, 23) * kHorizonY * 0.60f;
-        float tw = 0.45f + 0.35f * std::sin(static_cast<float>(GetTime()) * (0.8f + Hash01(i, 5) * 2.0f) + i);
-        DrawRectangle(static_cast<int>(x), static_cast<int>(y), (i % 9 == 0) ? 2 : 1, (i % 9 == 0) ? 2 : 1, Alpha(Color{214, 224, 255, 255}, tw * 0.75f));
+    if (v.sky != nullptr) {
+        DrawTexturePro(*v.sky, Rectangle{0.0f, 0.0f, static_cast<float>(v.sky->width), static_cast<float>(v.sky->height)},
+                       Rectangle{-14.0f, -22.0f, static_cast<float>(v.w) + 28.0f, kHorizonY + 26.0f}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+    } else {
+        DrawRectangleGradientV(0, -20, v.w, static_cast<int>(kHorizonY) + 24, Color{5, 7, 18, 255}, Color{74, 42, 76, 255});
     }
 
-    BeginBlendMode(BLEND_ADDITIVE);
-    DrawGlow(Vector2{v.w * 0.62f - v.cam_m * 0.25f, kHorizonY + 24.0f}, 620.0f, 170.0f, Color{255, 118, 60, 96});
-    DrawGlow(Vector2{v.w * 0.18f - v.cam_m * 0.25f, kHorizonY + 24.0f}, 420.0f, 120.0f, Color{190, 60, 150, 70});
-    EndBlendMode();
-
-    // Two parallax layers of skyline
-    struct Layer {
-        float parallax;
-        float step;
-        float base;
-        float range;
-        Color col;
-        float lit;
-    };
-    const Layer layers[2] = {{0.9f, 58.0f, 46.0f, 78.0f, Color{25, 23, 48, 255}, 0.20f}, {2.2f, 88.0f, 30.0f, 92.0f, Color{14, 15, 30, 255}, 0.34f}};
-    for (int l = 0; l < 2; ++l) {
-        const Layer& L = layers[l];
-        float scroll = v.cam_m * L.parallax * 3.0f;
-        int first = static_cast<int>(std::floor(scroll / L.step)) - 1;
-        for (int i = first; i < first + static_cast<int>(v.w / L.step) + 4; ++i) {
-            float x = i * L.step - scroll;
-            float h = L.base + Hash01(i, 40 + l) * L.range;
-            float bw = L.step * (0.74f + 0.30f * Hash01(i, 60 + l));
-            DrawRectangleV(Vector2{x, kHorizonY - h}, Vector2{bw, h + 4.0f}, L.col);
-            if (Hash01(i, 71) > 0.72f) DrawRectangleV(Vector2{x + bw * 0.45f, kHorizonY - h - 16.0f}, Vector2{2.0f, 16.0f}, L.col);
-            const int cols = static_cast<int>(bw / 9.0f);
-            const int rows = static_cast<int>(h / 11.0f);
-            for (int r = 0; r < rows; ++r) {
-                for (int c = 0; c < cols; ++c) {
-                    unsigned int hs = Hash(i * 31 + c, r * 17 + l * 101);
-                    if (static_cast<float>(hs & 0xFFu) / 255.0f > L.lit) continue;
-                    Color wc = ((hs >> 8) & 3u) == 0u ? Color{140, 200, 255, 255} : Color{255, 205, 120, 255};
-                    DrawRectangleV(Vector2{x + 4.0f + c * 9.0f, kHorizonY - h + 6.0f + r * 11.0f}, Vector2{4.0f, 5.0f}, Alpha(wc, l == 0 ? 0.38f : 0.62f));
-                }
+    // Far and near strips share one picture; the lights of each one are a second picture added on top
+    if (v.scene != nullptr) {
+        struct Strip { float src_y, h, metres; };
+        const Strip strips[2] = {{0.0f, 270.0f, 4.5f}, {270.0f, 210.0f, 21.0f}};
+        for (const Strip& st : strips) {
+            const Rectangle area{-14.0f, kHorizonY + 3.0f - st.h, static_cast<float>(v.w) + 28.0f, st.h};
+            const float scroll = v.cam_m * st.metres + 300.0f;
+            DrawScrollingStrip(*v.scene, area, scroll, static_cast<float>(v.scene->width), st.src_y, st.h, look_.tint);
+            if (v.lights != nullptr && look_.lights > 0.02f) {
+                const float k = static_cast<float>(v.lights->height) / static_cast<float>(v.scene->height);
+                const unsigned char a = static_cast<unsigned char>(255.0f * look_.lights);
+                BeginBlendMode(BLEND_ADDITIVE);
+                DrawScrollingStrip(*v.lights, area, scroll, static_cast<float>(v.scene->width), st.src_y * k, st.h * k, Color{255, 255, 255, a});
+                EndBlendMode();
+            }
+            if (look_.haze.a > 0) {
+                Color thick = look_.haze;
+                if (st.src_y > 0.0f) thick.a = static_cast<unsigned char>(thick.a / 2);
+                Color thin = thick;
+                thin.a = static_cast<unsigned char>(thick.a / 3);
+                DrawRectangleGradientV(-14, -20, v.w + 28, static_cast<int>(kHorizonY) + 24, thin, thick);
             }
         }
     }
+    DrawLamps(v);
+}
 
-    // Grandstands with a moving crowd and camera flashes
-    const float stand_scroll = v.cam_m * 26.0f;
-    const float stand_w = 760.0f;
-    int first = static_cast<int>(std::floor(stand_scroll / stand_w)) - 1;
-    const float t = static_cast<float>(GetTime());
-    for (int i = first; i < first + 4; ++i) {
-        if (Wrap(static_cast<float>(i), 5.0f) > 2.5f && i > 4) continue;
-        float x = i * stand_w - stand_scroll;
-        const float w = 560.0f;
-        const float top = kHorizonY - 74.0f;
-        DrawRectangleV(Vector2{x, top - 22.0f}, Vector2{w, 5.0f}, Color{42, 46, 62, 255});
-        for (int p = 0; p < 6; ++p) DrawRectangleV(Vector2{x + 14.0f + p * 106.0f, top - 18.0f}, Vector2{3.0f, 92.0f}, Color{36, 40, 54, 255});
-        DrawRectangleGradientV(static_cast<int>(x), static_cast<int>(top - 17), static_cast<int>(w), 92, Color{52, 50, 66, 255}, Color{24, 25, 36, 255});
-        const bool blur = v.speed > 32.0f;
-        for (int r = 0; r < 6; ++r) {
-            float ry = top - 6.0f + r * 12.0f;
-            if (blur) {
-                DrawRectangleV(Vector2{x + 6.0f, ry}, Vector2{w - 12.0f, 5.0f}, Color{104, 92, 104, 120});
-                continue;
-            }
-            for (int c = 0; c < 62; ++c) {
-                unsigned int hs = Hash(c + i * 97, r + 7);
-                if ((hs & 7u) < 1u) continue;
-                static const Color kShirt[6] = {{190, 60, 60, 255}, {70, 110, 190, 255}, {214, 214, 220, 255}, {60, 62, 72, 255}, {216, 168, 60, 255}, {86, 150, 104, 255}};
-                float bob = std::sin(t * (3.0f + (hs & 3u)) + static_cast<float>(hs & 63u)) * 1.0f;
-                float px = x + 8.0f + c * 8.8f;
-                DrawRectangleV(Vector2{px, ry + bob + 3.0f}, Vector2{5.0f, 7.0f}, Alpha(kShirt[(hs >> 5) % 6u], 0.58f));
-                DrawRectangleV(Vector2{px + 1.0f, ry + bob}, Vector2{3.0f, 3.0f}, Color{196, 160, 134, 170});
-            }
-        }
-        BeginBlendMode(BLEND_ADDITIVE);
-        for (int f = 0; f < 5; ++f) {
-            int slot = static_cast<int>(t * 3.0f) + f * 13 + i * 7;
-            if (Hash01(slot, f) < 0.72f) continue;
-            float k = 1.0f - Wrap(t * 3.0f, 1.0f);
-            DrawGlow(Vector2{x + 20.0f + Hash01(slot, 3) * (w - 40.0f), top + Hash01(slot, 9) * 56.0f}, 16.0f * k + 3.0f, 16.0f * k + 3.0f, Color{235, 242, 255, 230});
-        }
-        EndBlendMode();
+void TrackRenderer::DrawPostcard(CarRenderer& car_renderer, const RaceConditions& day, Rectangle box, bool may_load) {
+    const Look look = LookOf(day);
+    const Texture2D* sky = car_renderer.TryGetOptionalSprite(std::string("assets/scenery/") + look.sky + ".png", may_load);
+    const std::string name = "assets/scenery/" + (day.scene.empty() ? std::string("texas") : day.scene);
+    const Texture2D* scene = car_renderer.TryGetOptionalSprite(name + ".png", may_load);
+    const Texture2D* lights = car_renderer.TryGetOptionalSprite(name + "_luz.png", may_load);
+    const float road = box.height * 0.24f;
+    const float tall = box.height - road;
+    BeginScissorMode(static_cast<int>(box.x), static_cast<int>(box.y), static_cast<int>(box.width), static_cast<int>(box.height));
+    DrawRectangleRec(box, Color{20, 25, 38, 255});
+    if (sky != nullptr) {
+        DrawTexturePro(*sky, Rectangle{0.0f, 0.0f, static_cast<float>(sky->width), static_cast<float>(sky->height)}, Rectangle{box.x, box.y, box.width, tall}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
     }
+    if (scene != nullptr) {
+        const float k = tall / 320.0f;
+        const float show = std::min(static_cast<float>(scene->width), box.width / k);
+        for (const Vector2 strip : {Vector2{0.0f, 270.0f}, Vector2{270.0f, 210.0f}}) {
+            const Rectangle to{box.x, box.y + tall - strip.y * k + 1.0f, box.width, strip.y * k};
+            const float from = strip.x > 0.0f ? 420.0f : 300.0f;
+            DrawTexturePro(*scene, Rectangle{std::min(from, static_cast<float>(scene->width) - show), strip.x, show, strip.y}, to, Vector2{0.0f, 0.0f}, 0.0f, look.tint);
+            if (lights != nullptr && look.lights > 0.02f) {
+                BeginBlendMode(BLEND_ADDITIVE);
+                DrawTexturePro(*lights, Rectangle{std::min(from, static_cast<float>(scene->width) - show) * 0.5f, strip.x * 0.5f, show * 0.5f, strip.y * 0.5f}, to, Vector2{0.0f, 0.0f}, 0.0f,
+                               Color{255, 255, 255, static_cast<unsigned char>(255.0f * look.lights)});
+                EndBlendMode();
+            }
+        }
+    }
+    if (look.haze.a > 0) DrawRectangleRec(Rectangle{box.x, box.y, box.width, tall}, Alpha(look.haze, static_cast<float>(look.haze.a) / 255.0f * 0.6f));
+    DrawRectangleGradientV(static_cast<int>(box.x), static_cast<int>(box.y + tall), static_cast<int>(box.width), static_cast<int>(road) + 1, look.asphalt_far, look.asphalt_near);
+    DrawRectangleRec(Rectangle{box.x, box.y + tall - 1.0f, box.width, 3.0f}, Color{210, 216, 228, 160});
+    if (day.weather == Weather::RAIN) {
+        const float t = static_cast<float>(GetTime());
+        for (int i = 0; i < 80; ++i) {
+            const float depth = 0.5f + 0.6f * Hash01(i, 3);
+            const float x = box.x + Hash01(i, 6) * box.width;
+            const float y = box.y + Wrap(Hash01(i, 8) * 400.0f + t * 700.0f * depth, box.height + 30.0f) - 30.0f;
+            DrawLineEx(Vector2{x, y}, Vector2{x - 4.0f, y + 17.0f * depth}, 1.0f, Color{206, 220, 242, 105});
+        }
+    }
+    EndScissorMode();
+}
 
+void TrackRenderer::DrawLamps(const SceneView& v) {
     // Floodlight towers
     const float lamp_scroll = v.cam_m * 40.0f;
     const float lamp_gap = kLampSpacingM * 18.0f;
-    first = static_cast<int>(std::floor(lamp_scroll / lamp_gap)) - 1;
+    const int first = static_cast<int>(std::floor(lamp_scroll / lamp_gap)) - 1;
     for (int i = first; i < first + 5; ++i) {
         float x = i * lamp_gap - lamp_scroll + 40.0f;
         const float top = 78.0f;
         DrawRectangleGradientV(static_cast<int>(x - 4), static_cast<int>(top), 8, static_cast<int>(kHorizonY - top), Color{74, 80, 98, 255}, Color{30, 33, 44, 255});
         DrawRectangleRounded(Rectangle{x - 46.0f, top - 26.0f, 92.0f, 30.0f}, 0.2f, 4, Color{38, 42, 54, 255});
         for (int c = 0; c < 4; ++c) {
-            for (int r = 0; r < 2; ++r) DrawCircleV(Vector2{x - 33.0f + c * 22.0f, top - 18.0f + r * 13.0f}, 5.5f, Color{255, 252, 238, 255});
+            for (int r = 0; r < 2; ++r) DrawCircleV(Vector2{x - 33.0f + c * 22.0f, top - 18.0f + r * 13.0f}, 5.5f, look_.lamps ? Color{255, 252, 238, 255} : Color{176, 186, 200, 255});
         }
+        if (!look_.lamps) continue;
         BeginBlendMode(BLEND_ADDITIVE);
         DrawGlow(Vector2{x, top - 11.0f}, 150.0f, 100.0f, Color{216, 228, 255, 150});
         DrawGlow(Vector2{x, top - 11.0f}, 66.0f, 36.0f, Color{255, 252, 240, 235});
@@ -225,7 +253,8 @@ void TrackRenderer::DrawBackdrop(const SceneView& v) {
 }
 
 void TrackRenderer::DrawBarrier(const SceneView& v) {
-    DrawRectangleGradientV(0, static_cast<int>(kWallTop), v.w, static_cast<int>(kWallH), Color{88, 93, 108, 255}, Color{40, 43, 52, 255});
+    const float lit = look_.walls;
+    DrawRectangleGradientV(0, static_cast<int>(kWallTop), v.w, static_cast<int>(kWallH), Lit(Color{88, 93, 108, 255}, lit), Lit(Color{40, 43, 52, 255}, lit));
     DrawRectangle(0, static_cast<int>(kWallTop), v.w, 3, Color{156, 164, 182, 255});
 
     static const char* kLabels[4] = {"APEX TURBO", "NITRO LABS", "DYNO PRO", "402 STREET"};
@@ -244,16 +273,17 @@ void TrackRenderer::DrawBarrier(const SceneView& v) {
         for (int rep = 0; rep < 2; ++rep) {
             DrawText(kLabels[k], static_cast<int>(x + w * (0.25f + 0.5f * rep) - tw * 0.5f), static_cast<int>(r.y + 3), fs, Color{250, 250, 255, 245});
         }
-        BeginBlendMode(BLEND_ADDITIVE);
-        DrawGlow(Vector2{x + w * 0.5f, kAsphaltTop + 8.0f}, w * 0.60f, 44.0f, Alpha(kBoard[k], 0.34f));
-        EndBlendMode();
+        if (look_.lamps) {
+            BeginBlendMode(BLEND_ADDITIVE);
+            DrawGlow(Vector2{x + w * 0.5f, kAsphaltTop + 8.0f}, w * 0.60f, 44.0f, Alpha(kBoard[k], 0.18f + look_.mirror * 0.6f));
+            EndBlendMode();
+        }
     }
     DrawRectangleGradientV(0, static_cast<int>(kAsphaltTop - 5), v.w, 12, Color{0, 0, 0, 150}, Color{0, 0, 0, 0});
 }
 
 void TrackRenderer::DrawAsphalt(const SceneView& v) {
-    DrawRectangleGradientV(0, static_cast<int>(kAsphaltTop), v.w, static_cast<int>(v.h - kAsphaltTop) + 24, Color{42, 44, 54, 255}, Color{19, 20, 27, 255});
-
+    DrawRectangleGradientV(0, static_cast<int>(kAsphaltTop), v.w, static_cast<int>(v.h - kAsphaltTop) + 24, look_.asphalt_far, look_.asphalt_near);
 }
 
 void TrackRenderer::DrawAsphaltDetail(const SceneView& v) {
@@ -280,6 +310,7 @@ void TrackRenderer::DrawAsphaltDetail(const SceneView& v) {
     }
 
     // Pools of light from the towers
+    if (!look_.lamps) return;
     BeginBlendMode(BLEND_ADDITIVE);
     int first = static_cast<int>(std::floor((v.cam_m - v.anchor_x / v.ppm) / kLampSpacingM)) - 1;
     for (int i = first; i < first + static_cast<int>(v.w / (kLampSpacingM * v.ppm)) + 4; ++i) {
@@ -356,7 +387,7 @@ void TrackRenderer::DrawMarkers(const SceneView& v, float target_m) {
 void TrackRenderer::DrawForeground(const SceneView& v) {
     // Near-side kerb and marker posts racing past the camera
     const float y = kPlayerGround + 72.0f;
-    DrawRectangleGradientV(0, static_cast<int>(y), v.w, static_cast<int>(v.h - y) + 24, Color{16, 18, 25, 255}, Color{7, 8, 12, 255});
+    DrawRectangleGradientV(0, static_cast<int>(y), v.w, static_cast<int>(v.h - y) + 24, Lit(look_.asphalt_near, 0.78f), Lit(look_.asphalt_near, 0.38f));
     DrawRectangle(0, static_cast<int>(y), v.w, 2, Color{70, 78, 96, 255});
     const float gap = 6.0f;
     const float ppm = v.ppm * 1.55f;
@@ -367,6 +398,61 @@ void TrackRenderer::DrawForeground(const SceneView& v) {
         float w = 8.0f * smear;
         unsigned char a = static_cast<unsigned char>(235.0f / std::sqrt(smear));
         DrawRectangleV(Vector2{x - w * 0.5f, y - 12.0f}, Vector2{w, 14.0f}, (i % 2 == 0) ? Color{226, 46, 50, a} : Color{236, 238, 244, a});
+    }
+}
+
+void TrackRenderer::DrawWeather(const SceneView& v, Weather weather, bool in_front) {
+    const float t = static_cast<float>(GetTime());
+    const int frame = static_cast<int>(t * 24.0f);
+    if (weather == Weather::RAIN && !in_front) {
+        // Drops bursting on the asphalt, and the sheen of the water between them
+        for (int i = 0; i < 70; ++i) {
+            const int life = (frame + i * 7) % 6;
+            const int seed = (frame + i * 7) / 6;
+            const float y = kAsphaltTop + 10.0f + Hash01(seed + i * 31, 5) * (kPlayerGround + 60.0f - kAsphaltTop);
+            const float near_k = 0.5f + 0.9f * (y - kAsphaltTop) / 260.0f;
+            const float x = Wrap(Hash01(seed + i * 17, 9) * 1600.0f - v.cam_m * v.ppm * 0.2f, static_cast<float>(v.w) + 80.0f) - 40.0f;
+            const float r = (2.0f + static_cast<float>(life) * 1.9f) * near_k;
+            DrawEllipseLines(static_cast<int>(x), static_cast<int>(y), r, r * 0.36f, Color{206, 220, 240, static_cast<unsigned char>(120 - life * 19)});
+        }
+        BeginBlendMode(BLEND_ADDITIVE);
+        for (int i = 0; i < 7; ++i) {
+            const float x = Wrap(static_cast<float>(i) * 263.0f - v.cam_m * v.ppm, static_cast<float>(v.w) + 640.0f) - 320.0f;
+            DrawGlow(Vector2{x, kPlayerGround + 18.0f - Hash01(i, 4) * 120.0f}, 240.0f, 11.0f, Color{150, 172, 206, 40});
+        }
+        EndBlendMode();
+        return;
+    }
+    if (!in_front) return;
+    if (weather == Weather::RAIN) {
+        const float slant = std::clamp(4.0f + v.speed * 0.9f, 4.0f, 78.0f);
+        for (int i = 0; i < 190; ++i) {
+            const float depth = 0.45f + 0.75f * Hash01(i, 3);
+            const float len = (17.0f + 26.0f * depth);
+            const float fall = Wrap(Hash01(i, 8) * 900.0f + t * (980.0f * depth), 860.0f) - 90.0f;
+            const float x = Wrap(Hash01(i, 6) * 1500.0f - t * slant * 9.0f * depth - v.cam_m * 26.0f * depth, static_cast<float>(v.w) + 160.0f) - 80.0f;
+            DrawLineEx(Vector2{x, fall}, Vector2{x - slant * 0.42f * depth, fall + len}, 0.8f + depth * 0.7f, Color{198, 214, 238, static_cast<unsigned char>(46.0f + 74.0f * depth)});
+        }
+    } else if (weather == Weather::SAND) {
+        for (int i = 0; i < 120; ++i) {
+            const float depth = 0.4f + 0.8f * Hash01(i, 3);
+            const float x = static_cast<float>(v.w) + 260.0f - Wrap(Hash01(i, 6) * 2200.0f + t * 900.0f * depth + v.cam_m * 60.0f * depth, static_cast<float>(v.w) + 520.0f);
+            const float y = 60.0f + Hash01(i, 8) * 640.0f + std::sin(t * 2.0f + static_cast<float>(i)) * 7.0f;
+            const float len = 40.0f + 120.0f * depth;
+            DrawRectangleGradientH(static_cast<int>(x), static_cast<int>(y), static_cast<int>(len), depth > 0.8f ? 2 : 1, Color{232, 196, 142, 0}, Color{232, 196, 142, static_cast<unsigned char>(110.0f * depth)});
+        }
+    }
+    if (look_.haze.a > 0) {
+        Color veil = look_.haze;
+        veil.a = static_cast<unsigned char>(look_.haze.a / (weather == Weather::FOG ? 3 : 5));
+        DrawRectangle(-14, static_cast<int>(kHorizonY) - 10, v.w + 28, v.h, veil);
+        if (weather == Weather::FOG) {
+            // Banks of fog drifting over the strip
+            for (int i = 0; i < 9; ++i) {
+                const float x = Wrap(static_cast<float>(i) * 331.0f - v.cam_m * v.ppm * 0.8f - t * 12.0f, static_cast<float>(v.w) + 1100.0f) - 550.0f;
+                DrawGlow(Vector2{x, kHorizonY + 20.0f + Hash01(i, 5) * 260.0f}, 430.0f, 62.0f, Alpha(look_.haze, 0.26f));
+            }
+        }
     }
 }
 
@@ -424,7 +510,13 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     UpdateCamera(session, dt);
     const VehicleSimState& p_st = session.Player();
 
+    const RaceConditions& day = session.Rules().conditions;
+    look_ = LookOf(day);
     SceneView v;
+    v.sky = car_renderer.TryGetOptionalSprite(std::string("assets/scenery/") + look_.sky + ".png");
+    const std::string scene = "assets/scenery/" + (day.scene.empty() ? std::string("texas") : day.scene);
+    v.scene = car_renderer.TryGetOptionalSprite(scene + ".png");
+    v.lights = car_renderer.TryGetOptionalSprite(scene + "_luz.png");
     v.w = screen_w;
     v.h = screen_h;
     v.cam_m = p_st.position_m;
@@ -453,8 +545,9 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         pose.chassis_pitch_deg = st.chassis_pitch_deg;
         pose.wheel_slip = st.wheel_slip_ratio;
         pose.braking = (st.accel_mps2 < -2.0f && st.speed_mps > 1.0f) || (session.Phase() == RacePhase::BURNOUT && st.wheel_slip_ratio > 0.2f);
-        pose.ambient = 0.90f;
-        pose.light_sweep = 1.0f - sweep_at(st.position_m);
+        pose.ambient = look_.ambient;
+        pose.headlights_on = look_.lamps || look_.haze.a > 60;
+        pose.light_sweep = look_.lamps ? 1.0f - sweep_at(st.position_m) : -1.0f;
         return pose;
     };
 
@@ -465,27 +558,35 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     if (has_opp) {
         const VehicleSimState& o = session.Opponent();
         opp_pose = make_pose(o, v.ppm * opp_scale, v.X(o.position_m) + 0.35f * v.ppm, kOppGround);
-        opp_pose.ambient = 0.80f;
+        opp_pose.ambient = look_.ambient * 0.90f;
     }
     const bool opp_visible = has_opp && opp_pose.rear_bumper_screen_x > -700.0f && opp_pose.rear_bumper_screen_x < screen_w + 200.0f;
 
+    auto coat_at = [&](float y) {
+        const float t = std::clamp((y - kAsphaltTop) / (static_cast<float>(screen_h) + 24.0f - kAsphaltTop), 0.0f, 1.0f);
+        auto m = [t](unsigned char a, unsigned char b) { return static_cast<unsigned char>(static_cast<float>(a) + (static_cast<float>(b) - static_cast<float>(a)) * t); };
+        return Color{m(look_.asphalt_far.r, look_.asphalt_near.r), m(look_.asphalt_far.g, look_.asphalt_near.g), m(look_.asphalt_far.b, look_.asphalt_near.b), 255};
+    };
     // Mirror images on the sealed surface, then a translucent coat of asphalt over them
     if (opp_visible) {
         CarRenderPose m = opp_pose;
         m.reflection = true;
         car_renderer.DrawCar(db, *opponent_car, m);
-        DrawRectangleGradientV(0, static_cast<int>(kOppGround), screen_w, static_cast<int>(kPlayerGround - kOppGround), Color{34, 36, 45, 196}, Color{31, 32, 41, 255});
+        DrawRectangleGradientV(0, static_cast<int>(kOppGround), screen_w, static_cast<int>(kPlayerGround - kOppGround), Alpha(coat_at(kOppGround), 1.0f - look_.mirror), coat_at(kPlayerGround));
     }
     CarRenderPose mirror = player_pose;
     mirror.reflection = true;
     car_renderer.DrawCar(db, player_car, mirror);
-    DrawRectangleGradientV(0, static_cast<int>(kPlayerGround), screen_w, screen_h + 24 - static_cast<int>(kPlayerGround), Color{26, 27, 35, 186}, Color{20, 21, 28, 255});
+    DrawRectangleGradientV(0, static_cast<int>(kPlayerGround), screen_w, screen_h + 24 - static_cast<int>(kPlayerGround), Alpha(coat_at(kPlayerGround), 1.0f - look_.mirror), look_.asphalt_near);
     DrawAsphaltDetail(v);
     DrawMarkers(v, session.TargetDistanceM());
+    DrawWeather(v, day.weather, false);
 
     auto to_world = [&](float sx) { return v.cam_m + (sx - v.anchor_x) / v.ppm; };
     auto emit = [&](const VehicleSimState& st, const CarRenderAnchors& a, bool is_player) {
         if (st.wheel_slip_ratio > 0.12f) particles.EmitTireSmoke(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.wheel_slip_ratio, st.speed_mps);
+        if (day.weather == Weather::RAIN && st.speed_mps > 9.0f) particles.EmitSpray(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.speed_mps);
+        if (day.weather == Weather::SAND && st.speed_mps > 9.0f) particles.EmitDust(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.speed_mps);
         if (st.nitro_firing) particles.EmitExhaustFlame(to_world(a.exhaust_screen_pos.x), a.exhaust_screen_pos.y, a.exhaust_dir, true, st.speed_mps);
         else if (st.backfire_intensity * st.exhaust_flame > 0.30f) particles.EmitExhaustFlame(to_world(a.exhaust_screen_pos.x), a.exhaust_screen_pos.y, a.exhaust_dir, false, st.speed_mps);
         if (is_player && st.engine_blown) particles.EmitEngineBlow(to_world(a.engine_bay_pos.x), a.engine_bay_pos.y, st.speed_mps, st.just_blew_engine);
@@ -504,6 +605,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     particles.Draw(v.cam_m, v.ppm, v.anchor_x, kOppGround + 40.0f, 1.0e6f);
 
     DrawForeground(v);
+    DrawWeather(v, day.weather, true);
 
     // Air streaks and a darkened rim of the frame at speed
     const float kmh = p_st.speed_mps * 3.6f;

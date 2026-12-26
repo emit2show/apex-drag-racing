@@ -157,6 +157,62 @@ bool ExportFrame(const std::string& dir, const char* name) {
 
 }  // namespace
 
+int DragRacingApp::RunSceneryShots(const std::string& out_dir) {
+    MakeDirectory(out_dir.c_str());
+    const OwnedCar mine = BuildShowcaseCar(db_, "car_001_r34", 1, 1, RGBAColor{24, 92, 235, 255}, PaintFinish::PEARL, false);
+    const CarDef* other = db_.FindCar("car_021_charger_69");
+    const OwnedCar theirs = db_.CreateStockOwnedCar(other != nullptr ? *other : db_.Cars().front(), 2);
+
+    std::vector<RaceConditions> days;
+    auto add = [&](const TrackPlace& p, Weather weather, Hour hour) {
+        RaceConditions c;
+        c.place = p.name;
+        c.where = p.where;
+        c.scene = p.id;
+        c.weather = weather;
+        c.hour = hour;
+        days.push_back(c);
+    };
+    for (size_t i = 0; i < db_.Places().size(); ++i) add(db_.Places()[i], Weather::CLEAR, static_cast<Hour>(i % 3));
+    for (size_t i = 0; i < db_.Places().size(); ++i) {
+        const TrackPlace& p = db_.Places()[i];
+        for (size_t w = 1; w < p.weather.size(); ++w) {
+            if (p.weather[w] > 0) add(p, static_cast<Weather>(w), static_cast<Hour>((i + w) % 3));
+        }
+    }
+
+    constexpr float kFrame = 1.0f / 60.0f;
+    for (const RaceConditions& day : days) {
+        RaceRules rules;
+        rules.conditions = day;
+        rules.traction_help = true;
+        race_session_.Initialize(db_, mine, &theirs, 0.8f, kQuarterMileM, rules);
+        race_session_.ForceStagePlayer();
+        particles_.Clear();
+        for (int frame = 0; frame < 60 * 12; ++frame) {
+            VehicleControlInput in;
+            in.throttle = 1.0f;
+            in.clutch = race_session_.Phase() == RacePhase::TREE_COUNTDOWN ? 1.0f : 0.0f;
+            in.shift_up = race_session_.Player().rpm > race_session_.Player().best_shift_rpm && frame % 3 == 0;
+            race_session_.StepFixed(db_, in);
+            in.shift_up = false;
+            race_session_.StepFixed(db_, in);
+            const bool last = race_session_.Phase() == RacePhase::RACING && race_session_.RaceClockSec() > 4.0f;
+            particles_.Update(kFrame);
+            // Smoke and spray live for about a second: only what shows in the picture has to be drawn
+            if (race_session_.Phase() != RacePhase::RACING || race_session_.RaceClockSec() < 3.0f) continue;
+            car_renderer_.BeginFrame();
+            BeginDrawing();
+            track_renderer_.DrawDragStripScene(db_, race_session_, mine, &theirs, car_renderer_, particles_, kFrame, GetScreenWidth(), GetScreenHeight());
+            race_session_.ClearEvents();
+            EndDrawing();
+            if (last) break;
+        }
+        ExportFrame(out_dir, TextFormat("%s_%d_%d.png", day.scene.c_str(), static_cast<int>(day.weather), static_cast<int>(day.hour)));
+    }
+    return 0;
+}
+
 int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
     if (!initialized_) return 1;
     audio_.SetMasterVolume(0.0f);
@@ -295,8 +351,12 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 break;
             case TourStage::CAREER:
                 if (stage_frames == 40) shot_name = "08_carreira.png";
-                if (stage_frames == 44) in.confirm = true;
-                if (stage_frames > 46 && ui_.CurrentScreen() == AppScreen::RACE_ACTIVE) {
+                if (stage_frames == 44 || stage_frames == 74) in.nav_down = true;
+                if (stage_frames == 72) shot_name = "08c_carreira_rival2.png";
+                if (stage_frames == 102) shot_name = "08d_carreira_rival3.png";
+                if (stage_frames == 106 || stage_frames == 110) in.nav_up = true;
+                if (stage_frames == 114) in.confirm = true;
+                if (stage_frames > 116 && ui_.CurrentScreen() == AppScreen::RACE_ACTIVE) {
                     next_stage(TourStage::RACE);
                 }
                 break;

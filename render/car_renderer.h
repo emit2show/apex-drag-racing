@@ -58,12 +58,15 @@ public:
                                   float wheel_rot_rad,
                                   bool is_slick);
 
+    // Picture from data/, loaded the first time and kept while it is in use. nullptr if there is none,
+    // or if it is not in memory yet and may_load is off (menus keep scrolling smoothly that way)
+    const Texture2D* TryGetOptionalSprite(const std::string& relative_path, bool may_load = true);
+
 private:
     CarRenderAnchors DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col);
     void EnsureShaders();
     void EnsureAtlases(const GameDatabase& db);
 
-    const Texture2D* TryGetOptionalSprite(const std::string& relative_path);
 
     std::unordered_map<std::string, Texture2D> sprite_cache_;
     std::unordered_map<std::string, bool> sprite_checked_;

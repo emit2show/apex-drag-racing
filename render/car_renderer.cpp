@@ -282,9 +282,10 @@ void CarRenderer::BeginFrame() {
     }
 }
 
-const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_path) {
-    sprite_last_use_[relative_path] = frame_index_;
+const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_path, bool may_load) {
     auto chk = sprite_checked_.find(relative_path);
+    if (chk == sprite_checked_.end() && !may_load) return nullptr;
+    sprite_last_use_[relative_path] = frame_index_;
     if (chk != sprite_checked_.end()) {
         if (!chk->second) return nullptr;
         return &sprite_cache_[relative_path];

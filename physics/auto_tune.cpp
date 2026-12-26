@@ -221,6 +221,9 @@ std::string AdviseRun(const DragRaceSession& session) {
     if (st.engine_blown) return "O motor aqueceu demais. Melhora o arrefecimento ou baixa a pressão do turbo.";
     if (st.tire_blown) return "Os pneus aqueceram demais. Sobe a pressão, encurta o burnout ou patina menos.";
     if (st.knock_seconds > 0.5f) return Format("O motor detonou durante %.1f s: perdeste cavalos e gastaste-o. Precisas de mais octanas ou menos ignição.", st.knock_seconds);
+    if (st.spin_seconds > 1.2f && session.Rules().conditions.weather == Weather::RAIN && session.PlayerStats().wet_grip < 0.75f) {
+        return Format("Patinaste durante %.1f s: chovia e os teus pneus não são para água. Monta os Pneus de Chuva.", st.spin_seconds);
+    }
     if (st.spin_seconds > 1.2f) return Format("Patinaste durante %.1f s. Baixa a rotação do launch control ou a pressão dos pneus, ou alivia o acelerador.", st.spin_seconds);
     if (st.limiter_seconds > 0.35f) return Format("Bateste no corte durante %.1f s. Passa mais cedo, quando acende a luz verde.", st.limiter_seconds);
     if (t.reaction_time_sec > 0.35f) return Format("A reação foi de %.2f s: há tempo a ganhar aqui. Larga a embraiagem mal vejas a última amarela.", t.reaction_time_sec);

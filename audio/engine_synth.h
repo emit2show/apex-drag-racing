@@ -15,6 +15,7 @@ struct SynthControlParams {
     float tire_slide_mps = 0.0f;    // speed of the tread over the asphalt
     float speed_mps = 0.0f;
     bool nitro_active = false;
+    float rain = 0.0f;              // 0..1
 };
 
 class EngineAudioSynth {
@@ -55,6 +56,7 @@ private:
     float rival_gain_ = 0.0f;
     float rival_pan_ = 0.5f;
     float wind_ = 0.0f, wind_lp_ = 0.0f, wind_slow_ = 0.0f;
+    float rain_ = 0.0f, rain_lp_ = 0.0f, drop_env_ = 0.0f;
     float nitro_level_ = 0.0f, nitro_lp_ = 0.0f;
 
     // One-shot effects

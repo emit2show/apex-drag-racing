@@ -18,22 +18,73 @@ float RaceConditions::SurfaceGrip() const {
     return prep * std::max(0.80f, 1.0f - cold - hot);
 }
 
+float RaceConditions::WeatherGrip(float wet_grip) const {
+    switch (weather) {
+        case Weather::RAIN: return wet_grip;
+        case Weather::SAND: return 0.90f;
+        case Weather::FOG: return 0.97f;
+        default: return 1.0f;
+    }
+}
+
+const char* WeatherName(Weather w) {
+    switch (w) {
+        case Weather::CLEAR: return "Céu limpo";
+        case Weather::CLOUDY: return "Nublado";
+        case Weather::RAIN: return "Chuva";
+        case Weather::FOG: return "Nevoeiro";
+        case Weather::SAND: return "Vento com areia";
+    }
+    return "";
+}
+
+const char* HourName(Hour h) {
+    switch (h) {
+        case Hour::DAY: return "de dia";
+        case Hour::SUNSET: return "ao pôr do sol";
+        case Hour::NIGHT: return "de noite";
+    }
+    return "";
+}
+
 RaceConditions GameDatabase::RollConditions(uint32_t day) const {
     RaceConditions c;
     if (places_.empty()) return c;
     uint32_t x = day * 2654435761u + 0x9E3779B9u;
+    if (x == 0) x = 1;
     auto next = [&x]() {
         x ^= x << 13;
         x ^= x >> 17;
         x ^= x << 5;
         return static_cast<float>(x >> 8) / 16777216.0f;
     };
+    auto pick = [&next](const auto& weights) {
+        int total = 0;
+        for (int w : weights) total += w;
+        float at = next() * static_cast<float>(total);
+        for (size_t i = 0; i < weights.size(); ++i) {
+            at -= static_cast<float>(weights[i]);
+            if (at < 0.0f) return static_cast<int>(i);
+        }
+        return 0;
+    };
     for (int i = 0; i < 4; ++i) next();
     const TrackPlace& p = places_[std::min(places_.size() - 1, static_cast<size_t>(next() * static_cast<float>(places_.size())))];
     c.place = p.name;
+    c.where = p.where;
+    c.scene = p.id;
     c.altitude_m = p.altitude_m;
-    c.air_c = std::round(p.air_min_c + (p.air_max_c - p.air_min_c) * next());
-    c.track_c = std::round(c.air_c + 1.0f + 9.0f * next());
+    c.weather = static_cast<Weather>(pick(p.weather));
+    c.hour = static_cast<Hour>(pick(p.hours));
+
+    // The sun decides where in the usual range the day falls, and how much hotter the asphalt gets than the air
+    const float warmth = c.hour == Hour::DAY ? 0.45f + 0.55f * next() : (c.hour == Hour::SUNSET ? 0.25f + 0.50f * next() : 0.45f * next());
+    const bool covered = c.weather != Weather::CLEAR && c.weather != Weather::SAND;
+    c.air_c = std::round(p.air_min_c + (p.air_max_c - p.air_min_c) * warmth * (covered ? 0.70f : 1.0f));
+    float above = (c.hour == Hour::DAY ? 14.0f : (c.hour == Hour::SUNSET ? 8.0f : 3.0f)) * (0.6f + 0.6f * next());
+    if (covered) above *= 0.35f;
+    if (c.weather == Weather::RAIN) above = -1.0f;
+    c.track_c = std::round(c.air_c + above);
     c.prep = p.prep_min + (p.prep_max - p.prep_min) * next();
     return c;
 }

@@ -18,6 +18,30 @@ float ParticleSystem::RandRange(float lo, float hi) {
     return lo + (hi - lo) * t;
 }
 
+void ParticleSystem::EmitMist(float world_x_m, float screen_y_px, float car_speed_mps, Color col) {
+    const float k = std::clamp(car_speed_mps / 50.0f, 0.30f, 1.0f);
+    for (int i = 0; i < 2; ++i) {
+        if (particles_.size() > 700) return;
+        Particle p;
+        p.kind = ParticleKind::TIRE_SMOKE;
+        p.pos = Vector2{world_x_m + RandRange(-0.5f, 0.1f), screen_y_px + RandRange(-5.0f, 5.0f)};
+        p.vel = Vector2{car_speed_mps * 0.68f - RandRange(1.0f, 4.0f), RandRange(-58.0f, -20.0f) * (0.5f + k)};
+        p.radius = RandRange(6.0f, 12.0f);
+        p.growth = RandRange(50.0f, 96.0f) * (0.4f + k);
+        p.max_life = RandRange(0.35f, 0.75f);
+        p.life = p.max_life;
+        p.color = col;
+        p.color.a = static_cast<unsigned char>(static_cast<float>(col.a) * k);
+        p.origin_y = screen_y_px;
+        p.angle = RandRange(0.0f, 360.0f);
+        p.spin = RandRange(-60.0f, 60.0f);
+        particles_.push_back(p);
+    }
+}
+
+void ParticleSystem::EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps) { EmitMist(world_x_m, screen_y_px, car_speed_mps, Color{206, 218, 236, 205}); }
+void ParticleSystem::EmitDust(float world_x_m, float screen_y_px, float car_speed_mps) { EmitMist(world_x_m, screen_y_px, car_speed_mps, Color{214, 178, 128, 190}); }
+
 void ParticleSystem::EmitTireSmoke(float world_x_m, float screen_y_px, float intensity, float car_speed_mps) {
     int count = std::clamp(static_cast<int>(intensity * 3.5f) + 1, 1, 6);
     for (int i = 0; i < count; ++i) {

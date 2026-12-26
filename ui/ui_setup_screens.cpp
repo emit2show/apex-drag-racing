@@ -13,11 +13,6 @@ namespace drag {
 
 namespace {
 
-const char* DistanceName(float meters) {
-    if (meters > kHalfMileM + 50.0f) return "1 milha (1609 m)";
-    return meters > kQuarterMileM + 50.0f ? "1/2 milha (804 m)" : "1/4 de milha (402 m)";
-}
-
 // The car with a saved setup on it. What it already owns, its records and the wear stay its own
 OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
     OwnedCar out = looks_too ? setup : car;
@@ -78,15 +73,25 @@ uint32_t UiScreens::DayOf(const PlayerSaveData& save, const std::string& rival_i
     return h ^ (static_cast<uint32_t>(save.total_wins * 31 + save.total_losses * 17 + 7) * 2654435761u);
 }
 
+float UiScreens::CarStamp(const OwnedCar& car, const ComputedCarStats& stats) {
+    const CarTuning& t = car.tuning;
+    float s = stats.peak_hp * 1.7f + stats.total_weight_kg * 0.13f + stats.base_tire_grip * 31.0f + stats.wet_grip * 17.0f + stats.shift_duration_sec * 101.0f + stats.diff_gain * 211.0f + t.final_drive * 7.0f +
+              t.launch_control_rpm * 0.011f + t.stall_rpm * 0.013f + t.tire_pressure_psi * 0.7f + t.suspension_stiffness * 9.0f + t.damper_front * 5.0f + t.damper_rear * 3.0f + static_cast<float>(car.uid) * 3.3f;
+    for (float g : t.gear_ratios) s += g * 2.3f;
+    return s;
+}
+
 void UiScreens::DrawConditions(const RaceConditions& c, Rectangle box) {
     DrawRectangleRounded(box, 0.16f, 6, Color{12, 17, 27, 236});
     DrawRectangleRoundedLinesEx(box, 0.16f, 6, 1.3f, Color{66, 104, 150, 210});
-    const float grip = (c.SurfaceGrip() - 1.0f) * 100.0f;
+    const float grip = (c.SurfaceGrip() * c.WeatherGrip(0.86f) - 1.0f) * 100.0f;
     const float air = (c.AirDensity() - 1.0f) * 100.0f;
-    DrawTextFit(TextFormat("%s   |   ar %.0f°C   |   asfalto %.0f°C   |   altitude %.0f m", c.place.c_str(), c.air_c, c.track_c, c.altitude_m), box.x + 14.0f, box.y + 7.0f, 16, box.width - 28.0f,
-                Color{214, 226, 246, 255});
-    DrawTextFit(TextFormat("Potência %+.0f%%   (com turbo %+.0f%%)", air, air * 0.55f), box.x + 14.0f, box.y + 28.0f, 16, box.width * 0.56f, air < -4.0f ? Color{255, 176, 96, 255} : Color{124, 236, 156, 255});
-    DrawTextFit(TextFormat("Aderência %+.0f%%", grip), box.x + box.width * 0.62f, box.y + 28.0f, 16, box.width * 0.36f, grip < -5.0f ? Color{255, 176, 96, 255} : Color{124, 236, 156, 255});
+    const bool rough = c.weather == Weather::RAIN || c.weather == Weather::SAND || c.weather == Weather::FOG;
+    DrawTextFit(c.place + "  -  " + c.where, box.x + 14.0f, box.y + 7.0f, 17, box.width * 0.60f, RAYWHITE);
+    DrawTextFit(std::string(WeatherName(c.weather)) + ", " + HourName(c.hour), box.x + box.width * 0.64f, box.y + 7.0f, 17, box.width * 0.36f - 14.0f, rough ? Color{255, 190, 92, 255} : Color{140, 214, 255, 255});
+    DrawTextFit(TextFormat("Ar %.0f°C   asfalto %.0f°C   %.0f m", c.air_c, c.track_c, c.altitude_m), box.x + 14.0f, box.y + 29.0f, 15, box.width * 0.38f, Color{186, 202, 230, 255});
+    DrawTextFit(TextFormat("Potência %+.0f%%", air), box.x + box.width * 0.42f, box.y + 29.0f, 15, box.width * 0.20f, air < -4.0f ? Color{255, 176, 96, 255} : Color{124, 236, 156, 255});
+    DrawTextFit(TextFormat("Aderência %+.0f%%", grip), box.x + box.width * 0.64f, box.y + 29.0f, 15, box.width * 0.34f, grip < -5.0f ? Color{255, 176, 96, 255} : Color{124, 236, 156, 255});
 }
 
 int UiScreens::BracketPrize(const PlayerSaveData& save) const {
@@ -117,7 +122,7 @@ void UiScreens::PrepareBracket(const GameDatabase& db, const PlayerSaveData& sav
         pick = pick * 1664525u + 1013904223u;
         const CareerTierDef& tier = career.tiers[(pick >> 8) % career.tiers.size()];
         const RivalDef& rival = tier.rivals[(pick >> 20) % tier.rivals.size()];
-        const float t = RivalTime(db, db.BuildRivalOwnedCar(rival), bracket_.conditions, meters, rival.ai_skill);
+        const float t = RivalTime(db, db.BuildRivalOnDay(rival, bracket_.conditions), bracket_.conditions, meters, rival.ai_skill);
         const float apart = std::abs(t - bracket_.expected);
         if (t > 0.0f && apart < closest) {
             closest = apart;
@@ -138,7 +143,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     if (const FuelDef* fuel = db.FindFuel(car.tuning.fuel_id); fuel != nullptr && !test) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
     if (rival != nullptr) {
         active_rival_ = *rival;
-        active_rival_car_ = db.BuildRivalOwnedCar(*rival);
+        active_rival_car_ = db.BuildRivalOnDay(*rival, rules.conditions);
     }
     reward_summary_ = RaceRewardSummary{};
     race_paused_ = false;
@@ -183,10 +188,14 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
     const float cw = 1240.0f / static_cast<float>(career_count);
     for (int c = 0; c < career_count; ++c) {
         const CareerDef& cd = careers[static_cast<size_t>(c)];
-        if (DrawInteractiveButton(Rectangle{20.0f + cw * c, 60.0f, cw - 8.0f, 40.0f},
-                                  TextFormat("%s  -  tier %d de %zu", cd.name.c_str(), save.UnlockedTier(cd.id), cd.tiers.size()), career_idx_ == c, Color{226, 46, 78, 255})) {
-            want_career = c;
-        }
+        const Rectangle r{20.0f + cw * static_cast<float>(c), 60.0f, cw - 8.0f, 42.0f};
+        if (DrawInteractiveButton(r, "", career_idx_ == c, Color{186, 34, 62, 255})) want_career = c;
+        const int won = static_cast<int>(std::count_if(cd.tiers.begin(), cd.tiers.end(), [&](const CareerTierDef& t) { return save.defeated_rivals.count(t.rivals.back().id) > 0; }));
+        DrawText(cd.name.c_str(), static_cast<int>(r.x + 16.0f), static_cast<int>(r.y + 8.0f), 20, RAYWHITE);
+        const std::string count = TextFormat("%d de %zu tiers", won, cd.tiers.size());
+        DrawText(count.c_str(), static_cast<int>(r.x + r.width - 16.0f - MeasureText(count.c_str(), 16)), static_cast<int>(r.y + 10.0f), 16, Color{255, 226, 190, 255});
+        DrawRectangleRec(Rectangle{r.x + 16.0f, r.y + 33.0f, r.width - 32.0f, 4.0f}, Color{255, 255, 255, 40});
+        DrawRectangleRec(Rectangle{r.x + 16.0f, r.y + 33.0f, (r.width - 32.0f) * static_cast<float>(won) / static_cast<float>(cd.tiers.size()), 4.0f}, Color{255, 206, 72, 255});
     }
     const CareerDef& career = careers[static_cast<size_t>(want_career)];
     const int tier_count = static_cast<int>(career.tiers.size());
@@ -199,9 +208,11 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
     const float tw = 1240.0f / static_cast<float>(tier_count);
     for (int t = 0; t < tier_count; ++t) {
         const bool open = t + 1 <= open_tier;
-        const Rectangle r{20.0f + tw * t, 106.0f, tw - 6.0f, 32.0f};
+        const bool done = save.defeated_rivals.count(career.tiers[static_cast<size_t>(t)].rivals.back().id) > 0;
+        const Rectangle r{20.0f + tw * static_cast<float>(t), 108.0f, tw - 6.0f, 30.0f};
         if (DrawInteractiveButton(r, TextFormat("Tier %d", t + 1), want_tier == t, open ? Color{44, 128, 225, 255} : Color{70, 72, 84, 255})) want_tier = t;
-        if (!open) DrawRectangleRounded(r, 0.2f, 4, Color{8, 10, 16, 130});
+        if (done) DrawRectangleRec(Rectangle{r.x + 10.0f, r.y + r.height - 4.0f, r.width - 20.0f, 3.0f}, Color{92, 236, 132, 255});
+        if (!open) DrawRectangleRounded(r, 0.2f, 4, Color{8, 10, 16, 150});
     }
     const CareerTierDef& tier = career.tiers[static_cast<size_t>(want_tier)];
     const int rivals = static_cast<int>(tier.rivals.size());
@@ -224,98 +235,166 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
     const bool boss_ready = beaten_here >= career.boss_after;
 
     const RivalDef& rival = tier.rivals[static_cast<size_t>(career_rival_idx_)];
-    const OwnedCar rival_car = db.BuildRivalOwnedCar(rival);
+    const uint32_t day = DayOf(save, rival.id);
+    const RaceConditions conditions = db.RollConditions(day);
+    const OwnedCar rival_car = db.BuildRivalOnDay(rival, conditions);
     const ComputedCarStats r_stats = db.ComputeCarStats(rival_car);
     const ComputedCarStats my_stats = db.ComputeCarStats(*player_car);
-    const CarDef* r_cdef = db.FindCar(rival_car.car_id);
+    const CarDef* r_def = db.FindCar(rival_car.car_id);
+    const CarDef* my_def = db.FindCar(player_car->car_id);
     const bool already_beaten = save.defeated_rivals.count(rival.id) > 0;
     const int prize = already_beaten ? rival.cash_reward / 2 : rival.cash_reward;
-
-    CarRenderPose pose;
-    pose.px_per_meter = 110.0f;
-    pose.rear_bumper_screen_x = 90.0f;
-    pose.ground_screen_y = sh * 0.62f;
-    car_renderer.DrawCarShowroom(db, rival_car, pose);
-
-    const RaceConditions conditions = db.RollConditions(DayOf(save, rival.id));
-    DrawConditions(conditions, Rectangle{24.0f, 146.0f, 692.0f, 52.0f});
-
-    // Rival and stakes
-    Rectangle card{24.0f, sh * 0.655f, 692.0f, 236.0f};
-    DrawRectangleRounded(card, 0.09f, 6, Color{14, 18, 26, 238});
-    DrawRectangleRoundedLinesEx(card, 0.09f, 6, 1.8f, career_pink_slips_ ? Color{255, 48, 175, 240} : Color{75, 95, 130, 220});
-    DrawTextFit(rival.name + "  -  " + rival.title, card.x + 18.0f, card.y + 12.0f, 21, card.width - 36.0f, rival.is_boss ? Color{255, 195, 35, 255} : RAYWHITE);
-    DrawTextFit(TextFormat("%s (%s)  |  %.0f CV  |  %.0f kg  |  %s", r_cdef ? r_cdef->name.c_str() : "", r_cdef ? r_cdef->drivetrain.c_str() : "",
-                           r_stats.peak_hp, r_stats.total_weight_kg, DistanceName(career.distance_m)),
-                card.x + 18.0f, card.y + 42.0f, 16, card.width - 36.0f, Color{200, 215, 238, 255});
-    DrawTextFit(TextFormat("O teu carro: %.0f CV  |  %.0f kg", my_stats.peak_hp, my_stats.total_weight_kg), card.x + 18.0f, card.y + 66.0f, 16, card.width - 36.0f,
-                Color{120, 230, 160, 255});
-
-    if (DrawInteractiveButton(Rectangle{card.x + 18.0f, card.y + 94.0f, 322.0f, 44.0f}, TextFormat("Dinheiro: perdes $%d / ganhas $%d", rival.cash_bet, prize),
-                              !career_pink_slips_, Color{38, 155, 85, 255})) {
-        career_pink_slips_ = false;
-        audio.TriggerUiClick();
-    }
-    if (DrawInteractiveButton(Rectangle{card.x + 350.0f, card.y + 94.0f, 324.0f, 44.0f}, in.using_gamepad ? "[X] Pink slips: apostar o carro" : "Pink slips: apostar o carro",
-                              career_pink_slips_, Color{215, 35, 145, 255})) {
-        career_pink_slips_ = true;
-        audio.TriggerUiClick();
-    }
-    std::string note = tier.description;
-    Color note_col{175, 190, 215, 255};
-    if (career_pink_slips_) {
-        note = "Se ganhares ficas com o carro do rival. Se perderes, ficas sem o teu.";
-        note_col = Color{255, 125, 205, 255};
-    } else if (already_beaten) {
-        note = "Já o venceste: a desforra paga metade do prémio.";
-    }
-    DrawTextFit(note, card.x + 18.0f, card.y + 148.0f, 16, card.width - 36.0f, note_col);
-
     const bool can_race = tier_open && (!rival.is_boss || boss_ready);
-    std::string go = std::string(in.using_gamepad ? "[A] " : "") + "Ir para a pista";
-    if (!tier_open) go = TextFormat("Tier fechado: vence o boss do tier %d", open_tier);
-    else if (!can_race) go = TextFormat("O boss só aceita depois de venceres mais %d", career.boss_after - beaten_here);
-    const bool start_clicked = DrawInteractiveButton(Rectangle{card.x + 18.0f, card.y + 178.0f, card.width - 36.0f, 46.0f}, go.c_str(), true,
-                                                     can_race ? Color{225, 65, 48, 255} : Color{75, 75, 85, 255});
+    const Color kMine{84, 226, 140, 255};
+    const Color kTheirs{255, 104, 92, 255};
 
-    // Rivals of the tier
-    const Rectangle list{730.0f, 146.0f, 530.0f, 562.0f};
-    DrawRectangleRounded(list, 0.05f, 6, Color{14, 18, 26, 234});
-    DrawTextFit(tier.name, list.x + 16.0f, list.y + 11.0f, 19, 300.0f, Color{250, 205, 55, 255});
-    const std::string progress = boss_ready ? std::string(save.defeated_rivals.count(tier.rivals.back().id) > 0 ? "Tier vencido" : "O boss está à tua espera")
-                                            : std::string(TextFormat("Boss: vence %d de %d", beaten_here, career.boss_after));
-    DrawText(progress.c_str(), static_cast<int>(list.x + list.width - 16.0f - MeasureText(progress.c_str(), 16)), static_cast<int>(list.y + 13.0f), 16,
-             boss_ready ? Color{96, 240, 134, 255} : Color{170, 184, 210, 255});
-
-    const float rh = (list.height - 44.0f) / static_cast<float>(rivals);
+    // ---- The rivals of the tier, down the left side ----------------------------------------------------------------
+    const Rectangle list{20.0f, 146.0f, 382.0f, 566.0f};
+    DrawRectangleRounded(list, 0.05f, 6, Color{14, 18, 26, 240});
+    DrawTextFit(tier.name, list.x + 16.0f, list.y + 10.0f, 19, list.width - 32.0f, Color{250, 205, 55, 255});
+    const bool boss_down = save.defeated_rivals.count(tier.rivals.back().id) > 0;
+    const std::string progress = boss_down ? std::string("Tier vencido") : boss_ready ? std::string("O boss está à tua espera") : std::string(TextFormat("Vence %d para chegares ao boss (tens %d)", career.boss_after, beaten_here));
+    DrawTextFit(progress, list.x + 16.0f, list.y + 34.0f, 15, list.width - 32.0f, boss_ready ? Color{96, 240, 134, 255} : Color{170, 184, 210, 255});
+    const float rh = (list.height - 64.0f) / static_cast<float>(rivals);
     for (int i = 0; i < rivals; ++i) {
         const RivalDef& rv = tier.rivals[static_cast<size_t>(i)];
         const bool beaten = save.defeated_rivals.count(rv.id) > 0;
         const bool locked = !tier_open || (rv.is_boss && !boss_ready);
         const CarDef* rc = db.FindCar(rv.car_id);
-        const Rectangle b{list.x + 12.0f, list.y + 38.0f + rh * static_cast<float>(i), list.width - 24.0f, rh - 5.0f};
+        const Rectangle b{list.x + 10.0f, list.y + 58.0f + rh * static_cast<float>(i), list.width - 20.0f, rh - 4.0f};
         const bool sel = career_rival_idx_ == i;
         const bool hover = CheckCollisionPointRec(GetMousePosition(), b);
-        const Color ac = rv.is_boss ? Color{226, 60, 50, 255} : Color{44, 118, 226, 255};
-        DrawRectangleRounded(b, 0.16f, 5, Color{20, 25, 37, 245});
-        if (sel || hover) {
-            DrawRectangleGradientH(static_cast<int>(b.x + 5), static_cast<int>(b.y), static_cast<int>(b.width - 10), static_cast<int>(b.height),
-                                   Color{ac.r, ac.g, ac.b, static_cast<unsigned char>(sel ? 205 : 100)}, Color{ac.r, ac.g, ac.b, 20});
-        }
+        const Color ac = rv.is_boss ? Color{226, 60, 50, 255} : (beaten ? Color{52, 150, 92, 255} : Color{44, 118, 226, 255});
+        const unsigned char a = locked ? 110 : 255;
+        DrawRectangleRounded(b, 0.18f, 5, sel ? Color{36, 58, 96, 255} : (hover ? Color{28, 36, 54, 250} : Color{20, 25, 37, 245}));
         DrawRectangleRounded(Rectangle{b.x, b.y, 6.0f, b.height}, 0.8f, 4, ac);
-        if (sel) DrawRectangleRoundedLinesEx(b, 0.16f, 5, 2.0f, RAYWHITE);
-        const unsigned char a = locked ? 120 : 255;
-        DrawTextFit((rv.is_boss ? std::string("BOSS  ") : std::string()) + rv.name, b.x + 18.0f, b.y + 6.0f, 19, 330.0f, Color{245, 245, 245, a});
-        DrawTextFit(rc ? rc->name : std::string(), b.x + 18.0f, b.y + 28.0f, 14, 330.0f, Color{196, 210, 234, a});
+        if (sel) DrawRectangleRoundedLinesEx(b, 0.18f, 5, 2.0f, RAYWHITE);
+        const char* const place = rv.is_boss ? "B" : TextFormat("%d", i + 1);
+        DrawCircleV(Vector2{b.x + 27.0f, b.y + b.height * 0.5f}, 13.0f, Color{ac.r, ac.g, ac.b, a});
+        DrawText(place, static_cast<int>(b.x + 27.0f - static_cast<float>(MeasureText(place, 16)) * 0.5f), static_cast<int>(b.y + b.height * 0.5f - 8.0f), 16, RAYWHITE);
+        DrawTextFit(rv.name, b.x + 50.0f, b.y + 5.0f, 18, 200.0f, Color{245, 245, 245, a});
+        DrawTextFit(rc ? rc->name : std::string(), b.x + 50.0f, b.y + 26.0f, 14, 210.0f, Color{186, 202, 230, a});
         const std::string money = FormatMoney(beaten ? rv.cash_reward / 2 : rv.cash_reward);
-        DrawText(money.c_str(), static_cast<int>(b.x + b.width - 14.0f - MeasureText(money.c_str(), 19)), static_cast<int>(b.y + 6.0f), 19, Color{96, 240, 134, a});
+        DrawText(money.c_str(), static_cast<int>(b.x + b.width - 12.0f - MeasureText(money.c_str(), 17)), static_cast<int>(b.y + 5.0f), 17, Color{96, 240, 134, a});
         const char* tag = beaten ? "Vencido" : (locked ? "Fechado" : "");
-        DrawText(tag, static_cast<int>(b.x + b.width - 14.0f - MeasureText(tag, 14)), static_cast<int>(b.y + 28.0f), 14, beaten ? Color{250, 208, 84, 255} : Color{160, 170, 190, 200});
+        DrawText(tag, static_cast<int>(b.x + b.width - 12.0f - MeasureText(tag, 14)), static_cast<int>(b.y + 26.0f), 14, beaten ? Color{250, 208, 84, 255} : Color{160, 170, 190, 200});
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             career_rival_idx_ = i;
             audio.TriggerUiClick();
         }
     }
+
+    // ---- Both cars on the strip where they will race ---------------------------------------------------------------
+    const Rectangle card{412.0f, 146.0f, 848.0f, 566.0f};
+    const Rectangle view{card.x, card.y, card.width, 206.0f};
+    TrackRenderer::DrawPostcard(car_renderer, conditions, view, forecast_.rival_id == rival.id && forecast_.wait <= 0.0f);
+    DrawRectangleGradientV(static_cast<int>(view.x), static_cast<int>(view.y), static_cast<int>(view.width), 64, Color{6, 9, 15, 215}, Color{6, 9, 15, 0});
+    auto show = [&](const OwnedCar& c, const CarDef* def, float x) {
+        CarRenderPose pose;
+        const float len = def != nullptr ? def->visual.length_m : 4.4f;
+        pose.px_per_meter = std::min(82.0f, 372.0f / len);
+        pose.rear_bumper_screen_x = x + (400.0f - len * pose.px_per_meter) * 0.5f;
+        pose.ground_screen_y = view.y + view.height - 14.0f;
+        pose.beam = false;
+        car_renderer.DrawCar(db, c, pose);
+    };
+    show(*player_car, my_def, view.x + 12.0f);
+    show(rival_car, r_def, view.x + 436.0f);
+    DrawTextFit("TU", view.x + 18.0f, view.y + 8.0f, 20, 60.0f, kMine);
+    DrawTextFit(my_def != nullptr ? my_def->name : std::string(), view.x + 52.0f, view.y + 10.0f, 17, 350.0f, RAYWHITE);
+    DrawTextFit(rival.name + ", " + rival.title, view.x + 446.0f, view.y + 8.0f, 20, 390.0f, rival.is_boss ? Color{255, 195, 35, 255} : kTheirs);
+    DrawTextFit(r_def != nullptr ? r_def->name : std::string(), view.x + 446.0f, view.y + 32.0f, 16, 390.0f, RAYWHITE);
+    DrawRectangleRoundedLinesEx(view, 0.02f, 4, 1.6f, career_pink_slips_ ? Color{255, 48, 175, 240} : Color{75, 95, 130, 220});
+
+    // ---- What each car has, side by side: the longer bar wins the row ----------------------------------------------
+    const float stamp = CarStamp(*player_car, my_stats) + (save.traction_help ? 0.5f : 0.0f);
+    if (forecast_.rival_id != rival.id || forecast_.day != day || forecast_.stamp != stamp) {
+        forecast_ = Forecast{};
+        forecast_.rival_id = rival.id;
+        forecast_.day = day;
+        forecast_.stamp = stamp;
+        forecast_.wait = 0.22f;
+    } else if (forecast_.wait > 0.0f) {
+        forecast_.wait -= GetFrameTime();
+        if (forecast_.wait <= 0.0f) {
+            forecast_.mine = SimulateRun(db, *player_car, conditions, career.distance_m, save.traction_help).et_sec;
+            forecast_.theirs = RivalTime(db, rival_car, conditions, career.distance_m, rival.ai_skill);
+        }
+    }
+    const Rectangle table{card.x, view.y + view.height + 6.0f, card.width, 198.0f};
+    DrawRectangleRounded(table, 0.05f, 6, Color{14, 18, 26, 242});
+    const float mid = table.x + table.width * 0.5f;
+    float y = table.y + 8.0f;
+    auto compare = [&](const char* label, float mine, float theirs, const char* my_text, const char* their_text, bool less_is_better) {
+        const std::string a = my_text;
+        const std::string b = their_text;
+        const float good_mine = less_is_better ? theirs : mine;
+        const float good_theirs = less_is_better ? mine : theirs;
+        const float top = std::max(1.0e-4f, std::max(good_mine, good_theirs));
+        const bool tie = std::abs(good_mine - good_theirs) < top * 0.015f;
+        const bool i_win = !tie && good_mine > good_theirs;
+        const Color dim{112, 122, 144, 255};
+        DrawTextCentered(label, mid, y + 7.0f, 16, 164.0f, Color{206, 218, 240, 255});
+        const float room = 214.0f;
+        // Differences count from half of the best value, otherwise every bar would look the same
+        auto width = [&](float v) { return room * std::clamp((v / top - 0.45f) / 0.55f, 0.06f, 1.0f); };
+        DrawRectangleRounded(Rectangle{mid - 88.0f - room, y + 9.0f, room, 12.0f}, 1.0f, 4, Color{28, 35, 50, 255});
+        DrawRectangleRounded(Rectangle{mid + 88.0f, y + 9.0f, room, 12.0f}, 1.0f, 4, Color{28, 35, 50, 255});
+        const float wa = width(good_mine);
+        DrawRectangleRounded(Rectangle{mid - 88.0f - wa, y + 9.0f, wa, 12.0f}, 1.0f, 4, tie || i_win ? kMine : dim);
+        DrawRectangleRounded(Rectangle{mid + 88.0f, y + 9.0f, width(good_theirs), 12.0f}, 1.0f, 4, tie || !i_win ? kTheirs : dim);
+        DrawTextFit(a, mid - 98.0f - room - static_cast<float>(MeasureText(a.c_str(), 19)), y + 5.0f, 19, 120.0f, tie || i_win ? RAYWHITE : Color{150, 160, 182, 255});
+        DrawTextFit(b, mid + 98.0f + room, y + 5.0f, 19, 116.0f, tie || !i_win ? RAYWHITE : Color{150, 160, 182, 255});
+        y += 30.0f;
+    };
+    auto grip_today = [&](const ComputedCarStats& st) { return st.base_tire_grip * (1.0f + st.diff_gain) * conditions.WeatherGrip(st.wet_grip) * conditions.SurfaceGrip(); };
+    const std::string my_power = TextFormat("%.0f CV", my_stats.peak_hp);
+    const std::string my_weight = TextFormat("%.0f kg", my_stats.total_weight_kg);
+    const float my_ratio = my_stats.peak_hp / my_stats.total_weight_kg * 1000.0f;
+    const float r_ratio = r_stats.peak_hp / r_stats.total_weight_kg * 1000.0f;
+    const std::string my_ratio_text = TextFormat("%.0f CV/t", my_ratio);
+    const std::string my_torque = TextFormat("%.0f Nm", my_stats.peak_torque_nm);
+    const std::string my_grip = TextFormat("%.2f %s", grip_today(my_stats), my_def != nullptr ? player_car->Drive(*my_def).c_str() : "");
+    compare("Potência", my_stats.peak_hp, r_stats.peak_hp, my_power.c_str(), TextFormat("%.0f CV", r_stats.peak_hp), false);
+    compare("Peso", my_stats.total_weight_kg, r_stats.total_weight_kg, my_weight.c_str(), TextFormat("%.0f kg", r_stats.total_weight_kg), true);
+    compare("Potência por tonelada", my_ratio, r_ratio, my_ratio_text.c_str(), TextFormat("%.0f CV/t", r_ratio), false);
+    compare("Binário", my_stats.peak_torque_nm, r_stats.peak_torque_nm, my_torque.c_str(), TextFormat("%.0f Nm", r_stats.peak_torque_nm), false);
+    compare("Aderência e tração", grip_today(my_stats), grip_today(r_stats), my_grip.c_str(), TextFormat("%.2f %s", grip_today(r_stats), r_def != nullptr ? rival_car.Drive(*r_def).c_str() : ""), false);
+    if (forecast_.wait > 0.0f || forecast_.theirs <= 0.0f) {
+        DrawTextCentered("A calcular os tempos...", mid, y + 9.0f, 16, 400.0f, Color{170, 184, 210, 255});
+    } else {
+        const std::string mine = forecast_.mine > 0.0f ? TextFormat("%.2f s", forecast_.mine) : "não acaba";
+        const std::string theirs = TextFormat("%.2f s", forecast_.theirs);
+        const float gap = forecast_.mine > 0.0f ? forecast_.theirs - forecast_.mine : -99.0f;
+        const char* const verdict = gap > 0.45f ? "És o favorito" : (gap > -0.30f ? "Corrida equilibrada" : (gap > -1.2f ? "Vai ser difícil" : "Precisas de mais carro"));
+        const Color vc = gap > 0.45f ? kMine : (gap > -0.30f ? Color{255, 208, 84, 255} : kTheirs);
+        DrawRectangleRounded(Rectangle{mid - 124.0f, y + 2.0f, 248.0f, 30.0f}, 0.5f, 6, Color{static_cast<unsigned char>(vc.r / 4), static_cast<unsigned char>(vc.g / 4), static_cast<unsigned char>(vc.b / 4), 255});
+        DrawTextCentered(verdict, mid, y + 8.0f, 18, 236.0f, vc);
+        DrawTextFit("Tempo previsto", table.x + 18.0f, y + 9.0f, 15, 120.0f, Color{170, 184, 210, 255});
+        DrawTextFit(mine, mid - 140.0f - static_cast<float>(MeasureText(mine.c_str(), 22)), y + 6.0f, 22, 120.0f, RAYWHITE);
+        DrawTextFit(theirs, mid + 140.0f, y + 6.0f, 22, 120.0f, RAYWHITE);
+    }
+
+    DrawConditions(conditions, Rectangle{card.x, table.y + table.height + 6.0f, card.width, 50.0f});
+
+    // ---- Stakes ----------------------------------------------------------------------------------------------------
+    y = table.y + table.height + 62.0f;
+    if (DrawInteractiveButton(Rectangle{card.x, y, 420.0f, 38.0f}, TextFormat("Dinheiro: perdes %s / ganhas %s", FormatMoney(rival.cash_bet).c_str(), FormatMoney(prize).c_str()), !career_pink_slips_,
+                              Color{38, 155, 85, 255})) {
+        career_pink_slips_ = false;
+        audio.TriggerUiClick();
+    }
+    if (DrawInteractiveButton(Rectangle{card.x + 428.0f, y, 420.0f, 38.0f}, in.using_gamepad ? "[X] Pink slips: quem perder fica sem o carro" : "Pink slips: quem perder fica sem o carro", career_pink_slips_,
+                              Color{215, 35, 145, 255})) {
+        career_pink_slips_ = true;
+        audio.TriggerUiClick();
+    }
+    std::string go = std::string(in.using_gamepad ? "[A] " : "") + "Ir para a pista";
+    if (!tier_open) go = TextFormat("Tier fechado: vence o boss do tier %d", open_tier);
+    else if (!can_race) go = TextFormat("O boss só aceita depois de venceres mais %d", career.boss_after - beaten_here);
+    else if (conditions.weather == Weather::RAIN && my_stats.wet_grip < 0.75f) go += "  (chove: os teus pneus não são para isto)";
+    else if (already_beaten) go += "  (desforra: metade do prémio)";
+    const bool start_clicked = DrawInteractiveButton(Rectangle{card.x, y + 44.0f, card.width, 44.0f}, go.c_str(), true, can_race ? Color{225, 65, 48, 255} : Color{75, 75, 85, 255});
 
     if (in.confirm || start_clicked) {
         if (!can_race) {

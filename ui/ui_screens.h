@@ -139,6 +139,7 @@ private:
                   float distance_m, bool test, const RaceRules& rules);
     // The day a rival races on: it changes after every race
     static uint32_t DayOf(const PlayerSaveData& save, const std::string& rival_id);
+    static float CarStamp(const OwnedCar& car, const ComputedCarStats& stats);  // changes when the car does
     static void DrawConditions(const RaceConditions& c, Rectangle box);
 
     // Handicap races: rival, his time and what is at stake in this round
@@ -223,6 +224,16 @@ private:
         float expected = 0.0f;   // what the car should do
     };
     BracketSetup bracket_;
+    // What both cars should do on the day of the race that is selected in the career
+    struct Forecast {
+        std::string rival_id;
+        uint32_t day = 0;
+        float stamp = 0.0f;
+        float wait = 0.0f;       // worked out once the selection stands still for a moment
+        float mine = 0.0f;
+        float theirs = 0.0f;
+    };
+    Forecast forecast_;
     bool active_race_is_bracket_ = false;
     int help_tab_ = 0;
     int help_topic_ = 0;

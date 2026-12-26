@@ -68,6 +68,8 @@ public:
 
     OwnedCar CreateStockOwnedCar(const CarDef& car_def, int uid) const;
     OwnedCar BuildRivalOwnedCar(const RivalDef& rival) const;
+    // The same rival on a given day: in the rain he leaves the slicks at home
+    OwnedCar BuildRivalOnDay(const RivalDef& rival, const RaceConditions& day) const;
     ComputedCarStats ComputeCarStats(const OwnedCar& owned) const;
     float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density = 1.0f) const;
     // Octane that is missing for this map at full load; above zero the engine detonates

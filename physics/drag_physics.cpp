@@ -129,7 +129,7 @@ float DragRaceSession::ComputeGripFactor(const OwnedCar& car,
     const float softest = VehicleSetup::TirePressureRef(car.tires_id) - 11.0f;
     if (psi < softest) psi_mult -= (softest - psi) * 0.030f;
 
-    return stats.base_tire_grip * temp_mult * psi_mult * rules_.conditions.SurfaceGrip();
+    return stats.base_tire_grip * temp_mult * psi_mult * rules_.conditions.SurfaceGrip() * rules_.conditions.WeatherGrip(stats.wet_grip);
 }
 
 float DragRaceSession::RivalDice() {
@@ -430,7 +430,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float grip = ComputeGripFactor(car, stats, st.tire_temp_c) * (st.tire_blown ? 0.42f : 1.0f);
     const float under_psi = std::clamp((setup.tire_psi_ref - car.tuning.tire_pressure_psi) / 16.0f, 0.0f, 1.0f);
     const float in_water = burnout_lock ? 0.34f : 1.0f;  // standing water under the tyres in the burnout box
-    const float surface = in_water * ((st.position_m < 60.0f) ? 1.13f : 1.06f);  // sprayed and rubbered launch pad
+    const bool wet = rules_.conditions.weather == Weather::RAIN;
+    const float surface = in_water * (wet ? 1.03f : ((st.position_m < 60.0f) ? 1.13f : 1.06f));  // sprayed and rubbered launch pad, washed off by the rain
     const float idle_w = stats.idle_rpm * 0.104719755f;
 
     // Revs the clutch is slipped at while pulling away: a high launch keeps the engine in its power band
@@ -608,7 +609,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float flex = burnout_lock ? 0.0f : v * 0.15f * std::pow(under_psi, 1.35f);
     st.tire_core_c += (flex + (st.tire_temp_c - st.tire_core_c) * 0.055f - (st.tire_core_c - 32.0f) * 0.012f) * dt;
     st.tire_temp_c += std::max(0.0f, st.tire_core_c - st.tire_temp_c) * 0.8f * dt;
-    st.tire_temp_c += (32.0f - st.tire_temp_c) * (0.012f + 0.0007f * v) * dt;
+    st.tire_temp_c += (rules_.conditions.track_c + 4.0f - st.tire_temp_c) * (0.012f + 0.0007f * v) * (wet ? 3.0f : 1.0f) * dt;
     st.tire_temp_c = std::min(st.tire_temp_c, 210.0f);
 
     // The hotter the rubber, the likelier it is to come apart, more so when it is soft or fast

@@ -35,10 +35,13 @@ public:
 
     // Coordinates in world meters (X along track, Y in screen pixels)
     void EmitTireSmoke(float world_x_m, float screen_y_px, float intensity, float car_speed_mps);
+    void EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps);  // water thrown up by the tyres
+    void EmitDust(float world_x_m, float screen_y_px, float car_speed_mps);
     void EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps);
     void EmitEngineBlow(float world_x_m, float screen_y_px, float car_speed_mps, bool initial_burst);
 
 private:
+    void EmitMist(float world_x_m, float screen_y_px, float car_speed_mps, Color col);
     float RandRange(float lo, float hi);
 
     std::vector<Particle> particles_;

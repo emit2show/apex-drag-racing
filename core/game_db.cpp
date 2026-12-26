@@ -177,7 +177,20 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 const auto air = jp.at("air_c").get<std::vector<float>>();
                 const auto prep = jp.at("prep").get<std::vector<float>>();
                 if (air.size() != 2 || prep.size() != 2) continue;
-                places_.push_back(TrackPlace{jp.at("name").get<std::string>(), jp.at("altitude_m").get<float>(), air[0], air[1], prep[0], prep[1]});
+                TrackPlace p;
+                p.id = jp.at("id").get<std::string>();
+                p.name = jp.at("name").get<std::string>();
+                p.where = jp.at("where").get<std::string>();
+                p.altitude_m = jp.at("altitude_m").get<float>();
+                p.air_min_c = air[0];
+                p.air_max_c = air[1];
+                p.prep_min = prep[0];
+                p.prep_max = prep[1];
+                const auto& jw = jp.at("weather");
+                p.weather = {jw.at("clear").get<int>(), jw.at("cloudy").get<int>(), jw.at("rain").get<int>(), jw.at("fog").get<int>(), jw.at("sand").get<int>()};
+                const auto& jh = jp.at("hours");
+                p.hours = {jh.at("day").get<int>(), jh.at("sunset").get<int>(), jh.at("night").get<int>()};
+                places_.push_back(std::move(p));
             }
         }
 
@@ -223,6 +236,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.boost_torque = jm.value("boost_torque", 0.0f);
                 m.airflow_mult = jm.value("airflow_mult", 1.0f);
                 m.diff_lock = jm.value("diff_lock", 0.0f);
+                m.wet_grip = jm.value("wet_grip", 0.80f);
                 if (jm.contains("caliper_color")) {
                     m.caliper_color = ParseRGBArray(jm.at("caliper_color"));
                 }
@@ -748,6 +762,19 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     return oc;
 }
 
+OwnedCar GameDatabase::BuildRivalOnDay(const RivalDef& rival, const RaceConditions& day) const {
+    OwnedCar oc = BuildRivalOwnedCar(rival);
+    if (day.weather != Weather::RAIN) return oc;
+    auto grip_now = [this](const OwnedCar& c) {
+        const ComputedCarStats st = ComputeCarStats(c);
+        return st.base_tire_grip * st.wet_grip;
+    };
+    OwnedCar wet = oc;
+    wet.tires_id = "tires_wet";
+    wet.tuning.tire_pressure_psi = 26.0f;
+    return grip_now(wet) > grip_now(oc) ? wet : oc;
+}
+
 float GameDatabase::InterpolateRawTorque(const EngineDef& eng, float rpm) const {
     if (eng.torque_curve.empty()) return 150.0f;
     if (rpm <= eng.torque_curve.front().first) return eng.torque_curve.front().second;
@@ -808,6 +835,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
             st.tire_slip_peak = mp->slip_peak;
             st.tire_slide_ratio = mp->slide_ratio;
             st.tire_width_mm = car->chassis.tire_width_mm * mp->width_mult;
+            st.wet_grip = mp->wet_grip;
         }
         st.boost_heat_mult *= mp->boost_heat_mult;
         st.airflow_mult *= mp->airflow_mult;

@@ -45,6 +45,7 @@ int main(int argc, char** argv) {
     drag::DragRacingApp app;
 
     const char* screenshots_dir = nullptr;
+    const char* scenery_dir = nullptr;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--validate") == 0) {
             int rc = app.RunHeadlessValidation();
@@ -54,11 +55,20 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--screenshots") == 0 && i + 1 < argc) {
             screenshots_dir = argv[++i];
         }
+        if (std::strcmp(argv[i], "--cenarios") == 0 && i + 1 < argc) {
+            scenery_dir = argv[++i];
+        }
     }
 
     if (app.Initialize()) {
         if (screenshots_dir != nullptr) {
             int rc = app.RunScreenshotTour(screenshots_dir);
+            app.Shutdown();
+            CloseSystemServices();
+            return rc;
+        }
+        if (scenery_dir != nullptr) {
+            int rc = app.RunSceneryShots(scenery_dir);
             app.Shutdown();
             CloseSystemServices();
             return rc;
