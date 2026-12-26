@@ -25,7 +25,7 @@ void HudRenderer::DrawAnalogClassic(const VehicleSimState& st, const ComputedCar
     const float dial = static_cast<float>(max_k) * 1000.0f;
     auto deg_at = [&](float rpm) { return 135.0f + std::clamp(rpm / dial, 0.0f, 1.02f) * 270.0f; };
     auto polar = [&](float deg, float rad) { return Vector2{c.x + std::cos(deg * 0.01745329f) * rad, c.y + std::sin(deg * 0.01745329f) * rad}; };
-    const bool shift_now = st.rpm >= st.best_shift_rpm - stats.redline_rpm * 0.022f;
+    const bool shift_now = st.rpm >= st.lights.green;
 
     DrawCircleV(c, r + 7.0f, Color{8, 10, 15, 235});
     DrawRing(c, r + 2.0f, r + 6.0f, 0.0f, 360.0f, 64, shift_now ? Color{255, 60, 40, 255} : Color{78, 88, 112, 255});
@@ -34,7 +34,7 @@ void HudRenderer::DrawAnalogClassic(const VehicleSimState& st, const ComputedCar
     // Track, live arc, ideal shift window and red zone
     DrawRing(c, r - 13.0f, r - 4.0f, 135.0f, 405.0f, 64, Color{38, 44, 60, 255});
     DrawRing(c, r - 13.0f, r - 4.0f, deg_at(stats.redline_rpm), 405.0f, 16, Color{214, 34, 40, 255});
-    DrawRing(c, r - 13.0f, r - 4.0f, deg_at(st.best_shift_rpm - stats.redline_rpm * 0.022f), deg_at(st.best_shift_rpm + stats.redline_rpm * 0.022f), 8, Color{58, 236, 116, 255});
+    DrawRing(c, r - 13.0f, r - 4.0f, deg_at(st.lights.green), deg_at(std::max(st.lights.red, st.lights.green + 60.0f)), 8, Color{58, 236, 116, 255});
     DrawRing(c, r - 19.0f, r - 15.0f, 135.0f, deg_at(st.rpm), 64, shift_now ? Color{255, 92, 60, 255} : Color{88, 190, 255, 255});
 
     for (int k = 0; k <= max_k; ++k) {
@@ -117,7 +117,7 @@ void HudRenderer::DrawDigitalJdm(const VehicleSimState& st, const ComputedCarSta
     std::snprintf(gtxt, sizeof(gtxt), "%s", st.gear == 0 ? "N" : std::to_string(st.gear).c_str());
     DrawRectangleRounded(Rectangle{box.x + 346.0f, box.y + 68.0f, 48.0f, 54.0f}, 0.18f, 4, Color{28, 32, 38, 255});
     DrawText(gtxt, static_cast<int>(box.x + 360), static_cast<int>(box.y + 75), 38,
-             (st.rpm >= st.best_shift_rpm - stats.redline_rpm * 0.022f) ? Color{255, 50, 50, 255} : Color{95, 255, 130, 255});
+             (st.rpm >= st.lights.green) ? Color{255, 50, 50, 255} : Color{95, 255, 130, 255});
 }
 
 void HudRenderer::DrawRacingMinimal(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const {
@@ -166,7 +166,7 @@ void HudRenderer::DrawNeonCyberpunk(const VehicleSimState& st, const ComputedCar
     DrawRing(center, r - 8.0f, r - 3.0f, red_deg, 395.0f, 16, Color{255, 45, 85, 230});
 
     float rpm_t = std::clamp(st.rpm / dial_max_rpm, 0.0f, 1.0f);
-    Color arc_c = (st.rpm >= st.best_shift_rpm - stats.redline_rpm * 0.022f) ? Color{255, 35, 145, 255} : Color{0, 245, 255, 255};
+    Color arc_c = (st.rpm >= st.lights.green) ? Color{255, 35, 145, 255} : Color{0, 245, 255, 255};
     DrawRing(center, r - 22.0f, r - 8.0f, 135.0f, 135.0f + rpm_t * 260.0f, 32, arc_c);
 
     float bst_t = std::clamp(st.current_boost_bar / 2.6f, 0.0f, 1.0f);
@@ -361,7 +361,33 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
     DrawStyle(style, st, stats, screen_w, screen_h);
 }
 
+void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, int sw, int sh) const {
+    Vector2 c{static_cast<float>(sw - 136), static_cast<float>(sh - 286)};
+    if (style == HudStyle::DIGITAL_JDM) c = Vector2{static_cast<float>(sw - 225), static_cast<float>(sh - 182)};
+    else if (style == HudStyle::RACING_MINIMAL) c = Vector2{static_cast<float>(sw - 274), static_cast<float>(sh - 198)};
+    else if (style == HudStyle::NEON_CYBERPUNK) c = Vector2{static_cast<float>(sw - 165), static_cast<float>(sh - 268)};
+
+    const Rectangle box{c.x - 74.0f, c.y - 21.0f, 148.0f, 42.0f};
+    DrawRectangleRounded(box, 0.5f, 8, Color{9, 12, 19, 225});
+    DrawRectangleRoundedLinesEx(box, 0.5f, 8, 1.4f, Color{70, 82, 108, 220});
+    const float at[3] = {st.lights.yellow, st.lights.green, st.lights.red};
+    const Color on[3] = {Color{255, 206, 40, 255}, Color{52, 246, 108, 255}, Color{255, 44, 38, 255}};
+    for (int i = 0; i < 3; ++i) {
+        const Vector2 p{c.x + static_cast<float>(i - 1) * 46.0f, c.y};
+        const bool lit = st.rpm >= at[i] && !st.engine_blown;
+        DrawCircleV(p, 15.0f, Color{24, 29, 40, 255});
+        DrawCircleV(p, 12.5f, lit ? on[i] : Color{static_cast<unsigned char>(on[i].r / 6), static_cast<unsigned char>(on[i].g / 6), static_cast<unsigned char>(on[i].b / 6), 255});
+        if (lit) {
+            BeginBlendMode(BLEND_ADDITIVE);
+            DrawCircleGradient(static_cast<int>(p.x), static_cast<int>(p.y), 34.0f, Color{on[i].r, on[i].g, on[i].b, 130}, Color{on[i].r, on[i].g, on[i].b, 0});
+            EndBlendMode();
+        }
+        DrawCircleV(Vector2{p.x - 4.0f, p.y - 4.5f}, 3.0f, Color{255, 255, 255, static_cast<unsigned char>(lit ? 170 : 40)});
+    }
+}
+
 void HudRenderer::DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, int screen_w, int screen_h) const {
+    DrawShiftLights(style, st, screen_w, screen_h);
     switch (style) {
         case HudStyle::ANALOG_CLASSIC:
             DrawAnalogClassic(st, stats, screen_w, screen_h);
@@ -389,6 +415,7 @@ void HudRenderer::DrawStylePreview(HudStyle style, const ComputedCarStats& stats
     st.speed_mps = 62.0f * std::pow(t / 4.0f, 0.75f);
     st.current_boost_bar = stats.max_boost_bar * std::min(1.0f, in_gear * 1.8f);
     st.best_shift_rpm = stats.redline_rpm * 0.97f;
+    st.lights = ShiftLights::Automatic(st.best_shift_rpm, stats);
     DrawStyle(style, st, stats, screen_w, screen_h);
 }
 

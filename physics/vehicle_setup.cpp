@@ -5,6 +5,14 @@
 
 namespace drag {
 
+ShiftLights ShiftLights::Automatic(float best_shift_rpm, const ComputedCarStats& stats) {
+    ShiftLights l;
+    l.green = best_shift_rpm - stats.redline_rpm * 0.022f;  // a little early: that is the time a hand takes
+    l.yellow = l.green - stats.redline_rpm * 0.085f;
+    l.red = std::min(best_shift_rpm + stats.redline_rpm * 0.026f, stats.max_rpm - 40.0f);
+    return l;
+}
+
 float VehicleSetup::TirePressureRef(const std::string& tires_id) {
     if (tires_id == "tires_s4") return 18.0f;
     if (tires_id == "tires_s3") return 22.0f;

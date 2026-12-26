@@ -139,6 +139,9 @@ private:
     // The clutch stays as worn as the run left it
     void KeepClutchWear(PlayerSaveData& save, const DragRaceSession& race_session);
 
+    // Setups: the parts, tuning and looks of a car, to repeat on another one of the same model
+    void DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
+
     // Saved games: choose, start or delete one
     void OpenSaves(const GameDatabase& db, const PlayerSaveData& save, SaveManager& save_mgr);
     void DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
@@ -195,6 +198,9 @@ private:
     std::vector<SlotView> slot_views_;
     int slot_cursor_ = 0;
     int slot_delete_ = -1;       // slot waiting for "yes, delete it"
+    bool show_setups_ = false;
+    int setup_cursor_ = 0;       // 0 = "save this car", then the saved ones
+    int setup_apply_ = -1;       // saved setup waiting for the player to accept its price
     bool show_test_modal_ = false;
     bool show_hud_picker_ = false;
 

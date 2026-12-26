@@ -313,6 +313,11 @@ struct CarTuning {
     float tire_pressure_psi = 28.0f;      // 12 PSI (drag radial hook) to 44 PSI
     float boost_target_bar = 0.0f;        // 0.0 to max allowed by turbo/stock
     float launch_control_rpm = 4200.0f;   // 2500 to redline
+    // Shift lights over the gauges: automatic ones follow the best point of each gear
+    bool shift_light_custom = false;
+    float shift_yellow_rpm = 5500.0f;
+    float shift_green_rpm = 6200.0f;
+    float shift_red_rpm = 6700.0f;
 };
 
 // Which wheels push the car. Every car can be converted; the differences between two of them are what the conversion changes
@@ -491,6 +496,12 @@ struct StarterDef {
     int money = 2500;
 };
 
+// Everything done to a car, kept to be put on another one of the same model
+struct SavedSetup {
+    std::string name;
+    OwnedCar car;
+};
+
 struct PlayerSaveData {
     bool choosing_starter = false;  // new game: the first car has not been picked yet
     int64_t money = 2500;
@@ -504,6 +515,7 @@ struct PlayerSaveData {
     HudStyle hud_style = HudStyle::ANALOG_CLASSIC;
     std::set<std::string> defeated_rivals;
     std::vector<OwnedCar> garage;
+    std::vector<SavedSetup> setups;
 
     int UnlockedTier(const std::string& career_id) const {
         const auto it = career_tier.find(career_id);

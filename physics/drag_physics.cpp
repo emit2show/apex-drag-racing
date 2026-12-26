@@ -198,6 +198,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float wheel_r = setup.wheel_r;
     const int num_gears = static_cast<int>(setup.ratio.size());
     st.best_shift_rpm = setup.best_shift[static_cast<size_t>(std::clamp(st.gear, 1, num_gears) - 1)];
+    st.lights = car.tuning.shift_light_custom ? ShiftLights{car.tuning.shift_yellow_rpm, car.tuning.shift_green_rpm, car.tuning.shift_red_rpm}
+                                              : ShiftLights::Automatic(st.best_shift_rpm, stats);
     st.shift_grade_timer = std::max(0.0f, st.shift_grade_timer - dt);
 
     // Manual gear changes

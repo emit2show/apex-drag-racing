@@ -102,6 +102,8 @@ constexpr const char* kScript[] = {
     "D", "A", "r", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "r", ".", "04m_rodas.png", "B", ".",
+    // Keep the setup of this car and look at its price again
+    "X", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
     // Saved games, and out through the menu
     "D", "D", "D", "D", "D", "A", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "D", "D", "D", "D", "D", "D", "D", "D", "D", ".", "A", "."};
 
@@ -267,7 +269,11 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 break;
             case TourStage::TUNING:
                 if (stage_frames == 40) shot_name = "06_tuning.png";
-                if (stage_frames > 42) next_stage(TourStage::GOTO_DYNO);
+                if (stage_frames == 44) in.nav_up = true;
+                if (stage_frames == 48) in.confirm = true;
+                if (stage_frames == 70) shot_name = "06b_luzes.png";
+                if (stage_frames == 74) in.confirm = true;
+                if (stage_frames > 78) next_stage(TourStage::GOTO_DYNO);
                 break;
             case TourStage::GOTO_DYNO:
                 goto_hub_item(in, 5, TourStage::DYNO, AppScreen::DYNO_ROOM);

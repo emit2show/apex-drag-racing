@@ -26,6 +26,7 @@ public:
 
 private:
     void DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
+    void DrawShiftLights(HudStyle style, const VehicleSimState& st, int sw, int sh) const;
     void DrawAnalogClassic(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawDigitalJdm(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawRacingMinimal(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;

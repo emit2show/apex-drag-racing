@@ -1,6 +1,7 @@
 // Screens that lead to the strip: careers, free run and the choice of gauges
 #include "ui_screens.h"
 #include "ui_text.h"
+#include "mech_illustrations.h"
 #include "ui_widgets.h"
 
 #include <algorithm>
@@ -14,6 +15,37 @@ namespace {
 const char* DistanceName(float meters) {
     if (meters > kHalfMileM + 50.0f) return "1 milha (1609 m)";
     return meters > kQuarterMileM + 50.0f ? "1/2 milha (804 m)" : "1/4 de milha (402 m)";
+}
+
+// The car with a saved setup on it. What it already owns, its records and the wear stay its own
+OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
+    OwnedCar out = looks_too ? setup : car;
+    out.uid = car.uid;
+    out.engine_kits = car.engine_kits;
+    if (setup.engine_id != car.engine_id) out.engine_kits[car.engine_id] = car.Kit();
+    out.unlocked_items = car.unlocked_items;
+    out.clutch_health = car.clutch_health;
+    out.wins = car.wins;
+    out.losses = car.losses;
+    out.best_quarter_sec = car.best_quarter_sec;
+    out.best_half_sec = car.best_half_sec;
+    out.best_mile_sec = car.best_mile_sec;
+    out.best_trap_kmh = car.best_trap_kmh;
+
+    out.engine_id = setup.engine_id;
+    out.SetKit(setup.Kit());
+    out.weight_id = setup.weight_id;
+    out.brakes_id = setup.brakes_id;
+    out.clutch_id = setup.clutch_id;
+    out.tires_id = setup.tires_id;
+    out.gearbox_id = setup.gearbox_id;
+    out.drive = setup.drive;
+    out.nos_id = setup.nos_id;
+    out.tuning = setup.tuning;
+    // The gearing was made for these wheels
+    out.rim_size_inch = setup.rim_size_inch;
+    out.tire_profile = setup.tire_profile;
+    return out;
 }
 
 int BeatenIn(const PlayerSaveData& save, const CareerTierDef& tier) {
@@ -304,6 +336,189 @@ void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, Playe
     if (done || in.confirm || in.cancel || in.pause_pressed) {
         show_hud_picker_ = false;
         save_mgr.Save(save);
+        audio.TriggerUiClick();
+    }
+}
+
+void UiScreens::DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh) {
+    OwnedCar* car = GetActiveCar(save);
+    if (car == nullptr) {
+        show_setups_ = false;
+        return;
+    }
+    constexpr size_t kMaxSetups = 40;
+    const bool pad = in.using_gamepad;
+    const bool asking = setup_apply_ >= 0 && setup_apply_ < static_cast<int>(save.setups.size());
+    const CarDef* cdef = db.FindCar(car->car_id);
+    const std::string car_name = cdef != nullptr ? cdef->name : std::string();
+
+    // Setups of this model first
+    std::vector<int> order;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int i = 0; i < static_cast<int>(save.setups.size()); ++i) {
+            if ((save.setups[static_cast<size_t>(i)].car.car_id == car->car_id) == (pass == 0)) order.push_back(i);
+        }
+    }
+    const int rows = static_cast<int>(order.size()) + 1;
+    setup_cursor_ = std::clamp(setup_cursor_, 0, rows - 1);
+    g_pointer_blocked = asking;
+
+    DrawRectangle(0, 0, sw, sh, Color{6, 9, 15, 150});
+    DrawRectangle(0, 0, sw, 54, Color{10, 13, 20, 245});
+    DrawText("SETUPS GUARDADOS", 28, 13, 27, Color{245, 205, 45, 255});
+    DrawTextFit("Carro atual: " + car_name, 400.0f, 18.0f, 19, sw - 430.0f, Color{190, 204, 228, 255});
+
+    if (!asking) {
+        if (in.nav_up) { setup_cursor_ = (setup_cursor_ + rows - 1) % rows; audio.TriggerUiClick(); }
+        if (in.nav_down) { setup_cursor_ = (setup_cursor_ + 1) % rows; audio.TriggerUiClick(); }
+    }
+    bool pressed = false;
+    auto row_box = [&](int row, Rectangle r) {
+        const bool sel = setup_cursor_ == row;
+        const bool hover = !asking && CheckCollisionPointRec(GetMousePosition(), r);
+        DrawRectangleRounded(r, 0.12f, 6, sel ? Color{30, 62, 112, 250} : (hover ? Color{26, 34, 52, 248} : Color{14, 18, 28, 244}));
+        DrawRectangleRoundedLinesEx(r, 0.12f, 6, sel ? 2.4f : 1.2f, sel ? RAYWHITE : Color{66, 78, 106, 220});
+        if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            if (sel) pressed = true;
+            setup_cursor_ = row;
+            audio.TriggerUiClick();
+        }
+    };
+
+    const Rectangle add{100.0f, 70.0f, sw - 200.0f, 60.0f};
+    row_box(0, add);
+    DrawTextCentered("+  Guardar o setup atual deste carro", add.x + add.width * 0.5f, add.y + 19.0f, 22, add.width - 40.0f, Color{96, 240, 134, 255});
+
+    constexpr int kVisible = 5;
+    const int first = std::clamp(setup_cursor_ - 1 - kVisible / 2, 0, std::max(0, rows - 1 - kVisible));
+    for (int i = 0; i < kVisible && first + i < rows - 1; ++i) {
+        const SavedSetup& s = save.setups[static_cast<size_t>(order[static_cast<size_t>(first + i)])];
+        const Rectangle r{100.0f, 140.0f + static_cast<float>(i) * 98.0f, sw - 200.0f, 90.0f};
+        row_box(first + i + 1, r);
+        const bool fits = s.car.car_id == car->car_id;
+        const CarDef* sd = db.FindCar(s.car.car_id);
+        if (sd == nullptr) continue;
+        CarRenderPose mini;
+        mini.px_per_meter = 38.0f;
+        mini.rear_bumper_screen_x = r.x + 110.0f - sd->visual.length_m * 19.0f;
+        mini.ground_screen_y = r.y + 74.0f;
+        mini.headlights_on = false;
+        car_renderer.DrawCar(db, s.car, mini);
+        const Color ink = fits ? RAYWHITE : Color{130, 140, 160, 255};
+        DrawTextFit(s.name, r.x + 230.0f, r.y + 14.0f, 22, r.width - 480.0f, ink);
+        const EngineDef* e = db.FindEngine(s.car.engine_id);
+        const ComputedCarStats st = db.ComputeCarStats(s.car);
+        DrawTextFit(TextFormat("%s  |  %s  |  %.0f CV  |  %.0f kg", e != nullptr ? e->code.c_str() : "", s.car.Drive(*sd).c_str(), st.peak_hp, st.total_weight_kg), r.x + 230.0f, r.y + 48.0f, 17,
+                    r.width - 480.0f, fits ? Color{190, 204, 228, 255} : Color{110, 120, 140, 255});
+        std::string cost = "Só para outro modelo";
+        if (fits) {
+            int total = 0;
+            for (const auto& item : CollectCartItems(db, *car, WithSetup(*car, s.car, true))) total += item.price;
+            cost = total > 0 ? FormatMoney(total) : std::string("Sem custos");
+        }
+        DrawText(cost.c_str(), static_cast<int>(r.x + r.width - 22.0f - MeasureText(cost.c_str(), fits ? 24 : 16)), static_cast<int>(r.y + 32.0f), fits ? 24 : 16, fits ? Color{250, 210, 65, 255} : Color{130, 140, 160, 255});
+    }
+    if (rows == 1) {
+        DrawTextCentered("Ainda não guardaste nenhum setup.", sw * 0.5f, 250.0f, 22, 900.0f, Color{190, 204, 228, 255});
+        DrawTextCentered("Guarda o deste carro e aplica-o depois noutro igual: só pagas as peças que faltarem.", sw * 0.5f, 284.0f, 18, 1000.0f, Color{160, 174, 200, 255});
+    }
+
+    const bool on_setup = setup_cursor_ > 0;
+    const int chosen = on_setup ? order[static_cast<size_t>(setup_cursor_ - 1)] : -1;
+    const bool fits = on_setup && save.setups[static_cast<size_t>(chosen)].car.car_id == car->car_id;
+    const float by = static_cast<float>(sh) - 72.0f;
+    const char* act = !on_setup ? "Guardar" : (fits ? "Aplicar neste carro" : "Não serve neste carro");
+    const bool go = DrawInteractiveButton(Rectangle{100.0f, by, 460.0f, 54.0f}, (std::string(pad ? "[A] " : "") + act).c_str(), true, (!on_setup || fits) ? Color{38, 155, 85, 255} : Color{70, 74, 84, 255}) || pressed;
+    const bool wipe = DrawInteractiveButton(Rectangle{576.0f, by, 290.0f, 54.0f}, pad ? "[Y] Apagar" : "Apagar", false, on_setup ? Color{176, 46, 50, 255} : Color{60, 64, 74, 255});
+    const bool back = DrawInteractiveButton(Rectangle{882.0f, by, 298.0f, 54.0f}, pad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
+
+    if (asking) {
+        const SavedSetup& s = save.setups[static_cast<size_t>(setup_apply_)];
+        const OwnedCar full = WithSetup(*car, s.car, true);
+        const OwnedCar mech = WithSetup(*car, s.car, false);
+        const auto items = CollectCartItems(db, *car, full);
+        const auto mech_items = CollectCartItems(db, *car, mech);
+        int total = 0;
+        int mech_total = 0;
+        for (const auto& it : items) total += it.price;
+        for (const auto& it : mech_items) mech_total += it.price;
+
+        g_pointer_blocked = false;
+        g_pad_menu.Begin(in, 7, 0);
+        DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 195});
+        const Rectangle md{sw * 0.5f - 390.0f, 70.0f, 780.0f, 590.0f};
+        DrawRectangleRounded(md, 0.05f, 6, Color{15, 20, 30, 252});
+        DrawRectangleRoundedLinesEx(md, 0.05f, 6, 2.0f, Color{80, 155, 245, 245});
+        DrawTextCentered("APLICAR: " + s.name, md.x + 390.0f, md.y + 20.0f, 24, 740.0f, Color{250, 210, 60, 255});
+        DrawTextCentered(items.empty() ? "Já tens todas as peças deste setup." : "Peças que faltam neste carro:", md.x + 390.0f, md.y + 58.0f, 18, 740.0f, Color{190, 204, 228, 255});
+        constexpr int kRows = 10;
+        for (int i = 0; i < static_cast<int>(items.size()) && i < kRows; ++i) {
+            const auto& it = items[static_cast<size_t>(i)];
+            const float y = md.y + 92.0f + static_cast<float>(i) * 32.0f;
+            DrawTextFit(it.category + ": " + it.label, md.x + 40.0f, y, 17, 540.0f, RAYWHITE);
+            const std::string p = FormatMoney(it.price);
+            DrawText(p.c_str(), static_cast<int>(md.x + 740.0f - MeasureText(p.c_str(), 17)), static_cast<int>(y), 17, Color{250, 210, 65, 255});
+        }
+        if (static_cast<int>(items.size()) > kRows) {
+            DrawTextFit(TextFormat("... e mais %d", static_cast<int>(items.size()) - kRows), md.x + 40.0f, md.y + 92.0f + kRows * 32.0f, 17, 400.0f, Color{170, 184, 210, 255});
+        }
+        DrawTextCentered("Tens " + FormatMoney(save.money), md.x + 390.0f, md.y + 448.0f, 18, 740.0f, Color{96, 240, 134, 255});
+        const bool all = DrawInteractiveButton(Rectangle{md.x + 30.0f, md.y + 476.0f, 354.0f, 46.0f}, ("Aplicar tudo: " + FormatMoney(total)).c_str(), false,
+                                               save.money >= total ? Color{38, 155, 85, 255} : Color{110, 50, 50, 255});
+        const bool only_mech = DrawInteractiveButton(Rectangle{md.x + 396.0f, md.y + 476.0f, 354.0f, 46.0f}, ("Só a mecânica: " + FormatMoney(mech_total)).c_str(), false,
+                                                     save.money >= mech_total ? Color{44, 118, 226, 255} : Color{110, 50, 50, 255});
+        const bool no = DrawInteractiveButton(Rectangle{md.x + 30.0f, md.y + 530.0f, 720.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{62, 76, 102, 255});
+        g_pad_menu.End();
+        if (all || only_mech) {
+            const int price = all ? total : mech_total;
+            if (save.money < price) {
+                ShowToast("Faltam " + FormatMoney(price - save.money) + " para este setup.", Color{255, 80, 80, 255});
+                return;
+            }
+            OwnedCar done = all ? full : mech;
+            for (const auto& it : all ? items : mech_items) {
+                if (!it.unlock_key.empty()) done.unlocked_items.insert(it.unlock_key);
+            }
+            save.money -= price;
+            *car = done;
+            draft_car_uid_ = -1;
+            save_mgr.Save(save);
+            setup_apply_ = -1;
+            show_setups_ = false;
+            audio.TriggerBackfire(0.8f);
+            ShowToast("Setup aplicado!");
+        } else if (no || in.cancel) {
+            setup_apply_ = -1;
+            audio.TriggerUiClick();
+        }
+        return;
+    }
+
+    if (go || in.confirm) {
+        if (!on_setup) {
+            if (save.setups.size() >= kMaxSetups) {
+                ShowToast("Já tens 40 setups. Apaga um para guardares outro.", Color{255, 180, 50, 255});
+                return;
+            }
+            // First free number for this model
+            int number = 1;
+            auto taken = [&](const std::string& name) { return std::any_of(save.setups.begin(), save.setups.end(), [&](const SavedSetup& s) { return s.name == name; }); };
+            while (taken(car_name + "  #" + std::to_string(number))) ++number;
+            save.setups.push_back(SavedSetup{car_name + "  #" + std::to_string(number), *car});
+            save_mgr.Save(save);
+            ShowToast("Setup guardado.");
+        } else if (fits) {
+            setup_apply_ = chosen;
+        } else {
+            ShowToast("Este setup é de outro modelo.", Color{255, 180, 50, 255});
+        }
+        audio.TriggerUiClick();
+    } else if ((wipe || in.y_pressed) && on_setup) {
+        save.setups.erase(save.setups.begin() + chosen);
+        save_mgr.Save(save);
+        audio.TriggerUiClick();
+    } else if (back || in.cancel) {
+        show_setups_ = false;
         audio.TriggerUiClick();
     }
 }

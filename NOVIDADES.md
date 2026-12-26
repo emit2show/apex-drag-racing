@@ -9,7 +9,8 @@ Primeira versão pública para Nintendo Switch (homebrew).
 - Troca de motor e de tração (FWD, RWD, AWD)
 - Pneus que rebentam, embraiagens que se gastam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
 - Rateres no escape dos carros modificados
-- Cinco jogos guardados
+- Cinco jogos guardados e setups de carros para repetir noutro igual
+- Luzes de mudança por cima do velocímetro, automáticas ou à tua medida
 - Física de arranque refeita e caixas de 4 a 10 velocidades
 - Pista, garagem, menus e oficina redesenhados, tudo com o comando
 - Atualizações dentro do jogo: carrega em Y na garagem

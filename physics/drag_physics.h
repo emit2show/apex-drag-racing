@@ -88,6 +88,7 @@ struct VehicleSimState {
     float accel_filtered = 0.0f;    // load transfer follows the body, not the instant force
     float front_lift = 0.0f;        // share of the weight lifted off the front wheels
     float best_shift_rpm = 7000.0f;
+    ShiftLights lights;
     int shift_grade = 0;            // 3 = perfect, 2 = good, 1 = early, -1 = late
     float shift_grade_timer = 0.0f;
     float tread_slide_mps = 0.0f;   // speed of the driven tread over the asphalt

@@ -265,9 +265,10 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         else show_hud_picker_ = false;
         return;
     }
-    if (show_saves_) {
+    if (show_saves_ || show_setups_) {
         track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-        DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+        if (show_setups_) DrawSetups(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+        else DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
         return;
     }
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
@@ -381,7 +382,14 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
 
     const UpdatePhase update_phase = OtaUpdater::Instance().Status().phase;
     const bool update_news = update_phase == UpdatePhase::AVAILABLE || update_phase == UpdatePhase::READY;
-    if (!modal_open && (in.special_action ||
+    if (!modal_open && (in.x_pressed || DrawInteractiveButton(Rectangle{355.0f, 68.0f, 300.0f, 36.0f}, in.using_gamepad ? "[X] Setups guardados" : "Setups guardados", false, Color{58, 92, 165, 255}))) {
+        show_setups_ = true;
+        setup_cursor_ = 0;
+        setup_apply_ = -1;
+        audio.TriggerUiClick();
+        return;
+    }
+    if (!modal_open && (in.y_pressed ||
                         DrawInteractiveButton(Rectangle{45.0f, 68.0f, 300.0f, 36.0f},
                                               update_news ? TextFormat("[Y] Nova versão %s!", OtaUpdater::Instance().Status().latest.c_str())
                                                           : TextFormat("[Y] Atualizações (%s)", OtaUpdater::kAppVersion),
@@ -1797,7 +1805,8 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     DrawRectangleRounded(panel, 0.05f, 6, Color{14, 18, 26, 238});
 
     int num_gears = static_cast<int>(car->tuning.gear_ratios.size());
-    int total_rows = num_gears + 6;
+    int total_rows = num_gears + (car->tuning.shift_light_custom ? 10 : 7);
+    tune_row_idx_ = std::min(tune_row_idx_, total_rows - 1);
     if (in.nav_up) { tune_row_idx_ = (tune_row_idx_ + total_rows - 1) % total_rows; audio.TriggerUiClick(); }
     if (in.nav_down) { tune_row_idx_ = (tune_row_idx_ + 1) % total_rows; audio.TriggerUiClick(); }
     float key_delta = in.nav_right ? 0.015f : (in.nav_left ? -0.015f : 0.0f);
@@ -1849,6 +1858,38 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     slider_param(num_gears + 5, "Launch Control RPM", car->tuning.launch_control_rpm,
                  stats.idle_rpm + 600.0f, stats.redline_rpm - 150.0f, "%.0f RPM", Color{235, 95, 255, 255});
+
+    // Shift lights over the gauges
+    CarTuning& tune = car->tuning;
+    const VehicleSetup setup = VehicleSetup::Build(db, *car, stats);
+    const ShiftLights best = ShiftLights::Automatic(setup.best_shift[std::min<size_t>(1, setup.best_shift.size() - 1)], stats);
+    const int light_row = num_gears + 6;
+    const Rectangle mode{panel.x + 14.0f, y, panel.width - 28.0f, row_h - 5.0f};
+    const std::string mode_label = tune.shift_light_custom ? std::string("Luzes de mudança: PERSONALIZADAS")
+                                                           : std::string(TextFormat("Luzes de mudança: AUTOMÁTICAS (verde perto das %.0f RPM)", best.green));
+    if (DrawInteractiveButton(mode, mode_label.c_str(), tune.shift_light_custom, Color{150, 104, 24, 255}) ||
+        (tune_row_idx_ == light_row && (in.confirm || in.nav_left || in.nav_right))) {
+        tune_row_idx_ = light_row;
+        tune.shift_light_custom = !tune.shift_light_custom;
+        // Start from the automatic points the first time, or when the engine has changed since
+        if (tune.shift_light_custom && (tune.shift_green_rpm == CarTuning{}.shift_green_rpm || tune.shift_red_rpm > stats.max_rpm || tune.shift_green_rpm < stats.redline_rpm * 0.5f)) {
+            tune.shift_yellow_rpm = best.yellow;
+            tune.shift_green_rpm = best.green;
+            tune.shift_red_rpm = best.red;
+        }
+        audio.TriggerUiClick();
+    }
+    if (tune_row_idx_ == light_row) DrawFocusRow(mode);
+    y += row_h;
+    if (tune.shift_light_custom) {
+        const float lo = std::round(stats.redline_rpm * 0.40f / 100.0f) * 100.0f;
+        const float hi = stats.max_rpm;
+        slider_param(light_row + 1, "Luz amarela", tune.shift_yellow_rpm, lo, hi, "%.0f RPM", Color{255, 206, 40, 255});
+        slider_param(light_row + 2, "Luz verde", tune.shift_green_rpm, lo, hi, "%.0f RPM", Color{52, 226, 108, 255});
+        slider_param(light_row + 3, "Luz vermelha", tune.shift_red_rpm, lo, hi, "%.0f RPM", Color{255, 60, 50, 255});
+        tune.shift_green_rpm = std::max(tune.shift_green_rpm, tune.shift_yellow_rpm);
+        tune.shift_red_rpm = std::max(tune.shift_red_rpm, tune.shift_green_rpm);
+    }
 }
 
 void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const InputState& in,

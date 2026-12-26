@@ -5,6 +5,16 @@
 
 namespace drag {
 
+// Engine speeds at which the three lights over the gauges come on
+struct ShiftLights {
+    float yellow = 5500.0f;
+    float green = 6200.0f;
+    float red = 6700.0f;
+
+    // The best point is where the next gear starts to pull harder, so it already follows the engine, its parts and the gearing
+    static ShiftLights Automatic(float best_shift_rpm, const ComputedCarStats& stats);
+};
+
 // Constant data of one car for one race, derived once from the database so the fixed step stays cheap.
 struct VehicleSetup {
     enum class Drive { FWD, RWD, AWD };
