@@ -49,7 +49,7 @@ run_job() {
     if [ "${#PIDS[@]}" -ge "$JOBS" ]; then finish_jobs; fi
 }
 
-if [ ! -f "$RAY_OUT/lib/libraylib.a" ]; then
+if [ ! -f "$RAY_OUT/lib/libraylib.a" ] || [ -n "$(find "$RAY_SRC" -name '*.[ch]' -newer "$RAY_OUT/lib/libraylib.a" | head -n 1)" ]; then
     echo "[1/5] Raylib para Android (arm64-v8a, GLES2)..."
     RAY_CFLAGS=("$TARGET" -O2 -fPIC -w -DPLATFORM_ANDROID -DGRAPHICS_API_OPENGL_ES2 "-I$RAY_SRC" "-I$RAY_SRC/external/glfw/include" "-I$GLUE_DIR")
     RAY_OBJS=()
