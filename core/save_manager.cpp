@@ -128,7 +128,6 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         CarTuning& t = oc.tuning;
         t.stall_rpm = jt.value("stall_rpm", t.stall_rpm);
         t.vtec_rpm = jt.value("vtec_rpm", t.vtec_rpm);
-        t.auto_shift = jt.value("auto_shift", t.auto_shift);
         t.ignition_deg = std::clamp(jt.value("ignition_deg", 0.0f), -10.0f, 10.0f);
         t.lambda = std::clamp(jt.value("lambda", 0.84f), 0.70f, 1.05f);
         t.antilag = std::clamp(jt.value("antilag", 0), 0, 2);
@@ -262,7 +261,6 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jt["launch_control_rpm"] = oc.tuning.launch_control_rpm;
     jt["stall_rpm"] = oc.tuning.stall_rpm;
     jt["vtec_rpm"] = oc.tuning.vtec_rpm;
-    jt["auto_shift"] = oc.tuning.auto_shift;
     jt["fuel_id"] = oc.tuning.fuel_id;
     jt["ignition_deg"] = oc.tuning.ignition_deg;
     jt["lambda"] = oc.tuning.lambda;

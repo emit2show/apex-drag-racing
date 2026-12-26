@@ -1733,7 +1733,7 @@
     },
     {
       "id": "gearbox_a2_drag",
-      "name": "2 Vel. Automática de Drag",
+      "name": "2 Vel. Semiautomática de Drag",
       "type": "AUTO",
       "gears": 2,
       "price": 7400,
@@ -1752,7 +1752,7 @@
     },
     {
       "id": "gearbox_a3_drag",
-      "name": "3 Vel. Automática de Drag",
+      "name": "3 Vel. Semiautomática de Drag",
       "type": "AUTO",
       "gears": 3,
       "price": 8600,
@@ -1772,7 +1772,7 @@
     },
     {
       "id": "gearbox_a8_auto",
-      "name": "8 Vel. Automática Reforçada",
+      "name": "8 Vel. Semiautomática Reforçada",
       "type": "AUTO",
       "gears": 8,
       "price": 8200,
@@ -1796,7 +1796,7 @@
     },
     {
       "id": "gearbox_a9_auto",
-      "name": "9 Vel. Automática",
+      "name": "9 Vel. Semiautomática",
       "type": "AUTO",
       "gears": 9,
       "price": 9800,
@@ -1821,7 +1821,7 @@
     },
     {
       "id": "gearbox_a10_auto",
-      "name": "10 Vel. Automática",
+      "name": "10 Vel. Semiautomática",
       "type": "AUTO",
       "gears": 10,
       "price": 12600,

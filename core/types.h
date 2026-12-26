@@ -333,8 +333,7 @@ struct CarTuning {
     float tire_pressure_psi = 28.0f;      // 12 PSI (drag radial hook) to 44 PSI
     float boost_target_bar = 0.0f;        // 0.0 to max allowed by turbo/stock
     float launch_control_rpm = 4200.0f;   // 2500 to redline
-    float stall_rpm = 3200.0f;            // converter of the automatics that let it be chosen
-    bool auto_shift = false;              // the gearbox changes up by itself
+    float stall_rpm = 3200.0f;            // converter of the gearboxes that let it be chosen
 
     // Engine map
     std::string fuel_id = "gas98";

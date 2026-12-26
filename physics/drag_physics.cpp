@@ -245,20 +245,16 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
                                               : ShiftLights::Automatic(st.best_shift_rpm, stats);
     st.shift_grade_timer = std::max(0.0f, st.shift_grade_timer - dt);
 
-    // Automatics change up by themselves when they are told to
-    const bool auto_up = car.tuning.auto_shift && st.luck != 0 && stats.shift_power_cut < 0.6f && !in_burnout_phase && !hold_at_line && st.gear >= 1 &&
-                         st.speed_mps > 3.0f && st.rpm >= std::min(st.best_shift_rpm, stats.redline_rpm * 0.985f) && in.throttle > 0.2f &&
-                         st.driven_wheel_omega * setup.ratio[static_cast<size_t>(st.gear - 1)] * 9.5492966f > st.best_shift_rpm * 0.80f;
     st.missed_shift_timer = std::max(0.0f, st.missed_shift_timer - dt);
 
-    // Manual gear changes
-    if ((in.shift_up || auto_up) && st.gear < num_gears && st.shift_timer <= 0.0f && st.missed_shift_timer <= 0.0f) {
+    // No gearbox changes by itself: the driver always asks
+    if (in.shift_up && st.gear < num_gears && st.shift_timer <= 0.0f && st.missed_shift_timer <= 0.0f) {
         // Shifting right where the next gear starts to pull harder is quicker and loses no drive
         float shift_mult = 1.0f;
         if (!in_burnout_phase && st.gear >= 1 && st.speed_mps > 3.0f) {
             const float miss = (st.rpm - st.best_shift_rpm) / std::max(1000.0f, stats.redline_rpm);
             st.shift_grade = (std::abs(miss) < 0.022f) ? 3 : ((std::abs(miss) < 0.055f) ? 2 : (miss < 0.0f ? 1 : -1));
-            st.shift_grade_timer = auto_up ? 0.0f : 0.9f;
+            st.shift_grade_timer = 0.9f;
             shift_mult = (st.shift_grade == 3) ? 0.72f : ((st.shift_grade == 2) ? 0.90f : 1.0f);
         }
         st.gear++;
@@ -318,7 +314,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
                                (hold_at_line || in.clutch > 0.5f || st.gear == 0) &&
                                in.throttle > 0.5f);
     float lc_rpm = std::clamp(car.tuning.launch_control_rpm, stats.idle_rpm + 600.0f, stats.redline_rpm - 100.0f);
-    // The brakes can only hold an automatic up to a point; a transbrake holds it at its full stall speed
+    // The brakes can only hold a torque converter up to a point; a transbrake holds it at its full stall speed
     if (stats.torque_converter) lc_rpm = std::min(lc_rpm, stats.stall_rpm * (stats.transbrake ? 1.0f : 0.80f));
     if (launch_ctrl_active && st.rpm > lc_rpm) {
         eff_throttle = 0.0f;

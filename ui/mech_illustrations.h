@@ -265,7 +265,7 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
             const char* lbl = TextFormat("%d", i + 1);
             DrawText(lbl, static_cast<int>(x - MeasureText(lbl, 13) * 0.5f), static_cast<int>(box.y + box.height - 34.0f), 13, RAYWHITE);
         }
-        const char* kind = gb == nullptr ? "" : (gb->type == "DCT" ? "DUPLA EMBRAIAGEM" : gb->type == "AUTO" ? "AUTOMÁTICA" : gb->type == "SEQ" ? "SEQUENCIAL" : gb->type == "DOG" ? "DOG-BOX" : gb->type == "H" ? "MANUAL EM H" : "DE ORIGEM");
+        const char* kind = gb == nullptr ? "" : (gb->type == "DCT" ? "DUPLA EMBRAIAGEM" : gb->type == "AUTO" ? "SEMIAUTOMÁTICA" : gb->type == "SEQ" ? "SEQUENCIAL" : gb->type == "DOG" ? "DOG-BOX" : gb->type == "H" ? "MANUAL EM H" : "DE ORIGEM");
         DrawText(kind, static_cast<int>(cx - MeasureText(kind, 13) * 0.5f), static_cast<int>(box.y + box.height - 18.0f), 13, Color{250, 210, 65, 255});
         return;
     }

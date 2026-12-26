@@ -26,8 +26,6 @@ const Tip kTipLaunch{"Launch control",
                      "Rotação a que o motor espera na linha. Sobe se o carro sai mole ou o turbo está vazio; desce se patina no arranque."};
 const Tip kTipStall{"Rotação do conversor",
                     "Até onde o motor sobe antes de o carro andar. Turbos grandes pedem um valor alto para encherem na linha. Alto demais, perdes força a escorregar em cada passagem."};
-const Tip kTipAutoShift{"Passagens automáticas",
-                        "Ligado, a caixa sobe sozinha no melhor ponto de cada mudança. Desligado, passas tu e podes reagir antes da caixa quando patinas."};
 const Tip kTipFuel{"Combustível",
                    "As octanas dizem quanta pressão e ignição o motor aguenta sem detonar. Usa o mais barato que deixe a barra da detonação no verde. O preço é por corrida."};
 const Tip kTipVtec{"Ponto do VTEC",
@@ -188,10 +186,9 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     const int gears = static_cast<int>(tune.gear_ratios.size());
     const bool stall = lim.stall_max > 0.0f;
-    const bool self_shift = stats.shift_power_cut < 0.6f;
     int rows = 0;
     switch (tune_tab_) {
-        case 0: rows = gears + 2 + (self_shift ? 1 : 0); break;
+        case 0: rows = gears + 2; break;
         case 1: rows = stats.vtec_rpm > 0.0f ? 7 : 6; break;
         case 2: rows = 7; break;
         default: rows = tune.shift_light_custom ? 4 : 1; break;
@@ -262,7 +259,6 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
                    TextFormat("%.0f RPM", tune.launch_control_rpm), Color{235, 95, 255, 255}, kTipLaunch,
                    stats.torque_converter ? TextFormat("o conversor de origem segura-o às %.0f RPM", stats.stall_rpm * 0.8f) : nullptr);
         }
-        if (self_shift && choice(tune.auto_shift ? "Passagens: AUTOMÁTICAS" : "Passagens: MANUAIS", tune.auto_shift, Color{58, 112, 190, 255}, kTipAutoShift) != 0) tune.auto_shift = !tune.auto_shift;
     } else if (tune_tab_ == 1) {
         const FuelDef* fuel = db.FindFuel(tune.fuel_id);
         const int move = choice(TextFormat("<  %s  -  %s por corrida  >", fuel != nullptr ? fuel->name.c_str() : "", FormatMoney(fuel != nullptr ? fuel->run_price : 0).c_str()), true, Color{150, 104, 24, 255}, kTipFuel);

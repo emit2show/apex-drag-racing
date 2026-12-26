@@ -11,7 +11,7 @@ Primeira versão pública para Nintendo Switch (homebrew).
 - VTEC a sério nos motores Honda: entra a uma rotação certa, com empurrão, som e luz próprios
 - ECU a sério: combustível, pressão, ignição, mistura e anti-lag, com detonação quando faltam octanas
 - Afinação automática, tempo previsto para cada alteração e uma explicação ao lado de cada ajuste
-- Autoblocante, suspensão regulável, barra anti-cavalinho e caixas automáticas de drag com trava de transmissão
+- Autoblocante, suspensão regulável, barra anti-cavalinho e caixas semiautomáticas de drag com trava de transmissão
 - 12 pistas pelo mundo, do Porto a Tóquio, de dia, ao pôr do sol e à noite
 - Céu limpo, nublado, chuva, nevoeiro e tempestade de areia, com efeito na aderência e pneus próprios para a chuva
 - Cada corrida tem o seu dia: temperatura, altitude e aderência

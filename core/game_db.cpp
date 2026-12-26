@@ -593,7 +593,6 @@ void GameDatabase::InstallGearbox(OwnedCar& car, const std::string& gearbox_id) 
     const GearboxDef* box = FindGearbox(gearbox_id);
     if (def == nullptr || box == nullptr) return;
     car.gearbox_id = gearbox_id;
-    car.tuning.auto_shift = box->type == "AUTO" || (box->type == "STOCK" && def->chassis.gearbox_type == "AUTO");
     if (box->ratios.empty()) {
         car.tuning.gear_ratios = def->gear_ratios;
         car.tuning.final_drive = def->final_drive;
@@ -678,7 +677,6 @@ OwnedCar GameDatabase::CreateStockOwnedCar(const CarDef& car_def, int uid) const
     oc.tuning.ride_height_offset_mm = 0.0f;
     oc.tuning.suspension_stiffness = 0.55f;
     oc.tuning.tire_pressure_psi = 28.0f;
-    oc.tuning.auto_shift = car_def.chassis.gearbox_type == "AUTO";
 
     const EngineDef* eng = FindEngine(oc.engine_id);
     if (eng != nullptr) {
