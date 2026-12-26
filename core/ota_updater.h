@@ -37,6 +37,8 @@ public:
     static OtaUpdater& Instance();
 
     void SetExecutablePath(const char* argv0);
+    // Call after InitWindow(): on Android there are no files to read before that
+    void LoadConfig();
     const std::string& Repo() const { return repo_; }
     UpdateStatus Status() const;
 
@@ -51,9 +53,8 @@ public:
     void ApplyPendingUpdate();
 
 private:
-    OtaUpdater();
+    OtaUpdater() = default;
 
-    void LoadConfig();
     bool HttpGet(const std::string& url,
                  const std::string& accept_header,
                  std::string& out_body,

@@ -23,6 +23,7 @@ bool DragRacingApp::Initialize() {
         TraceLog(LOG_FATAL, "Não foi possível abrir a janela do jogo.");
         return false;
     }
+    OtaUpdater::Instance().LoadConfig();
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);  // ESC is handled cleanly by our in-game navigation & pause menu
 

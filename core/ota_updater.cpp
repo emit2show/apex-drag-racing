@@ -215,10 +215,6 @@ OtaUpdater& OtaUpdater::Instance() {
     return inst;
 }
 
-OtaUpdater::OtaUpdater() {
-    LoadConfig();
-}
-
 void OtaUpdater::SetExecutablePath(const char* argv0) {
     if (argv0 == nullptr || argv0[0] == '\0') return;
     exec_path_ = argv0;
