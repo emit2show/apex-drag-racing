@@ -147,6 +147,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 e.max_temp_c = je.at("max_temp_c").get<float>();
                 e.swappable = je.at("swappable").get<bool>();
                 e.swap_price = je.at("swap_price").get<int>();
+                e.vtec_rpm = je.value("vtec_rpm", 0.0f);
+                e.vtec_step = je.value("vtec_step", 0.0f);
 
                 for (const auto& pt : je.at("torque_curve")) {
                     e.torque_curve.emplace_back(pt[0].get<float>(), pt[1].get<float>());
@@ -432,6 +434,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                     t.tier = jt.at("tier").get<int>();
                     t.name = jt.at("name").get<std::string>();
                     t.description = jt.at("description").get<std::string>();
+                    t.class_name = jt.value("class", "");
                     for (const auto& jr : jt.at("rivals")) {
                         RivalDef r;
                         r.id = jr.at("id").get<std::string>();
@@ -924,6 +927,8 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
 
     float target_boost = std::clamp(owned.tuning.boost_target_bar, 0.0f, st.max_boost_bar);
 
+    st.vtec_rpm = VtecPoint(owned);
+
     // Scan curve at full target boost (without nitrous) to report dyno peak HP & Torque
     st.peak_hp = 0.0f;
     st.peak_torque_nm = 0.0f;
@@ -947,7 +952,29 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     return st;
 }
 
-float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density) const {
+float GameDatabase::VtecPoint(const OwnedCar& owned) const {
+    const EngineDef* eng = FindEngine(owned.engine_id);
+    if (eng == nullptr || eng->vtec_rpm <= 0.0f) return 0.0f;
+    float rpm_bonus = 0.0f;
+    for (const std::string* id : {&owned.intake_id, &owned.exhaust_id, &owned.camshaft_id, &owned.internals_id, &owned.ecu_id, &owned.clutch_id}) {
+        if (const MechPartDef* mp = FindMechPart(*id)) rpm_bonus += mp->rpm_bonus;
+    }
+    // An engine that revs higher has its whole curve moved up with it
+    const float factory = eng->vtec_rpm * (eng->redline_rpm + rpm_bonus) / eng->redline_rpm;
+    const bool free_choice = PartStage(owned.ecu_id) >= 2 && owned.tuning.vtec_rpm > 0.0f;
+    return free_choice ? std::clamp(owned.tuning.vtec_rpm, factory * 0.60f, factory * 1.25f) : factory;
+}
+
+float GameDatabase::CamFactor(const EngineDef& eng, float lookup_rpm, bool hot) {
+    const float change = eng.vtec_rpm;
+    // The hot cam breathes at the top and is lazy below; the mild one is the other way round
+    if (hot) return 1.0f - 0.55f * std::max(0.0f, 0.92f - lookup_rpm / change);
+    const float choke = std::max(0.0f, (lookup_rpm - change * 0.60f) / (change * 0.40f));
+    if (choke <= 1.0f) return 1.0f - eng.vtec_step * std::pow(choke, 1.5f);
+    return std::max(0.45f, 1.0f - eng.vtec_step - 0.38f * (lookup_rpm - change) / std::max(500.0f, eng.redline_rpm - change));
+}
+
+float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density, CamProfile cam) const {
     const EngineDef* eng = FindEngine(owned.engine_id);
     if (eng == nullptr) return 150.0f;
 
@@ -969,6 +996,7 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
     float rpm_scale = eng->redline_rpm / std::max(1000.0f, eng->redline_rpm + rpm_bonus);
     float lookup_rpm = std::clamp(rpm * rpm_scale, eng->idle_rpm, eng->max_rpm);
     float raw_tq = InterpolateRawTorque(*eng, lookup_rpm);
+    if (eng->vtec_rpm > 0.0f) raw_tq *= CamFactor(*eng, lookup_rpm, cam == CamProfile::HOT || (cam == CamProfile::AUTO && rpm >= VtecPoint(owned)));
 
     // Normalize out stock boost if aftermarket forced induction replaces stock turbo/blower,
     // or adjust proportionally around stock boost when using stock forced induction.

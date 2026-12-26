@@ -2,6 +2,7 @@
 
 #include "../core/input_manager.h"
 #include "../core/types.h"
+#include "../physics/car_class.h"
 #include <raylib.h>
 #include <algorithm>
 #include <cmath>
@@ -77,6 +78,10 @@ extern PadMenu g_pad_menu;
 extern bool g_pointer_blocked;  // the page behind an open window ignores mouse and touch
 
 bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Color accent = Color{42, 138, 245, 255});
+// PerformanceIndex() that remembers the answer of every car it has seen, to be asked for on every frame
+int IndexOf(const GameDatabase& db, const OwnedCar& car);
+// Letter of the class on its colour and the performance index beside it. Returns the width, 2.55 times the height
+float DrawClassBadge(int index, float x, float y, float height);
 bool ButtonHeld(Rectangle rect);  // mouse or finger resting on it
 bool DrawSliderRow(Rectangle rect, const char* label, const char* value_str, float norm_val, bool selected, float& out_new_norm,
                    Color bar_col = Color{55, 195, 255, 255});

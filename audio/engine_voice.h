@@ -19,6 +19,8 @@ struct EngineSoundState {
     float intake_open = 0.0f;    // 0 = factory airbox, 1 = open throttle bodies
     float crackle = 0.0f;        // 0 = clean factory map, 1 = race map with an open exhaust
     float cam_lope = 0.0f;       // 0 = factory camshaft, 1 = drag camshaft
+    bool two_cams = false;       // mild and hot cam profiles (VTEC)
+    bool hot_cam = false;        // the hot one is in
     bool turbo = false;
     bool supercharger = false;
     bool ignition_cut = false;   // rev limiter
@@ -95,6 +97,7 @@ private:
     float throttle_ = 0.0f;
     float boost_ = 0.0f;
     float fade_ = 0.0f;
+    float cam_ = 0.0f;           // 0 mild, 1 hot
     int tick_ = 0;
     float inv_width_ = 20.0f;
     float muffler_a_ = 0.1f;

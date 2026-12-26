@@ -598,6 +598,8 @@
       "max_temp_c": 130.0,
       "swappable": true,
       "swap_price": 7200,
+      "vtec_rpm": 5500,
+      "vtec_step": 0.13,
       "torque_curve": [
         [
           900,
@@ -660,6 +662,8 @@
       "max_temp_c": 130.0,
       "swappable": true,
       "swap_price": 9500,
+      "vtec_rpm": 6100,
+      "vtec_step": 0.15,
       "torque_curve": [
         [
           1000,
@@ -722,6 +726,8 @@
       "max_temp_c": 130.0,
       "swappable": true,
       "swap_price": 11500,
+      "vtec_rpm": 5700,
+      "vtec_step": 0.12,
       "torque_curve": [
         [
           1000,
@@ -784,6 +790,8 @@
       "max_temp_c": 130.0,
       "swappable": true,
       "swap_price": 14800,
+      "vtec_rpm": 5800,
+      "vtec_step": 0.12,
       "torque_curve": [
         [
           1000,
@@ -846,6 +854,8 @@
       "max_temp_c": 130.0,
       "swappable": false,
       "swap_price": 3600,
+      "vtec_rpm": 4800,
+      "vtec_step": 0.07,
       "torque_curve": [
         [
           800,
@@ -908,6 +918,8 @@
       "max_temp_c": 130.0,
       "swappable": true,
       "swap_price": 17800,
+      "vtec_rpm": 5850,
+      "vtec_step": 0.14,
       "torque_curve": [
         [
           1000,
@@ -970,6 +982,8 @@
       "max_temp_c": 130.0,
       "swappable": false,
       "swap_price": 19500,
+      "vtec_rpm": 5800,
+      "vtec_step": 0.09,
       "torque_curve": [
         [
           1500,

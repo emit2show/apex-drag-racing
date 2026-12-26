@@ -27,7 +27,7 @@ public:
 
 private:
     void DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, bool using_touch, int sw, int sh) const;
-    void DrawShiftLights(HudStyle style, const VehicleSimState& st, bool using_touch, int sw, int sh) const;
+    void DrawShiftLights(HudStyle style, const VehicleSimState& st, bool has_vtec, bool using_touch, int sw, int sh) const;
     void DrawAnalogClassic(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawDigitalJdm(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawRacingMinimal(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;

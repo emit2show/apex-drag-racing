@@ -127,6 +127,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         oc.tuning.launch_control_rpm = jt.value("launch_control_rpm", oc.tuning.launch_control_rpm);
         CarTuning& t = oc.tuning;
         t.stall_rpm = jt.value("stall_rpm", t.stall_rpm);
+        t.vtec_rpm = jt.value("vtec_rpm", t.vtec_rpm);
         t.auto_shift = jt.value("auto_shift", t.auto_shift);
         t.ignition_deg = std::clamp(jt.value("ignition_deg", 0.0f), -10.0f, 10.0f);
         t.lambda = std::clamp(jt.value("lambda", 0.84f), 0.70f, 1.05f);
@@ -260,6 +261,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jt["boost_target_bar"] = oc.tuning.boost_target_bar;
     jt["launch_control_rpm"] = oc.tuning.launch_control_rpm;
     jt["stall_rpm"] = oc.tuning.stall_rpm;
+    jt["vtec_rpm"] = oc.tuning.vtec_rpm;
     jt["auto_shift"] = oc.tuning.auto_shift;
     jt["fuel_id"] = oc.tuning.fuel_id;
     jt["ignition_deg"] = oc.tuning.ignition_deg;
@@ -438,6 +440,7 @@ bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out
         loaded.pinkslips_won = j.value("pinkslips_won", 0);
         loaded.pinkslips_lost = j.value("pinkslips_lost", 0);
         loaded.traction_help = j.value("traction_help", false);
+        loaded.last_career = j.value("last_career", loaded.last_career);
         loaded.bracket_round = std::max(0, j.value("bracket_round", 0));
         loaded.hud_style = static_cast<HudStyle>(std::clamp(j.value("hud_style", 0), 0, 3));
 
@@ -486,6 +489,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["pinkslips_lost"] = save_data.pinkslips_lost;
         j["choosing_starter"] = save_data.choosing_starter;
         j["traction_help"] = save_data.traction_help;
+        j["last_career"] = save_data.last_career;
         j["bracket_round"] = save_data.bracket_round;
         j["hud_style"] = static_cast<int>(save_data.hud_style);
         j["defeated_rivals"] = nlohmann::json::array();

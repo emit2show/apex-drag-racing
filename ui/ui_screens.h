@@ -32,6 +32,9 @@ enum class AppScreen : int {
     HELP = 11
 };
 
+// How far the player is in every career, in one line
+std::string CareerProgress(const GameDatabase& db, const PlayerSaveData& save);
+
 struct RaceDistance {
     const char* label;
     float meters;
@@ -93,7 +96,7 @@ private:
                              EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                              int sw, int sh);
 
-    void HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+    void HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& raw_in,
                       EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, int sw, int sh);
 
     void HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
@@ -149,6 +152,12 @@ private:
     void HandleHelp(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh);
     void RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
 
+    // Choices over the list of engines. Returns where the list starts
+    float DrawEngineFilters(const GameDatabase& db, const std::string& stock_id, const InputState& in, EngineAudioSynth& audio, Rectangle list);
+    void DrawSellWindow(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
+    // To the garage, on the best car there is for this class
+    void AskForClassCar(const GameDatabase& db, const PlayerSaveData& save, const std::string& class_name);
+
     void DrawHudPicker(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                        EngineAudioSynth& audio, const HudRenderer& hud_renderer, int sw, int sh);
 
@@ -171,6 +180,7 @@ private:
     AppScreen screen_ = AppScreen::GARAGE_HUB;
     int hub_cursor_ = 0;
     int garage_cursor_ = 0;
+    std::string garage_class_;   // the career sent the player here for a car of this class, empty = came from the menu
     int starter_idx_ = 0;
     bool show_saves_ = false;
     float showroom_rpm_ = 900.0f;
@@ -183,6 +193,9 @@ private:
     // Mechanical upgrades state
     int mech_tab_idx_ = 0;
     int mech_item_idx_ = 0;
+    int engine_type_ = 0;        // filters and order of the engine list, 0 = all of them, by price
+    int engine_trait_ = 0;
+    int engine_sort_ = 0;
     std::string swap_engine_id_;  // engine waiting for the player to accept the swap
 
     // Visual shop state

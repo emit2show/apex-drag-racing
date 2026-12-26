@@ -399,7 +399,14 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
 
     // Engine torque
     const float air_density = rules_.conditions.AirDensity();
-    float full_tq = db.SampleEngineTorqueNm(car, st.rpm, st.current_boost_bar, st.nitro_firing, air_density);
+    if (stats.vtec_rpm > 0.0f) {
+        // The change needs oil pressure, so a warm engine, and a foot that means it. It lets go a little lower than it came in
+        const bool asked = in.throttle > (st.vtec_on ? 0.45f : 0.60f) && st.engine_temp_c > 60.0f && !st.engine_blown;
+        const bool on = asked && st.rpm >= stats.vtec_rpm - (st.vtec_on ? 200.0f : 0.0f);
+        st.vtec_timer = on && st.vtec_on ? st.vtec_timer + dt : 0.0f;
+        st.vtec_on = on;
+    }
+    float full_tq = db.SampleEngineTorqueNm(car, st.rpm, st.current_boost_bar, st.nitro_firing, air_density, st.vtec_on ? CamProfile::HOT : CamProfile::MILD);
     st.knock = 0.0f;
     if (st.luck != 0 && !st.engine_blown && in.throttle > 0.55f && st.rpm > stats.redline_rpm * 0.35f) {
         // The sensor pulls the spark back when it hears it, and that costs power

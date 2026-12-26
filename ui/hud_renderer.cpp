@@ -387,7 +387,7 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
     DrawStyle(style, st, stats, using_touch, screen_w, screen_h);
 }
 
-void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, bool using_touch, int sw, int sh) const {
+void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, bool has_vtec, bool using_touch, int sw, int sh) const {
     Vector2 c{static_cast<float>(sw - 136), static_cast<float>(sh - 286)};
     if (style == HudStyle::DIGITAL_JDM) c = Vector2{static_cast<float>(sw - 225), static_cast<float>(sh - 182)};
     else if (style == HudStyle::RACING_MINIMAL) c = Vector2{static_cast<float>(sw - 274), static_cast<float>(sh - 198)};
@@ -411,10 +411,22 @@ void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, boo
         }
         DrawCircleV(Vector2{p.x - 4.0f, p.y - 4.5f}, 3.0f, Color{255, 255, 255, static_cast<unsigned char>(lit ? 170 : 40)});
     }
+    if (!has_vtec) return;
+    // Hot cam: flashes when it comes in, then stays lit while it is working
+    const Rectangle sign{c.x - 42.0f, box.y - 32.0f, 84.0f, 27.0f};
+    const bool flash = st.vtec_on && st.vtec_timer < 0.5f && std::fmod(st.vtec_timer, 0.16f) < 0.08f;
+    if (st.vtec_on) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawCircleGradient(static_cast<int>(c.x), static_cast<int>(sign.y + 13.0f), flash ? 92.0f : 62.0f, Color{255, 50, 40, 120}, Color{255, 50, 40, 0});
+        EndBlendMode();
+    }
+    DrawRectangleRounded(sign, 0.4f, 6, st.vtec_on ? (flash ? Color{255, 236, 226, 255} : Color{226, 32, 34, 255}) : Color{16, 19, 28, 225});
+    DrawRectangleRoundedLinesEx(sign, 0.4f, 6, 1.4f, st.vtec_on ? Color{255, 170, 150, 255} : Color{70, 82, 108, 220});
+    DrawTextCentered("VTEC", c.x, sign.y + 5.0f, 18, 76.0f, st.vtec_on ? (flash ? Color{190, 20, 24, 255} : RAYWHITE) : Color{104, 114, 136, 255});
 }
 
 void HudRenderer::DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, bool using_touch, int screen_w, int screen_h) const {
-    DrawShiftLights(style, st, using_touch, screen_w, screen_h);
+    DrawShiftLights(style, st, stats.vtec_rpm > 0.0f, using_touch, screen_w, screen_h);
     switch (style) {
         case HudStyle::ANALOG_CLASSIC:
             DrawAnalogClassic(st, stats, screen_w, screen_h);
@@ -443,6 +455,8 @@ void HudRenderer::DrawStylePreview(HudStyle style, const ComputedCarStats& stats
     st.current_boost_bar = stats.max_boost_bar * std::min(1.0f, in_gear * 1.8f);
     st.best_shift_rpm = stats.redline_rpm * 0.97f;
     st.lights = ShiftLights::Automatic(st.best_shift_rpm, stats);
+    st.vtec_on = stats.vtec_rpm > 0.0f && st.rpm >= stats.vtec_rpm;
+    st.vtec_timer = 1.0f;
     DrawStyle(style, st, stats, false, screen_w, screen_h);
 }
 

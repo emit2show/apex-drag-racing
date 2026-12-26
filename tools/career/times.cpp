@@ -1,6 +1,7 @@
 // Tabela: carro, preparacao -> tempo total (reacao + percurso) em 1/4, 1/2 e 1 milha
 #include "core/game_db.h"
 #include "physics/drag_physics.h"
+#include "physics/car_class.h"
 #include <cstdio>
 #include <cmath>
 #include <atomic>
@@ -23,11 +24,11 @@ int main(int c,char**v){GameDatabase db;std::string e;if(!db.LoadAll(e)){puts(e.
      float need=s.redline_rpm*.97f/(vm/cd.chassis.tire_radius_m*9.5492966f*o.tuning.gear_ratios.back());float fdl=std::min(fd,need);
      for(int d=0;d<2;d++){if(d&&fdl>fd*.995f){ }
       RivalDef q=r;q.final_drive=d?fdl:0;OwnedCar oc=db.BuildRivalOwnedCar(q);DragRaceSession ss;RaceRules rules;rules.steady_rival=rules.rival_only=true;ss.Initialize(db,oc,&oc,r.ai_skill,d?kMileM:kQuarterMileM,rules);
-      float tq=0,th=0,tm=0;bool bl=false;
+      const int pi=PerformanceIndex(db,oc);float tq=0,th=0,tm=0;bool bl=false;
       for(int k=0;k<120*75&&!ss.Opponent().finished;k++){ss.StepFixed(db,VehicleControlInput{});if(ss.Opponent().engine_blown){bl=true;break;}}
       auto&t=ss.Opponent().telemetry;float rt=t.reaction_time_sec;if(t.time_quarter_sec>0)tq=t.time_quarter_sec+rt;if(t.time_half_sec>0)th=t.time_half_sec+rt;if(t.time_mile_sec>0)tm=t.time_mile_sec+rt;
       std::lock_guard<std::mutex> l(m);
-      if(!d)printf("%d|%d|%s|%.1f|%s|%s|q|0|%.3f|%.0f\n",cd.number,st,fis[fi],r.boost_bar,r.nos_id.c_str(),r.gearbox_id.c_str(),tq,s.peak_hp);
-      else {if(th>0)printf("%d|%d|%s|%.1f|%s|%s|h|%.3f|%.3f|%.0f\n",cd.number,st,fis[fi],r.boost_bar,r.nos_id.c_str(),r.gearbox_id.c_str(),fdl,th,s.peak_hp);if(tm>0&&!bl)printf("%d|%d|%s|%.1f|%s|%s|m|%.3f|%.3f|%.0f\n",cd.number,st,fis[fi],r.boost_bar,r.nos_id.c_str(),r.gearbox_id.c_str(),fdl,tm,s.peak_hp);}
+      if(!d)printf("%d|%d|%s|%.1f|%s|%s|q|0|%.3f|%.0f|%d\n",cd.number,st,fis[fi],r.boost_bar,r.nos_id.c_str(),r.gearbox_id.c_str(),tq,s.peak_hp,pi);
+      else {if(th>0)printf("%d|%d|%s|%.1f|%s|%s|h|%.3f|%.3f|%.0f|%d\n",cd.number,st,fis[fi],r.boost_bar,r.nos_id.c_str(),r.gearbox_id.c_str(),fdl,th,s.peak_hp,pi);if(tm>0&&!bl)printf("%d|%d|%s|%.1f|%s|%s|m|%.3f|%.3f|%.0f|%d\n",cd.number,st,fis[fi],r.boost_bar,r.nos_id.c_str(),r.gearbox_id.c_str(),fdl,tm,s.peak_hp,pi);}
      }}}}}}};
  std::thread a(work),b(work);a.join();b.join();}

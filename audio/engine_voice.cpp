@@ -151,7 +151,9 @@ void EngineVoice::ControlTick() {
     if (!configured_ || p.seed != built_.seed || p.layout != built_.layout) Configure(p);
 
     const float cycles = std::max(1.0f, rpm_ / 120.0f);
-    inv_width_ = 1.0f / (pulse_width_ * 0.62f + 0.00026f * cycles);
+    // The hot cam opens the valves more and for longer: shorter, sharper pulses and an intake that roars
+    const float bright = s.two_cams ? 0.84f + 0.62f * cam_ : 1.0f;
+    inv_width_ = 1.0f / (pulse_width_ * 0.62f * (s.two_cams ? 1.06f - 0.30f * cam_ : 1.0f) + 0.00026f * cycles);
 
     // Factory silencer: only the low end gets through. A straight pipe lets the edge of each pulse out.
     const float open = std::clamp(s.exhaust_open, 0.0f, 1.0f);
@@ -159,10 +161,10 @@ void EngineVoice::ControlTick() {
     const float rev = std::clamp(rpm_ / std::max(3000.0f, s.redline_rpm), 0.0f, 1.1f);
     const float closed_hz = 420.0f + 760.0f * throttle_ + 640.0f * rev;
     const float open_hz = 1300.0f + 3600.0f * throttle_ + 2200.0f * rev;
-    muffler_a_ = OnePole((closed_hz + (open_hz - closed_hz) * std::pow(open, 0.8f)) * turbine * (0.85f + 0.5f * p.rasp));
+    muffler_a_ = OnePole((closed_hz + (open_hz - closed_hz) * std::pow(open, 0.8f)) * turbine * bright * (0.85f + 0.5f * p.rasp));
     // Wider, freer pipes resonate lower: the note gets deeper as well as louder
     body_.Tune(body_hz_ * (1.0f - 0.34f * open), 1.3f + open * 1.1f);
-    intake_.Tune(330.0f + 260.0f * rev, 1.8f);
+    intake_.Tune((330.0f + 260.0f * rev) * (1.0f + 0.45f * cam_), 1.8f + 0.9f * cam_);
     whistle_.Tune(2600.0f + 5200.0f * std::sqrt(std::clamp(boost_ / 2.2f, 0.0f, 1.0f)) + 700.0f * rev, 26.0f);
 }
 
@@ -173,6 +175,7 @@ void EngineVoice::Render(float& left, float& right) {
     rpm_ += (s.rpm - rpm_) * 0.0040f;
     throttle_ += (s.throttle - throttle_) * 0.0035f;
     boost_ += (s.boost_bar - boost_) * 0.0008f;
+    cam_ += ((s.hot_cam ? 1.0f : 0.0f) - cam_) * 0.0014f;  // some 15 ms: the change is heard as a step
     if (tick_-- <= 0) {
         tick_ = kControlSamples - 1;
         ControlTick();
@@ -265,7 +268,7 @@ void EngineVoice::Render(float& left, float& right) {
     exhaust = std::tanh(exhaust * (0.42f - 0.08f * open)) * (0.92f + 0.10f * open);
 
     intake_.Step(gas);
-    float front = intake_.Band() * throttle_ * (0.10f + 0.34f * s.intake_open) * (0.4f + 0.6f * rev);
+    float front = intake_.Band() * throttle_ * (0.10f + 0.34f * s.intake_open + 0.26f * cam_) * (0.4f + 0.6f * rev);
     front += (white - hiss_) * (0.004f + 0.014f * rev);  // valve gear and belts
 
     if (s.supercharger && boost_ > 0.03f) {
@@ -281,7 +284,7 @@ void EngineVoice::Render(float& left, float& right) {
         front += (whistle_.Band() * 1.5f + std::sin(turbo_phase_ * kTwoPi) * 0.10f) * std::clamp(boost_ / 1.8f, 0.0f, 1.0f) * s.whistle_gain * 0.16f;
     }
 
-    const float drive = fade_;
+    const float drive = fade_ * (s.two_cams ? 0.90f + 0.26f * cam_ : 1.0f);
     left += (exhaust * 1.00f + front * 0.70f) * drive;
     right += (exhaust * 0.82f + front * 1.00f) * drive;
 }

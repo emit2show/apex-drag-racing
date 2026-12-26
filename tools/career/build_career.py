@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Gera as carreiras de data/career.json: tres distancias, dez tiers em cada, dez rivais por tier.
+"""Gera as carreiras de data/career.json: tres distancias, dez tiers em cada, dez rivais por tier, em dois modos.
+
+Sem limite: a escada de tempos descrita a seguir. Por classes: cada tier so aceita carros da sua classe (indice de
+desempenho, physics/car_class.cpp) e os rivais vao subindo dentro dela ate ao limite.
 
 A dificuldade sobe sempre o mesmo de um rival para o seguinte (cerca de 0,9 % de tempo). Para isso, times.cpp simula
 todos os carros com muitas preparacoes, e este programa da a cada lugar da escada o carro que la encaixa melhor.
 
-Uso:  ./times > tempos.txt   (compilar times.cpp com core/game_db.cpp, core/car_care.cpp, physics/drag_physics.cpp e physics/vehicle_setup.cpp)
+Uso:  ./times > tempos.txt   (compilar times.cpp com core/game_db.cpp, core/car_care.cpp, physics/drag_physics.cpp, physics/car_class.cpp e physics/vehicle_setup.cpp)
       python3 tools/career/build_career.py tempos.txt      (precisa de numpy e scipy)
 """
 import collections
@@ -78,6 +81,24 @@ CAREERS = [
       (60, "Christian Absolut", "Jesko, Rei da Velocidade")]),
 ]
 
+# Por classes: classe, indice do primeiro rival e do boss. Na X conta o tempo, porque todos tem 999
+CLASS_TIERS = [("D", 215, 400), ("D", 405, 496), ("C", 515, 597), ("B", 615, 697), ("A", 710, 755), ("A", 757, 797), ("S1", 815, 897), ("S2", 905, 942), ("S2", 945, 994), ("X", 999, 999)]
+CLASS_RANGE = {"D": (100, 500), "C": (501, 600), "B": (601, 700), "A": (701, 800), "S1": (801, 900), "S2": (901, 998), "X": (999, 999)}
+CLASS_CAREERS = {
+    "quarter": ("class_quarter", "Cada tier tem a sua classe: ninguém corre com um carro acima do limite.",
+                ["Taça D: Primeira Volta", "Taça D: Final", "Taça C", "Taça B", "Taça A: Primeira Volta", "Taça A: Final", "Taça S1", "Taça S2: Primeira Volta", "Taça S2: Final", "Taça X"]),
+    "half": ("class_half", "804 metros por classes: a potência conta, mas o limite é igual para todos.",
+             ["Troféu D: Apuramento", "Troféu D: Decisão", "Troféu C", "Troféu B", "Troféu A: Apuramento", "Troféu A: Decisão", "Troféu S1", "Troféu S2: Apuramento", "Troféu S2: Decisão", "Troféu X"]),
+    "mile": ("class_mile", "Uma milha por classes: ganha quem gastar melhor o índice que tem.",
+             ["Liga D: Grelha", "Liga D: Pódio", "Liga C", "Liga B", "Liga A: Grelha", "Liga A: Pódio", "Liga S1", "Liga S2: Grelha", "Liga S2: Pódio", "Liga X"]),
+}
+CLASS_ABOUT = {"D": "Carros do dia a dia e clássicos leves, até 500 de índice.", "C": "Os primeiros desportivos a sério, entre 501 e 600.",
+               "B": "Turbos dos anos 90 e V8 de origem, entre 601 e 700.", "A": "Desportivos modernos ou clássicos bem mexidos, entre 701 e 800.",
+               "S1": "Superdesportivos e carros de rua muito preparados, entre 801 e 900.", "S2": "Hipercarros e máquinas de drag, entre 901 e 998.",
+               "X": "Índice 999: aqui já não há limite."}
+CLASS_BOSS_TITLES = ["Campeão em Título", "Conhece o Regulamento de Cor", "Sempre a Um Ponto do Limite", "Nunca Chumbou na Balança", "O Homem a Abater", "Tricampeã da Classe",
+                     "Afina ao Grama", "Primeiro na Grelha", "Dona do Pódio", "O Dono da Taça"]
+
 FIRST = {
     "jp": "Aiko Akira Daichi Eiji Emi Fumiko Goro Haruka Haruto Hideo Hikaru Isamu Jiro Kaori Kazuki Keiko Kenta Koji Makoto Mei Minoru Naoki Noboru Reiko Ren Ryo Sakura Satoshi Shinji Shun Sora Taro Tetsuya Yui Yuki Yusuke".split(),
     "us": "Austin Betty Billy Bobby Brandon Cassidy Chuck Clint Cody Daisy Dakota Dale Dwayne Earl Frankie Georgia Harley Jake Jesse Jimmy Jolene Lonnie Mae Mack Nash Randy Ray Roxanne Ruby Rusty Shelby Travis Trixie Tucker Wade Wyatt".split(),
@@ -124,24 +145,61 @@ def options(path):
     out = {k: collections.defaultdict(list) for k in "qhm"}
     base = {k: {} for k in "qhm"}
     for line in open(path):
-        num, stage, fi, boost, nos, box, dist, final, t, hp = line.strip().split("|")
+        num, stage, fi, boost, nos, box, dist, final, t, hp, pi = line.strip().split("|")
         num, stage, boost, t = int(num), int(stage), float(boost), float(t)
         if t < 3:
             continue
         stock = ENGINES[CARS[num]["stock_engine_id"]]["stock_boost_bar"]
         if stock > .05 and boost < stock * .8 - .05 or fi != "fi_stock" and stage == 0:
             continue
-        out[dist][num].append((t, stage, fi, boost, nos, box, float(final), float(hp)))
+        out[dist][num].append((t, stage, fi, boost, nos, box, float(final), float(hp), int(pi)))
         if stage == 0 and fi == "fi_stock" and nos == "nos_none":
             base[dist][num] = max(base[dist].get(num, 0), t)
     return out, base
+
+
+def ladder(table, key):
+    """Lugares da carreira por classes: (escolha, carro, lugar), ao custo de fugir do indice e do ritmo pedidos."""
+    slots = TIERS * PER_TIER
+    numbers = sorted(table[key])
+    # Tempo tipico de cada indice nesta distancia, para nenhum rival sair muito do ritmo
+    points = np.array([(o[8], math.log(o[0])) for num in numbers for o in table[key][num] if o[8] < 999])
+    centres, typical = [], []
+    for lo in range(150, 999, 25):
+        near = points[np.abs(points[:, 0] - lo) < 20]
+        if len(near) > 8:
+            centres.append(lo)
+            typical.append(float(np.median(near[:, 1])))
+    top = sorted(o[0] for num in numbers for o in table[key][num] if o[8] == 999)
+    slow, quick = top[int(len(top) * .45)], top[int(len(top) * .002)]
+    cost, choice = np.full((slots, len(numbers)), 1e6), {}
+    for s in range(slots):
+        letter, first, last = CLASS_TIERS[s // PER_TIER]
+        share = (s % PER_TIER) / (PER_TIER - 1)
+        target = first + (last - first) * share
+        lo, hi = CLASS_RANGE[letter]
+        skill = .56 + .38 * s / (slots - 1) + (.02 if share == 1 else 0)
+        pace = math.log(slow) + (math.log(quick) - math.log(slow)) * share if letter == "X" else float(np.interp(target, centres, typical))
+        for j, num in enumerate(numbers):
+            best = None
+            for o in table[key][num]:
+                if not lo <= o[8] <= hi:
+                    continue
+                c = abs(o[8] - target) / 5 + abs(math.log(o[0]) - pace) * (100 if letter == "X" else 70)
+                c += .5 * abs(o[1] - 3 * s / (slots - 1)) + (2.5 if o[4] != "nos_none" and s < 40 else 0) + (1.5 if o[5] and s < 60 else 0) + (.8 if o[2] != "fi_stock" and s < 20 else 0)
+                if best is None or c < best[0]:
+                    best = (c, o, o[0] + reaction(skill) - reaction(.80), skill)
+            if best:
+                cost[s, j], choice[s, j] = best[0], best
+    rows, cols = linear_sum_assignment(cost)
+    return [(choice[s, j], numbers[j], s) for s, j in zip(rows, cols)]
 
 
 def main():
     table, base = options(sys.argv[1])
     rnd = random.Random(402)
     old = load("career.json")
-    careers, names, nicks = [], set(), collections.Counter()
+    careers, plans, names, nicks = [], [], set(), collections.Counter()
     for cid, cname, about, metres, key, first, last, pay, tier_names, bosses in CAREERS:
         slots = TIERS * PER_TIER
         step = math.log(last / first) / (slots - 1)
@@ -171,7 +229,13 @@ def main():
                     cost[s, j] = best[0]
                     choice[s, j] = best
         rows, cols = linear_sum_assignment(cost)
-        picked = [(choice[s, j], numbers[j], s) for s, j in zip(rows, cols)]
+        plans.append((cid, cname, about, metres, pay, tier_names, [b[1:] for b in bosses], None, first, step, [(choice[s, j], numbers[j], s) for s, j in zip(rows, cols)]))
+    for cid, cname, about, metres, key, first, last, pay, _, _ in CAREERS:
+        new_id, words, names_of = CLASS_CAREERS[cid]
+        letters = [c[0] for c in CLASS_TIERS]
+        plans.append((new_id, cname, words, metres, pay, [(n, CLASS_ABOUT[c]) for n, c in zip(names_of, letters)], None, letters, 0, 0, ladder(table, key)))
+
+    for cid, cname, about, metres, pay, tier_names, bosses, letters, first, step, picked in plans:
         tiers = []
         for t in range(TIERS):
             group = picked[t * PER_TIER:(t + 1) * PER_TIER]
@@ -184,8 +248,8 @@ def main():
                 digits = 10 ** max(1, int(math.log10(reward)) - 1)
                 reward = int(round(reward / digits) * digits)
                 kits = sorted(KITS.get(car["id"], []))
-                if is_boss:
-                    name, title = bosses[t][1:]
+                if is_boss and bosses:
+                    name, title = bosses[t]
                     kit = kits[-1] if len(kits) > 4 else (kits[min(t // 3, 3)] if kits else 0)
                 else:
                     land = "jp" if num in JAPAN else "us" if num in AMERICA else "de" if num in GERMANY else "it" if num in ITALY else "fr" if num in FRANCE else "se" if num in SWEDEN else "uk"
@@ -197,7 +261,7 @@ def main():
                         if name not in names:
                             break
                     nicks[nick] += 1
-                    title = rnd.choice(TITLES[min(2, t // 4 if t < 8 else 2)])
+                    title = CLASS_BOSS_TITLES[t] if is_boss else rnd.choice(TITLES[min(2, t // 4 if t < 8 else 2)])
                     kit = rnd.choice(kits[:4]) if kits and rnd.random() < .22 + .075 * t else 0
                 names.add(name)
                 show = rnd.random() < .35 + .05 * t
@@ -211,8 +275,8 @@ def main():
                          "cash_bet": int(round(reward * .3 / 10) * 10), "cash_reward": reward, "ai_skill": round(skill, 3)}
                 rivals.append(rival)
                 if "-v" in sys.argv:
-                    print("%-8s T%-2d %5.2f (%5.2f) st%d %-16s %.1f %-9s %4.0f CV $%-7d %s | %s" % (cid, t + 1, seconds, first * math.exp(step * s), o[1], o[2], o[3], o[4], o[7], reward, car["name"], name))
-            tiers.append({"tier": t + 1, "name": tier_names[t][0], "description": tier_names[t][1], "rivals": rivals})
+                    print("%-13s T%-2d %5.2f (%5.2f) %3d st%d %-16s %.1f %-9s %4.0f CV $%-7d %s | %s" % (cid, t + 1, seconds, first * math.exp(step * s), o[8], o[1], o[2], o[3], o[4], o[7], reward, car["name"], name))
+            tiers.append({"tier": t + 1, "name": tier_names[t][0], "description": tier_names[t][1], "class": letters[t] if letters else "", "rivals": rivals})
         careers.append({"id": cid, "name": cname, "description": about, "distance_m": metres, "boss_after": 5, "tiers": tiers})
     json.dump({"new_game": old["new_game"], "careers": careers}, open(os.path.join(ROOT, "data/career.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 

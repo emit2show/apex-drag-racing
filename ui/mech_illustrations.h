@@ -783,6 +783,50 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
     return items;
 }
 
+// Filters of the engine list
+inline constexpr const char* kEngineTypes[9] = {"Todos", "L4", "L5", "L6", "V6", "V8", "V10, V12, W", "Boxer", "Rotativo"};
+inline constexpr const char* kEngineTraits[5] = {"Todos", "VTEC", "Turbo", "Compressor", "Atmosférico"};
+inline constexpr const char* kEngineOrders[3] = {"preço", "potência", "peso"};
+
+inline int EngineType(const EngineDef& e) {
+    const std::string& l = e.layout;
+    if (l == "I4") return 1;
+    if (l == "I5") return 2;
+    if (l == "I6") return 3;
+    if (l == "V6") return 4;
+    if (l == "V8" || l == "V8_FLAT") return 5;
+    if (l == "BOXER4" || l == "FLAT6") return 7;
+    if (l == "ROTARY") return 8;
+    return 6;  // V10, V12 and the W engines
+}
+
+inline bool EngineHasTrait(const EngineDef& e, int trait) {
+    switch (trait) {
+        case 1: return e.vtec_rpm > 0.0f;
+        case 2: return e.stock_aspiration.find("TURBO") != std::string::npos;
+        case 3: return e.stock_aspiration == "SUPERCHARGER";
+        case 4: return e.stock_aspiration == "NA";
+        default: return true;
+    }
+}
+
+inline std::vector<const EngineDef*> FindSwapEngines(const GameDatabase& db, const std::string& stock_id, int type, int trait) {
+    std::vector<const EngineDef*> out;
+    for (const EngineDef& e : db.Engines()) {
+        if ((e.swappable || e.id == stock_id) && (type == 0 || EngineType(e) == type) && EngineHasTrait(e, trait)) out.push_back(&e);
+    }
+    return out;
+}
+
+inline std::string EngineSummary(const EngineDef& e) {
+    const std::string& l = e.layout;
+    std::string kind = l == "ROTARY" ? "Rotativo" : l == "BOXER4" ? "Boxer 4" : l == "FLAT6" ? "Boxer 6" : l == "V8_FLAT" ? "V8 plano" : l[0] == 'I' ? "L" + l.substr(1) : l;
+    if (e.vtec_rpm > 0.0f) kind += " VTEC";
+    if (EngineHasTrait(e, 2)) kind += " turbo";
+    if (EngineHasTrait(e, 3)) kind += " compressor";
+    return kind + TextFormat("  |  %.1f L  |  %.0f CV  |  %.0f Nm  |  %.0f kg  |  %.0f rpm", e.displacement_l, e.peak_hp, e.peak_torque_nm, e.weight_kg, e.redline_rpm);
+}
+
 // Puts another engine in the car with the parts that engine has, never the ones of the engine that leaves
 inline OwnedCar WithEngine(const GameDatabase& db, const OwnedCar& owned, const OwnedCar& draft, const EngineDef& eng) {
     OwnedCar car = draft;

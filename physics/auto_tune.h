@@ -16,6 +16,7 @@ struct SimResult {
 struct TuningLimits {
     float ignition_deg = 0.0f;     // either way
     bool mixture = false;
+    bool vtec = false;             // the point where the hot cam comes in
     bool antilag = false;
     bool dampers = false;
     bool differential = false;

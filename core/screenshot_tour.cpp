@@ -92,12 +92,12 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
 // The rest of the tour is a list of presses on the gamepad and pictures to take. One letter is one press:
 // A B X Y, U D L R on the d-pad, l r shoulders, z Z triggers, P pause, + and -; "." waits and anything longer is a picture
 constexpr const char* kScript[] = {
-    ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "B",
+    ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "Y", ".", "08e_carreira_classes.png", "r", "r", "r", ".", ".", ".", ".", "08f_classe_b.png", "l", "l", "l", "A", ".", "01c_garagem_classe.png", "B", "Y", "B",
     // Test drive from the dealership, and another gauge from the pause menu
-    "D", "D", "A", ".", "01b_garagem.png", "B", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
+    "D", "D", "A", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
     "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
     // Engine swap: the parts of the old engine must not follow
-    "U", "U", "U", "U", "A", "l", ".", "03i_reparacoes.png", "l", "D", ".", "03h_chassis.png", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", "D", "D", "D", "D", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
+    "U", "U", "U", "U", "A", "l", ".", "03i_reparacoes.png", "l", "D", ".", "03h_chassis.png", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", ".", "03j_motores.png", "R", "R", "R", "R", "R", ".", "03k_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03l_motores_vtec.png", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
     // Paint, vinyls and wheels
     "D", "A", "r", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
@@ -242,6 +242,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
     save_.garage.push_back(BuildShowcaseCar(db_, "car_021_charger_69", 3, 5, RGBAColor{20, 20, 22, 255}, PaintFinish::MATTE, false));
     save_.next_uid = 4;
     save_.active_car_uid = 1;
+    save_.last_career = "quarter";
     save_.money = 250000;
     ui_.Initialize(db_, save_);
 
@@ -488,6 +489,10 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
         ++stage_frames;
     }
 
+    if (save_.garage.size() != 2) {
+        TraceLog(LOG_ERROR, "FAILED: a venda na garagem nao funcionou");
+        return 1;
+    }
     if (save_.garage.empty() || !CheckEngineSwap(save_.garage.front())) return 1;
 
     // Catalog sheets: every car in cars.json drawn by the procedural layered renderer (stock spec)

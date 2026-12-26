@@ -59,6 +59,7 @@ set(DRAG_SOURCES
     core/ota_updater.cpp
     core/input_manager.cpp
     physics/vehicle_setup.cpp
+    physics/car_class.cpp
     physics/drag_physics.cpp
     physics/auto_tune.cpp
     physics/dyno_sim.cpp

@@ -71,7 +71,9 @@ public:
     // The same rival on a given day: in the rain he leaves the slicks at home
     OwnedCar BuildRivalOnDay(const RivalDef& rival, const RaceConditions& day) const;
     ComputedCarStats ComputeCarStats(const OwnedCar& owned) const;
-    float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density = 1.0f) const;
+    float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density = 1.0f, CamProfile cam = CamProfile::AUTO) const;
+    // Engine speed at which this car changes to the hot cam, 0 if it has only one
+    float VtecPoint(const OwnedCar& owned) const;
     // Octane that is missing for this map at full load; above zero the engine detonates
     float KnockExcess(const OwnedCar& owned, float boost_bar, bool nitro_active, float air_c = 20.0f, float engine_c = 90.0f) const;
     int PartStage(const std::string& id) const {
@@ -80,6 +82,7 @@ public:
     }
 
 private:
+    static float CamFactor(const EngineDef& eng, float lookup_rpm, bool hot);
     float InterpolateRawTorque(const EngineDef& eng, float rpm) const;
 
     std::vector<CarDef> cars_;

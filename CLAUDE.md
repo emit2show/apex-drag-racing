@@ -49,6 +49,10 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - Android: `GERAR_APK.bat` gera o apk e `TESTAR_APK.bat` experimenta-o num emulador do Android Studio (toques, fotografias e registo em `build-android/test`). Em Android não há ficheiros antes de `InitWindow()`, e `BeginScissorMode` ignora as faixas pretas do ecrã.
 - Vinis: `tools/build_vinyls.py` gera `data/assets/vinyls.png` (campos de distância) e `data/vinyls.json`. O editor está em `ui/vinyl_editor.cpp` e as cores prontas em `data/palette.json`.
 - Carreiras: `data/career.json` é gerado. Depois de mexer na física, nos carros ou nas peças, compilar `tools/career/times.cpp`, guardar a saída numa tabela e correr `python3 tools/career/build_career.py <tabela>`.
+  São seis carreiras: `quarter`, `half` e `mile` aceitam qualquer carro (e têm de vir primeiro, por esta ordem); as `class_*` têm `"class"` em cada tier e só aceitam carros dessa classe.
+- Classes: `physics/car_class.cpp` dá o índice (100 a 999) por uma corrida ideal. Conta peças, pressão, mapa e combustível; não conta afinação de caixa, suspensão, pneus nem desgaste. Os menus usam `IndexOf()`, que guarda os resultados. Se mudar, refazer a tabela e a carreira.
+- VTEC: `vtec_rpm` e `vtec_step` em `data/engines.json`. A curva de binário do ficheiro é a da came certa em cada rotação; `CamFactor` tira a força da came errada.
+- O carro só se escolhe e só se vende na Garagem (`HandleMyCars`).
 - Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
 - Som: `audio/engine_state.cpp` traduz o carro para `EngineSoundState`; a síntese está em `audio/engine_voice.cpp`.
 - `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder.

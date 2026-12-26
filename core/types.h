@@ -64,7 +64,11 @@ struct EngineDef {
     float max_temp_c = 130.0f;
     bool swappable = false;
     int swap_price = 5000;
-    std::vector<std::pair<float, float>> torque_curve;
+    std::vector<std::pair<float, float>> torque_curve;   // with the right cam at each speed
+    // Honda engines with two cam profiles: the speed the factory changes to the hot one, 0 = a single profile, and the
+    // share of the torque the mild one has lost by then
+    float vtec_rpm = 0.0f;
+    float vtec_step = 0.0f;
     SoundProfile sound;
 };
 
@@ -337,6 +341,7 @@ struct CarTuning {
     float ignition_deg = 0.0f;            // advance over the safe factory map
     float lambda = 0.84f;                 // mixture at full load: below 0.8 rich and cool, above 0.9 lean and hot
     int antilag = 0;                      // 0 off, 1 soft, 2 hard
+    float vtec_rpm = 0.0f;                // where the hot cam comes in, 0 = the factory point
 
     // Chassis
     float damper_front = 0.45f;           // 0 lets the nose rise freely, 1 holds it down
@@ -587,6 +592,7 @@ struct CareerTierDef {
     int tier = 1;
     std::string name;
     std::string description;
+    std::string class_name;       // the only class that may race here, empty = any car
     std::vector<RivalDef> rivals;
 };
 
@@ -598,6 +604,7 @@ struct CareerDef {
     float distance_m = 402.336f;
     int boss_after = 5;           // rivals to beat in a tier before its boss accepts a race
     std::vector<CareerTierDef> tiers;
+    bool ByClass() const { return !tiers.empty() && !tiers.front().class_name.empty(); }
 };
 
 struct StarterDef {
@@ -618,6 +625,7 @@ struct PlayerSaveData {
     int active_car_uid = 1;
     int next_uid = 2;
     std::map<std::string, int> career_tier;  // career id -> highest open tier
+    std::string last_career = "class_quarter";  // the career page opens where it was left
     int total_wins = 0;
     int total_losses = 0;
     int pinkslips_won = 0;
@@ -635,7 +643,11 @@ struct PlayerSaveData {
     }
 };
 
+// Cam profile of the engines that have two: AUTO is the one the ECU would have chosen at that speed
+enum class CamProfile : int { AUTO = 0, MILD = 1, HOT = 2 };
+
 struct ComputedCarStats {
+    float vtec_rpm = 0.0f;              // where this car changes to the hot cam, 0 = it has only one
     float total_weight_kg = 1300.0f;
     float peak_hp = 150.0f;
     float peak_hp_rpm = 6000.0f;

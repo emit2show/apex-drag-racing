@@ -62,6 +62,7 @@ TuningLimits TuningLimits::Of(const GameDatabase& db, const OwnedCar& car) {
     const int ecu = db.PartStage(car.ecu_id);
     l.ignition_deg = ecu >= 2 ? 10.0f : (ecu == 1 ? 4.0f : 0.0f);
     l.mixture = ecu >= 2;
+    l.vtec = ecu >= 2 && db.VtecPoint(car) > 0.0f;
     l.antilag = ecu >= 2 && db.ComputeCarStats(car).has_turbo;
     l.dampers = db.PartStage(car.suspension_id) > 0;
     const int diff = db.PartStage(car.diff_id);
@@ -116,6 +117,17 @@ void AutoTune(const GameDatabase& db, OwnedCar& car, const RaceConditions& condi
         while (t.ignition_deg > -lim.ignition_deg && knocks(0.2f)) t.ignition_deg -= 0.5f;
     }
     t.antilag = lim.antilag ? 1 : 0;
+
+    // The best place for the hot cam is where both pull the same
+    t.vtec_rpm = 0.0f;
+    if (lim.vtec) {
+        const float factory = db.VtecPoint(car);
+        for (float rpm = std::round(factory * 0.62f / 50.0f) * 50.0f; rpm < factory; rpm += 50.0f) {
+            if (db.SampleEngineTorqueNm(car, rpm, t.boost_target_bar, false, 1.0f, CamProfile::HOT) < db.SampleEngineTorqueNm(car, rpm, t.boost_target_bar, false, 1.0f, CamProfile::MILD)) continue;
+            t.vtec_rpm = rpm;
+            break;
+        }
+    }
 
     // Chassis: rear-wheel drive wants the weight at the back, front-wheel drive wants it to stay where it is
     const std::string& drive = car.Drive(*def);

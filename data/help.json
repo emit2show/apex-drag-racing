@@ -18,6 +18,10 @@
         {
           "title": "Ganhar dinheiro",
           "text": "Cada rival paga o prémio inteiro na primeira vitória e metade na desforra.\nAs corridas com handicap (em Pista Livre) pagam mais a cada vitória seguida, e o que conta é seres regular: dá para ganhar com qualquer carro.\nNo Concessionário podes testar um carro antes de o comprar."
+        },
+        {
+          "title": "As classes e o índice",
+          "text": "Cada carro tem um índice de 100 a 999 que diz o quanto ele pode andar, e a classe sai daí:\nD até 500, C até 600, B até 700, A até 800, S1 até 900, S2 até 998 e X no 999.\nContam as peças, o motor, a pressão do turbo, o mapa, o combustível, o peso, os pneus, a tração, a caixa e o nitro.\nNão contam a afinação da caixa, a suspensão, a pressão dos pneus nem o launch control: aí ganhas tempo sem subir de classe.\nNa Mecânica vês o índice antes e depois de cada peça."
         }
       ]
     },
@@ -68,6 +72,10 @@
         {
           "title": "Combustíveis",
           "text": "Gasolina 95: a mais barata, para motores de série.\nGasolina 98: o normal.\nE85: aguenta muita pressão e arrefece, mas precisa de ECU programável.\nGasolina de corrida: quase não detona. É cara, por isso só compensa com muita pressão.\nO preço é cobrado em cada corrida."
+        },
+        {
+          "title": "VTEC",
+          "text": "Alguns motores Honda têm duas cames: uma mansa para baixas rotações e uma brava para as altas. A partir de certa rotação, com o acelerador a fundo e o motor quente, entra a brava: ouves o motor mudar de voz e acende VTEC por cima das luzes de mudança.\nPara andar depressa, a rotação não deve cair abaixo desse ponto quando passas de mudança: aproxima as relações da caixa se for preciso.\nCom uma ECU programável escolhes o ponto em Afinação, Motor. O melhor é onde as duas cames dão a mesma força: no banco de potência a curva deixa de ter degrau. Com cames e escape de corrida costuma compensar mexer-lhe."
         },
         {
           "title": "Turbo e anti-lag",
@@ -148,6 +156,10 @@
     {
       "title": "Corridas especiais",
       "topics": [
+        {
+          "title": "Carreira por classes",
+          "text": "Na carreira por classes cada tier só aceita carros da sua classe. Se o teu passar o limite, não corre; se ficar abaixo da classe, também não.\nPassaste o limite por pouco? Baixa a pressão do turbo, tira o nitro ou volta a pôr uma peça mais fraca: as peças que já compraste continuam a ser tuas.\nO ideal é chegar perto do limite, com o carro bem afinado.\nCompensa ter um carro para cada classe. Na Garagem os que não servem aparecem apagados.\nNa carreira sem limite entras com o que quiseres, e os tiers vão do mais fácil ao mais difícil."
+        },
         {
           "title": "Handicap (bracket)",
           "text": "Dizes antes o tempo que vais fazer. O carro mais lento sai primeiro, com a diferença entre os dois tempos.\nGanha quem chegar primeiro, mas quem andar mais depressa do que disse perde.\nEscolhe um tempo que consigas repetir: 0.05 s acima do teu normal é uma boa margem. Se vires que vais ganhar folgado, alivia antes da meta.\nCada vitória seguida paga mais; uma derrota volta ao início."

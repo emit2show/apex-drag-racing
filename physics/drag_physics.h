@@ -58,6 +58,8 @@ struct VehicleSimState {
     int gear = 1;                   // 0 = Neutral, 1..N = Forward gears
     float shift_timer = 0.0f;
     float rev_limiter_timer = 0.0f;
+    bool vtec_on = false;           // the hot cam is in
+    float vtec_timer = 0.0f;        // since it came in, to show it
 
     float current_boost_bar = 0.0f;
     float tire_temp_c = 30.0f;      // tread: decides the grip

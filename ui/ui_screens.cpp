@@ -62,6 +62,7 @@ void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save
                       cdef ? active->Drive(*cdef).c_str() : "RWD",
                       edef ? edef->code.c_str() : "ENG",
                       st.peak_hp, st.peak_torque_nm, st.total_weight_kg);
+        info_x += static_cast<int>(DrawClassBadge(IndexOf(db, *active), static_cast<float>(info_x), 15.0f, 25.0f)) + 14;
         const float right_edge = static_cast<float>(sw - MeasureText(FormatMoney(save.money).c_str(), 24) - 172);
         if (right_edge - info_x > 120.0f) DrawTextFit(car_info, static_cast<float>(info_x), 19.0f, 15, right_edge - info_x, Color{205, 218, 238, 255});
     } else if (active == nullptr) {
@@ -297,50 +298,21 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         if (save.garage[i].uid == active->uid) { active_idx = static_cast<int>(i); break; }
     }
 
-    int base_sell = 0, upg_sell = 0;
-    int total_sell = ComputeCarResaleValue(db, *active, base_sell, upg_sell);
-
-    if (!show_sell_modal_ && !show_ota_modal_ && !show_saves_ && (in.tab_prev || DrawInteractiveButton(Rectangle{45.0f, sh * 0.68f, 116.0f, 40.0f}, "< Anterior", false))) {
-        active_idx = (active_idx - 1 + static_cast<int>(save.garage.size())) % static_cast<int>(save.garage.size());
-        save.active_car_uid = save.garage[active_idx].uid;
-        save_mgr.Save(save);
-        audio.TriggerUiClick();
-        active = GetActiveCar(save);
-        cdef = db.FindCar(active->car_id);
-        edef = db.FindEngine(active->engine_id);
-        stats = db.ComputeCarStats(*active);
-        total_sell = ComputeCarResaleValue(db, *active, base_sell, upg_sell);
-    }
-    if (!show_sell_modal_ && !show_ota_modal_ && !show_saves_ &&
-        (DrawInteractiveButton(Rectangle{446.0f, sh * 0.68f, 138.0f, 40.0f},
-                               TextFormat(in.using_gamepad ? "[+] Vender ($%d)" : "Vender ($%d)", total_sell), false, Color{168, 56, 46, 255}) ||
-         in.plus_pressed)) {
-        show_sell_modal_ = true;
-        audio.TriggerUiClick();
-    }
-    if (!show_sell_modal_ && !show_ota_modal_ && !show_saves_ && (in.tab_next || DrawInteractiveButton(Rectangle{592.0f, sh * 0.68f, 128.0f, 40.0f}, "Seguinte >", false))) {
-        active_idx = (active_idx + 1) % static_cast<int>(save.garage.size());
-        save.active_car_uid = save.garage[active_idx].uid;
-        save_mgr.Save(save);
-        audio.TriggerUiClick();
-        active = GetActiveCar(save);
-        cdef = db.FindCar(active->car_id);
-        edef = db.FindEngine(active->engine_id);
-        stats = db.ComputeCarStats(*active);
-        total_sell = ComputeCarResaleValue(db, *active, base_sell, upg_sell);
-    }
-
-    char garage_slot[160];
-    std::snprintf(garage_slot, sizeof(garage_slot), "Carro %d/%zu (Sem Limite)\n%s",
-                  active_idx + 1, save.garage.size(), cdef ? cdef->name.c_str() : "");
-    DrawText(garage_slot, 168, static_cast<int>(sh * 0.675f + 2), 15, RAYWHITE);
+    // Which car it is and its class. Another one is chosen, and sold, in the garage
+    const Rectangle plate{45.0f, sh * 0.68f, 675.0f, 42.0f};
+    DrawRectangleRounded(plate, 0.25f, 6, Color{14, 18, 26, 232});
+    DrawRectangleRoundedLinesEx(plate, 0.25f, 6, 1.5f, Color{65, 78, 102, 220});
+    DrawClassBadge(IndexOf(db, *active), plate.x + 8.0f, plate.y + 7.0f, 28.0f);
+    DrawTextFit(cdef != nullptr ? cdef->name : std::string(), plate.x + 94.0f, plate.y + 11.0f, 21, 400.0f, RAYWHITE);
+    const std::string which = save.garage.size() == 1 ? std::string("Só tens este carro") : std::string(TextFormat("Carro %d de %zu", active_idx + 1, save.garage.size()));
+    DrawText(which.c_str(), static_cast<int>(plate.x + plate.width - 16.0f - MeasureText(which.c_str(), 16)), static_cast<int>(plate.y + 13.0f), 16, Color{170, 186, 214, 255});
 
     // Spec & Telemetry Records Card bottom-left
     Rectangle spec_card{45.0f, sh * 0.755f, 675.0f, 158.0f};
     DrawRectangleRounded(spec_card, 0.12f, 6, Color{14, 18, 26, 232});
     DrawRectangleRoundedLinesEx(spec_card, 0.12f, 6, 1.5f, Color{65, 78, 102, 220});
 
-    char line1[180], line2[180], line3[180], line4[180];
+    char line1[180], line2[180], line3[180];
     std::snprintf(line1, sizeof(line1), "Motor: %s (%s) | Ralentim %.0f -> Redline %.0f RPM | %s",
                   edef ? edef->code.c_str() : "", edef ? edef->layout.c_str() : "",
                   stats.idle_rpm, stats.redline_rpm, cdef ? active->Drive(*cdef).c_str() : "RWD");
@@ -351,24 +323,22 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                   active->best_half_sec > 0.0f ? TextFormat("%.3fs", active->best_half_sec) : "--",
                   active->best_mile_sec > 0.0f ? TextFormat("%.3fs", active->best_mile_sec) : "--",
                   active->best_trap_kmh);
-    const auto& careers = db.Careers();
-    std::snprintf(line4, sizeof(line4), "Carreiras  1/4: tier %d  |  1/2: tier %d  |  1 milha: tier %d      Vitórias: %d (%d pink slips)",
-                  save.UnlockedTier(careers[0].id), save.UnlockedTier(careers[1].id), save.UnlockedTier(careers[2].id), save.total_wins, save.pinkslips_won);
+    const std::string line4 = CareerProgress(db, save) + TextFormat("  |  Vitórias: %d (%d pink slips)", save.total_wins, save.pinkslips_won);
 
     DrawText(line1, 62, static_cast<int>(spec_card.y + 14), 15, Color{225, 232, 245, 255});
     DrawText(line2, 62, static_cast<int>(spec_card.y + 48), 15, Color{90, 230, 145, 255});
     DrawText(line3, 62, static_cast<int>(spec_card.y + 82), 15, Color{250, 205, 65, 255});
-    DrawText(line4, 62, static_cast<int>(spec_card.y + 116), 14, Color{165, 185, 215, 255});
+    DrawTextFit(line4, 62.0f, spec_card.y + 116.0f, 15, spec_card.width - 34.0f, Color{165, 185, 215, 255});
 
     // Right navigation menu
     struct HubItem { const char* title; const char* hint; Color accent; };
     const std::string dealer_line = std::to_string(db.Cars().size()) + " carros à venda, com teste antes de comprar";
     const std::string hud_line = HudRenderer::GetHudStyleName(save.hud_style);
-    const std::string garage_line = save.garage.size() == 1 ? std::string("O teu carro") : TextFormat("Escolhe entre os teus %zu carros", save.garage.size());
+    const std::string garage_line = save.garage.size() == 1 ? std::string("O carro que vais usar, e onde o vendes") : TextFormat("Escolher e vender: tens %zu carros", save.garage.size());
     const std::string slot_line = TextFormat("Gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots);
     constexpr int kHubItems = 12;
     const HubItem kHub[kHubItems] = {
-        {"MODO CARREIRA", "1/4, 1/2 e 1 milha: 300 rivais, bosses e apostas", Color{226, 46, 78, 255}},
+        {"MODO CARREIRA", "Por classes ou sem limite: 600 rivais, bosses e apostas", Color{226, 46, 78, 255}},
         {"PISTA LIVRE", "Treina sozinho ou entra nas corridas com handicap", Color{36, 138, 235, 255}},
         {"GARAGEM", garage_line.c_str(), Color{64, 196, 168, 255}},
         {"MECÂNICA", "Peças, turbo, nitro, caixa e troca de motor", Color{232, 128, 32, 255}},
@@ -382,7 +352,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         {"SAIR", "Grava e fecha", Color{120, 130, 150, 255}},
     };
 
-    bool modal_open = show_sell_modal_ || show_ota_modal_ || show_saves_ || show_hud_picker_;
+    bool modal_open = show_ota_modal_ || show_saves_ || show_hud_picker_;
 
     const UpdatePhase update_phase = OtaUpdater::Instance().Status().phase;
     const bool update_news = update_phase == UpdatePhase::AVAILABLE || update_phase == UpdatePhase::READY;
@@ -441,63 +411,15 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
 
     if (show_ota_modal_ && modal_open) DrawUpdateModal(in, audio, sw, sh, quit_req);
 
-    if (show_sell_modal_) {
-        if (in.cancel) {
-            show_sell_modal_ = false;
-            audio.TriggerUiClick();
-        } else {
-            DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 185});
-            Rectangle md{sw * 0.5f - 290.0f, sh * 0.5f - 145.0f, 580.0f, 290.0f};
-            DrawRectangleRounded(md, 0.08f, 6, Color{15, 20, 30, 252});
-            DrawRectangleRoundedLinesEx(md, 0.08f, 6, 2.0f, Color{235, 165, 55, 245});
-
-            DrawText("CONFIRMAR VENDA DE CARRO", static_cast<int>(md.x + 26), static_cast<int>(md.y + 18), 21, Color{250, 205, 55, 255});
-            DrawText(cdef ? cdef->name.c_str() : "Carro", static_cast<int>(md.x + 26), static_cast<int>(md.y + 56), 19, RAYWHITE);
-            DrawText(TextFormat("Valor Base (70%%): $ %d   +   Peças & Swap (50%%): $ %d", base_sell, upg_sell),
-                     static_cast<int>(md.x + 26), static_cast<int>(md.y + 94), 15, Color{195, 212, 238, 255});
-            DrawText(TextFormat("RECEBES: +$ %d   |   Saldo Final: $ %lld",
-                                total_sell, static_cast<long long>(save.money + total_sell)),
-                     static_cast<int>(md.x + 26), static_cast<int>(md.y + 132), 18, Color{85, 245, 130, 255});
-            DrawText("Atenção: esta venda é permanente e remove o carro da garagem.",
-                     static_cast<int>(md.x + 26), static_cast<int>(md.y + 172), 14, Color{240, 150, 145, 255});
-
-            g_pad_menu.Begin(in, 1, 0);
-            if (DrawInteractiveButton(Rectangle{md.x + 26.0f, md.y + 216.0f, 245.0f, 48.0f},
-                                      "Cancelar", false, Color{58, 76, 108, 255})) {
-                show_sell_modal_ = false;
-                audio.TriggerUiClick();
-            }
-            const bool sell = DrawInteractiveButton(Rectangle{md.x + 308.0f, md.y + 216.0f, 246.0f, 48.0f},
-                                                    TextFormat("Vender (+$%d)", total_sell), false, Color{38, 172, 86, 255});
-            g_pad_menu.End();
-            if (sell) {
-                if (save.garage.size() <= 1 && (save.money + total_sell) < 6500) {
-                    ShowToast("Não podes vender o último carro sem saldo para comprar outro!", Color{255, 80, 80, 255});
-                } else {
-                    std::string sold_name = cdef ? cdef->name : "Carro";
-                    save.money += total_sell;
-                    save.garage.erase(save.garage.begin() + active_idx);
-                    if (!save.garage.empty()) {
-                        int next_i = std::clamp(active_idx, 0, static_cast<int>(save.garage.size()) - 1);
-                        save.active_car_uid = save.garage[next_i].uid;
-                    } else {
-                        screen_ = AppScreen::DEALERSHIP;
-                    }
-                    save_mgr.Save(save);
-                    show_sell_modal_ = false;
-                    audio.TriggerBackfire(0.65f);
-                    ShowToast(TextFormat("Vendido: %s por $ %d!", sold_name.c_str(), total_sell), Color{80, 245, 130, 255});
-                    return;
-                }
-            }
-        }
-    }
-
     if (triggered >= 0) {
         audio.TriggerUiClick();
         switch (triggered) {
             case 0:
-                career_tier_idx_ = save.UnlockedTier(careers[static_cast<size_t>(career_idx_)].id) - 1;
+                career_idx_ = 0;
+                for (size_t i = 0; i < db.Careers().size(); ++i) {
+                    if (db.Careers()[i].id == save.last_career) career_idx_ = static_cast<int>(i);
+                }
+                career_tier_idx_ = save.UnlockedTier(db.Careers()[static_cast<size_t>(career_idx_)].id) - 1;
                 career_rival_idx_ = 0;
                 screen_ = AppScreen::CAREER_SELECT;
                 break;
@@ -506,6 +428,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 break;
             case 2:
                 garage_cursor_ = active_idx;
+                garage_class_.clear();
                 screen_ = AppScreen::MY_CARS;
                 break;
             case 3:
@@ -735,6 +658,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
                         eng ? eng->code.c_str() : "", stats.peak_hp, stats.peak_torque_nm,
                         stats.idle_rpm, stats.redline_rpm),
              54, static_cast<int>(info.y + 76), 15, Color{95, 235, 145, 255});
+    DrawClassBadge(IndexOf(db, preview), info.x + info.width - 98.0f, info.y + 11.0f, 32.0f);
     DrawText(TextFormat("Preço: $ %d", sel_car->price),
              54, static_cast<int>(info.y + 108), 24,
              (save.money >= sel_car->price) ? Color{80, 245, 120, 255} : Color{255, 75, 75, 255});
@@ -754,11 +678,14 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
             int uid = save.next_uid++;
             OwnedCar bought = db.CreateStockOwnedCar(*sel_car, uid);
             save.garage.push_back(bought);
-            save.active_car_uid = uid;
+            const bool only_one = save.garage.size() == 1;
+            if (only_one) save.active_car_uid = uid;
             save_mgr.Save(save);
             audio.TriggerBackfire(0.6f);
-            ShowToast("Comprado para a Garagem: " + sel_car->name + "!", Color{75, 245, 125, 255});
-            screen_ = AppScreen::GARAGE_HUB;
+            ShowToast(only_one ? "Comprado: " + sel_car->name + "!" : "Comprado: " + sel_car->name + "! Para o usares, escolhe-o aqui.", Color{75, 245, 125, 255});
+            garage_cursor_ = static_cast<int>(save.garage.size()) - 1;
+            garage_class_.clear();
+            screen_ = only_one ? AppScreen::GARAGE_HUB : AppScreen::MY_CARS;
             return;
         } else {
             ShowToast("Dinheiro insuficiente para comprar este modelo!", Color{255, 80, 80, 255});
@@ -775,10 +702,13 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
         int idx = start + i;
         const CarDef* item = filtered[idx];
         Rectangle row{list_panel.x + 10.0f, list_panel.y + 10.0f + i * 48.0f, list_panel.width - 20.0f, 43.0f};
-        char row_lbl[128];
-        std::snprintf(row_lbl, sizeof(row_lbl), "#%03d %s [%s]  $%d",
-                      item->number, item->name.c_str(), item->drivetrain.c_str(), item->price);
-        if (DrawInteractiveButton(row, row_lbl, idx == dealer_car_idx_, Color{44, 118, 215, 255})) {
+        const bool pressed = DrawInteractiveButton(row, "", idx == dealer_car_idx_, Color{44, 118, 215, 255});
+        DrawClassBadge(IndexOf(db, db.CreateStockOwnedCar(*item, 0)), row.x + 10.0f, row.y + 9.0f, 25.0f);
+        DrawTextFit(item->name, row.x + 86.0f, row.y + 13.0f, 18, row.width - 240.0f, RAYWHITE);
+        DrawText(item->drivetrain.c_str(), static_cast<int>(row.x + row.width - 142.0f), static_cast<int>(row.y + 15.0f), 14, Color{176, 192, 220, 255});
+        const std::string cost = FormatMoney(item->price);
+        DrawText(cost.c_str(), static_cast<int>(row.x + row.width - 12.0f - MeasureText(cost.c_str(), 16)), static_cast<int>(row.y + 14.0f), 16, save.money >= item->price ? Color{104, 240, 140, 255} : Color{255, 140, 130, 255});
+        if (pressed) {
             dealer_car_idx_ = idx;
             audio.TriggerUiClick();
         }
@@ -1240,14 +1170,22 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             entries.push_back(UpgradeEntry{gb.id, gb.name, gb.price, eq, unl, pv});
         }
     } else {
-        for (const auto& eng : db.Engines()) {
-            const bool is_car_stock = (cdef && eng.id == cdef->stock_engine_id);
-            if (!eng.swappable && !is_car_stock) continue;
-            const OwnedCar pv = WithEngine(db, *car, draft_car_, eng);
-            bool eq = (draft_car_.engine_id == eng.id);
-            bool unl = car->unlocked_items.count(eng.id) > 0 || is_car_stock || (car->engine_id == eng.id);
-            std::string lbl = eng.code + " (" + TextFormat("%.0f RPM", eng.redline_rpm) + ") - " + eng.name + (is_car_stock ? " [ORIGEM]" : "");
-            entries.push_back(UpgradeEntry{eng.id, lbl, is_car_stock ? 0 : eng.swap_price, eq, unl, pv});
+        const std::string stock_id = cdef != nullptr ? cdef->stock_engine_id : std::string();
+        std::vector<const EngineDef*> found = FindSwapEngines(db, stock_id, engine_type_, engine_trait_);
+        if (found.empty()) {
+            engine_type_ = engine_trait_ = 0;
+            found = FindSwapEngines(db, stock_id, 0, 0);
+        }
+        std::stable_sort(found.begin(), found.end(), [&](const EngineDef* a, const EngineDef* b) {
+            if (engine_sort_ == 1) return a->peak_hp > b->peak_hp;
+            if (engine_sort_ == 2) return a->weight_kg < b->weight_kg;
+            return (a->id == stock_id ? 0 : a->swap_price) < (b->id == stock_id ? 0 : b->swap_price);
+        });
+        for (const EngineDef* eng : found) {
+            const bool is_car_stock = eng->id == stock_id;
+            const bool unl = car->unlocked_items.count(eng->id) > 0 || is_car_stock || (car->engine_id == eng->id);
+            entries.push_back(UpgradeEntry{eng->id, eng->code + "  " + eng->name + (is_car_stock ? " [ORIGEM]" : ""), is_car_stock ? 0 : eng->swap_price, draft_car_.engine_id == eng->id, unl,
+                                           WithEngine(db, *car, draft_car_, *eng)});
         }
     }
 
@@ -1291,7 +1229,16 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     DrawRectangleRounded(cmp, 0.08f, 6, Color{14, 18, 26, 242});
     DrawRectangleRoundedLinesEx(cmp, 0.08f, 6, 1.6f, Color{72, 92, 128, 220});
 
-    DrawText(sel.label.c_str(), 36, static_cast<int>(cmp.y + 10), 18, Color{250, 210, 55, 255});
+    const int index_now = IndexOf(db, *car);
+    const int index_new = IndexOf(db, shown_car);
+    const float badge_x = cmp.x + cmp.width - 78.0f;
+    DrawClassBadge(index_new, badge_x, cmp.y + 9.0f, 26.0f);
+    if (index_new != index_now) {
+        DrawClassBadge(index_now, badge_x - 94.0f, cmp.y + 9.0f, 26.0f);
+        const bool up = index_new > index_now;
+        DrawTextCentered(">", badge_x - 14.0f, cmp.y + 12.0f, 20, 20.0f, up ? Color{104, 240, 140, 255} : Color{255, 150, 120, 255});
+    }
+    DrawTextFit(sel.label, 36.0f, cmp.y + 10.0f, 18, badge_x - (index_new != index_now ? 106.0f : 12.0f) - 36.0f, Color{250, 210, 55, 255});
     std::string desc = GetComponentBriefDescription(mech_tab_idx_, db, sel.id);
     DrawTextFit(desc, 36.0f, cmp.y + 37.0f, 15, cmp.width - 28.0f, Color{192, 210, 235, 255});
 
@@ -1401,16 +1348,26 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     Rectangle list_box{730.0f, 134.0f, 528.0f, 510.0f};
     DrawRectangleRounded(list_box, 0.06f, 6, Color{12, 16, 24, 232});
 
-    int vis_rows = 8;
+    const bool engines = mech_tab_idx_ == 11;
+    float list_top = list_box.y + 10.0f;
+    if (engines) list_top = DrawEngineFilters(db, cdef != nullptr ? cdef->stock_engine_id : std::string(), in, audio, list_box);
+    const float row_h = engines ? 53.0f : 55.0f;
+    const int vis_rows = engines ? static_cast<int>((list_box.y + list_box.height - 52.0f - list_top) / row_h) : 8;
     int start = std::clamp(mech_item_idx_ - vis_rows / 2, 0, std::max(0, static_cast<int>(entries.size()) - vis_rows));
     for (int i = 0; i < vis_rows && (start + i) < static_cast<int>(entries.size()); ++i) {
         int idx = start + i;
         const auto& e = entries[idx];
-        Rectangle r{list_box.x + 10.0f, list_box.y + 10.0f + i * 55.0f, list_box.width - 20.0f, 49.0f};
+        Rectangle r{list_box.x + 10.0f, list_top + i * row_h, list_box.width - 20.0f, row_h - 6.0f};
         std::string tag = mech_tab_idx_ == 16 && e.price == 0 ? "[COMO NOVO]" : e.in_draft ? (mech_tab_idx_ == 16 ? "[A REPARAR]" : "[EM TESTE]") : (e.owned_already ? "[JÁ TUA]" : TextFormat("$%d", e.price));
-        std::string txt = e.label + "   " + tag;
-        if (DrawInteractiveButton(r, txt.c_str(), idx == mech_item_idx_,
-                                  e.in_draft ? Color{42, 155, 98, 255} : Color{44, 112, 210, 255}) && !show_cart_modal_) {
+        const std::string txt = engines ? std::string() : e.label + "   " + tag;
+        const bool pressed = DrawInteractiveButton(r, txt.c_str(), idx == mech_item_idx_, e.in_draft ? Color{42, 155, 98, 255} : Color{44, 112, 210, 255});
+        if (const EngineDef* eng = engines ? db.FindEngine(e.id) : nullptr) {
+            const float tag_w = static_cast<float>(MeasureText(tag.c_str(), 17));
+            DrawTextFit(e.label, r.x + 14.0f, r.y + 5.0f, 18, r.width - 42.0f - tag_w, RAYWHITE);
+            DrawText(tag.c_str(), static_cast<int>(r.x + r.width - 14.0f - tag_w), static_cast<int>(r.y + 6.0f), 17, e.owned_already ? Color{250, 214, 96, 255} : (save.money >= e.price ? Color{116, 246, 150, 255} : Color{255, 150, 138, 255}));
+            DrawTextFit(EngineSummary(*eng), r.x + 14.0f, r.y + 27.0f, 14, r.width - 28.0f, Color{194, 208, 234, 255});
+        }
+        if (pressed && !show_cart_modal_) {
             mech_item_idx_ = idx;
             install(e.id, e.in_draft, e.candidate_car);
         }
@@ -1880,6 +1837,13 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     }
     DrawText("ROTAÇÕES POR MINUTO (RPM)", static_cast<int>(plot.x + plot.width * 0.34f), static_cast<int>(plot.y + plot.height + 28), 13, Color{170, 182, 204, 255});
 
+    if (const float vtec = dyno_sim.Stats().vtec_rpm; vtec > min_rpm && vtec < max_rpm) {
+        const float px = plot.x + (vtec - min_rpm) / (max_rpm - min_rpm) * plot.width;
+        const bool in_now = dyno_sim.IsRunning() && dyno_sim.CurrentRpm() >= vtec;
+        const Color c = in_now ? Color{255, 74, 62, 255} : Color{196, 92, 84, 255};
+        for (float py = plot.y + 26.0f; py < plot.y + plot.height; py += 12.0f) DrawLineEx(Vector2{px, py}, Vector2{px, std::min(py + 6.0f, plot.y + plot.height)}, 1.6f, c);
+        DrawTextCentered(TextFormat("VTEC %.0f", vtec), px, plot.y + 6.0f, 15, 130.0f, c);
+    }
     const auto& pts = dyno_sim.Samples();
     for (size_t i = 1; i < pts.size(); ++i) {
         float x0 = plot.x + ((pts[i - 1].rpm - min_rpm) / (max_rpm - min_rpm)) * plot.width;
@@ -2059,12 +2023,14 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     sp.engine = MakeEngineSound(db, race_car_, race_session.PlayerStats(), pst.rpm, in.throttle, pst.current_boost_bar);
     sp.engine.active = !pst.engine_blown && !race_paused_;
     sp.engine.ignition_cut = pst.rev_limiter_timer > 0.0f;
+    sp.engine.hot_cam = pst.vtec_on;
     if (race_session.HasOpponent()) {
         const VehicleSimState& ost = race_session.Opponent();
         const bool pulling = race_session.Phase() == RacePhase::RACING && !ost.finished;
         sp.rival = MakeEngineSound(db, active_rival_car_, race_session.OpponentStats(), ost.rpm, pulling ? 1.0f : 0.15f, ost.current_boost_bar);
         sp.rival.active = !ost.engine_blown && !race_paused_;
         sp.rival.ignition_cut = ost.rev_limiter_timer > 0.0f;
+        sp.rival.hot_cam = ost.vtec_on;
         sp.rival_distance_m = ost.position_m - pst.position_m;
     }
     if (!race_paused_) {
