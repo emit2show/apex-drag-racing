@@ -193,14 +193,7 @@ void TrackRenderer::DrawPostcard(CarRenderer& car_renderer, const RaceConditions
     const Texture2D* lights = car_renderer.TryGetOptionalSprite(name + "_luz.png", may_load);
     const float road = box.height * 0.24f;
     const float tall = box.height - road;
-    int clip_x = static_cast<int>(box.x);
-    int clip_y = static_cast<int>(box.y);
-#ifdef __ANDROID__
-    // Phones have black bars around the picture, and the clipping counts from the corner of the glass
-    clip_x += (GetRenderWidth() - GetScreenWidth()) / 2;
-    clip_y += (GetRenderHeight() - GetScreenHeight()) / 2;
-#endif
-    BeginScissorMode(clip_x, clip_y, static_cast<int>(box.width), static_cast<int>(box.height));
+    // Everything stays inside the box by itself: clipping would miss it on phones, where the picture has black bars
     DrawRectangleRec(box, Color{20, 25, 38, 255});
     if (sky != nullptr) {
         DrawTexturePro(*sky, Rectangle{0.0f, 0.0f, static_cast<float>(sky->width), static_cast<float>(sky->height)}, Rectangle{box.x, box.y, box.width, tall}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
@@ -227,12 +220,11 @@ void TrackRenderer::DrawPostcard(CarRenderer& car_renderer, const RaceConditions
         const float t = static_cast<float>(GetTime());
         for (int i = 0; i < 80; ++i) {
             const float depth = 0.5f + 0.6f * Hash01(i, 3);
-            const float x = box.x + Hash01(i, 6) * box.width;
-            const float y = box.y + Wrap(Hash01(i, 8) * 400.0f + t * 700.0f * depth, box.height + 30.0f) - 30.0f;
+            const float x = box.x + 5.0f + Hash01(i, 6) * (box.width - 6.0f);
+            const float y = box.y + Wrap(Hash01(i, 8) * 400.0f + t * 700.0f * depth, box.height - 17.0f * depth);
             DrawLineEx(Vector2{x, y}, Vector2{x - 4.0f, y + 17.0f * depth}, 1.0f, Color{206, 220, 242, 105});
         }
     }
-    EndScissorMode();
 }
 
 void TrackRenderer::DrawLamps(const SceneView& v) {

@@ -46,6 +46,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 
 ## Vinis, carreiras e sons
 - Cenários: `tools/build_scenery.py` gera `data/assets/scenery/` (paisagem ao meio-dia em duas camadas, luzes da noite e céus). A hora e o clima são cores aplicadas por cima em `TrackRenderer::LookOf`. `drag_racing --cenarios <pasta>` tira uma fotografia de cada pista e clima.
+- Android: `GERAR_APK.bat` gera o apk e `TESTAR_APK.bat` experimenta-o num emulador do Android Studio (toques, fotografias e registo em `build-android/test`). Em Android não há ficheiros antes de `InitWindow()`, e `BeginScissorMode` ignora as faixas pretas do ecrã.
 - Vinis: `tools/build_vinyls.py` gera `data/assets/vinyls.png` (campos de distância) e `data/vinyls.json`. O editor está em `ui/vinyl_editor.cpp` e as cores prontas em `data/palette.json`.
 - Carreiras: `data/career.json` é gerado. Depois de mexer na física, nos carros ou nas peças, compilar `tools/career/times.cpp`, guardar a saída numa tabela e correr `python3 tools/career/build_career.py <tabela>`.
 - Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
