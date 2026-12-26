@@ -95,17 +95,23 @@ constexpr const char* kScript[] = {
     ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "B",
     // Test drive from the dealership, and another gauge from the pause menu
     "D", "D", "A", ".", "01b_garagem.png", "B", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
-    "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "A", ".", "B",
+    "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
     // Engine swap: the parts of the old engine must not follow
-    "U", "U", "U", "U", "A", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", "D", "D", "D", "D", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
+    "U", "U", "U", "U", "A", "l", ".", "03i_reparacoes.png", "l", "D", ".", "03h_chassis.png", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", "D", "D", "D", "D", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
     // Paint, vinyls and wheels
     "D", "A", "r", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "r", ".", "04m_rodas.png", "B", ".",
     // Keep the setup of this car and look at its price again
     "X", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
+    // Tuning: every tab, then the automatic one
+    "D", "A", "r", ".", "D", "D", ".", ".", ".", "06c_motor.png", "r", "D", "D", "D", "D", "D", ".", "06d_chassis.png", "r", ".", "06b_luzes.png", "r", "Y", ".", ".", ".", ".", ".", "06e_automatica.png", "B",
+    // Handicap race
+    "U", "U", "U", "U", "A", ".", "07b_treino.png", "r", ".", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".",
+    // Help
+    "U", "U", "U", "A", ".", "07e_ajuda_carro.png", "r", ".", "07f_ajuda.png", "r", "r", ".", "07g_ajuda.png", "l", "l", "r", "r", "r", "r", ".", "07h_ajuda.png", "B",
     // Saved games, and out through the menu
-    "D", "D", "D", "D", "D", "A", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "U", ".", "A", "."};
+    "U", "A", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "U", ".", "A", "."};
 
 const char* PressScripted(InputState& in, const char* step) {
     if (step[1] != '\0') return step;
@@ -153,6 +159,7 @@ bool ExportFrame(const std::string& dir, const char* name) {
 
 int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
     if (!initialized_) return 1;
+    audio_.SetMasterVolume(0.0f);
 
     // Showcase garage: tuned & customized cars so the layered renderer is visible in the captures
     {

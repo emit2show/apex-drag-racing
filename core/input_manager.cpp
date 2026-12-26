@@ -179,6 +179,8 @@ void InputManager::Poll(float dt) {
         };
         const Vector2 ls = stick(GAMEPAD_AXIS_LEFT_X, GAMEPAD_AXIS_LEFT_Y);
         const Vector2 rs = stick(GAMEPAD_AXIS_RIGHT_X, GAMEPAD_AXIS_RIGHT_Y);
+        // The triggers of the Switch are only on or off: the left stick feeds the throttle in little by little
+        if (race_touch_active_) s.throttle = std::max(s.throttle, std::clamp(-ls.y * 1.1f, 0.0f, 1.0f));
         s.left_stick = Vector2{s.left_stick.x + ls.x, s.left_stick.y + ls.y};
         s.right_stick = Vector2{s.right_stick.x + rs.x, s.right_stick.y + rs.y};
         s.l_held = s.l_held || IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1);

@@ -7,6 +7,13 @@ Primeira versão pública para Nintendo Switch (homebrew).
 - Vinis novos (mais de 100), com camadas e colocação direta no carro, e 48 cores prontas
 - Som próprio para cada motor, que muda com o escape, e som de pneus novo
 - Troca de motor e de tração (FWD, RWD, AWD)
+- ECU a sério: combustível, pressão, ignição, mistura e anti-lag, com detonação quando faltam octanas
+- Afinação automática, tempo previsto para cada alteração e uma explicação ao lado de cada ajuste
+- Autoblocante, suspensão regulável, barra anti-cavalinho e caixas automáticas de drag com trava de transmissão
+- Cada corrida tem o seu dia: temperatura, altitude e aderência
+- Motor, turbo, caixa e pneus gastam-se e reparam-se na oficina
+- Corridas com handicap, em que ganha quem é mais regular
+- Página de Ajuda com guia de afinação, problemas e soluções, e conselhos para o teu carro
 - Pneus que rebentam, embraiagens que se gastam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
 - Rateres no escape dos carros modificados e até 4 garrafas de nitro
 - Garagem para escolheres o carro

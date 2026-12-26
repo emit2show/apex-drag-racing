@@ -87,6 +87,9 @@ bool GameDatabase::LoadAll(std::string& out_error) {
     palette_.clear();
     drivetrains_.clear();
     bottle_prices_.clear();
+    fuels_.clear();
+    places_.clear();
+    help_.clear();
     careers_.clear();
     starters_.clear();
     wheel_art_ = WheelArtSheet{};
@@ -167,6 +170,28 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             }
         }
 
+        {
+            nlohmann::json j;
+            if (!load_json_doc("tracks.json", j)) return false;
+            for (const auto& jp : j.at("places")) {
+                const auto air = jp.at("air_c").get<std::vector<float>>();
+                const auto prep = jp.at("prep").get<std::vector<float>>();
+                if (air.size() != 2 || prep.size() != 2) continue;
+                places_.push_back(TrackPlace{jp.at("name").get<std::string>(), jp.at("altitude_m").get<float>(), air[0], air[1], prep[0], prep[1]});
+            }
+        }
+
+        {
+            nlohmann::json j;
+            if (!load_json_doc("help.json", j)) return false;
+            for (const auto& js : j.at("sections")) {
+                HelpSection section;
+                section.title = js.at("title").get<std::string>();
+                for (const auto& jt : js.at("topics")) section.topics.push_back(HelpTopic{jt.at("title").get<std::string>(), jt.at("text").get<std::string>()});
+                help_.push_back(std::move(section));
+            }
+        }
+
         // 2. Load parts.json
         {
             nlohmann::json j;
@@ -197,6 +222,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.boost_heat_mult = jm.value("boost_heat_mult", 1.0f);
                 m.boost_torque = jm.value("boost_torque", 0.0f);
                 m.airflow_mult = jm.value("airflow_mult", 1.0f);
+                m.diff_lock = jm.value("diff_lock", 0.0f);
                 if (jm.contains("caliper_color")) {
                     m.caliper_color = ParseRGBArray(jm.at("caliper_color"));
                 }
@@ -238,6 +264,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 g.efficiency = jg.value("efficiency", 0.91f);
                 g.weight_kg = jg.value("weight_kg", 0.0f);
                 g.top_speed_gear = jg.value("top_speed_gear", g.gears);
+                g.stall_max = jg.value("stall_max", 0.0f);
+                g.transbrake = jg.value("transbrake", false);
                 g.ratios = jg.at("ratios").get<std::vector<float>>();
                 gearboxes_.push_back(g);
             }
@@ -245,6 +273,11 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 drivetrains_.push_back(DrivetrainDef{jd.at("type").get<std::string>(), jd.at("name").get<std::string>(), jd.at("description").get<std::string>(),
                                                      jd.at("price").get<int>(), jd.at("weight_kg").get<float>(), jd.at("front_pct").get<float>(),
                                                      jd.at("efficiency").get<float>()});
+            }
+            for (const auto& jf : j.at("fuels")) {
+                fuels_.push_back(FuelDef{jf.at("id").get<std::string>(), jf.at("name").get<std::string>(), jf.at("description").get<std::string>(),
+                                         jf.at("octane").get<float>(), jf.at("power").get<float>(), jf.at("heat").get<float>(),
+                                         jf.at("run_price").get<int>(), jf.at("min_ecu").get<int>()});
             }
             for (const auto& jb : j.at("nitrous_bottles")) bottle_prices_.emplace_back(jb.at("count").get<int>(), jb.at("price").get<int>());
             for (const auto& jn : j.at("nitrous")) {
@@ -320,6 +353,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 c.price = jc.at("price").get<int>();
                 c.stock_tires_id = jc.value("stock_tires_id", c.stock_tires_id);
                 c.drag_cd = jc.at("drag_cd").get<float>();
+                c.traction_control = jc.value("traction_control", 0.0f);
                 if (jc.contains("chassis")) {
                     const auto& ch = jc.at("chassis");
                     c.chassis.tire = ch.value("tire", c.chassis.tire);
@@ -542,6 +576,7 @@ void GameDatabase::InstallGearbox(OwnedCar& car, const std::string& gearbox_id) 
     const GearboxDef* box = FindGearbox(gearbox_id);
     if (def == nullptr || box == nullptr) return;
     car.gearbox_id = gearbox_id;
+    car.tuning.auto_shift = box->type == "AUTO" || (box->type == "STOCK" && def->chassis.gearbox_type == "AUTO");
     if (box->ratios.empty()) {
         car.tuning.gear_ratios = def->gear_ratios;
         car.tuning.final_drive = def->final_drive;
@@ -551,6 +586,7 @@ void GameDatabase::InstallGearbox(OwnedCar& car, const std::string& gearbox_id) 
 
     // Aim the gear that sets top speed at the speed the engine can actually push through the air
     const ComputedCarStats st = ComputeCarStats(car);
+    if (box->stall_max > 0.0f) car.tuning.stall_rpm = std::round(std::clamp(st.peak_torque_rpm * 0.88f, 2200.0f, box->stall_max) / 50.0f) * 50.0f;
     const float area = 0.82f * def->chassis.width_m * def->chassis.height_m;
     const float watts = st.peak_hp * 735.5f * st.driveline_efficiency;
     const float v_max = std::cbrt(watts / (0.5f * 1.20f * def->drag_cd * area)) * 0.97f;
@@ -625,6 +661,7 @@ OwnedCar GameDatabase::CreateStockOwnedCar(const CarDef& car_def, int uid) const
     oc.tuning.ride_height_offset_mm = 0.0f;
     oc.tuning.suspension_stiffness = 0.55f;
     oc.tuning.tire_pressure_psi = 28.0f;
+    oc.tuning.auto_shift = car_def.chassis.gearbox_type == "AUTO";
 
     const EngineDef* eng = FindEngine(oc.engine_id);
     if (eng != nullptr) {
@@ -670,7 +707,7 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.weight_id = pick_stage("weight_reduction", st);
     oc.brakes_id = pick_stage("brakes", st);
     oc.clutch_id = pick_stage("clutch", st);
-    oc.tires_id = pick_stage("tires", rival.is_boss ? std::min(4, st + 1) : st);
+    oc.tires_id = pick_stage("tires", std::max(PartStage(cdef->stock_tires_id), rival.is_boss ? std::min(4, st + 1) : st));
 
     if (FindForcedInduction(rival.fi_id) != nullptr) oc.fi_id = rival.fi_id;
     if (FindNitrous(rival.nos_id) != nullptr) oc.nos_id = rival.nos_id;
@@ -706,6 +743,8 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.tuning.launch_control_rpm = std::round((stats.idle_rpm + (stats.redline_rpm - stats.idle_rpm) * 0.62f) / 100.0f) * 100.0f;
     if (!rival.gearbox_id.empty()) InstallGearbox(oc, rival.gearbox_id);
     if (rival.final_drive > 0.1f) oc.tuning.final_drive = rival.final_drive;
+    oc.tuning.fuel_id = "race";
+    oc.tuning.antilag = st >= 3 ? 2 : (st == 2 ? 1 : 0);
     return oc;
 }
 
@@ -750,8 +789,10 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         owned.intake_id, owned.exhaust_id, owned.camshaft_id,
         owned.internals_id, owned.ecu_id, owned.weight_id,
         owned.brakes_id, owned.clutch_id, owned.tires_id,
-        owned.intercooler_id, owned.oil_cooler_id, owned.fuel_cooler_id
+        owned.intercooler_id, owned.oil_cooler_id, owned.fuel_cooler_id,
+        owned.diff_id, owned.suspension_id, owned.wheelie_id
     };
+    float diff_lock = 0.0f;
 
     for (const auto& pid : part_ids) {
         const MechPartDef* mp = FindMechPart(pid);
@@ -770,10 +811,11 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         }
         st.boost_heat_mult *= mp->boost_heat_mult;
         st.airflow_mult *= mp->airflow_mult;
+        if (mp->category == "differential") diff_lock = mp->diff_lock * (mp->stage >= 3 ? 1.0f : std::clamp(owned.tuning.diff_lock, 0.0f, 1.0f));
         // It takes an open exhaust to hear it, and a remapped ECU to throw fuel at it
         if (mp->category == "exhaust") st.crackle += mp->exhaust_bass * 0.62f;
         if (mp->category == "ecu") {
-            st.traction_control = mp->traction_control;
+            st.traction_control = std::max(mp->traction_control, car->traction_control);
             st.crackle += static_cast<float>(mp->stage) * 0.16f;
         }
         if (mp->category == "clutch") {
@@ -797,6 +839,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         box_eff = box->efficiency;
         weight += box->weight_kg;
         st.torque_converter = (box->type == "AUTO");
+        st.transbrake = box->transbrake;
     } else {
         st.torque_converter = (car->chassis.gearbox_type == "AUTO");
     }
@@ -809,15 +852,25 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         st.front_weight_shift = drive_now->front_pct - drive_stock->front_pct;
     }
 
+    // Tying both wheels together stops one of them from spinning alone. At the front it also fights the steering
+    const std::string& drive = owned.Drive(*car);
+    if (drive == "FWD") st.diff_gain = 0.065f * std::max(0.0f, 1.0f - (diff_lock - 0.5f) * (diff_lock - 0.5f) * 4.0f);
+    else st.diff_gain = (drive == "AWD" ? 0.050f : 0.075f) * diff_lock;
+    st.gearbox_abuse = 1.0f + 0.6f * diff_lock;
+    st.engine_health = owned.Health(WearPart::ENGINE);
+    st.turbo_health = owned.Health(WearPart::TURBO);
+    st.gearbox_health = owned.Health(WearPart::GEARBOX);
+    st.tire_health = owned.Health(WearPart::TIRES);
+
     st.total_weight_kg = std::max(520.0f, weight * weight_mult);
     st.idle_rpm = eng->idle_rpm;
     st.redline_rpm = eng->redline_rpm + rpm_bonus;
     st.max_rpm = eng->max_rpm + rpm_bonus;
     st.max_safe_temp_c = eng->max_temp_c + max_temp_bonus;
-    st.shift_duration_sec = std::max(0.03f, shift_time * shift_mult);
+    st.shift_duration_sec = std::max(0.03f, shift_time * shift_mult) * (1.6f - 0.6f * st.gearbox_health);
     st.shift_power_cut = power_cut;
     st.driveline_efficiency = box_eff;
-    st.base_tire_grip = 0.97f + grip_bonus;
+    st.base_tire_grip = (0.97f + grip_bonus) * (0.84f + 0.16f * st.tire_health);
 
     // A factory clutch carries the factory engine with a safety margin; big power needs a stronger one
     const float stock_tq = stock_eng ? stock_eng->peak_torque_nm : eng->peak_torque_nm;
@@ -839,6 +892,8 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         st.max_boost_bar = (st.has_turbo || st.has_supercharger) ? std::max(0.3f, eng->stock_boost_bar * 1.35f) : 0.0f;
     }
 
+    if (st.has_turbo) st.max_boost_bar *= 0.78f + 0.22f * st.turbo_health;
+
     float target_boost = std::clamp(owned.tuning.boost_target_bar, 0.0f, st.max_boost_bar);
 
     // Scan curve at full target boost (without nitrous) to report dyno peak HP & Torque
@@ -857,10 +912,14 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         }
     }
 
+    // Road cars creep off the line with a tight converter; the ones made for the strip let the engine rev first
+    const GearboxDef* fitted = FindGearbox(owned.gearbox_id);
+    if (fitted != nullptr && fitted->stall_max > 0.0f) st.stall_rpm = std::clamp(owned.tuning.stall_rpm, 1800.0f, fitted->stall_max);
+    else st.stall_rpm = std::clamp(st.idle_rpm + (st.peak_torque_rpm - st.idle_rpm) * 0.75f, 2200.0f, 3200.0f);
     return st;
 }
 
-float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active) const {
+float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density) const {
     const EngineDef* eng = FindEngine(owned.engine_id);
     if (eng == nullptr) return 150.0f;
 
@@ -897,6 +956,18 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
 
     if (const MechPartDef* ic = FindMechPart(owned.intercooler_id)) fi_mult *= 1.0f + ic->boost_torque * std::clamp(current_boost_bar, 0.0f, 1.5f);
     float final_tq = na_base_tq * fi_mult * mech_torque_mult;
+
+    // Spark and mixture: each has one best point, and the factory map stays short of it to be safe
+    const CarTuning& t = owned.tuning;
+    const float best_lambda = (current_boost_bar > 0.15f) ? 0.82f : 0.88f;
+    const float spark = (1.0f - 0.0014f * (t.ignition_deg - 5.0f) * (t.ignition_deg - 5.0f)) / 0.965f;
+    const float mixture = (1.0f - 7.0f * (t.lambda - best_lambda) * (t.lambda - best_lambda)) / (1.0f - 7.0f * (0.84f - best_lambda) * (0.84f - best_lambda));
+    final_tq *= std::max(0.5f, spark * mixture);
+    if (const FuelDef* fuel = FindFuel(t.fuel_id)) final_tq *= fuel->power;
+    // A turbo makes up for part of the air that is missing
+    const bool boosted = current_boost_bar > 0.15f;
+    final_tq *= boosted ? 1.0f + (air_density - 1.0f) * 0.55f : air_density;
+    final_tq *= 0.74f + 0.26f * owned.Health(WearPart::ENGINE);
 
     // A compressor can only move so much air: power flattens out as it nears its limit
     float hp_limit = 0.0f;

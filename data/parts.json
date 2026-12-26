@@ -261,7 +261,7 @@
     {
       "id": "ecu_s2",
       "category": "ecu",
-      "name": "ECU Piggyback + Anti-Lag",
+      "name": "ECU Programável + Anti-Lag",
       "stage": 2,
       "price": 2600,
       "torque_mult": 1.053,
@@ -276,7 +276,7 @@
     {
       "id": "ecu_s3",
       "category": "ecu",
-      "name": "ECU Standalone Motorsport + E85",
+      "name": "ECU Standalone Motorsport",
       "stage": 3,
       "price": 7900,
       "torque_mult": 1.086,
@@ -704,6 +704,92 @@
       "weight_delta_kg": 5,
       "heat_mult": 0.77,
       "max_temp_bonus_c": 4
+    },
+    {
+      "id": "diff_stock",
+      "category": "differential",
+      "name": "Diferencial de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "diff_lock": 0.0
+    },
+    {
+      "id": "diff_s1",
+      "category": "differential",
+      "name": "Autoblocante de Discos 1.5 Vias",
+      "stage": 1,
+      "price": 1900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 3,
+      "diff_lock": 0.6
+    },
+    {
+      "id": "diff_s2",
+      "category": "differential",
+      "name": "Autoblocante de Competição 2 Vias",
+      "stage": 2,
+      "price": 4200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 4,
+      "diff_lock": 0.85
+    },
+    {
+      "id": "diff_s3",
+      "category": "differential",
+      "name": "Bloqueio Total (Spool) de Drag",
+      "stage": 3,
+      "price": 3600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -3,
+      "diff_lock": 1.0
+    },
+    {
+      "id": "susp_stock",
+      "category": "suspension",
+      "name": "Suspensão de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "susp_s1",
+      "category": "suspension",
+      "name": "Coilovers Reguláveis",
+      "stage": 1,
+      "price": 2200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -6
+    },
+    {
+      "id": "susp_s2",
+      "category": "suspension",
+      "name": "Amortecedores de Drag Reguláveis",
+      "stage": 2,
+      "price": 5800,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -9,
+      "shock_control": 1.0
+    },
+    {
+      "id": "wheelie_none",
+      "category": "wheelie_bar",
+      "name": "Sem Barra Anti-Cavalinho",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "wheelie_s1",
+      "category": "wheelie_bar",
+      "name": "Barra Anti-Cavalinho Regulável",
+      "stage": 1,
+      "price": 2600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 14
     }
   ],
   "forced_induction": [
@@ -1622,6 +1708,45 @@
       "description": "Degraus curtos que seguram o turbo sempre em pressão."
     },
     {
+      "id": "gearbox_a2_drag",
+      "name": "2 Vel. Automática de Drag",
+      "type": "AUTO",
+      "gears": 2,
+      "price": 7400,
+      "shift_time_sec": 0.06,
+      "power_cut": 0.15,
+      "efficiency": 0.92,
+      "weight_kg": -18,
+      "top_speed_gear": 2,
+      "ratios": [
+        1.8,
+        1.0
+      ],
+      "stall_max": 6500,
+      "transbrake": true,
+      "description": "Só uma passagem e trava de transmissão: arranca no instante em que largas o botão. Quer muito binário."
+    },
+    {
+      "id": "gearbox_a3_drag",
+      "name": "3 Vel. Automática de Drag",
+      "type": "AUTO",
+      "gears": 3,
+      "price": 8600,
+      "shift_time_sec": 0.07,
+      "power_cut": 0.18,
+      "efficiency": 0.9,
+      "weight_kg": 4,
+      "top_speed_gear": 3,
+      "ratios": [
+        2.48,
+        1.48,
+        1.0
+      ],
+      "stall_max": 6000,
+      "transbrake": true,
+      "description": "A preferida dos turbos grandes: trava de transmissão para encher o turbo na linha e conversor regulável."
+    },
+    {
       "id": "gearbox_a8_auto",
       "name": "8 Vel. Automática Reforçada",
       "type": "AUTO",
@@ -1642,7 +1767,8 @@
         0.84,
         0.67
       ],
-      "description": "Primeira muito curta e conversor de binário: arranca forte com motores grandes."
+      "description": "Primeira muito curta e conversor de binário: arranca forte com motores grandes.",
+      "stall_max": 4200
     },
     {
       "id": "gearbox_a9_auto",
@@ -1666,7 +1792,8 @@
         0.72,
         0.6
       ],
-      "description": "Muita desmultiplicação em baixo. As últimas duas são para a autoestrada."
+      "description": "Muita desmultiplicação em baixo. As últimas duas são para a autoestrada.",
+      "stall_max": 4200
     },
     {
       "id": "gearbox_a10_auto",
@@ -1691,41 +1818,93 @@
         0.69,
         0.64
       ],
-      "description": "Dez degraus muito juntos: o motor quase não sai da rotação de potência máxima."
+      "description": "Dez degraus muito juntos: o motor quase não sai da rotação de potência máxima.",
+      "stall_max": 4200
     }
   ],
   "drivetrains": [
-      {
-          "type": "FWD",
-          "name": "Tração à frente (FWD)",
-          "price": 4800,
-          "weight_kg": 0,
-          "front_pct": 2.5,
-          "efficiency": 1.02,
-          "description": "O mais leve e o que menos potência perde. No arranque a frente alivia e as rodas patinam: bom com pouca potência."
-      },
-      {
-          "type": "RWD",
-          "name": "Tração atrás (RWD)",
-          "price": 9500,
-          "weight_kg": 28,
-          "front_pct": 0,
-          "efficiency": 1.0,
-          "description": "No arranque o peso vai para trás e carrega as rodas motrizes. Com muita potência exige pneus largos e macios."
-      },
-      {
-          "type": "AWD",
-          "name": "Tração total (AWD)",
-          "price": 21000,
-          "weight_kg": 92,
-          "front_pct": 1.0,
-          "efficiency": 0.945,
-          "description": "Agarra com as quatro rodas e arranca muito melhor. Pesa mais e perde potência: em 1/2 e 1 milha nota-se."
-      }
+    {
+      "type": "FWD",
+      "name": "Tração à frente (FWD)",
+      "price": 4800,
+      "weight_kg": 0,
+      "front_pct": 2.5,
+      "efficiency": 1.02,
+      "description": "O mais leve e o que menos potência perde. No arranque a frente alivia e as rodas patinam: bom com pouca potência."
+    },
+    {
+      "type": "RWD",
+      "name": "Tração atrás (RWD)",
+      "price": 9500,
+      "weight_kg": 28,
+      "front_pct": 0,
+      "efficiency": 1.0,
+      "description": "No arranque o peso vai para trás e carrega as rodas motrizes. Com muita potência exige pneus largos e macios."
+    },
+    {
+      "type": "AWD",
+      "name": "Tração total (AWD)",
+      "price": 21000,
+      "weight_kg": 92,
+      "front_pct": 1.0,
+      "efficiency": 0.945,
+      "description": "Agarra com as quatro rodas e arranca muito melhor. Pesa mais e perde potência: em 1/2 e 1 milha nota-se."
+    }
   ],
   "nitrous_bottles": [
-    {"count": 2, "price": 6500},
-    {"count": 3, "price": 17500},
-    {"count": 4, "price": 42000}
+    {
+      "count": 2,
+      "price": 6500
+    },
+    {
+      "count": 3,
+      "price": 17500
+    },
+    {
+      "count": 4,
+      "price": 42000
+    }
+  ],
+  "fuels": [
+    {
+      "id": "gas95",
+      "name": "Gasolina 95",
+      "octane": 95,
+      "power": 0.985,
+      "heat": 1.03,
+      "run_price": 12,
+      "min_ecu": 0,
+      "description": "A mais barata. Chega para motores de série; com mais pressão ou ignição, o motor detona."
+    },
+    {
+      "id": "gas98",
+      "name": "Gasolina 98",
+      "octane": 98,
+      "power": 1.0,
+      "heat": 1.0,
+      "run_price": 18,
+      "min_ecu": 0,
+      "description": "O ponto de partida: aguenta afinações leves e turbos de origem."
+    },
+    {
+      "id": "e85",
+      "name": "Etanol E85",
+      "octane": 107,
+      "power": 1.03,
+      "heat": 0.88,
+      "run_price": 30,
+      "min_ecu": 2,
+      "description": "Arrefece a combustão e aguenta muita pressão. Gasta mais e precisa de uma ECU programável."
+    },
+    {
+      "id": "race",
+      "name": "Gasolina de corrida 116",
+      "octane": 116,
+      "power": 1.012,
+      "heat": 0.95,
+      "run_price": 140,
+      "min_ecu": 0,
+      "description": "Quase impossível de detonar. É cara: guarda-a para pressões acima dos 2 bar."
+    }
   ]
 }

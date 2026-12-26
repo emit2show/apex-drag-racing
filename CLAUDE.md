@@ -30,6 +30,11 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 ## 6. Estrutura Modular Obrigatória
 - `core/` — Gestão da aplicação, carregamento da base de dados JSON, estado global do jogador, Save System (`sdmc:/switch/drag_racing/save.json` na Switch e `save.json` no PC) e mapeamento unificado de Input (Joy-Con / Pro Controller + Teclado).
 - `physics/` — Simulação longitudinal 2.5D em fixed timestep, transmissão manual obrigatória, embraiagem, launch control, burnout/aquecimento de pneus, Christmas Tree (tempo de reação + Red Light), sobreaquecimento/explosão do motor, IA dos rivais e cálculo de Dyno.
+  - `physics/auto_tune.*` simula corridas sem rival visível (`SimulateRun`), afina o carro sozinho (`AutoTune`) e dá conselhos (`AdviseCar`, `AdviseRun`).
+  - `RaceRules` leva as condições do dia, a ajuda de tração e o handicap. Os rivais têm `luck == 0`: não gastam peças nem detonam; `steady_rival` tira-lhes os erros (tabelas e simulações).
+  - Depois de mexer na física, gerar de novo `data/career.json` com `tools/career/`.
+- `core/car_care.cpp` — Condições do dia, octanas em falta (`KnockExcess`) e preço das reparações.
+- `ui/ui_tuning.cpp`, `ui/ui_help.cpp` — Afinação por separadores e Ajuda (textos em `data/help.json`).
 - `audio/` — Sintetizador de áudio procedural em tempo real via `AudioStream` do Raylib (harmónicos de 4 cil, 5 cil, 6 em linha, Boxer, V6, V8, V10, V12, W16 e Rotativo, escape desportivo, turbo spool, blow-off valve, screech de pneus e estouros de backfire).
 - `render/` — Renderizador vetorial/procedural 2.5D por camadas (suportando sprites PNG opcionais em `assets/`), pintura (sólida, metálica, perolada, mate), vinis multi-camada, néons com reflexo no asfalto, travões, interior/bancos/roll cage, transferência de peso/wheelie, fumo volumétrico, chamas de backfire/nitro e pista de drag detalhada.
 - `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 4 estilos de HUD selecionáveis.

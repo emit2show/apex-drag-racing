@@ -224,11 +224,17 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     DrawRectangleRoundedLinesEx(mode_box, 0.2f, 6, 1.4f, edge);
     if (session.HasOpponent()) {
         DrawTextFit(opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{255, 200, 72, 255});
-        DrawTextFit(is_pink_slips ? std::string("APOSTA: O TEU CARRO!") : std::string("Aposta: ") + FormatMoney(cash_stake), 28.0f, 41.0f, 16, 254.0f,
+        DrawTextFit(is_pink_slips ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : std::string("Aposta: ") + FormatMoney(cash_stake), 28.0f, 41.0f, 16, 254.0f,
                     is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
         DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
         DrawTextFit(using_gamepad ? "[+] Pausa" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 15, 254.0f, Color{170, 184, 210, 255});
+    }
+
+    if (const RaceConditions& day = session.Rules().conditions; !day.place.empty()) {
+        const Rectangle place{16.0f, 68.0f, 278.0f, 24.0f};
+        DrawRectangleRounded(place, 0.35f, 6, panel);
+        DrawTextFit(TextFormat("%s  |  ar %.0f°C  |  aderência %+.0f%%", day.place.c_str(), day.air_c, (day.SurfaceGrip() - 1.0f) * 100.0f), 28.0f, 73.0f, 14, 256.0f, Color{186, 202, 230, 255});
     }
 
     // Slim status strip along the bottom: it never covers the car
@@ -305,7 +311,11 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     } else if (session.Phase() == RacePhase::TREE_COUNTDOWN) {
         Rectangle c_card{static_cast<float>(sw / 2 - 260), 74.0f, 520.0f, 66.0f};
         DrawRectangleRounded(c_card, 0.2f, 6, Color{12, 16, 24, 232});
-        DrawText("PREPARA O ARRANQUE! (CAIXA MANUAL)", static_cast<int>(c_card.x + 34), static_cast<int>(c_card.y + 10), 18, Color{255, 200, 45, 255});
+        const float my_wait = session.PlayerDelaySec() - session.OpponentDelaySec();
+        const std::string title = !session.Rules().Handicap() ? std::string("PREPARA O ARRANQUE!")
+                                  : my_wait > 0.0f ? std::string(TextFormat("O RIVAL SAI PRIMEIRO: ESPERA %.2f s PELO TEU VERDE", my_wait))
+                                                   : std::string(TextFormat("SAIS PRIMEIRO, %.2f s ANTES DO RIVAL", -my_wait));
+        DrawTextCentered(title, c_card.x + c_card.width * 0.5f, c_card.y + 10.0f, 18, c_card.width - 24.0f, Color{255, 200, 45, 255});
         const char* launch_hint = using_gamepad
                                       ? "Segura [L Embraiagem] + [ZR] p/ Launch Control; larga L no VERDE!"
                                       : "Segura [SHIFT Embraiagem] + [W] p/ Launch Control; larga no VERDE!";
@@ -330,7 +340,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     if (st.engine_blown) {
         Rectangle blow_box{static_cast<float>(sw / 2 - 190), 172.0f, 380.0f, 54.0f};
         DrawRectangleRounded(blow_box, 0.2f, 6, Color{185, 22, 24, 240});
-        DrawText(st.rev_warning > 0.95f ? "O MOTOR PARTIU NO CORTE!" : "MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
+        DrawText(st.over_revved ? "O MOTOR PASSOU DAS ROTAÇÕES E PARTIU!" : st.knock_seconds > 0.8f ? "O MOTOR DETONOU E PARTIU!" : st.rev_warning > 0.95f ? "O MOTOR PARTIU NO CORTE!" : "MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
     } else {
         float y = 172.0f;
         auto warn = [&](const char* text, bool serious) {
@@ -343,6 +353,9 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         if (st.tire_blown) warn("REBENTOU UM PNEU!", true);
         else if (st.tire_risk > 0.12f) warn("PNEUS A ARDER: PODEM REBENTAR", true);
         else if (st.tire_risk > 0.004f) warn("Pneus demasiado quentes", false);
+        if (st.missed_shift_timer > 0.0f) warn("A MUDANÇA NÃO ENTROU", true);
+        if (st.knock > 3.0f) warn("A DETONAR: FALTAM OCTANAS", true);
+        else if (st.knock > 0.5f) warn("O motor está a detonar", false);
         if (st.rev_warning > 0.95f) warn("NO CORTE: O MOTOR PODE PARTIR", true);
         else if (st.rev_warning > 0.45f) warn("Larga o corte: sobe a mudança", false);
         else if (st.engine_risk > 0.08f) warn("MOTOR NO LIMITE: PODE ESTOURAR", true);

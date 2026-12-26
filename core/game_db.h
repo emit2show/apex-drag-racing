@@ -36,6 +36,20 @@ public:
         }
         return nullptr;
     }
+    const std::vector<FuelDef>& Fuels() const { return fuels_; }
+    const FuelDef* FindFuel(const std::string& id) const {
+        for (const auto& f : fuels_) {
+            if (f.id == id) return &f;
+        }
+        return nullptr;
+    }
+    const std::vector<HelpSection>& Help() const { return help_; }
+    const std::vector<TrackPlace>& Places() const { return places_; }
+    // Weather of a race: the same number always gives the same day
+    RaceConditions RollConditions(uint32_t day) const;
+    // Parts and labour to make a worn part new again
+    int RepairPrice(const OwnedCar& car, WearPart part) const;
+
     static constexpr int kMaxBottles = 4;
     // Cost of going from the bottles a car has to this number of them; each extra one costs a lot more
     int BottlePrice(int owned, int wanted) const {
@@ -55,7 +69,13 @@ public:
     OwnedCar CreateStockOwnedCar(const CarDef& car_def, int uid) const;
     OwnedCar BuildRivalOwnedCar(const RivalDef& rival) const;
     ComputedCarStats ComputeCarStats(const OwnedCar& owned) const;
-    float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active) const;
+    float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density = 1.0f) const;
+    // Octane that is missing for this map at full load; above zero the engine detonates
+    float KnockExcess(const OwnedCar& owned, float boost_bar, bool nitro_active, float air_c = 20.0f, float engine_c = 90.0f) const;
+    int PartStage(const std::string& id) const {
+        const MechPartDef* mp = FindMechPart(id);
+        return mp != nullptr ? mp->stage : 0;
+    }
 
 private:
     float InterpolateRawTorque(const EngineDef& eng, float rpm) const;
@@ -72,6 +92,9 @@ private:
     std::vector<BodyKitDef> body_kits_;
     std::vector<DrivetrainDef> drivetrains_;
     std::vector<std::pair<int, int>> bottle_prices_;
+    std::vector<FuelDef> fuels_;
+    std::vector<TrackPlace> places_;
+    std::vector<HelpSection> help_;
     VinylCatalog vinyls_;
     std::vector<NamedColor> palette_;
     WheelArtSheet wheel_art_;

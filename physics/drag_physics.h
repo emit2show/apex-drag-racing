@@ -67,6 +67,16 @@ struct VehicleSimState {
     bool engine_blown = false;
     bool just_blew_engine = false;
     float engine_risk = 0.0f;       // chance per second of the engine letting go at this temperature
+    float knock = 0.0f;             // octane missing right now, 0 = burning cleanly
+    float knock_seconds = 0.0f;     // time spent detonating in this run
+    float spin_seconds = 0.0f;      // time spent past the grip of the tyres
+    float limiter_seconds = 0.0f;
+    float engine_health = 1.0f;     // what the run leaves of each part, 1 = new
+    float turbo_health = 1.0f;
+    float gearbox_health = 1.0f;
+    float tire_health = 1.0f;
+    float missed_shift_timer = 0.0f;  // the gear did not go in
+    bool over_revved = false;       // a downshift threw the engine past what it can take
     float rev_stress = 0.0f;        // seconds spent on the rev limiter, forgotten slowly
     float rev_warning = 0.0f;       // share of what the engine can take, 1 = it may break any moment
     float tire_risk = 0.0f;         // the same for the driven tyres
@@ -91,6 +101,7 @@ struct VehicleSimState {
     float last_throttle = 0.0f;
     bool clutch_slipping = false;   // engine torque beats a closed clutch
     float accel_filtered = 0.0f;    // load transfer follows the body, not the instant force
+    float accel_rate = 0.0f;
     float front_lift = 0.0f;        // share of the weight lifted off the front wheels
     float best_shift_rpm = 7000.0f;
     ShiftLights lights;
@@ -112,6 +123,19 @@ struct VehicleSimState {
     TelemetryData telemetry;
 };
 
+// Rules of a race besides the distance
+struct RaceRules {
+    RaceConditions conditions;
+    bool traction_help = false;     // eases off the throttle for the player when the tyres let go
+    bool rival_only = false;        // simulations: the player's lane stays empty
+    float rival_trim = -1.0f;       // simulations: how well the driver holds the tyres at their limit, below 0 = by skill
+    bool steady_rival = false;      // the rival never makes a mistake (tables and simulations)
+    // Handicap race: each driver says his time beforehand and the slower one leaves first. 0 = heads-up
+    float player_dial_sec = 0.0f;
+    float opponent_dial_sec = 0.0f;
+    bool Handicap() const { return player_dial_sec > 0.0f && opponent_dial_sec > 0.0f; }
+};
+
 class DragRaceSession {
 public:
     static constexpr float kFixedDt = 1.0f / 120.0f;
@@ -120,7 +144,8 @@ public:
                     const OwnedCar& player_car,
                     const OwnedCar* opponent_car,
                     float opponent_ai_skill,
-                    float target_distance_m);
+                    float target_distance_m,
+                    const RaceRules& rules = RaceRules{});
 
     // Fixed-timestep advance (called inside accumulator loop)
     void StepFixed(const GameDatabase& db, const VehicleControlInput& player_input);
@@ -143,6 +168,13 @@ public:
     bool PlayerRedLight() const { return player_state_.telemetry.false_start_red_light; }
     bool HasOpponent() const { return has_opponent_; }
     bool PlayerWon() const { return player_won_; }
+    const RaceRules& Rules() const { return rules_; }
+    void SetTractionHelp(bool on) { rules_.traction_help = on; }
+    float PlayerDelaySec() const { return player_delay_; }    // how much later than the first one each lane gets its green
+    float OpponentDelaySec() const { return opponent_delay_; }
+    // Quicker than the time that was announced
+    bool PlayerBrokeOut() const { return BrokeOut(player_state_, rules_.player_dial_sec); }
+    bool OpponentBrokeOut() const { return BrokeOut(opponent_state_, rules_.opponent_dial_sec); }
 
     const VehicleSimState& Player() const { return player_state_; }
     const VehicleSimState& Opponent() const { return opponent_state_; }
@@ -162,6 +194,10 @@ private:
                      bool hold_at_line,
                      VehicleSimState& st);
     VehicleControlInput ComputeOpponentAI(float dt);
+    float FinishEt(const VehicleSimState& st) const { return st.finished ? st.telemetry.finish_time_sec - st.telemetry.reaction_time_sec : 0.0f; }
+    bool BrokeOut(const VehicleSimState& st, float dial) const { return rules_.Handicap() && st.finished && FinishEt(st) < dial - 0.0005f; }
+    bool DecideWinner() const;
+    float RivalDice();              // 0..1
 
     OwnedCar player_car_;
     OwnedCar opponent_car_;
@@ -172,6 +208,13 @@ private:
     bool has_opponent_ = false;
     float ai_skill_ = 0.80f;
     float ai_target_rt_ = 0.11f;
+    float ai_shift_miss_ = 0.0f;    // how far from the best point the rival changes gear this time
+    bool ai_jumps_ = false;         // leaves before the green
+    uint32_t rival_dice_ = 1;
+    int ai_last_gear_ = 1;
+    RaceRules rules_;
+    float player_delay_ = 0.0f;
+    float opponent_delay_ = 0.0f;
 
     float target_distance_m_ = kQuarterMileM;
     RacePhase phase_ = RacePhase::BURNOUT;
@@ -179,7 +222,6 @@ private:
     float tree_timer_sec_ = 0.0f;
     int tree_step_ = 0;
     float race_clock_sec_ = 0.0f;
-    bool green_dropped_ = false;
     bool player_won_ = false;
     float post_finish_timer_ = 0.0f;
 

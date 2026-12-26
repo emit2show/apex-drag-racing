@@ -345,7 +345,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.15
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 4,
@@ -569,7 +570,8 @@
         "gearbox_type": "AUTO",
         "shift_time_sec": 0.14
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.6
     },
     {
       "number": 6,
@@ -2155,7 +2157,8 @@
         "gearbox_type": "H",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_stock"
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.3
     },
     {
       "number": 20,
@@ -2489,7 +2492,8 @@
         "gearbox_type": "AUTO",
         "shift_time_sec": 0.16
       },
-      "stock_tires_id": "tires_s3"
+      "stock_tires_id": "tires_s3",
+      "traction_control": 0.6
     },
     {
       "number": 23,
@@ -2712,7 +2716,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.08
       },
-      "stock_tires_id": "tires_s2"
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.55
     },
     {
       "number": 25,
@@ -3049,7 +3054,8 @@
         "gearbox_type": "H",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_stock"
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.6
     },
     {
       "number": 28,
@@ -3271,7 +3277,8 @@
         "gearbox_type": "H",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.5
     },
     {
       "number": 30,
@@ -3384,7 +3391,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.08
       },
-      "stock_tires_id": "tires_s2"
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
     },
     {
       "number": 31,
@@ -3826,7 +3834,8 @@
         "gearbox_type": "H",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_s2"
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.5
     },
     {
       "number": 35,
@@ -4171,7 +4180,8 @@
         "gearbox_type": "H",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_stock"
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.35
     },
     {
       "number": 38,
@@ -4287,7 +4297,8 @@
         "gearbox_type": "H",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.55
     },
     {
       "number": 39,
@@ -4403,7 +4414,8 @@
         "gearbox_type": "AUTO",
         "shift_time_sec": 0.14
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 40,
@@ -4851,7 +4863,8 @@
         "gearbox_type": "AUTO",
         "shift_time_sec": 0.16
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 44,
@@ -5083,7 +5096,8 @@
         "gearbox_type": "AUTO",
         "shift_time_sec": 0.12
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.5
     },
     {
       "number": 46,
@@ -5746,7 +5760,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.06
       },
-      "stock_tires_id": "tires_s2"
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
     },
     {
       "number": 52,
@@ -5970,7 +5985,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.06
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 54,
@@ -6194,7 +6210,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.05
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.75
     },
     {
       "number": 56,
@@ -6419,7 +6436,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.07
       },
-      "stock_tires_id": "tires_s2"
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
     },
     {
       "number": 58,
@@ -6644,7 +6662,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.08
       },
-      "stock_tires_id": "tires_s1"
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.75
     },
     {
       "number": 60,
@@ -6757,7 +6776,8 @@
         "gearbox_type": "DCT",
         "shift_time_sec": 0.04
       },
-      "stock_tires_id": "tires_s2"
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.8
     },
     {
       "number": 61,
@@ -10655,7 +10675,8 @@
         "gearbox_type": "AUTO",
         "shift_time_sec": 0.35
       },
-      "stock_tires_id": "tires_stock"
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.2
     },
     {
       "number": 96,
@@ -11003,7 +11024,8 @@
         "gearbox_type": "AUTO",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_stock"
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.5
     },
     {
       "number": 99,
@@ -12245,7 +12267,8 @@
         "gearbox_type": "H",
         "shift_time_sec": 0.28
       },
-      "stock_tires_id": "tires_stock"
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.35
     },
     {
       "number": 110,

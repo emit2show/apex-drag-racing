@@ -53,12 +53,14 @@ set(DRAG_SOURCES
     core/app.cpp
     core/screenshot_tour.cpp
     core/game_db.cpp
+    core/car_care.cpp
     core/crash_log.cpp
     core/save_manager.cpp
     core/ota_updater.cpp
     core/input_manager.cpp
     physics/vehicle_setup.cpp
     physics/drag_physics.cpp
+    physics/auto_tune.cpp
     physics/dyno_sim.cpp
     audio/engine_synth.cpp
     audio/engine_state.cpp
@@ -73,6 +75,8 @@ set(DRAG_SOURCES
     ui/hud_renderer.cpp
     ui/ui_screens.cpp
     ui/ui_setup_screens.cpp
+    ui/ui_tuning.cpp
+    ui/ui_help.cpp
     ui/ui_widgets.cpp
     ui/color_picker.cpp
     ui/vinyl_editor.cpp

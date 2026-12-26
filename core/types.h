@@ -95,6 +95,18 @@ struct MechPartDef {
     float boost_heat_mult = 1.0f;   // heat the turbo or blower puts into the engine
     float boost_torque = 0.0f;      // denser air at 1 bar of boost
     float airflow_mult = 1.0f;      // how much heat the moving air takes away
+    float diff_lock = 0.0f;         // most a differential can tie both wheels together
+};
+
+struct FuelDef {
+    std::string id;
+    std::string name;
+    std::string description;
+    float octane = 98.0f;           // resistance to detonation
+    float power = 1.0f;
+    float heat = 1.0f;
+    int run_price = 0;              // what one run costs
+    int min_ecu = 0;                // stage of the ECU it needs
 };
 
 struct ForcedInductionDef {
@@ -135,6 +147,8 @@ struct GearboxDef {
     float efficiency = 0.91f;
     float weight_kg = 0.0f;
     int top_speed_gear = 0;       // gear that reaches the car's top speed; the ones above are overdrives
+    float stall_max = 0.0f;       // highest stall speed its converter can be set to, 0 = not adjustable
+    bool transbrake = false;      // holds the car on the line against the engine and lets go at once
     std::vector<float> ratios;
 };
 
@@ -256,6 +270,7 @@ struct CarDef {
     std::string stock_engine_id;
     std::string stock_tires_id = "tires_stock";
     int price = 10000;
+    float traction_control = 0.0f;  // what the factory electronics do, 0 = none
     float drag_cd = 0.32f;
     std::vector<float> gear_ratios;
     float final_drive = 3.90f;
@@ -313,11 +328,56 @@ struct CarTuning {
     float tire_pressure_psi = 28.0f;      // 12 PSI (drag radial hook) to 44 PSI
     float boost_target_bar = 0.0f;        // 0.0 to max allowed by turbo/stock
     float launch_control_rpm = 4200.0f;   // 2500 to redline
+    float stall_rpm = 3200.0f;            // converter of the automatics that let it be chosen
+    bool auto_shift = false;              // the gearbox changes up by itself
+
+    // Engine map
+    std::string fuel_id = "gas98";
+    float ignition_deg = 0.0f;            // advance over the safe factory map
+    float lambda = 0.84f;                 // mixture at full load: below 0.8 rich and cool, above 0.9 lean and hot
+    int antilag = 0;                      // 0 off, 1 soft, 2 hard
+
+    // Chassis
+    float damper_front = 0.45f;           // 0 lets the nose rise freely, 1 holds it down
+    float damper_rear = 0.55f;            // 0 bounces, 1 is slow to settle
+    float diff_lock = 0.60f;              // share of what the differential allows
+    float wheelie_bar = 0.50f;            // 0 touches early, 1 lets the nose climb
     // Shift lights over the gauges: automatic ones follow the best point of each gear
     bool shift_light_custom = false;
     float shift_yellow_rpm = 5500.0f;
     float shift_green_rpm = 6200.0f;
     float shift_red_rpm = 6700.0f;
+};
+
+// Air and asphalt of one race. The defaults are the reference the cars were measured in
+struct RaceConditions {
+    std::string place;
+    float air_c = 20.0f;
+    float altitude_m = 0.0f;
+    float track_c = 28.0f;
+    float prep = 1.0f;            // rubber and glue on the strip
+
+    float AirDensity() const;     // relative to the reference
+    float SurfaceGrip() const;    // the same
+};
+
+struct HelpTopic {
+    std::string title;
+    std::string text;
+};
+
+struct HelpSection {
+    std::string title;
+    std::vector<HelpTopic> topics;
+};
+
+struct TrackPlace {
+    std::string name;
+    float altitude_m = 0.0f;
+    float air_min_c = 10.0f;
+    float air_max_c = 25.0f;
+    float prep_min = 0.95f;
+    float prep_max = 1.0f;
 };
 
 // Which wheels push the car. Every car can be converted; the differences between two of them are what the conversion changes
@@ -344,6 +404,10 @@ struct EngineKit {
     std::string fuel_cooler_id = "fuel_cooler_stock";
 };
 
+// Parts that wear out with every run and are repaired in the workshop
+enum class WearPart : int { ENGINE = 0, TURBO = 1, GEARBOX = 2, TIRES = 3 };
+inline constexpr WearPart kWearParts[4] = {WearPart::ENGINE, WearPart::TURBO, WearPart::GEARBOX, WearPart::TIRES};
+
 struct OwnedCar {
     int uid = 1;
     std::string car_id;
@@ -361,6 +425,10 @@ struct OwnedCar {
     std::string tires_id = "tires_stock";
     std::string gearbox_id = "gearbox_stock";
     std::string drive;            // converted drivetrain, empty = as it left the factory
+
+    std::string diff_id = "diff_stock";
+    std::string suspension_id = "susp_stock";
+    std::string wheelie_id = "wheelie_none";
 
     // Cooling
     std::string intercooler_id = "intercooler_stock";
@@ -408,6 +476,8 @@ struct OwnedCar {
     std::map<std::string, EngineKit> engine_kits;
     // What is left of each clutch this car has used, 1 = new. Ones never fitted are not here
     std::map<std::string, float> clutch_health;
+    // The same for the engine, turbo, gearbox and tyres that are fitted, see WearKey()
+    std::map<std::string, float> health;
 
     // Bottles paid for so far
     int OwnedBottles() const {
@@ -421,6 +491,20 @@ struct OwnedCar {
     float ClutchHealth() const {
         const auto it = clutch_health.find(clutch_id);
         return it == clutch_health.end() ? 1.0f : it->second;
+    }
+
+    std::string WearKey(WearPart part) const {
+        switch (part) {
+            case WearPart::ENGINE: return "engine/" + engine_id;
+            case WearPart::TURBO: return "turbo/" + engine_id + "/" + fi_id;
+            case WearPart::GEARBOX: return "gearbox/" + gearbox_id;
+            case WearPart::TIRES: return "tires/" + tires_id;
+        }
+        return std::string();
+    }
+    float Health(WearPart part) const {
+        const auto it = health.find(WearKey(part));
+        return it == health.end() ? 1.0f : it->second;
     }
 
     const std::string& Drive(const CarDef& def) const { return drive.empty() ? def.drivetrain : drive; }
@@ -523,6 +607,8 @@ struct PlayerSaveData {
     int pinkslips_won = 0;
     int pinkslips_lost = 0;
     HudStyle hud_style = HudStyle::ANALOG_CLASSIC;
+    bool traction_help = false;     // the driver aid that eases off the throttle when the tyres let go
+    int bracket_round = 0;          // rounds won in a row in the handicap races
     std::set<std::string> defeated_rivals;
     std::vector<OwnedCar> garage;
     std::vector<SavedSetup> setups;
@@ -561,6 +647,14 @@ struct ComputedCarStats {
     float shift_power_cut = 1.0f;
     float driveline_efficiency = 0.91f;
     bool torque_converter = false;
+    bool transbrake = false;
+    float stall_rpm = 2400.0f;          // engine speed the converter holds a full-throttle engine at
+    float diff_gain = 0.0f;             // grip won by tying the driven wheels together
+    float gearbox_abuse = 1.0f;         // how much faster this setup wears the gearbox out
+    float engine_health = 1.0f;
+    float turbo_health = 1.0f;
+    float gearbox_health = 1.0f;
+    float tire_health = 1.0f;
     float boost_heat_mult = 1.0f;
     float airflow_mult = 1.0f;
     float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust

@@ -101,6 +101,28 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
             }
             return mp->stage == 0 ? "Combustível à temperatura do depósito." : "Combustível mais frio baixa a temperatura da combustão e afasta o limite do motor.";
         }
+        case 15: {
+            const MechPartDef* mp = db.FindMechPart(item_id);
+            if (mp == nullptr) return std::string();
+            if (mp->category == "differential") {
+                switch (mp->stage) {
+                    case 0: return "Manda a força para a roda que agarra menos: com potência, uma patina sozinha.";
+                    case 1: return "Prende em parte as duas rodas motrizes. O aperto regula-se na Afinação.";
+                    case 2: return "Prende quase a cem por cento e aguenta mais binário. Regula-se na Afinação.";
+                    default: return "As duas rodas giram sempre juntas: o máximo de tração a direito. Castiga mais a caixa e estraga um tração à frente.";
+                }
+            }
+            if (mp->category == "suspension") {
+                return mp->stage == 0 ? "Amortecedores de estrada, sem regulação." : "Regulas os amortecedores da frente e de trás na Afinação, para mandares o peso para onde faz falta no arranque.";
+            }
+            return mp->stage == 0 ? "Sem barra: com muita tração, a frente pode levantar demais e perdes tempo." : "Rodinhas atrás que seguram a frente quando ela levanta. A altura regula-se na Afinação.";
+        }
+        case 16: {
+            if (item_id == "wear_engine") return "Gasta-se com rotações altas, pressão, nitro, calor e detonação. Gasto, perde cavalos e parte com mais facilidade.";
+            if (item_id == "wear_turbo") return "Gasta-se com pressão no máximo e com o anti-lag. Gasto, já não chega à pressão toda.";
+            if (item_id == "wear_gearbox") return "Gasta-se em cada passagem com carga. Gasta, passa mais devagar e abaixo dos 40% pode falhar mudanças.";
+            return "Gastam-se a patinar e no burnout, mais depressa os macios. Gastos, agarram menos.";
+        }
         case 13: {
             const DrivetrainDef* d = db.FindDrivetrain(item_id);
             return d != nullptr ? d->description : std::string();
@@ -152,6 +174,54 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
         }
         DrawRectangleRounded(Rectangle{core.x - 34.0f, core.y + 4.0f, 24.0f, 13.0f}, 0.4f, 5, accent);
         DrawRectangleRounded(Rectangle{core.x + core.width + 10.0f, core.y + core.height - 17.0f, 24.0f, 13.0f}, 0.4f, 5, accent);
+        return;
+    }
+
+    if (tab_idx == 15 && item_id.rfind("susp", 0) == 0) {
+        // Shock absorber inside its spring
+        const Color coil = item_id == "susp_stock" ? Color{120, 130, 150, 255} : (item_id == "susp_s1" ? Color{70, 170, 255, 255} : Color{255, 176, 48, 255});
+        DrawRectangleRounded(Rectangle{cx - 5.0f, cy - 62.0f, 10.0f, 70.0f}, 0.5f, 6, Color{206, 214, 228, 255});
+        DrawRectangleRounded(Rectangle{cx - 13.0f, cy - 4.0f, 26.0f, 58.0f}, 0.3f, 6, Color{66, 76, 96, 255});
+        for (int i = 0; i < 6; ++i) {
+            const float y = cy - 48.0f + static_cast<float>(i) * 13.0f;
+            DrawLineEx(Vector2{cx - 25.0f, y + 9.0f}, Vector2{cx + 25.0f, y}, 7.0f, coil);
+        }
+        DrawCircleV(Vector2{cx, cy - 64.0f}, 9.0f, Color{170, 180, 200, 255});
+        DrawCircleV(Vector2{cx, cy + 58.0f}, 9.0f, Color{170, 180, 200, 255});
+        return;
+    }
+    if (tab_idx == 15 && item_id.rfind("wheelie", 0) == 0) {
+        // Bar behind the rear wheel, with its little wheels near the ground
+        const Color bar = item_id == "wheelie_none" ? Color{70, 80, 100, 255} : Color{255, 176, 48, 255};
+        DrawLineEx(Vector2{cx - 74.0f, cy + 58.0f}, Vector2{cx + 74.0f, cy + 58.0f}, 3.0f, Color{120, 130, 150, 255});
+        DrawCircleV(Vector2{cx + 34.0f, cy + 14.0f}, 42.0f, Color{30, 35, 46, 255});
+        DrawCircleV(Vector2{cx + 34.0f, cy + 14.0f}, 22.0f, Color{170, 180, 200, 255});
+        DrawLineEx(Vector2{cx + 34.0f, cy - 6.0f}, Vector2{cx - 56.0f, cy + 38.0f}, 7.0f, bar);
+        DrawCircleV(Vector2{cx - 60.0f, cy + 46.0f}, 11.0f, bar);
+        return;
+    }
+    if (tab_idx == 15) {
+        // Differential between two half shafts; the plates show how tightly it holds them together
+        const int plates = item_id == "diff_stock" ? 0 : (item_id == "diff_s1" ? 3 : (item_id == "diff_s2" ? 5 : 7));
+        DrawRectangleRounded(Rectangle{cx - 86.0f, cy - 5.0f, 172.0f, 10.0f}, 0.5f, 6, Color{170, 180, 200, 255});
+        for (float side : {-1.0f, 1.0f}) DrawRectangleRounded(Rectangle{cx + side * 82.0f - 9.0f, cy - 34.0f, 18.0f, 68.0f}, 0.4f, 6, Color{34, 40, 52, 255});
+        DrawCircleV(Vector2{cx, cy}, 40.0f, Color{92, 104, 128, 255});
+        DrawCircleV(Vector2{cx, cy}, 31.0f, Color{42, 50, 66, 255});
+        for (int i = 0; i < plates; ++i) {
+            const float x = cx + (static_cast<float>(i) - static_cast<float>(plates - 1) * 0.5f) * 7.5f;
+            DrawRectangleRounded(Rectangle{x - 2.0f, cy - 22.0f, 4.0f, 44.0f}, 0.5f, 4, Color{255, 176, 48, 255});
+        }
+        if (plates == 0) DrawRing(Vector2{cx, cy}, 9.0f, 15.0f, 0.0f, 360.0f, 24, Color{170, 180, 200, 255});
+        return;
+    }
+    if (tab_idx == 16) {
+        // Spanner
+        const Color steel{196, 206, 224, 255};
+        DrawLineEx(Vector2{cx - 40.0f, cy + 40.0f}, Vector2{cx + 26.0f, cy - 26.0f}, 17.0f, steel);
+        DrawCircleV(Vector2{cx + 36.0f, cy - 36.0f}, 25.0f, steel);
+        DrawLineEx(Vector2{cx + 36.0f, cy - 36.0f}, Vector2{cx + 66.0f, cy - 66.0f}, 19.0f, Color{11, 15, 24, 255});
+        DrawCircleV(Vector2{cx - 44.0f, cy + 44.0f}, 19.0f, steel);
+        DrawCircleV(Vector2{cx - 44.0f, cy + 44.0f}, 8.0f, Color{11, 15, 24, 255});
         return;
     }
 
@@ -459,6 +529,16 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
             targets.push_back(Vector2{eng_pos.x + (rear_or_mid_engine ? -wb * 0.12f : -wb * 0.18f), body_y + 10.0f});
             zone_label = "LOCAL: ENTRE MOTOR & CAIXA DE VELOCIDADES";
             break;
+        case 15:  // Chassis
+            targets.push_back(rw);
+            targets.push_back(fw);
+            zone_label = "LOCAL: EIXOS E SUSPENSÃO";
+            break;
+        case 16:  // Reparações
+            targets.push_back(eng_pos);
+            targets.push_back(drive == "FWD" ? fw : rw);
+            zone_label = "LOCAL: PEÇAS DE DESGASTE";
+            break;
         case 14:  // Arrefecimento
             targets.push_back(Vector2{fw.x + wb * 0.24f, body_y + 8.0f});
             zone_label = "LOCAL: FRENTE DO CARRO, NO CAMINHO DO AR";
@@ -575,10 +655,20 @@ inline int ClutchDiscPrice(const GameDatabase& db, const std::string& clutch_id)
     return std::max(280, mp != nullptr ? static_cast<int>(static_cast<float>(mp->price) * 0.35f) / 10 * 10 : 0);
 }
 
+inline const char* WearName(WearPart part) {
+    switch (part) {
+        case WearPart::ENGINE: return "Motor";
+        case WearPart::TURBO: return "Turbo";
+        case WearPart::GEARBOX: return "Caixa de velocidades";
+        case WearPart::TIRES: return "Pneus motrizes";
+    }
+    return "";
+}
+
 inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const OwnedCar& orig, const OwnedCar& draft) {
     std::vector<CartLineItem> items;
     struct MechSlot { const char* cat; const std::string* o; const std::string* d; int kind; };
-    const MechSlot mslots[12] = {
+    const MechSlot mslots[15] = {
         {"Admissão",   &orig.intake_id,    &draft.intake_id,    0},
         {"Escape",     &orig.exhaust_id,   &draft.exhaust_id,   1},
         {"Cames",      &orig.camshaft_id,  &draft.camshaft_id,  2},
@@ -591,11 +681,14 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         {"Intercooler", &orig.intercooler_id, &draft.intercooler_id, 15},
         {"Radiador óleo", &orig.oil_cooler_id, &draft.oil_cooler_id, 16},
         {"Rad. combustível", &orig.fuel_cooler_id, &draft.fuel_cooler_id, 17},
+        {"Diferencial", &orig.diff_id, &draft.diff_id, 40},
+        {"Suspensão", &orig.suspension_id, &draft.suspension_id, 41},
+        {"Anti-cavalinho", &orig.wheelie_id, &draft.wheelie_id, 42},
     };
     // Slots 0 to 4, the coolers and the turbo belong to the engine: another engine needs its own
     const bool new_engine = draft.engine_id != orig.engine_id;
     for (const auto& ms : mslots) {
-        const bool engine_part = ms.kind <= 4 || ms.kind >= 15;
+        const bool engine_part = ms.kind <= 4 || (ms.kind >= 15 && ms.kind <= 17);
         const std::string key = engine_part ? OwnedCar::EnginePartKey(draft.engine_id, *ms.d) : *ms.d;
         if ((*ms.d != *ms.o || (engine_part && new_engine)) && orig.unlocked_items.count(key) == 0) {
             const MechPartDef* mp = db.FindMechPart(*ms.d);
@@ -609,6 +702,15 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         if (before != orig.clutch_health.end() && now->second > before->second + 0.001f) {
             items.push_back(CartLineItem{"Embraiagem", "Discos novos", "", ClutchDiscPrice(db, draft.clutch_id), 14});
         }
+    }
+    for (int k = 0; k < 4; ++k) {
+        const std::string key = draft.WearKey(kWearParts[k]);
+        const auto now = draft.health.find(key);
+        const auto before = orig.health.find(key);
+        if (now == draft.health.end() || before == orig.health.end() || now->second <= before->second + 0.001f) continue;
+        OwnedCar worn = draft;
+        worn.health = orig.health;
+        items.push_back(CartLineItem{"Reparação", WearName(kWearParts[k]), "", db.RepairPrice(worn, kWearParts[k]), 43 + k});
     }
     if ((draft.fi_id != orig.fi_id || new_engine) && !orig.OwnsEnginePart(draft.engine_id, draft.fi_id)) {
         const ForcedInductionDef* fi = db.FindForcedInduction(draft.fi_id);
@@ -739,6 +841,16 @@ inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCa
         case 15: draft.intercooler_id = kit.intercooler_id; break;
         case 16: draft.oil_cooler_id = kit.oil_cooler_id; break;
         case 17: draft.fuel_cooler_id = kit.fuel_cooler_id; break;
+        case 40: draft.diff_id = orig.diff_id; break;
+        case 41: draft.suspension_id = orig.suspension_id; break;
+        case 42: draft.wheelie_id = orig.wheelie_id; break;
+        case 43: case 44: case 45: case 46: {
+            const std::string key = draft.WearKey(kWearParts[slot_kind - 43]);
+            const auto before = orig.health.find(key);
+            if (before != orig.health.end()) draft.health[key] = before->second;
+            else draft.health.erase(key);
+            break;
+        }
         case 20: draft.bodykit_preset = orig.bodykit_preset; break;
         case 21: draft.front_bumper_style = orig.front_bumper_style; break;
         case 22: draft.rear_bumper_style = orig.rear_bumper_style; break;
@@ -759,10 +871,10 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
     out_base_val = static_cast<int>(std::round((cdef ? cdef->price : 5000) * 0.70));
 
     int upg_sum = 0;
-    const std::string mids[12] = {
+    const std::string mids[15] = {
         oc.intake_id, oc.exhaust_id, oc.camshaft_id, oc.internals_id,
         oc.ecu_id, oc.weight_id, oc.brakes_id, oc.clutch_id, oc.tires_id,
-        oc.intercooler_id, oc.oil_cooler_id, oc.fuel_cooler_id
+        oc.intercooler_id, oc.oil_cooler_id, oc.fuel_cooler_id, oc.diff_id, oc.suspension_id, oc.wheelie_id
     };
     for (const auto& pid : mids) {
         if (const MechPartDef* mp = db.FindMechPart(pid)) upg_sum += mp->price;
@@ -801,6 +913,10 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
         }
     }
     out_upgrades_val = static_cast<int>(std::round(upg_sum * 0.50));
+    // The buyer takes the repairs off the price
+    int repairs = 0;
+    for (WearPart part : kWearParts) repairs += db.RepairPrice(oc, part);
+    out_base_val = std::max(out_base_val / 3, out_base_val - repairs);
     return out_base_val + out_upgrades_val;
 }
 

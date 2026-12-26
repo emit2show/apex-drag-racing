@@ -49,6 +49,12 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     if (jc.contains("clutch_health") && jc["clutch_health"].is_object()) {
         for (const auto& [id, h] : jc["clutch_health"].items()) oc.clutch_health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
     }
+    if (jc.contains("health") && jc["health"].is_object()) {
+        for (const auto& [id, h] : jc["health"].items()) oc.health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
+    }
+    oc.diff_id = jc.value("diff_id", oc.diff_id);
+    oc.suspension_id = jc.value("suspension_id", oc.suspension_id);
+    oc.wheelie_id = jc.value("wheelie_id", oc.wheelie_id);
     oc.nos_id = jc.value("nos_id", oc.nos_id);
     oc.nos_bottles = std::clamp(jc.value("nos_bottles", 1), 1, GameDatabase::kMaxBottles);
     const bool has_gearbox = jc.contains("gearbox_id");
@@ -119,6 +125,23 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         oc.tuning.tire_pressure_psi = jt.value("tire_pressure_psi", 28.0f);
         oc.tuning.boost_target_bar = jt.value("boost_target_bar", oc.tuning.boost_target_bar);
         oc.tuning.launch_control_rpm = jt.value("launch_control_rpm", oc.tuning.launch_control_rpm);
+        CarTuning& t = oc.tuning;
+        t.stall_rpm = jt.value("stall_rpm", t.stall_rpm);
+        t.auto_shift = jt.value("auto_shift", t.auto_shift);
+        t.ignition_deg = std::clamp(jt.value("ignition_deg", 0.0f), -10.0f, 10.0f);
+        t.lambda = std::clamp(jt.value("lambda", 0.84f), 0.70f, 1.05f);
+        t.antilag = std::clamp(jt.value("antilag", 0), 0, 2);
+        t.damper_front = jt.value("damper_front", t.damper_front);
+        t.damper_rear = jt.value("damper_rear", t.damper_rear);
+        t.diff_lock = jt.value("diff_lock", t.diff_lock);
+        t.wheelie_bar = jt.value("wheelie_bar", t.wheelie_bar);
+        if (jt.contains("fuel_id")) {
+            t.fuel_id = jt["fuel_id"].get<std::string>();
+            if (db.FindFuel(t.fuel_id) == nullptr) t.fuel_id = "gas98";
+        } else if (db.KnockExcess(oc, t.boost_target_bar, false) > 0.0f) {
+            // From before there was a choice of fuel: start with one that suits the pressure this car had
+            t.fuel_id = "race";
+        }
         oc.tuning.shift_light_custom = jt.value("shift_light_custom", false);
         oc.tuning.shift_yellow_rpm = jt.value("shift_yellow_rpm", oc.tuning.shift_yellow_rpm);
         oc.tuning.shift_green_rpm = jt.value("shift_green_rpm", oc.tuning.shift_green_rpm);
@@ -182,6 +205,10 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["oil_cooler_id"] = oc.oil_cooler_id;
     jc["fuel_cooler_id"] = oc.fuel_cooler_id;
     jc["clutch_health"] = oc.clutch_health;
+    jc["health"] = oc.health;
+    jc["diff_id"] = oc.diff_id;
+    jc["suspension_id"] = oc.suspension_id;
+    jc["wheelie_id"] = oc.wheelie_id;
     jc["nos_id"] = oc.nos_id;
     jc["nos_bottles"] = oc.nos_bottles;
     jc["gearbox_id"] = oc.gearbox_id;
@@ -232,6 +259,16 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jt["tire_pressure_psi"] = oc.tuning.tire_pressure_psi;
     jt["boost_target_bar"] = oc.tuning.boost_target_bar;
     jt["launch_control_rpm"] = oc.tuning.launch_control_rpm;
+    jt["stall_rpm"] = oc.tuning.stall_rpm;
+    jt["auto_shift"] = oc.tuning.auto_shift;
+    jt["fuel_id"] = oc.tuning.fuel_id;
+    jt["ignition_deg"] = oc.tuning.ignition_deg;
+    jt["lambda"] = oc.tuning.lambda;
+    jt["antilag"] = oc.tuning.antilag;
+    jt["damper_front"] = oc.tuning.damper_front;
+    jt["damper_rear"] = oc.tuning.damper_rear;
+    jt["diff_lock"] = oc.tuning.diff_lock;
+    jt["wheelie_bar"] = oc.tuning.wheelie_bar;
     jt["shift_light_custom"] = oc.tuning.shift_light_custom;
     jt["shift_yellow_rpm"] = oc.tuning.shift_yellow_rpm;
     jt["shift_green_rpm"] = oc.tuning.shift_green_rpm;
@@ -400,6 +437,8 @@ bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out
         loaded.total_losses = j.value("total_losses", 0);
         loaded.pinkslips_won = j.value("pinkslips_won", 0);
         loaded.pinkslips_lost = j.value("pinkslips_lost", 0);
+        loaded.traction_help = j.value("traction_help", false);
+        loaded.bracket_round = std::max(0, j.value("bracket_round", 0));
         loaded.hud_style = static_cast<HudStyle>(std::clamp(j.value("hud_style", 0), 0, 3));
 
         if (j.contains("defeated_rivals") && j["defeated_rivals"].is_array()) {
@@ -446,6 +485,8 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["pinkslips_won"] = save_data.pinkslips_won;
         j["pinkslips_lost"] = save_data.pinkslips_lost;
         j["choosing_starter"] = save_data.choosing_starter;
+        j["traction_help"] = save_data.traction_help;
+        j["bracket_round"] = save_data.bracket_round;
         j["hud_style"] = static_cast<int>(save_data.hud_style);
         j["defeated_rivals"] = nlohmann::json::array();
         for (const auto& r : save_data.defeated_rivals) {

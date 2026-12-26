@@ -1,0 +1,95 @@
+{
+  "places": [
+    {
+      "id": "cais",
+      "name": "Reta do Cais",
+      "altitude_m": 3,
+      "air_c": [
+        11,
+        24
+      ],
+      "prep": [
+        0.9,
+        0.98
+      ]
+    },
+    {
+      "id": "planalto",
+      "name": "Aeródromo do Planalto",
+      "altitude_m": 620,
+      "air_c": [
+        4,
+        18
+      ],
+      "prep": [
+        0.94,
+        1.01
+      ]
+    },
+    {
+      "id": "planicie",
+      "name": "Autódromo da Planície",
+      "altitude_m": 120,
+      "air_c": [
+        20,
+        38
+      ],
+      "prep": [
+        0.97,
+        1.04
+      ]
+    },
+    {
+      "id": "serra",
+      "name": "Reta da Serra",
+      "altitude_m": 1350,
+      "air_c": [
+        -1,
+        14
+      ],
+      "prep": [
+        0.88,
+        0.96
+      ]
+    },
+    {
+      "id": "internacional",
+      "name": "Pista Internacional",
+      "altitude_m": 30,
+      "air_c": [
+        13,
+        28
+      ],
+      "prep": [
+        1.02,
+        1.08
+      ]
+    },
+    {
+      "id": "lago",
+      "name": "Lago Seco",
+      "altitude_m": 780,
+      "air_c": [
+        24,
+        40
+      ],
+      "prep": [
+        0.86,
+        0.94
+      ]
+    },
+    {
+      "id": "fabrica",
+      "name": "Reta das Fábricas",
+      "altitude_m": 60,
+      "air_c": [
+        8,
+        22
+      ],
+      "prep": [
+        0.89,
+        0.97
+      ]
+    }
+  ]
+}

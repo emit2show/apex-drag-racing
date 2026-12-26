@@ -4,7 +4,7 @@
 A dificuldade sobe sempre o mesmo de um rival para o seguinte (cerca de 0,9 % de tempo). Para isso, times.cpp simula
 todos os carros com muitas preparacoes, e este programa da a cada lugar da escada o carro que la encaixa melhor.
 
-Uso:  ./times > tempos.txt   (compilar times.cpp com core/game_db.cpp, physics/drag_physics.cpp e physics/vehicle_setup.cpp)
+Uso:  ./times > tempos.txt   (compilar times.cpp com core/game_db.cpp, core/car_care.cpp, physics/drag_physics.cpp e physics/vehicle_setup.cpp)
       python3 tools/career/build_career.py tempos.txt      (precisa de numpy e scipy)
 """
 import collections

@@ -28,7 +28,8 @@ enum class AppScreen : int {
     FREE_RUN_SETUP = 7,
     RACE_ACTIVE = 8,
     STARTER_SELECT = 9,
-    MY_CARS = 10
+    MY_CARS = 10,
+    HELP = 11
 };
 
 struct RaceDistance {
@@ -111,6 +112,10 @@ private:
                           EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                           int sw, int sh);
 
+    void DrawGearChart(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, Rectangle card) const;
+    void DrawEngineMapCard(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, Rectangle card) const;
+    void DrawChassisCard(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, Rectangle card) const;
+
     void HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const InputState& in,
                         EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                         DynoSimulator& dyno_sim, int sw, int sh);
@@ -129,8 +134,18 @@ private:
                           DragRaceSession& race_session, float dt, int sw, int sh);
 
     // Free run, career race (with a rival) or test drive of a car that is still for sale
-    void StartRun(const GameDatabase& db, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
-                  float distance_m, bool test);
+    // Test drives are free; the others pay for the fuel they burn
+    void StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
+                  float distance_m, bool test, const RaceRules& rules);
+    // The day a rival races on: it changes after every race
+    static uint32_t DayOf(const PlayerSaveData& save, const std::string& rival_id);
+    static void DrawConditions(const RaceConditions& c, Rectangle box);
+
+    // Handicap races: rival, his time and what is at stake in this round
+    void PrepareBracket(const GameDatabase& db, const PlayerSaveData& save, const OwnedCar& car);
+    int BracketPrize(const PlayerSaveData& save) const;
+
+    void HandleHelp(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh);
     void RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
 
     void DrawHudPicker(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
@@ -140,8 +155,8 @@ private:
     void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
                    bool idle_audible);
 
-    // The clutch stays as worn as the run left it
-    void KeepClutchWear(PlayerSaveData& save, const DragRaceSession& race_session);
+    // The clutch, engine, turbo, gearbox and tyres stay as worn as the run left them
+    void KeepWear(PlayerSaveData& save, const DragRaceSession& race_session);
 
     // Setups: the parts, tuning and looks of a car, to repeat on another one of the same model
     void DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
@@ -180,7 +195,13 @@ private:
     VinylEditor vinyl_editor_;
 
     // Tuning state
+    int tune_tab_ = 0;           // gearbox, engine, chassis, lights
     int tune_row_idx_ = 0;
+    float tune_stamp_ = 0.0f;    // changes with every setting, to know when to simulate again
+    float tune_wait_ = 0.0f;
+    float tune_time_sec_ = 0.0f;
+    float tune_before_sec_ = 0.0f;
+    int tune_car_uid_ = -1;
 
     // Career & Race setup state
     int career_idx_ = 0;
@@ -188,6 +209,23 @@ private:
     int career_rival_idx_ = -1;  // -1 = the first one still to beat
     bool career_pink_slips_ = false;
     int free_run_dist_idx_ = 0;  // index in kDistances
+    bool free_bracket_ = false;  // the free run page shows the handicap races
+    uint32_t free_day_ = 0;
+    struct BracketSetup {
+        uint32_t day = 0;        // what it was prepared for
+        int distance = -1;
+        int car_uid = -1;
+        float car_power = 0.0f;
+        RivalDef rival;
+        RaceConditions conditions;
+        float rival_time = 0.0f;
+        float my_time = 0.0f;    // announced by the player
+        float expected = 0.0f;   // what the car should do
+    };
+    BracketSetup bracket_;
+    bool active_race_is_bracket_ = false;
+    int help_tab_ = 0;
+    int help_topic_ = 0;
 
     bool active_race_is_career_ = false;
     RivalDef active_rival_{};

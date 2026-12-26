@@ -26,6 +26,10 @@ struct VehicleSetup {
     float front_share = 0.55f;
     float cg_over_wb = 0.20f;        // centre of gravity height / wheelbase
     float cda = 0.65f;
+    float body_rate = 13.0f;         // rad/s: how quickly the body answers when it squats
+    float body_damping = 0.70f;      // 1 = settles without bouncing
+    float transfer_gain = 1.0f;      // soft springs let the body rise and carry a little more weight back
+    float wheelie_limit_deg = 0.0f;  // where the wheelie bar touches the ground, 0 = there is none
     float tire_ref_load = 7400.0f;   // load the driven tyres carry at their rated grip
     std::vector<float> ratio;        // gear x final drive
     std::vector<float> best_shift;   // engine speed at which the next gear pulls harder

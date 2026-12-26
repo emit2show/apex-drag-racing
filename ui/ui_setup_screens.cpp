@@ -3,6 +3,7 @@
 #include "ui_text.h"
 #include "mech_illustrations.h"
 #include "ui_widgets.h"
+#include "../physics/auto_tune.h"
 
 #include <algorithm>
 #include <cmath>
@@ -25,6 +26,7 @@ OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
     if (setup.engine_id != car.engine_id) out.engine_kits[car.engine_id] = car.Kit();
     out.unlocked_items = car.unlocked_items;
     out.clutch_health = car.clutch_health;
+    out.health = car.health;
     out.wins = car.wins;
     out.losses = car.losses;
     out.best_quarter_sec = car.best_quarter_sec;
@@ -39,6 +41,9 @@ OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
     out.clutch_id = setup.clutch_id;
     out.tires_id = setup.tires_id;
     out.gearbox_id = setup.gearbox_id;
+    out.diff_id = setup.diff_id;
+    out.suspension_id = setup.suspension_id;
+    out.wheelie_id = setup.wheelie_id;
     out.drive = setup.drive;
     out.nos_id = setup.nos_id;
     out.nos_bottles = setup.nos_bottles;
@@ -67,11 +72,70 @@ int NextRival(const PlayerSaveData& save, const CareerDef& career, const CareerT
 
 }  // namespace
 
-void UiScreens::StartRun(const GameDatabase& db, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
-                         float distance_m, bool test) {
+uint32_t UiScreens::DayOf(const PlayerSaveData& save, const std::string& rival_id) {
+    uint32_t h = 2166136261u;
+    for (char c : rival_id) h = (h ^ static_cast<uint8_t>(c)) * 16777619u;
+    return h ^ (static_cast<uint32_t>(save.total_wins * 31 + save.total_losses * 17 + 7) * 2654435761u);
+}
+
+void UiScreens::DrawConditions(const RaceConditions& c, Rectangle box) {
+    DrawRectangleRounded(box, 0.16f, 6, Color{12, 17, 27, 236});
+    DrawRectangleRoundedLinesEx(box, 0.16f, 6, 1.3f, Color{66, 104, 150, 210});
+    const float grip = (c.SurfaceGrip() - 1.0f) * 100.0f;
+    const float air = (c.AirDensity() - 1.0f) * 100.0f;
+    DrawTextFit(TextFormat("%s   |   ar %.0f°C   |   asfalto %.0f°C   |   altitude %.0f m", c.place.c_str(), c.air_c, c.track_c, c.altitude_m), box.x + 14.0f, box.y + 7.0f, 16, box.width - 28.0f,
+                Color{214, 226, 246, 255});
+    DrawTextFit(TextFormat("Potência %+.0f%%   (com turbo %+.0f%%)", air, air * 0.55f), box.x + 14.0f, box.y + 28.0f, 16, box.width * 0.56f, air < -4.0f ? Color{255, 176, 96, 255} : Color{124, 236, 156, 255});
+    DrawTextFit(TextFormat("Aderência %+.0f%%", grip), box.x + box.width * 0.62f, box.y + 28.0f, 16, box.width * 0.36f, grip < -5.0f ? Color{255, 176, 96, 255} : Color{124, 236, 156, 255});
+}
+
+int UiScreens::BracketPrize(const PlayerSaveData& save) const {
+    int best = 1;
+    for (const auto& [id, tier] : save.career_tier) best = std::max(best, tier);
+    const float prize = 300.0f * std::pow(1.7f, static_cast<float>(std::min(save.bracket_round, 5))) * std::pow(1.33f, static_cast<float>(best - 1));
+    return static_cast<int>(prize / 10.0f) * 10;
+}
+
+void UiScreens::PrepareBracket(const GameDatabase& db, const PlayerSaveData& save, const OwnedCar& car) {
+    const uint32_t day = DayOf(save, "handicap") + static_cast<uint32_t>(free_run_dist_idx_) * 97u;
+    const ComputedCarStats stats = db.ComputeCarStats(car);
+    const float power = stats.peak_hp + stats.total_weight_kg * 0.01f + stats.base_tire_grip * 3.0f + car.tuning.final_drive;
+    if (bracket_.day == day && bracket_.distance == free_run_dist_idx_ && bracket_.car_uid == car.uid && std::abs(bracket_.car_power - power) < 0.01f) return;
+    const float meters = kDistances[free_run_dist_idx_].meters;
+    bracket_ = BracketSetup{};
+    bracket_.day = day;
+    bracket_.distance = free_run_dist_idx_;
+    bracket_.car_uid = car.uid;
+    bracket_.car_power = power;
+    bracket_.conditions = db.RollConditions(day);
+    bracket_.expected = SimulateRun(db, car, bracket_.conditions, meters, save.traction_help).et_sec;
+    // Somebody whose time is not a world apart, so that the wait on the line stays short
+    const CareerDef& career = db.Careers()[static_cast<size_t>(free_run_dist_idx_) % db.Careers().size()];
+    uint32_t pick = day | 1u;
+    float closest = 1.0e9f;
+    for (int k = 0; k < 10; ++k) {
+        pick = pick * 1664525u + 1013904223u;
+        const CareerTierDef& tier = career.tiers[(pick >> 8) % career.tiers.size()];
+        const RivalDef& rival = tier.rivals[(pick >> 20) % tier.rivals.size()];
+        const float t = RivalTime(db, db.BuildRivalOwnedCar(rival), bracket_.conditions, meters, rival.ai_skill);
+        const float apart = std::abs(t - bracket_.expected);
+        if (t > 0.0f && apart < closest) {
+            closest = apart;
+            bracket_.rival = rival;
+            bracket_.rival_time = std::ceil(t * 100.0f + 2.0f) / 100.0f;
+            if (apart < bracket_.expected * 0.18f) break;
+        }
+    }
+    bracket_.my_time = std::ceil(bracket_.expected * 100.0f + 5.0f) / 100.0f;
+}
+
+void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
+                         float distance_m, bool test, const RaceRules& rules) {
     race_car_ = car;
     test_drive_ = test;
-    active_race_is_career_ = rival != nullptr;
+    active_race_is_bracket_ = rules.Handicap();
+    active_race_is_career_ = rival != nullptr && !active_race_is_bracket_;
+    if (const FuelDef* fuel = db.FindFuel(car.tuning.fuel_id); fuel != nullptr && !test) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
     if (rival != nullptr) {
         active_rival_ = *rival;
         active_rival_car_ = db.BuildRivalOwnedCar(*rival);
@@ -79,15 +143,18 @@ void UiScreens::StartRun(const GameDatabase& db, DragRaceSession& race_session, 
     reward_summary_ = RaceRewardSummary{};
     race_paused_ = false;
     particles.Clear();
-    race_session.Initialize(db, race_car_, rival != nullptr ? &active_rival_car_ : nullptr, rival != nullptr ? rival->ai_skill : 0.8f, distance_m);
+    race_session.Initialize(db, race_car_, rival != nullptr ? &active_rival_car_ : nullptr, rival != nullptr ? rival->ai_skill : 0.8f, distance_m, rules);
     screen_ = AppScreen::RACE_ACTIVE;
 }
 
 void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles) {
-    KeepClutchWear(save, race_session);
+    KeepWear(save, race_session);
     particles.Clear();
     reward_summary_ = RaceRewardSummary{};
-    race_session.Initialize(db, race_car_, nullptr, 0.8f, race_session.TargetDistanceM());
+    if (const FuelDef* fuel = db.FindFuel(race_car_.tuning.fuel_id); fuel != nullptr && !test_drive_) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
+    RaceRules rules = race_session.Rules();
+    rules.traction_help = save.traction_help;
+    race_session.Initialize(db, race_car_, nullptr, 0.8f, race_session.TargetDistanceM(), rules);
 }
 
 void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const InputState& in,
@@ -169,6 +236,9 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
     pose.rear_bumper_screen_x = 90.0f;
     pose.ground_screen_y = sh * 0.62f;
     car_renderer.DrawCarShowroom(db, rival_car, pose);
+
+    const RaceConditions conditions = db.RollConditions(DayOf(save, rival.id));
+    DrawConditions(conditions, Rectangle{24.0f, 146.0f, 692.0f, 52.0f});
 
     // Rival and stakes
     Rectangle card{24.0f, sh * 0.655f, 692.0f, 236.0f};
@@ -256,7 +326,10 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
             ShowToast("Não tens dinheiro para esta aposta. Escolhe um rival de um tier abaixo.", Color{255, 80, 80, 255});
             return;
         }
-        StartRun(db, race_session, particles, *player_car, &rival, career.distance_m, false);
+        RaceRules rules;
+        rules.conditions = conditions;
+        rules.traction_help = save.traction_help;
+        StartRun(db, save, race_session, particles, *player_car, &rival, career.distance_m, false, rules);
     }
 }
 
@@ -276,35 +349,109 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const
         return;
     }
 
-    if (in.nav_left || in.nav_up) { free_run_dist_idx_ = (free_run_dist_idx_ + 2) % 3; audio.TriggerUiClick(); }
-    if (in.nav_right || in.nav_down) { free_run_dist_idx_ = (free_run_dist_idx_ + 1) % 3; audio.TriggerUiClick(); }
-
+    if (free_bracket_) PrepareBracket(db, save, *player_car);
     CarRenderPose pose;
-    pose.px_per_meter = 114.0f;
-    pose.rear_bumper_screen_x = 110.0f;
-    pose.ground_screen_y = sh * 0.68f;
-    car_renderer.DrawCarShowroom(db, *player_car, pose);
+    pose.rear_bumper_screen_x = 80.0f;
+    if (free_bracket_ && bracket_.rival_time > 0.0f) {
+        pose.px_per_meter = 98.0f;
+        pose.ground_screen_y = 330.0f;
+        car_renderer.DrawCarShowroom(db, db.BuildRivalOwnedCar(bracket_.rival), pose);
+        pose.ground_screen_y = 610.0f;
+        car_renderer.DrawCarShowroom(db, *player_car, pose);
+        DrawTextFit("RIVAL", 40.0f, 84.0f, 20, 200.0f, Color{255, 200, 72, 255});
+        DrawTextFit("TU", 40.0f, 396.0f, 20, 200.0f, Color{104, 240, 140, 255});
+    } else {
+        pose.px_per_meter = 114.0f;
+        pose.ground_screen_y = sh * 0.68f;
+        car_renderer.DrawCarShowroom(db, *player_car, pose);
+    }
 
-    const Rectangle panel{725.0f, 130.0f, 510.0f, 470.0f};
-    DrawRectangleRounded(panel, 0.08f, 6, Color{14, 18, 26, 238});
-    DrawRectangleRoundedLinesEx(panel, 0.08f, 6, 1.8f, Color{65, 165, 245, 220});
-    DrawText("ESCOLHE A DISTÂNCIA", static_cast<int>(panel.x + 26), static_cast<int>(panel.y + 24), 21, RAYWHITE);
+    const Rectangle panel{690.0f, 64.0f, 570.0f, 642.0f};
+    DrawRectangleRounded(panel, 0.05f, 6, Color{14, 18, 26, 240});
+    DrawRectangleRoundedLinesEx(panel, 0.05f, 6, 1.8f, Color{65, 165, 245, 220});
+    bool want = free_bracket_;
+    if (in.tab_prev || in.tab_next) want = !free_bracket_;
+    if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 16.0f, 260.0f, 42.0f}, "Treino", !free_bracket_, Color{38, 138, 235, 255})) want = false;
+    if (DrawInteractiveButton(Rectangle{panel.x + 290.0f, panel.y + 16.0f, 260.0f, 42.0f}, "Corrida com handicap", free_bracket_, Color{206, 118, 28, 255})) want = true;
+    if (want != free_bracket_) {
+        free_bracket_ = want;
+        audio.TriggerUiClick();
+    }
 
+    if (in.nav_up) { free_run_dist_idx_ = (free_run_dist_idx_ + 2) % 3; audio.TriggerUiClick(); }
+    if (in.nav_down) { free_run_dist_idx_ = (free_run_dist_idx_ + 1) % 3; audio.TriggerUiClick(); }
     const float records[3] = {player_car->best_quarter_sec, player_car->best_half_sec, player_car->best_mile_sec};
     for (int i = 0; i < 3; ++i) {
-        const Rectangle b{panel.x + 26.0f, panel.y + 66.0f + i * 84.0f, 458.0f, 58.0f};
+        const Rectangle b{panel.x + 20.0f, panel.y + 72.0f + static_cast<float>(i) * 50.0f, 350.0f, 44.0f};
         if (DrawInteractiveButton(b, kDistances[i].label, free_run_dist_idx_ == i, Color{38, 138, 235, 255})) {
             free_run_dist_idx_ = i;
             audio.TriggerUiClick();
         }
-        DrawTextCentered(records[i] > 0.0f ? TextFormat("Recorde deste carro: %.3f s", records[i]) : "Ainda sem recorde", panel.x + 255.0f, b.y + 62.0f, 14, 440.0f,
-                         Color{185, 200, 225, 255});
+        DrawTextFit(records[i] > 0.0f ? TextFormat("recorde %.3f s", records[i]) : "sem recorde", b.x + b.width + 16.0f, b.y + 14.0f, 16, 170.0f, Color{185, 200, 225, 255});
     }
 
-    DrawTextCentered("Sem rival nem apostas. No fim tens a folha de tempos completa.", panel.x + 255.0f, panel.y + 334.0f, 15, 460.0f, Color{185, 200, 225, 255});
+    if (free_day_ == 0) free_day_ = DayOf(save, "treino");
+    const RaceConditions conditions = free_bracket_ ? bracket_.conditions : db.RollConditions(free_day_);
+    DrawConditions(conditions, Rectangle{panel.x + 20.0f, panel.y + 230.0f, 530.0f, 54.0f});
 
-    const bool go = DrawInteractiveButton(Rectangle{panel.x + 26.0f, panel.y + 380.0f, 458.0f, 60.0f}, in.using_gamepad ? "[A] Ir para a pista" : "Ir para a pista", true, Color{36, 180, 92, 255});
-    if (in.confirm || go) StartRun(db, race_session, particles, *player_car, nullptr, kDistances[free_run_dist_idx_].meters, false);
+    RaceRules rules;
+    rules.conditions = conditions;
+    rules.traction_help = save.traction_help;
+    const FuelDef* fuel = db.FindFuel(player_car->tuning.fuel_id);
+    const std::string fuel_line = fuel != nullptr ? TextFormat("%s: %s por corrida", fuel->name.c_str(), FormatMoney(fuel->run_price).c_str()) : "";
+    const Rectangle go_box{panel.x + 20.0f, panel.y + panel.height - 74.0f, 530.0f, 58.0f};
+
+    if (!free_bracket_) {
+        if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 296.0f, 530.0f, 40.0f}, in.using_gamepad ? "[Y] Outra pista e outro dia" : "Outra pista e outro dia", false, Color{58, 92, 165, 255}) || in.y_pressed) {
+            free_day_ = free_day_ * 1664525u + 1013904223u;
+            if (free_day_ == 0) free_day_ = 1;
+            audio.TriggerUiClick();
+        }
+        DrawTextWrapped("Sem rival nem apostas. No fim tens a folha de tempos completa e uma dica sobre o que mais te atrasou.\nO carro gasta-se aqui como nas corridas a sério.",
+                        Rectangle{panel.x + 24.0f, panel.y + 356.0f, 520.0f, 110.0f}, 17, Color{198, 212, 236, 255});
+        DrawTextFit(fuel_line, panel.x + 24.0f, panel.y + 530.0f, 16, 520.0f, Color{250, 208, 84, 255});
+        const bool go = DrawInteractiveButton(go_box, in.using_gamepad ? "[A] Ir para a pista" : "Ir para a pista", true, Color{36, 180, 92, 255});
+        if (in.confirm || go) StartRun(db, save, race_session, particles, *player_car, nullptr, kDistances[free_run_dist_idx_].meters, false, rules);
+        return;
+    }
+
+    if (bracket_.rival_time <= 0.0f || bracket_.expected <= 0.0f) {
+        DrawTextWrapped("Este carro não chega ao fim desta distância. Vê o que ele precisa em Ajuda, O teu carro.", Rectangle{panel.x + 24.0f, panel.y + 310.0f, 520.0f, 80.0f}, 18, Color{255, 150, 120, 255});
+        return;
+    }
+    // The time the player announces: hundredths with left and right
+    const int prize = BracketPrize(save);
+    const int entry = prize / 50 * 10;
+    if (in.nav_left) bracket_.my_time -= 0.01f;
+    if (in.nav_right) bracket_.my_time += 0.01f;
+    const Rectangle dial{panel.x + 20.0f, panel.y + 298.0f, 530.0f, 96.0f};
+    DrawRectangleRounded(dial, 0.12f, 6, Color{28, 35, 52, 250});
+    DrawTextFit("O tempo que vais dizer", dial.x + 18.0f, dial.y + 10.0f, 17, 300.0f, Color{198, 212, 236, 255});
+    if (DrawInteractiveButton(Rectangle{dial.x + 16.0f, dial.y + 38.0f, 60.0f, 46.0f}, "<", false, Color{58, 92, 165, 255})) bracket_.my_time -= 0.01f;
+    if (DrawInteractiveButton(Rectangle{dial.x + 236.0f, dial.y + 38.0f, 60.0f, 46.0f}, ">", false, Color{58, 92, 165, 255})) bracket_.my_time += 0.01f;
+    bracket_.my_time = std::clamp(bracket_.my_time, bracket_.expected * 0.85f, bracket_.expected * 1.30f);
+    DrawTextCentered(TextFormat("%.2f s", bracket_.my_time), dial.x + 156.0f, dial.y + 44.0f, 34, 150.0f, RAYWHITE);
+    DrawTextWrapped(TextFormat("O carro deve fazer %.2f s. Se andares mais depressa do que disseres, perdes.", bracket_.expected), Rectangle{dial.x + 316.0f, dial.y + 14.0f, 204.0f, 76.0f}, 16, Color{198, 212, 236, 255});
+
+    const CarDef* rc = db.FindCar(bracket_.rival.car_id);
+    const float wait = bracket_.my_time - bracket_.rival_time;
+    DrawTextFit("Rival: " + bracket_.rival.name + ", " + (rc != nullptr ? rc->name : std::string()), panel.x + 24.0f, panel.y + 408.0f, 18, 520.0f, Color{255, 200, 72, 255});
+    DrawTextFit(TextFormat("Tempo dele: %.2f s.  %s sai %.2f s primeiro.", bracket_.rival_time, wait > 0.0f ? "O teu carro" : "Ele", std::abs(wait)), panel.x + 24.0f, panel.y + 436.0f, 17, 520.0f, Color{214, 226, 246, 255});
+    DrawTextFit(TextFormat("Vitórias seguidas: %d.  Inscrição %s, prémio %s.", save.bracket_round, FormatMoney(entry).c_str(), FormatMoney(prize).c_str()), panel.x + 24.0f, panel.y + 466.0f, 18, 520.0f, Color{104, 240, 140, 255});
+    DrawTextFit("Cada vitória paga mais. Uma derrota volta ao início.", panel.x + 24.0f, panel.y + 494.0f, 16, 520.0f, Color{185, 200, 225, 255});
+    DrawTextFit(fuel_line, panel.x + 24.0f, panel.y + 530.0f, 16, 520.0f, Color{250, 208, 84, 255});
+
+    const bool go = DrawInteractiveButton(go_box, in.using_gamepad ? "[A] Inscrever e ir para a pista" : "Inscrever e ir para a pista", true, Color{206, 118, 28, 255});
+    if (in.confirm || go) {
+        if (save.money < entry) {
+            ShowToast("Não tens dinheiro para a inscrição.", Color{255, 80, 80, 255});
+            return;
+        }
+        save.money -= entry;
+        rules.player_dial_sec = bracket_.my_time;
+        rules.opponent_dial_sec = bracket_.rival_time;
+        StartRun(db, save, race_session, particles, *player_car, &bracket_.rival, kDistances[free_run_dist_idx_].meters, false, rules);
+    }
 }
 
 void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
