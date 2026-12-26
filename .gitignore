@@ -27,3 +27,8 @@ android/*.keystore
 /third_party/raylib_switch/
 compilar.log
 publicar.log
+
+# Folhas originais dos desenhos (ficam no PC; tools/build_sheet_art.py transforma-as em data/assets)
+/art/novos/
+/art/sheets/
+__pycache__/

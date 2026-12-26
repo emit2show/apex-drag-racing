@@ -57,6 +57,7 @@ public:
 private:
     CarRenderAnchors DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col);
     void EnsureShaders();
+    void EnsureWheelArt(const GameDatabase& db);
 
     const Texture2D* TryGetOptionalSprite(const std::string& relative_path);
 
@@ -64,6 +65,7 @@ private:
     std::unordered_map<std::string, bool> sprite_checked_;
     std::unordered_map<std::string, unsigned int> sprite_last_use_;
     unsigned int frame_index_ = 0;
+    bool wheel_art_checked_ = false;
 
     bool shaders_ready_ = false;
     Shader paint_sh_{};

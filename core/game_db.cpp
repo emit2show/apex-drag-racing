@@ -31,6 +31,21 @@ RGBAColor ParseRGBArray(const nlohmann::json& arr, uint8_t default_a = 255) {
     return c;
 }
 
+// "245/40R18" -> 18 inch rim, 0.40 aspect ratio. Classic sizes such as "6.00-13" have tall sidewalls.
+void ReadTireSize(const std::string& size, float& rim_inch, float& aspect) {
+    float width = 0.0f, ratio = 0.0f, rim = 0.0f;
+    if (std::sscanf(size.c_str(), "%f/%f%*[^0-9]%f", &width, &ratio, &rim) == 3) {
+        aspect = ratio / 100.0f;
+        rim_inch = rim;
+        return;
+    }
+    const size_t mark = size.find_last_of("R-");
+    if (mark != std::string::npos && std::sscanf(size.c_str() + mark + 1, "%f", &rim) == 1) {
+        aspect = 0.78f;
+        rim_inch = rim;
+    }
+}
+
 }  // namespace
 
 std::string GameDatabase::ResolveDataFilePath(const std::string& filename) const {
@@ -67,8 +82,10 @@ bool GameDatabase::LoadAll(std::string& out_error) {
     nitrous_kits_.clear();
     gearboxes_.clear();
     visual_parts_.clear();
+    body_kits_.clear();
     career_tiers_.clear();
     starters_.clear();
+    wheel_art_ = WheelArtSheet{};
     car_index_.clear();
     engine_index_.clear();
     mech_index_.clear();
@@ -242,7 +259,16 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             }
         }
 
-        // 3. Load cars.json (>= 60 cars required; 110 cars shipped)
+        // 2b. Body kits
+        {
+            nlohmann::json j;
+            if (!load_json_doc("bodykits.json", j)) return false;
+            for (const auto& jk : j.at("kits")) {
+                body_kits_.push_back(BodyKitDef{jk.at("style").get<int>(), jk.at("name").get<std::string>(), jk.at("price").get<int>()});
+            }
+        }
+
+        // 3. Load cars.json (at least 60 cars required)
         {
             nlohmann::json j;
             if (!load_json_doc("cars.json", j)) return false;
@@ -261,6 +287,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 if (jc.contains("chassis")) {
                     const auto& ch = jc.at("chassis");
                     c.chassis.tire = ch.value("tire", c.chassis.tire);
+                    ReadTireSize(c.chassis.tire, c.chassis.rim_inch, c.chassis.tire_aspect);
                     c.chassis.tire_width_mm = ch.value("tire_width_mm", c.chassis.tire_width_mm);
                     c.chassis.tire_radius_m = ch.value("tire_radius_m", c.chassis.tire_radius_m);
                     c.chassis.wheelbase_m = ch.value("wheelbase_m", c.chassis.wheelbase_m);
@@ -342,6 +369,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                         r.exhaust_style = jvis.value("exhaust", 0);
                         r.hood_style = jvis.value("hood", 0);
                         r.front_bumper_style = jvis.value("front_bumper", 0);
+                        r.bodykit = jvis.value("bodykit", 0);
                     }
                     r.cash_bet = jr.at("cash_bet").get<int>();
                     r.cash_reward = jr.at("cash_reward").get<int>();
@@ -368,9 +396,61 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                     auto g = it->at("glass").get<std::vector<float>>();
                     if (g.size() == 4) std::copy(g.begin(), g.end(), a.glass.begin());
                     a.has_oem_wing = it->at("wing").get<bool>();
+                    a.arch = it->value("arch", a.arch);
+                    const auto head = it->value("head", std::vector<float>{});
+                    const auto tail = it->value("tail", std::vector<float>{});
+                    if (head.size() == 2) a.head = {head[0], head[1]};
+                    if (tail.size() == 2) a.tail = {tail[0], tail[1]};
+                    const auto kits = it->find("kits");
+                    if (kits == it->end()) continue;
+                    for (auto k = kits->begin(); k != kits->end(); ++k) {
+                        CarAnchors ka = a;
+                        ka.has_oem_wing = false;
+                        ka.arch = k->value("arch", a.arch);
+                        ka.sill = k->value("sill", a.sill);
+                        const auto kg = k->value("glass", std::vector<float>{});
+                        const auto kh = k->value("head", std::vector<float>{});
+                        const auto kt = k->value("tail", std::vector<float>{});
+                        if (kg.size() == 4) std::copy(kg.begin(), kg.end(), ka.glass.begin());
+                        if (kh.size() == 2) ka.head = {kh[0], kh[1]};
+                        if (kt.size() == 2) ka.tail = {kt[0], kt[1]};
+                        c.visual.kits[std::stoi(k.key())] = std::move(ka);
+                    }
                 }
             } else {
                 out_error = anchor_error;
+            }
+        }
+        // Factory wheels: every one of them can also be bought for any other car
+        {
+            nlohmann::json j;
+            std::string wheel_error = out_error;
+            if (load_json_doc("wheels.json", j)) {
+                wheel_art_.cell = j.at("cell").get<int>();
+                wheel_art_.columns = j.at("columns").get<int>();
+                wheel_art_.rim_px = j.at("rim_px").get<int>();
+                for (const auto& jw : j.at("wheels")) {
+                    const size_t number = jw.at("car").get<size_t>();
+                    if (wheel_art_.wheels.size() < number) wheel_art_.wheels.resize(number);
+                    WheelArtDef& w = wheel_art_.wheels[number - 1];
+                    w.valid = true;
+                    w.metal = jw.at("metal").get<float>();
+                    w.average = ParseRGBArray(jw.at("average"));
+                }
+                auto& rims = visual_parts_["rims"];
+                for (const auto& c : cars_) {
+                    if (c.number < 1 || static_cast<size_t>(c.number) > wheel_art_.wheels.size()) continue;
+                    if (!wheel_art_.wheels[static_cast<size_t>(c.number) - 1].valid) continue;
+                    VisualPartDef vp;
+                    vp.style_index = 9 + c.number;
+                    vp.id = "rm_" + std::to_string(vp.style_index);
+                    vp.category = "rims";
+                    vp.name = "Jante " + c.name;
+                    vp.price = std::clamp((300 + c.price / 40) / 50 * 50, 350, 4500);
+                    rims.push_back(std::move(vp));
+                }
+            } else {
+                out_error = wheel_error;
             }
         }
     } catch (const std::exception& ex) {
@@ -440,6 +520,19 @@ const NitrousDef* GameDatabase::FindNitrous(const std::string& id) const {
     return &nitrous_kits_[it->second];
 }
 
+const BodyKitDef* GameDatabase::FindBodyKit(int style) const {
+    for (const auto& k : body_kits_) {
+        if (k.style == style) return &k;
+    }
+    return nullptr;
+}
+
+const std::vector<VisualPartDef>& GameDatabase::VisualParts(const std::string& category) const {
+    static const std::vector<VisualPartDef> kNone;
+    auto it = visual_parts_.find(category);
+    return it == visual_parts_.end() ? kNone : it->second;
+}
+
 const VisualPartDef* GameDatabase::FindVisualPart(const std::string& category, int style_index) const {
     auto it = visual_parts_.find(category);
     if (it == visual_parts_.end()) return nullptr;
@@ -470,6 +563,8 @@ OwnedCar GameDatabase::CreateStockOwnedCar(const CarDef& car_def, int uid) const
     oc.engine_id = car_def.stock_engine_id;
     oc.tires_id = car_def.stock_tires_id;
     oc.unlocked_items.insert("tires_stock");
+    oc.rim_size_inch = static_cast<int>(std::clamp(car_def.chassis.rim_inch, 10.0f, 21.0f));
+    oc.tire_profile = std::clamp(car_def.chassis.tire_aspect, 0.28f, 0.65f);
     oc.spoiler_style = 0; // 0 = authentic OEM spoiler (from HD sprite or default_spoiler_style fallback)
     oc.paint_color = car_def.default_color;
     oc.pearl_color = RGBAColor{
@@ -550,6 +645,7 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.exhaust_visual_style = rival.exhaust_style;
     oc.hood_style = rival.hood_style;
     oc.front_bumper_style = rival.front_bumper_style;
+    oc.bodykit_preset = rival.bodykit;
     oc.interior_style = st >= 2 ? 5 : 2;
     oc.window_tint = 0.55f;
 

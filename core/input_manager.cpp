@@ -42,6 +42,8 @@ void InputManager::Poll(float dt) {
     s.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
     s.cancel = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_BACK);
     s.special_action = IsKeyPressed(KEY_F) || IsKeyPressed(KEY_X);
+    s.plus_pressed = IsKeyPressed(KEY_P) || IsKeyPressed(KEY_KP_ADD);
+    s.minus_pressed = IsKeyPressed(KEY_O) || IsKeyPressed(KEY_KP_SUBTRACT);
     s.pause_pressed = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P) || IsKeyPressed(KEY_BACK);
 
     // Gamepad / Nintendo Switch Joy-Con & Pro Controller
@@ -92,23 +94,24 @@ void InputManager::Poll(float dt) {
         // Minus button cycles HUD style
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_MIDDLE_LEFT)) {
             s.hud_cycle_pressed = true;
+            s.minus_pressed = true;
         }
 
         // Plus button pauses / starts race
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_MIDDLE_RIGHT)) {
             s.pause_pressed = true;
+            s.plus_pressed = true;
         }
 
-        // Menu navigation via D-Pad & Left Stick with auto-repeat
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_UP)) s.nav_up = true;
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_DOWN)) s.nav_down = true;
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_LEFT)) s.nav_left = true;
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) s.nav_right = true;
-
+        // Menu navigation via D-Pad & Left Stick: a held direction repeats, so sliders can be swept
         float lx = GetGamepadAxisMovement(gp, GAMEPAD_AXIS_LEFT_X);
         float ly = GetGamepadAxisMovement(gp, GAMEPAD_AXIS_LEFT_Y);
         int sx = (lx > 0.55f) ? 1 : ((lx < -0.55f) ? -1 : 0);
         int sy = (ly > 0.55f) ? 1 : ((ly < -0.55f) ? -1 : 0);
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_LEFT)) sx = -1;
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) sx = 1;
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_UP)) sy = -1;
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_DOWN)) sy = 1;
 
         if (sx != 0) {
             if (sx != last_stick_x_) {

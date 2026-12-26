@@ -1,4 +1,5 @@
 #include "car_renderer.h"
+#include "wheel_art.h"
 #include "fx_textures.h"
 
 #include <algorithm>
@@ -104,7 +105,14 @@ void DrawWheelDetailed(Vector2 center,
     DrawRing(center, rotor_r * 0.54f, rotor_r * 1.07f, 146.0f, 212.0f, 12, caliper_col);
     DrawRing(center, rotor_r * 0.62f, rotor_r * 0.98f, 152.0f, 206.0f, 10, ScaleBrightness(caliper_col, 1.22f));
 
-    // 4. Outer Machined / Polished Rim Barrel Lip
+    // 4a. Wheels with artwork: rim_col.a == 0 keeps the factory finish and rgb is then the ambient light
+    if (rim_style >= kFirstArtRim) {
+        const float ambient = rim_col.a == 0 ? rim_col.r / 255.0f : 1.0f;
+        if (DrawRimArt(rim_style, center, rim_r, wheel_rot_rad, rim_col, ambient)) return;
+        rim_col = Color{170, 174, 180, 255};
+    }
+
+    // 4b. Outer Machined / Polished Rim Barrel Lip
     bool polished_lip = (rim_style == 3 || rim_style == 5 || rim_style == 6 || rim_style == 8);
     Color lip_col = polished_lip ? Color{234, 238, 246, 255} : ScaleBrightness(rim_col, 1.16f);
     float lip_inner = (rim_style == 5) ? 0.80f : 0.88f; // Deep-dish stepped lip on style 5
@@ -230,6 +238,20 @@ void CarRenderer::UnloadCachedTextures() {
         shaders_ready_ = false;
     }
     UnloadFxTextures();
+    UnloadWheelArt();
+    wheel_art_checked_ = false;
+}
+
+void CarRenderer::EnsureWheelArt(const GameDatabase& db) {
+    if (wheel_art_checked_) return;
+    wheel_art_checked_ = true;
+    const std::string path = "assets/wheels.png";
+    const Texture2D* t = TryGetOptionalSprite(path);
+    if (t == nullptr) return;
+    SetWheelAtlas(*t, db.WheelArt());
+    sprite_cache_.erase(path);  // from here on the texture belongs to wheel_art
+    sprite_checked_.erase(path);
+    sprite_last_use_.erase(path);
 }
 
 void CarRenderer::BeginFrame() {
@@ -317,6 +339,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     const CarDef* cdef = db.FindCar(owned.car_id);
     if (cdef == nullptr) return anchors;
 
+    EnsureWheelArt(db);
     if (cdef->visual.anchors.Valid()) {
         const MechPartDef* hd_brakes = db.FindMechPart(owned.brakes_id);
         return DrawCarHd(*cdef, owned, pose, hd_brakes ? hd_brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255});

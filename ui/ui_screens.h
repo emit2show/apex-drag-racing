@@ -71,6 +71,7 @@ private:
                          EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                          DynoSimulator& dyno_sim, float dt, int sw, int sh, bool& quit_req);
 
+    void DrawRimPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
     void DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, int sw, int sh, bool& quit_req);
 
     void HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
@@ -129,6 +130,8 @@ private:
     // Visual shop state
     int vis_tab_idx_ = 0;
     int vis_row_idx_ = 0;
+    bool show_rim_picker_ = false;
+    int rim_cursor_ = 0;
     int selected_vinyl_idx_ = 0;
     bool paint_use_hsv_ = false;
 

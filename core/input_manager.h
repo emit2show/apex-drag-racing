@@ -29,10 +29,22 @@ struct InputState {
     bool cancel = false;
     bool special_action = false;  // X / Y / Space for secondary action (e.g., Pink Slips toggle / Dyno pull)
     bool pause_pressed = false;
+    bool plus_pressed = false;    // [+]: main action of the current screen (pay and install, change gearbox)
+    bool minus_pressed = false;   // [-]: secondary list or reset
     bool stage_pressed = false;
 
     bool using_gamepad = false;
     bool using_touch = false;
+
+    // Copy without menu actions, for the page behind an open window
+    InputState WithoutMenu() const {
+        InputState s = *this;
+        s.nav_up = s.nav_down = s.nav_left = s.nav_right = false;
+        s.tab_prev = s.tab_next = s.subtab_prev = s.subtab_next = false;
+        s.confirm = s.cancel = s.special_action = false;
+        s.pause_pressed = s.plus_pressed = s.minus_pressed = s.hud_cycle_pressed = false;
+        return s;
+    }
 };
 
 struct RaceTouchLayout {

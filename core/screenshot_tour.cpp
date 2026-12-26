@@ -52,9 +52,10 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
     car.side_skirt_style = (style_seed + 4) % 10;
     car.hood_style = (style_seed + 1) % 10;
     car.spoiler_style = (style_seed + 6) % 10;
+    car.bodykit_preset = style_seed == 1 ? 4 : 5;
     car.headlights_style = (style_seed + 2) % 10;
     car.taillights_style = (style_seed + 5) % 10;
-    car.rims_style = (style_seed + 7) % 10;
+    car.rims_style = 10 + (style_seed * 37 + 58) % 100;
     car.exhaust_visual_style = (style_seed + 3) % 10;
     car.interior_style = (style_seed + 8) % 10;
     car.rim_size_inch = 19;
@@ -133,6 +134,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
     int stage_frames = 0;
     int frame = 0;
     int hud_shots = 0;
+    int pause_frames = 0;
     bool quit_requested = false;
     bool launch_shot = false;
     bool tree_shot = false;
@@ -193,9 +195,21 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 break;
             case TourStage::VISUAL:
                 if (stage_frames == 40) shot_name = "04_oficina_visual.png";
-                if (stage_frames == 46 || stage_frames == 50) in.tab_next = true;
-                if (stage_frames == 90) shot_name = "05_oficina_visual_pecas.png";
-                if (stage_frames > 92) next_stage(TourStage::GOTO_TUNING);
+                if (stage_frames >= 42 && stage_frames < 58 && stage_frames % 2 == 0) in.nav_down = true;
+                if (stage_frames == 60 || stage_frames == 160) in.confirm = true;
+                if (stage_frames == 64 || stage_frames == 68) in.tab_next = true;
+                if (stage_frames == 72 || stage_frames == 74 || stage_frames == 76) in.nav_right = true;
+                if (stage_frames == 100) shot_name = "04b_jantes.png";
+                if (stage_frames == 166 || stage_frames == 170) in.tab_next = true;
+                if (stage_frames == 210) shot_name = "05_oficina_visual_pecas.png";
+                if (stage_frames == 214) in.cancel = true;
+                if (stage_frames == 226) shot_name = "05b_carrinho.png";
+                if (stage_frames == 228) in.confirm = true;
+                if (stage_frames == 240 && ui_.CurrentScreen() != AppScreen::GARAGE_HUB) {
+                    TraceLog(LOG_ERROR, "FAILED: o carrinho nao respondeu ao comando");
+                    return 1;
+                }
+                if (stage_frames > 240) next_stage(TourStage::GOTO_TUNING);
                 break;
             case TourStage::GOTO_TUNING:
                 goto_hub_item(in, 4, TourStage::TUNING, AppScreen::TUNING_MENU);
@@ -245,6 +259,17 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                     case RacePhase::TREE_COUNTDOWN:
                         in.clutch = 1.0f;
                         in.throttle = 0.80f;
+                        if (pause_frames < 24) {
+                            if (pause_frames == 0) in.pause_pressed = true;
+                            if (pause_frames == 8) in.nav_down = true;
+                            if (pause_frames == 14) shot_name = "10b_pausa.png";
+                            if (pause_frames == 16) in.nav_up = true;
+                            if (pause_frames == 20) in.confirm = true;
+                            if (++pause_frames == 24 && ui_.IsRacePaused()) {
+                                TraceLog(LOG_ERROR, "FAILED: a pausa nao respondeu ao comando");
+                                return 1;
+                            }
+                        }
                         if (!tree_shot && race_session_.TreeLightStep() >= 2) {
                             shot_name = "10_semaforo.png";
                             tree_shot = true;
@@ -364,6 +389,34 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
         }
         EndDrawing();
         ExportFrame(out_dir, TextFormat("%02d_catalogo_%d.png", 17 + s, s + 1));
+    }
+
+    // 23. Body kits: a spread of cars and kits on wheels, the film and game kits first
+    {
+        struct KitDemo { const char* id; int kit; };
+        const KitDemo demos[16] = {{"car_006_rx7_fd", 5}, {"car_004_supra_mk4", 5}, {"car_021_charger_69", 5}, {"car_019_350z_z33", 5},
+                                   {"car_001_r34", 6}, {"car_037_m3_e46", 6}, {"car_029_corvette_c6zr1", 6}, {"car_015_evo_ix", 5},
+                                   {"car_048_205_gti", 2}, {"car_042_quattro_s1", 4}, {"car_061_saxo_cup", 2}, {"car_107_impala_ss96", 2},
+                                   {"car_113_cobra_427", 4}, {"car_087_beetle_67", 3}, {"car_060_jesko", 2}, {"car_112_bel_air_57", 3}};
+        car_renderer_.BeginFrame();
+        BeginDrawing();
+        ClearBackground(Color{52, 57, 70, 255});
+        for (int i = 0; i < 16; ++i) {
+            const CarDef* def = db_.FindCar(demos[i].id);
+            if (def == nullptr) continue;
+            OwnedCar car = db_.CreateStockOwnedCar(*def, 2000 + i);
+            car.bodykit_preset = demos[i].kit;
+            CarRenderPose pose;
+            pose.px_per_meter = 52.0f;
+            pose.rear_bumper_screen_x = (i % 4) * 320.0f + 160.0f - def->visual.length_m * 26.0f;
+            pose.ground_screen_y = (i / 4) * 180.0f + 135.0f;
+            pose.headlights_on = false;
+            car_renderer_.DrawCar(db_, car, pose);
+            const BodyKitDef* kit = db_.FindBodyKit(demos[i].kit);
+            DrawText(TextFormat("%s - %s", def->name.c_str(), kit != nullptr ? kit->name.c_str() : ""), (i % 4) * 320 + 12, (i / 4) * 180 + 156, 14, RAYWHITE);
+        }
+        EndDrawing();
+        ExportFrame(out_dir, "23_kits.png");
     }
 
     // 22. Stock vs Full Aesthetic Custom + 10 Rim Styles Comparison Sheet!

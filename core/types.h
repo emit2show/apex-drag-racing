@@ -141,7 +141,21 @@ struct VisualPartDef {
     int price = 0;
 };
 
-// Attachment points measured on each car's own artwork (data/car_anchors.json, built by tools/build_car_layers.py).
+// Wheels cut from artwork (data/assets/wheels.png + data/wheels.json), indexed by car number - 1
+struct WheelArtDef {
+    bool valid = false;
+    float metal = 0.6f;       // typical brightness of the rim, so any wheel can be painted any colour
+    RGBAColor average;
+};
+
+struct WheelArtSheet {
+    int cell = 128;
+    int columns = 16;
+    int rim_px = 60;
+    std::vector<WheelArtDef> wheels;
+};
+
+// Attachment points measured on each car's own artwork (data/car_anchors.json, built by tools/build_sheet_art.py).
 // X is a fraction of the car length (0 = rear), heights are fractions of the car height above the ground.
 struct CarAnchors {
     std::vector<float> top;       // 51 samples of the body's upper outline
@@ -150,6 +164,9 @@ struct CarAnchors {
     float rear_bottom = 0.18f;
     float sill = 0.15f;
     std::array<float, 4> glass{0.30f, 0.62f, 0.60f, 0.92f};  // x0, x1, bottom, top
+    float arch = 1.045f;          // radius of the wheel arch, in tyre radii
+    std::array<float, 2> head{0.968f, -1.0f};  // headlight and taillight centres; height < 0 = estimated
+    std::array<float, 2> tail{0.014f, -1.0f};
     bool has_oem_wing = false;
 
     bool Valid() const { return top.size() > 1; }
@@ -160,6 +177,13 @@ struct CarAnchors {
         float t = f - static_cast<float>(i);
         return top[i] * (1.0f - t) + top[i + 1] * t;
     }
+};
+
+// Complete body kits (data/bodykits.json). Which ones a car has depends on its artwork (CarVisualProfile::kits)
+struct BodyKitDef {
+    int style = 1;
+    std::string name;
+    int price = 0;
 };
 
 struct CarVisualProfile {
@@ -175,11 +199,14 @@ struct CarVisualProfile {
     std::vector<Vector2> body_points;
     std::vector<Vector2> window_points;
     CarAnchors anchors;
+    std::map<int, CarAnchors> kits;  // body kit style -> anchors measured on that kit's artwork
 };
 
 // Real-world chassis data used by the physics (the drawn wheel size is independent of it)
 struct ChassisDef {
     std::string tire = "205/55R16";
+    float rim_inch = 17.0f;       // both read from the tyre size
+    float tire_aspect = 0.45f;
     float tire_width_mm = 205.0f;
     float tire_radius_m = 0.31f;
     float wheelbase_m = 2.55f;
@@ -250,7 +277,7 @@ struct OwnedCar {
     std::string nos_id = "nos_none";
 
     // Visual part style indices (0..9) & full Body Kit preset (0..4)
-    int bodykit_preset = 0;       // 0=Stock, 1=Street Aero, 2=Widebody GT, 3=Time Attack, 4=Pro-Mod Drag
+    int bodykit_preset = 0;       // 0 = stock body, otherwise a BodyKitDef style
     int front_bumper_style = 0;
     int rear_bumper_style = 0;
     int side_skirt_style = 0;
@@ -263,8 +290,9 @@ struct OwnedCar {
     int interior_style = 0;
 
     // Wheel, paint, tint, neon & vinyl customization
-    int rim_size_inch = 17;       // 14..21
+    int rim_size_inch = 17;       // 10..21
     float tire_profile = 0.45f;   // 0.28..0.65
+    bool rim_painted = false;     // false = factory finish of the wheel
     RGBAColor rim_color{210, 214, 220, 255};
 
     RGBAColor paint_color{180, 185, 190, 255};
@@ -309,6 +337,7 @@ struct RivalDef {
     int exhaust_style = 0;
     int hood_style = 0;
     int front_bumper_style = 0;
+    int bodykit = 0;
     int cash_bet = 1000;
     int cash_reward = 2000;
     float ai_skill = 0.80f;

@@ -6391,6 +6391,189 @@
         "rumble": 0.32,
         "whine": 0.2
       }
+    },
+    {
+      "id": "eng_sbc283",
+      "code": "283-FI",
+      "name": "4.6L 283 Fuel-Injected V8",
+      "layout": "V8",
+      "displacement_l": 4.6,
+      "weight_kg": 250,
+      "idle_rpm": 800,
+      "redline_rpm": 6200,
+      "max_rpm": 6500,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 393,
+      "peak_hp": 283,
+      "thermal_capacity": 1.68,
+      "max_temp_c": 130.0,
+      "swappable": false,
+      "swap_price": 9500,
+      "torque_curve": [
+        [
+          800,
+          262.0
+        ],
+        [
+          1500,
+          305.0
+        ],
+        [
+          2400,
+          350.0
+        ],
+        [
+          3400,
+          380.0
+        ],
+        [
+          4400,
+          393.0
+        ],
+        [
+          5400,
+          364.0
+        ],
+        [
+          6200,
+          325.0
+        ],
+        [
+          6500,
+          250.0
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.48,
+        "freq_mult": 0.92,
+        "rasp": 0.34,
+        "rumble": 0.88,
+        "whine": 0.14
+      }
+    },
+    {
+      "id": "eng_fe427",
+      "code": "427-FE",
+      "name": "7.0L 427 FE Side-Oiler V8",
+      "layout": "V8",
+      "displacement_l": 7.0,
+      "weight_kg": 295,
+      "idle_rpm": 850,
+      "redline_rpm": 6200,
+      "max_rpm": 6600,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 651,
+      "peak_hp": 425,
+      "thermal_capacity": 1.94,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 24000,
+      "torque_curve": [
+        [
+          850,
+          452.0
+        ],
+        [
+          1500,
+          530.0
+        ],
+        [
+          2300,
+          596.0
+        ],
+        [
+          3000,
+          637.0
+        ],
+        [
+          3700,
+          651.0
+        ],
+        [
+          4800,
+          612.0
+        ],
+        [
+          6000,
+          504.0
+        ],
+        [
+          6200,
+          482.0
+        ],
+        [
+          6600,
+          350.0
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.48,
+        "freq_mult": 0.88,
+        "rasp": 0.34,
+        "rumble": 0.94,
+        "whine": 0.14
+      }
+    },
+    {
+      "id": "eng_ford23t",
+      "code": "2.3-TC",
+      "name": "2.3L Turbo Coupe Inline-4",
+      "layout": "I4",
+      "displacement_l": 2.3,
+      "weight_kg": 170,
+      "idle_rpm": 850,
+      "redline_rpm": 5600,
+      "max_rpm": 6000,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 0.95,
+      "peak_torque_nm": 325,
+      "peak_hp": 190,
+      "thermal_capacity": 1.44,
+      "max_temp_c": 130.0,
+      "swappable": false,
+      "swap_price": 9500,
+      "torque_curve": [
+        [
+          850,
+          142.0
+        ],
+        [
+          1600,
+          205.0
+        ],
+        [
+          2400,
+          290.0
+        ],
+        [
+          3400,
+          325.0
+        ],
+        [
+          4600,
+          294.0
+        ],
+        [
+          5600,
+          226.0
+        ],
+        [
+          6000,
+          165.0
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.08,
+        "freq_mult": 1.0,
+        "rasp": 0.55,
+        "rumble": 0.35,
+        "whine": 0.2
+      }
     }
   ]
 }

@@ -33,3 +33,8 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - `audio/` — Sintetizador de áudio procedural em tempo real via `AudioStream` do Raylib (harmónicos de 4 cil, 5 cil, 6 em linha, Boxer, V6, V8, V10, V12, W16 e Rotativo, escape desportivo, turbo spool, blow-off valve, screech de pneus e estouros de backfire).
 - `render/` — Renderizador vetorial/procedural 2.5D por camadas (suportando sprites PNG opcionais em `assets/`), pintura (sólida, metálica, perolada, mate), vinis multi-camada, néons com reflexo no asfalto, travões, interior/bancos/roll cage, transferência de peso/wheelie, fumo volumétrico, chamas de backfire/nitro e pista de drag detalhada.
 - `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 4 estilos de HUD selecionáveis.
+
+## Arte dos carros, kits e jantes
+- As imagens em `data/assets/cars/` e `data/assets/wheels.png`, e os ficheiros `data/car_anchors.json` e `data/wheels.json`, são gerados por `tools/build_sheet_art.py` a partir das folhas de fundo verde em `art/sheets/`. Não editar à mão.
+- Kits: `data/bodykits.json` tem nome e preço; os que cada carro tem vêm de `data/car_anchors.json` (`kits`).
+- Janelas e botões: tudo o que abre por cima de uma página usa `g_pad_menu.Begin/End` (`ui/ui_screens.cpp`), para funcionar com o comando.

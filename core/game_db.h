@@ -26,6 +26,9 @@ public:
     const std::vector<GearboxDef>& Gearboxes() const { return gearboxes_; }
     // Fits a gearbox: loads its ratios and a final drive matched to the car's top speed
     void InstallGearbox(OwnedCar& car, const std::string& gearbox_id) const;
+    const WheelArtSheet& WheelArt() const { return wheel_art_; }
+    const std::vector<VisualPartDef>& VisualParts(const std::string& category) const;
+    const BodyKitDef* FindBodyKit(int style) const;
     const VisualPartDef* FindVisualPart(const std::string& category, int style_index) const;
 
     std::vector<const MechPartDef*> GetMechPartsByCategory(const std::string& category) const;
@@ -50,6 +53,8 @@ private:
     std::unordered_map<std::string, std::vector<VisualPartDef>> visual_parts_;
     std::vector<CareerTierDef> career_tiers_;
     std::vector<StarterDef> starters_;
+    std::vector<BodyKitDef> body_kits_;
+    WheelArtSheet wheel_art_;
 
     std::unordered_map<std::string, size_t> car_index_;
     std::unordered_map<std::string, size_t> engine_index_;

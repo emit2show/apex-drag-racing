@@ -143,7 +143,7 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                 oc.gearbox_id = jc.value("gearbox_id", oc.gearbox_id);
                 if (db.FindGearbox(oc.gearbox_id) == nullptr) oc.gearbox_id = "gearbox_stock";
 
-                oc.bodykit_preset = std::clamp(jc.value("bodykit_preset", 0), 0, 4);
+                oc.bodykit_preset = std::max(0, jc.value("bodykit_preset", 0));
                 oc.front_bumper_style = jc.value("front_bumper_style", 0);
                 oc.rear_bumper_style = jc.value("rear_bumper_style", 0);
                 oc.side_skirt_style = jc.value("side_skirt_style", 0);
@@ -155,8 +155,9 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                 oc.exhaust_visual_style = jc.value("exhaust_visual_style", 0);
                 oc.interior_style = jc.value("interior_style", 0);
 
-                oc.rim_size_inch = std::clamp(jc.value("rim_size_inch", 17), 14, 21);
+                oc.rim_size_inch = std::clamp(jc.value("rim_size_inch", 17), 10, 21);
                 oc.tire_profile = std::clamp(jc.value("tire_profile", 0.45f), 0.28f, 0.65f);
+                oc.rim_painted = jc.value("rim_painted", false);
                 if (jc.contains("rim_color")) oc.rim_color = JsonToColor(jc["rim_color"], oc.rim_color);
                 if (jc.contains("paint_color")) oc.paint_color = JsonToColor(jc["paint_color"], oc.paint_color);
                 if (jc.contains("pearl_color")) oc.pearl_color = JsonToColor(jc["pearl_color"], oc.pearl_color);
@@ -283,6 +284,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
 
             jc["rim_size_inch"] = oc.rim_size_inch;
             jc["tire_profile"] = oc.tire_profile;
+            jc["rim_painted"] = oc.rim_painted;
             jc["rim_color"] = ColorToJson(oc.rim_color);
             jc["paint_color"] = ColorToJson(oc.paint_color);
             jc["pearl_color"] = ColorToJson(oc.pearl_color);

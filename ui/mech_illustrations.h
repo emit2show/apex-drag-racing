@@ -545,13 +545,11 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         if (gb && gb->price > 0) items.push_back(CartLineItem{"Caixa", gb->name, gb->id, gb->price, 12});
     }
 
-    static constexpr const char* kKitNames[5] = {"Stock OEM", "Street Aero", "Widebody GT", "Time Attack", "Pro-Mod Drag"};
-    static constexpr int kKitPrices[5] = {0, 2400, 5800, 8500, 11500};
-    int dk = std::clamp(draft.bodykit_preset, 0, 4);
-    if (dk != orig.bodykit_preset && dk != 0) {
-        std::string key = "bodykit_" + std::to_string(dk);
+    const BodyKitDef* kit = db.FindBodyKit(draft.bodykit_preset);
+    if (kit != nullptr && draft.bodykit_preset != orig.bodykit_preset) {
+        std::string key = "bodykit_" + std::to_string(kit->style);
         if (orig.unlocked_items.count(key) == 0) {
-            items.push_back(CartLineItem{"Body Kit", kKitNames[dk], key, kKitPrices[dk], 20});
+            items.push_back(CartLineItem{"Body Kit", kit->name, key, kit->price, 20});
         }
     }
 
@@ -634,8 +632,7 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
     if (cdef && oc.engine_id != cdef->stock_engine_id) {
         if (const EngineDef* eng = db.FindEngine(oc.engine_id)) upg_sum += eng->swap_price;
     }
-    static constexpr int kKitPrices[5] = {0, 2400, 5800, 8500, 11500};
-    upg_sum += kKitPrices[std::clamp(oc.bodykit_preset, 0, 4)];
+    if (const BodyKitDef* kit = db.FindBodyKit(oc.bodykit_preset)) upg_sum += kit->price;
 
     struct VPair { const char* cat; int st; };
     const VPair vps[10] = {

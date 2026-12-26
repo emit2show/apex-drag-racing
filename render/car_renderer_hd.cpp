@@ -1,4 +1,5 @@
 #include "car_renderer.h"
+#include "wheel_art.h"
 #include "fx_textures.h"
 
 #include <algorithm>
@@ -48,7 +49,7 @@ const char* kFsHead100 =
     "#define TEX texture2D\n"
     "#define OUT gl_FragColor\n";
 
-// Bodywork: tint, finish, vertical shading, neon bounce and passing track lights. Glass and removed OEM wings are cut out.
+// Bodywork: the artwork carries its own light (tone 1.0 = flat panel); the paint takes that tone and its highlights.
 const char* kPaintFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
     "uniform vec4 uColor; uniform vec4 uPearl; uniform vec4 uNeon;\n"
@@ -59,22 +60,21 @@ const char* kPaintFs =
     "  float a=p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
     "  if(a<0.004) discard;\n"
     "  float v=fragTexCoord.y;\n"
-    "  float crease=mix(0.30,1.0,smoothstep(0.30,0.96,p.r));\n"
-    "  float shade=mix(1.12,0.50,smoothstep(0.18,0.86,v));\n"
+    "  float t=p.r*1.8214;\n"
     "  vec3 c=uColor.rgb;\n"
-    "  if(uFinish>1.5 && uFinish<2.5){ float k=clamp(1.15-v*1.5,0.0,1.0); c=mix(c,uPearl.rgb,k*0.55); }\n"
-    "  if(uFinish>2.5){ shade=mix(shade,0.82,0.45); }\n"
-    "  c*=shade*crease;\n"
-    "  if(uFinish>0.5 && uFinish<2.5){ float n=hash(floor(fragTexCoord*vec2(1100.0,360.0))); c+=c*(n-0.5)*0.09*(1.0-v*0.6); }\n"
+    "  if(uFinish>1.5 && uFinish<2.5){ c=mix(c,uPearl.rgb,clamp((t-0.80)*1.1,0.0,0.60)); }\n"
+    "  float luma=dot(c,vec3(0.30,0.59,0.11));\n"
+    "  float matte=step(2.5,uFinish);\n"
+    "  c*=mix(min(t,1.25),0.25+0.72*min(t,1.15),matte);\n"
+    "  c+=vec3(0.090,0.096,0.110)*min(t,1.4)*(1.0-luma);\n"
+    "  c+=vec3(0.95,0.98,1.0)*smoothstep(1.08,1.60,t)*mix(0.60,0.10,matte);\n"
+    "  if(uFinish>0.5 && uFinish<2.5){ float n=hash(floor(fragTexCoord*vec2(1100.0,360.0))); c+=c*(n-0.5)*0.07; }\n"
     "  if(uFinish<2.5){\n"
-    "    float hor=smoothstep(0.50,0.56,v)*(1.0-smoothstep(0.56,0.74,v));\n"
-    "    c*=1.0-0.20*hor;\n"
-    "    c+=vec3(0.75,0.85,1.0)*0.055*smoothstep(0.50,0.30,v);\n"
     "    float d=(fragTexCoord.x-uSweep+0.35*(v-0.5))*5.0;\n"
-    "    c+=vec3(1.0,0.97,0.90)*exp(-d*d)*0.42*smoothstep(0.75,0.25,v)*step(-0.5,uSweep);\n"
+    "    c+=vec3(1.0,0.97,0.90)*exp(-d*d)*0.36*smoothstep(0.75,0.25,v)*step(-0.5,uSweep)*min(t,1.0);\n"
     "  }\n"
     "  c*=uAmbient;\n"
-    "  c+=uNeon.rgb*uNeon.a*smoothstep(0.58,0.90,v)*0.55;\n"
+    "  c+=uNeon.rgb*uNeon.a*smoothstep(0.58,0.90,v)*0.45*min(t,1.0);\n"
     "  OUT=vec4(c,a*fragColor.a);\n"
     "}\n";
 
@@ -90,18 +90,17 @@ const char* kVinylFs =
     "  vec4 m=TEX(maskTex,uv); vec4 p=TEX(paintTex,uv);\n"
     "  vec4 c=TEX(texture0,fragTexCoord)*fragColor;\n"
     "  float a=c.a*p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
-    "  float shade=mix(1.08,0.55,smoothstep(0.18,0.86,uv.y))*mix(0.35,1.0,smoothstep(0.30,0.96,p.r));\n"
+    "  float shade=min(p.r*1.8214,1.20);\n"
     "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"
     "}\n";
 
-// Panel gaps, rubber, lamps and clearcoat sheen from the artwork.
+// Everything that takes no paint: rubber, lamps, chrome, badges and dark trim.
 const char* kTrimFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
-    "uniform float uHideWing; uniform float uAmbient; uniform float uSheen;\n"
+    "uniform float uHideWing; uniform float uAmbient;\n"
     "void main(){\n"
     "  vec4 t=TEX(texture0,fragTexCoord); vec4 m=TEX(maskTex,fragTexCoord);\n"
-    "  float white=smoothstep(0.80,0.95,min(t.r,min(t.g,t.b)));\n"
-    "  float a=t.a*(1.0-m.r)*(1.0-uHideWing*m.g)*mix(1.0,uSheen,white);\n"
+    "  float a=t.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
     "  OUT=vec4(t.rgb*mix(uAmbient,1.0,0.25),a*fragColor.a);\n"
     "}\n";
 
@@ -206,19 +205,14 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     EnsureShaders();
     CarRenderAnchors out{};
     const CarVisualProfile& vis = cdef.visual;
-    const CarAnchors& an = vis.anchors;
 
     // ---- Artwork layers -------------------------------------------------------------------------------------------
     const std::string base_path = "assets/cars/" + cdef.id;
-    std::string layer = base_path;
-    bool kit_art = false;
-    if (owned.bodykit_preset >= 1 && owned.bodykit_preset <= 4) {
-        const std::string kit = base_path + "_kit" + std::to_string(owned.bodykit_preset);
-        if (TryGetOptionalSprite(kit + "_mask.png") != nullptr) {
-            layer = kit;
-            kit_art = true;
-        }
-    }
+    // A kit replaces the whole body; one this car does not have leaves the stock body
+    const auto kit = vis.kits.find(owned.bodykit_preset);
+    const bool kit_art = kit != vis.kits.end();
+    const std::string layer = kit_art ? base_path + "_kit" + std::to_string(kit->first) : base_path;
+    const CarAnchors& an = kit_art ? kit->second : vis.anchors;
     const Texture2D* paint_p = TryGetOptionalSprite(layer + "_paint.png");
     const Texture2D* trim_p = TryGetOptionalSprite(layer + "_trim.png");
     const Texture2D* mask_p = TryGetOptionalSprite(layer + "_mask.png");
@@ -226,20 +220,6 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const Texture2D paint_tex = *paint_p;
     const Texture2D trim_tex = *trim_p;
     const Texture2D mask_tex = *mask_p;
-
-    // Presets without dedicated artwork are built from the regular parts catalogue
-    OwnedCar look = owned;
-    if (owned.bodykit_preset >= 1 && !kit_art) {
-        static const int kPreset[4][5] = {
-            // front, rear, skirt, hood, spoiler
-            {1, 2, 1, 0, 2}, {8, 8, 8, 2, 4}, {3, 6, 3, 8, 9}, {9, 5, 9, 3, 6}};
-        const int* k = kPreset[std::clamp(owned.bodykit_preset, 1, 4) - 1];
-        if (look.front_bumper_style == 0) look.front_bumper_style = k[0];
-        if (look.rear_bumper_style == 0) look.rear_bumper_style = k[1];
-        if (look.side_skirt_style == 0) look.side_skirt_style = k[2];
-        if (look.hood_style == 0) look.hood_style = k[3];
-        if (look.spoiler_style == 0) look.spoiler_style = k[4];
-    }
 
     // ---- Geometry -------------------------------------------------------------------------------------------------
     const float ppm = pose.px_per_meter;
@@ -302,7 +282,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     }
 
     // ---- Parts mounted behind the bodywork: the body hides their base ------------------------------------------------
-    const int sps = look.spoiler_style;
+    const int sps = owned.spoiler_style;
     const bool hatch = vis.archetype == "hatchback_90s" || vis.archetype == "boxy_hatch" || vis.archetype == "wagon_sleeper";
     const bool hide_oem_wing = an.has_oem_wing && sps >= 1 && !kit_art;
     const float tail_x = hatch ? 0.075f : 0.025f;
@@ -400,7 +380,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     // Tail pipes come out from under the rear bumper
     const float pipe_v = an.rear_bottom + 0.012f * mv;
-    const int exs = look.exhaust_visual_style;
+    const int exs = owned.exhaust_visual_style;
     out.exhaust_dir = Vector2{-1.0f, 0.0f};
     if (exs == 6) {
         for (float off : {0.0f, 0.06f}) RoundLine(P(0.05f, pipe_v), P(-0.42f * mx, pipe_v + (0.34f + off) * mv), 0.045f * ppm, off > 0.0f ? metal : Shade(metal, 0.7f));
@@ -411,7 +391,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         const float up_m = (exs == 1) ? 0.05f : 0.0f;
         const Color tip = (exs == 2) ? Shade(Color{96, 140, 226, 255}, pose.ambient) : metal;
         const int tips = (exs == 3) ? 2 : ((exs == 4) ? 2 : 1);
-        for (int i = tips - 1; i >= 0; --i) {
+        for (int i = tips - 1; i >= 0 && exs != 0; --i) {
             Vector2 a = P(0.05f, pipe_v);
             Vector2 b = P((-0.03f + i * 0.035f) * mx, pipe_v + (up_m + i * 0.012f) * mv);
             DrawLineEx(a, b, dia * ppm, Shade(tip, i == 0 ? 0.85f : 0.6f));
@@ -421,7 +401,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         out.exhaust_screen_pos = P(-0.04f * mx, pipe_v + up_m * mv);
     }
 
-    if (look.rear_bumper_style == 5 && !kit_art) {
+    if (owned.rear_bumper_style == 5 && !kit_art) {
         const float v = an.TopAt(0.02f) * 0.62f;
         DrawLineEx(P(0.03f, v), P(-0.12f * mx, v + 0.02f * mv), std::max(2.0f, 0.03f * ppm), metal);
         Vector2 a = P(-0.27f * mx, v + 0.13f * mv);
@@ -432,24 +412,29 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     // ---- Wheel wells and wheels: the arch covers the top of the tyre, so lowering the car really tucks it --------------
     const bool slicks = owned.tires_id == "tires_s3" || owned.tires_id == "tires_s4";
-    const float rim_scale = 1.0f + (owned.rim_size_inch - 17) * 0.004f;
-    const float wheel_r = tire_r * rim_scale;
-    const float profile = std::clamp(owned.tire_profile - (owned.rim_size_inch - 17) * 0.030f, 0.24f, 0.60f);
+    const float inch_step = static_cast<float>(owned.rim_size_inch) - std::round(cdef.chassis.rim_inch);
+    const float wheel_r = tire_r * (1.0f + inch_step * 0.004f);
+    const float profile = std::clamp(owned.tire_profile - inch_step * 0.030f, 0.24f, 0.65f);
+    const int rim_style = owned.rims_style == 0 ? ArtRimForCar(cdef.number) : owned.rims_style;
+    const bool factory_finish = rim_style >= kFirstArtRim && !owned.rim_painted;
+    const unsigned char light = static_cast<unsigned char>(std::clamp(pose.ambient, 0.0f, 1.0f) * 255.0f);
+    const Color rim_paint = factory_finish ? Color{light, light, light, 0} : Shade(owned.rim_color.ToRaylib(), pose.ambient);
+    const Color blur_col = factory_finish ? Shade(RimArtAverage(rim_style), pose.ambient) : rim_paint;
+    const float arch_r = tire_r * an.arch;
     for (Vector2 w : {rear_w, front_w}) {
         const Vector2 arch{w.x, w.y - ride};
-        DrawCircleSector(arch, tire_r * 1.045f, 180.0f, 360.0f, 28, Color{8, 9, 12, 255});
-        DrawRectangleV(Vector2{arch.x - tire_r * 1.045f, arch.y - 1.0f}, Vector2{tire_r * 2.09f, std::max(0.0f, tire_r - an.sill * hgt) + 1.0f}, Color{8, 9, 12, 255});
+        DrawCircleSector(arch, arch_r, 180.0f, 360.0f, 28, Color{8, 9, 12, 255});
+        DrawRectangleV(Vector2{arch.x - arch_r, arch.y - 1.0f}, Vector2{arch_r * 2.0f, std::max(0.0f, tire_r - an.sill * hgt) + 1.0f}, Color{8, 9, 12, 255});
         const Vector2 c{w.x, w.y + (tire_r - wheel_r)};
-        DrawWheelShowcase(c, wheel_r, profile, owned.rims_style, Shade(owned.rim_color.ToRaylib(), pose.ambient), caliper_col, pose.wheel_rotation_rad, slicks);
+        DrawWheelShowcase(c, wheel_r, profile, rim_style, rim_paint, caliper_col, pose.wheel_rotation_rad, slicks);
         const float rim_r = wheel_r * std::clamp(0.75f - (profile - 0.30f) * 0.54f, 0.52f, 0.78f);
         const float blur = std::clamp((std::abs(pose.wheel_speed_rad) - 18.0f) / 45.0f, 0.0f, 1.0f);
         if (blur > 0.01f) {
-            const Color rc = Shade(owned.rim_color.ToRaylib(), pose.ambient);
-            DrawRing(c, rim_r * 0.26f, rim_r * 0.87f, 0.0f, 360.0f, 40, WithAlpha(Shade(rc, 0.50f), blur * 0.80f));
-            DrawRing(c, rim_r * 0.42f, rim_r * 0.52f, 0.0f, 360.0f, 40, WithAlpha(Shade(rc, 0.95f), blur * 0.35f));
-            DrawRing(c, rim_r * 0.68f, rim_r * 0.80f, 0.0f, 360.0f, 40, WithAlpha(Shade(rc, 0.90f), blur * 0.30f));
+            DrawRing(c, rim_r * 0.26f, rim_r * 0.87f, 0.0f, 360.0f, 40, WithAlpha(Shade(blur_col, 0.62f), blur * 0.80f));
+            DrawRing(c, rim_r * 0.42f, rim_r * 0.52f, 0.0f, 360.0f, 40, WithAlpha(Shade(blur_col, 0.95f), blur * 0.35f));
+            DrawRing(c, rim_r * 0.68f, rim_r * 0.80f, 0.0f, 360.0f, 40, WithAlpha(Shade(blur_col, 0.90f), blur * 0.30f));
         }
-        DrawGlow(Vector2{c.x, c.y - wheel_r * 0.80f}, wheel_r * 1.10f, wheel_r * 0.42f, Color{0, 0, 0, 215});
+        DrawGlow(Vector2{c.x, c.y - wheel_r * 0.86f}, wheel_r * 1.05f, wheel_r * 0.30f, Color{0, 0, 0, 190});
     }
 
     // ---- Bodywork layers ------------------------------------------------------------------------------------------
@@ -510,9 +495,6 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         const float sw = std::max(3.0f, 0.17f * ppm);
         RoundLine(P(sx + 0.05f * mx, gb - 0.16f), P(sx, head_v - 0.05f), sw, seat);
         RoundLine(P(sx - 0.005f, head_v), P(sx - 0.01f, head_v + 0.03f), sw * 0.62f, Shade(seat, 1.15f));
-        const Vector2 wheel_c = P(g1 - 0.48f * mx, gb + 0.015f);
-        rlDrawRenderBatchActive();
-        DrawLineEx(Vector2{wheel_c.x + 0.05f * ppm, wheel_c.y + 0.16f * ppm}, Vector2{wheel_c.x - 0.05f * ppm, wheel_c.y - 0.12f * ppm}, std::max(2.0f, 0.028f * ppm), Color{16, 17, 20, 255});
     }
 
     SetCol(paint_sh_, "uColor", owned.paint_color.ToRaylib(), 1.0f);
@@ -626,7 +608,6 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     SetF(trim_sh_, "uHideWing", hide);
     SetF(trim_sh_, "uAmbient", pose.ambient);
-    SetF(trim_sh_, "uSheen", owned.paint_finish == PaintFinish::MATTE ? 0.15f : 0.62f * (0.35f + 0.65f * pose.ambient));
     BeginShaderMode(trim_sh_);
     SetShaderValueTexture(trim_sh_, GetShaderLocation(trim_sh_, "maskTex"), mask_tex);
     layer_quad(trim_tex);
@@ -656,7 +637,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     auto konst = [](float v) { return [v](float) { return v; }; };
 
     if (!kit_art) {
-        const int hs = look.hood_style;
+        const int hs = owned.hood_style;
         if (hs == 1 || hs == 8) hood_ribbon(0.02f, 0.97f, konst(0.004f), konst(-0.050f), dark, 2.6f);
         if (hs == 2 || hs == 7 || hs == 8) {
             for (int k = 0; k < 4; ++k) hood_ribbon(0.30f + k * 0.11f, 0.36f + k * 0.11f, konst(0.004f), konst(-0.034f), Color{9, 10, 12, 255}, 0.0f);
@@ -693,8 +674,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
                 float t = static_cast<float>(i) / n;
                 float ang = (a0 + (a1 - a0) * t) * kDeg;
                 float width = 0.055f + 0.12f * std::sin(t * 3.14159f);
-                up.push_back(Vector2{a.x + std::cos(ang) * tire_r * (1.02f + width), a.y + std::sin(ang) * tire_r * (1.02f + width)});
-                dn.push_back(Vector2{a.x + std::cos(ang) * tire_r * 1.02f, a.y + std::sin(ang) * tire_r * 1.02f});
+                up.push_back(Vector2{a.x + std::cos(ang) * arch_r * (0.97f + width), a.y + std::sin(ang) * arch_r * (0.97f + width)});
+                dn.push_back(Vector2{a.x + std::cos(ang) * arch_r * 0.97f, a.y + std::sin(ang) * arch_r * 0.97f});
             }
             Ribbon(up, dn, Shade(col, 0.80f));
             for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine, Shade(col, 1.20f));
@@ -704,7 +685,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             }
         };
 
-        const int fbs = look.front_bumper_style;
+        const int fbs = owned.front_bumper_style;
         if (fbs >= 1) {
             const float fb = an.front_bottom;
             const float bx = vis.front_axle_x + vis.wheel_radius_m * 1.18f * mx;
@@ -729,7 +710,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             }
         }
 
-        const int sss = look.side_skirt_style;
+        const int sss = owned.side_skirt_style;
         if (sss >= 1) {
             const float s0 = vis.rear_axle_x + vis.wheel_radius_m * 1.12f * mx;
             const float s1 = vis.front_axle_x - vis.wheel_radius_m * 1.12f * mx;
@@ -742,7 +723,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             if (sss == 5) RoundLine(P(s0 + 0.30f * mx, an.sill - 0.005f * mv), P(s0 + 0.12f * mx, an.sill - 0.03f * mv), 0.06f * ppm, metal);
         }
 
-        const int rbs = look.rear_bumper_style;
+        const int rbs = owned.rear_bumper_style;
         if (rbs >= 1 && rbs != 5 && rbs != 7) {
             const float rb = an.rear_bottom;
             const float rx = vis.rear_axle_x - vis.wheel_radius_m * 1.18f * mx;
@@ -793,7 +774,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     else if (hls == 8) hl = Color{110, 200, 255, 255};
     else if (hls == 9) hl = Color{0, 255, 214, 255};
     const float hx = 0.968f;
-    const Vector2 hp = P(hx, an.TopAt(0.955f) - 0.115f * mv);
+    const Vector2 hp = an.head[1] > 0.0f ? P(an.head[0], an.head[1]) : P(hx, an.TopAt(0.955f) - 0.115f * mv);
     if (hls == 3 || hls == 7) {
         DrawEllipse(static_cast<int>(hp.x - 0.05f * ppm), static_cast<int>(hp.y), 0.12f * ppm, 0.05f * ppm, Color{14, 15, 18, static_cast<unsigned char>(hls == 7 ? 255 : 170)});
     }
@@ -819,7 +800,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const int tls = owned.taillights_style;
     if (tls == 5) tl = Color{255, 110, 30, 255};
     else if (tls == 9) tl = Color{255, 40, 190, 255};
-    const Vector2 tp = P(0.014f, std::max(an.rear_bottom + 0.12f, an.TopAt(0.02f) - 0.20f * mv));
+    const Vector2 tp = an.tail[1] > 0.0f ? P(an.tail[0], an.tail[1]) : P(0.014f, std::max(an.rear_bottom + 0.12f, an.TopAt(0.02f) - 0.20f * mv));
     if (tls == 1 || tls == 6) {
         DrawEllipse(static_cast<int>(tp.x + 0.03f * ppm), static_cast<int>(tp.y), 0.05f * ppm, 0.08f * ppm, Color{16, 8, 9, static_cast<unsigned char>(tls == 6 ? 230 : 165)});
     }

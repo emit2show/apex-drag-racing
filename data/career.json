@@ -61,11 +61,12 @@
             0
           ],
           "visuals": {
-            "rims": 2,
+            "rims": 0,
             "spoiler": 0,
             "exhaust": 1,
             "hood": 0,
-            "front_bumper": 0
+            "front_bumper": 0,
+            "bodykit": 0
           },
           "cash_bet": 200,
           "cash_reward": 900,
@@ -98,11 +99,12 @@
             180
           ],
           "visuals": {
-            "rims": 1,
+            "rims": 23,
             "spoiler": 8,
             "exhaust": 2,
             "hood": 1,
-            "front_bumper": 2
+            "front_bumper": 2,
+            "bodykit": 1
           },
           "cash_bet": 400,
           "cash_reward": 1500,
@@ -135,11 +137,12 @@
             0
           ],
           "visuals": {
-            "rims": 5,
+            "rims": 0,
             "spoiler": 1,
             "exhaust": 3,
             "hood": 0,
-            "front_bumper": 5
+            "front_bumper": 5,
+            "bodykit": 0
           },
           "cash_bet": 800,
           "cash_reward": 2800,
@@ -172,11 +175,12 @@
             210
           ],
           "visuals": {
-            "rims": 1,
+            "rims": 45,
             "spoiler": 8,
             "exhaust": 2,
             "hood": 2,
-            "front_bumper": 5
+            "front_bumper": 5,
+            "bodykit": 1
           },
           "cash_bet": 1500,
           "cash_reward": 6000,
@@ -217,11 +221,12 @@
             180
           ],
           "visuals": {
-            "rims": 1,
+            "rims": 29,
             "spoiler": 8,
             "exhaust": 1,
             "hood": 1,
-            "front_bumper": 2
+            "front_bumper": 2,
+            "bodykit": 1
           },
           "cash_bet": 2500,
           "cash_reward": 5400,
@@ -254,11 +259,12 @@
             180
           ],
           "visuals": {
-            "rims": 3,
+            "rims": 0,
             "spoiler": 8,
             "exhaust": 3,
             "hood": 2,
-            "front_bumper": 3
+            "front_bumper": 3,
+            "bodykit": 1
           },
           "cash_bet": 3200,
           "cash_reward": 6800,
@@ -291,11 +297,12 @@
             210
           ],
           "visuals": {
-            "rims": 1,
+            "rims": 25,
             "spoiler": 4,
             "exhaust": 2,
             "hood": 2,
-            "front_bumper": 4
+            "front_bumper": 4,
+            "bodykit": 4
           },
           "cash_bet": 4000,
           "cash_reward": 8500,
@@ -328,11 +335,12 @@
             220
           ],
           "visuals": {
-            "rims": 7,
+            "rims": 51,
             "spoiler": 7,
             "exhaust": 5,
             "hood": 7,
-            "front_bumper": 5
+            "front_bumper": 5,
+            "bodykit": 2
           },
           "cash_bet": 5500,
           "cash_reward": 12000,
@@ -373,11 +381,12 @@
             0
           ],
           "visuals": {
-            "rims": 4,
+            "rims": 60,
             "spoiler": 8,
             "exhaust": 5,
             "hood": 0,
-            "front_bumper": 5
+            "front_bumper": 5,
+            "bodykit": 4
           },
           "cash_bet": 6500,
           "cash_reward": 14000,
@@ -410,11 +419,12 @@
             170
           ],
           "visuals": {
-            "rims": 5,
+            "rims": 61,
             "spoiler": 3,
             "exhaust": 4,
             "hood": 2,
-            "front_bumper": 2
+            "front_bumper": 2,
+            "bodykit": 1
           },
           "cash_bet": 7500,
           "cash_reward": 16200,
@@ -447,11 +457,12 @@
             200
           ],
           "visuals": {
-            "rims": 6,
+            "rims": 59,
             "spoiler": 1,
             "exhaust": 7,
             "hood": 3,
-            "front_bumper": 5
+            "front_bumper": 5,
+            "bodykit": 3
           },
           "cash_bet": 9000,
           "cash_reward": 19500,
@@ -484,11 +495,12 @@
             220
           ],
           "visuals": {
-            "rims": 1,
+            "rims": 25,
             "spoiler": 8,
             "exhaust": 2,
             "hood": 2,
-            "front_bumper": 5
+            "front_bumper": 5,
+            "bodykit": 2
           },
           "cash_bet": 12000,
           "cash_reward": 26000,
@@ -529,11 +541,12 @@
             0
           ],
           "visuals": {
-            "rims": 8,
+            "rims": 32,
             "spoiler": 1,
             "exhaust": 7,
             "hood": 5,
-            "front_bumper": 7
+            "front_bumper": 7,
+            "bodykit": 5
           },
           "cash_bet": 14000,
           "cash_reward": 30000,
@@ -566,11 +579,12 @@
             220
           ],
           "visuals": {
-            "rims": 1,
+            "rims": 64,
             "spoiler": 5,
             "exhaust": 2,
             "hood": 2,
-            "front_bumper": 6
+            "front_bumper": 6,
+            "bodykit": 5
           },
           "cash_bet": 16500,
           "cash_reward": 35000,
@@ -603,11 +617,12 @@
             220
           ],
           "visuals": {
-            "rims": 5,
+            "rims": 43,
             "spoiler": 3,
             "exhaust": 2,
             "hood": 6,
-            "front_bumper": 9
+            "front_bumper": 9,
+            "bodykit": 5
           },
           "cash_bet": 19000,
           "cash_reward": 41000,
@@ -640,11 +655,12 @@
             235
           ],
           "visuals": {
-            "rims": 1,
+            "rims": 10,
             "spoiler": 5,
             "exhaust": 2,
             "hood": 1,
-            "front_bumper": 6
+            "front_bumper": 6,
+            "bodykit": 6
           },
           "cash_bet": 25000,
           "cash_reward": 55000,
@@ -685,11 +701,12 @@
             0
           ],
           "visuals": {
-            "rims": 2,
+            "rims": 0,
             "spoiler": 0,
             "exhaust": 6,
             "hood": 8,
-            "front_bumper": 3
+            "front_bumper": 3,
+            "bodykit": 4
           },
           "cash_bet": 28000,
           "cash_reward": 60000,
@@ -722,11 +739,12 @@
             190
           ],
           "visuals": {
-            "rims": 4,
+            "rims": 42,
             "spoiler": 5,
             "exhaust": 2,
             "hood": 1,
-            "front_bumper": 6
+            "front_bumper": 6,
+            "bodykit": 2
           },
           "cash_bet": 34000,
           "cash_reward": 72000,
@@ -759,11 +777,12 @@
             220
           ],
           "visuals": {
-            "rims": 6,
+            "rims": 33,
             "spoiler": 9,
             "exhaust": 7,
             "hood": 8,
-            "front_bumper": 6
+            "front_bumper": 6,
+            "bodykit": 2
           },
           "cash_bet": 40000,
           "cash_reward": 86000,
@@ -796,11 +815,12 @@
             240
           ],
           "visuals": {
-            "rims": 6,
+            "rims": 31,
             "spoiler": 6,
             "exhaust": 9,
             "hood": 9,
-            "front_bumper": 9
+            "front_bumper": 9,
+            "bodykit": 3
           },
           "cash_bet": 50000,
           "cash_reward": 110000,
@@ -841,11 +861,12 @@
             230
           ],
           "visuals": {
-            "rims": 9,
+            "rims": 64,
             "spoiler": 5,
             "exhaust": 2,
             "hood": 6,
-            "front_bumper": 6
+            "front_bumper": 6,
+            "bodykit": 4
           },
           "cash_bet": 65000,
           "cash_reward": 140000,
@@ -878,11 +899,12 @@
             240
           ],
           "visuals": {
-            "rims": 6,
+            "rims": 48,
             "spoiler": 6,
             "exhaust": 8,
             "hood": 9,
-            "front_bumper": 9
+            "front_bumper": 9,
+            "bodykit": 3
           },
           "cash_bet": 80000,
           "cash_reward": 175000,
@@ -915,11 +937,12 @@
             235
           ],
           "visuals": {
-            "rims": 9,
+            "rims": 0,
             "spoiler": 5,
             "exhaust": 4,
             "hood": 1,
-            "front_bumper": 6
+            "front_bumper": 6,
+            "bodykit": 1
           },
           "cash_bet": 100000,
           "cash_reward": 220000,
@@ -952,11 +975,12 @@
             250
           ],
           "visuals": {
-            "rims": 9,
+            "rims": 0,
             "spoiler": 5,
             "exhaust": 9,
             "hood": 6,
-            "front_bumper": 9
+            "front_bumper": 9,
+            "bodykit": 2
           },
           "cash_bet": 150000,
           "cash_reward": 350000,

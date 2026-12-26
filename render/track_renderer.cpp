@@ -1,4 +1,5 @@
 #include "track_renderer.h"
+#include "wheel_art.h"
 #include "fx_textures.h"
 
 #include <algorithm>
@@ -554,8 +555,9 @@ void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_
         DrawRectangleV(Vector2{chest.x + 7.0f, chest.y + 10.0f + d * 18.0f}, Vector2{chest.width - 14.0f, 14.0f}, Color{182, 34, 42, 255});
         DrawRectangleV(Vector2{chest.x + 38.0f, chest.y + 14.0f + d * 18.0f}, Vector2{chest.width - 76.0f, 3.0f}, Color{226, 230, 238, 220});
     }
-    for (int i = 0; i < 4; ++i) {
-        CarRenderer::DrawWheelShowcase(Vector2{232.0f + i * 66.0f, floor_y - 176.0f}, 27.0f, 0.38f, (i * 3 + 1) % 10, (i % 2 == 0) ? Color{176, 140, 72, 255} : Color{130, 136, 150, 255}, Color{70, 74, 84, 255}, 0.3f, false);
+    const int kRack[4] = {ArtRimForCar(16), ArtRimForCar(36), ArtRimForCar(33), ArtRimForCar(51)};
+    for (int i = 0; i < 4 && HasWheelAtlas(); ++i) {
+        CarRenderer::DrawWheelShowcase(Vector2{232.0f + i * 66.0f, floor_y - 176.0f}, 27.0f, 0.38f, kRack[i], Color{225, 225, 225, 0}, Color{70, 74, 84, 255}, 0.3f, false);
     }
     DrawRectangle(196, floor_y - 147, 268, 5, Color{74, 80, 98, 255});
     for (int c = 0; c < 2; ++c) {

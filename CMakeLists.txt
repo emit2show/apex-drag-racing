@@ -63,6 +63,7 @@ set(DRAG_SOURCES
     audio/engine_synth.cpp
     render/particle_system.cpp
     render/fx_textures.cpp
+    render/wheel_art.cpp
     render/car_renderer.cpp
     render/car_renderer_hd.cpp
     render/track_renderer.cpp
