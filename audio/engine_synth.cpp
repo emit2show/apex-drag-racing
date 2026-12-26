@@ -9,6 +9,18 @@
 
 namespace drag {
 
+#ifndef __SWITCH__
+namespace {
+EngineAudioSynth* g_playing = nullptr;  // raylib calls back without saying for whom
+}
+
+void EngineAudioSynth::FillStream(void* buffer, unsigned int frames) {
+    if (g_playing == nullptr) return;
+    g_playing->SynthesizeSamples(static_cast<int16_t*>(buffer), static_cast<int>(frames));
+    g_playing->blocks_.fetch_add(1);
+}
+#endif
+
 bool EngineAudioSynth::Initialize() {
     if (initialized_) return true;
 #ifdef __SWITCH__
@@ -38,10 +50,12 @@ bool EngineAudioSynth::Initialize() {
         return false;
     }
 
-    SetAudioStreamBufferSizeDefault(kChunkSamples);
     stream_ = LoadAudioStream(kSampleRate, 16, 2);
+    g_playing = this;
+    SetAudioStreamCallback(stream_, FillStream);
     PlayAudioStream(stream_);
-    pcm_buffer_.resize(kChunkSamples * 2, 0);
+    blocks_seen_ = blocks_.load();
+    last_block_time_ = GetTime();
     initialized_ = true;
     return true;
 #endif
@@ -59,32 +73,54 @@ void EngineAudioSynth::Shutdown() {
     StopAudioStream(stream_);
     UnloadAudioStream(stream_);
     CloseAudioDevice();
+    g_playing = nullptr;
 #endif
     initialized_ = false;
 }
 
 void EngineAudioSynth::SetParams(const SynthControlParams& params) {
-    params_ = params;
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.params = params;
+}
+
+void EngineAudioSynth::TakeRequests() {
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    params_ = requests_.params;
+    backfire_env_ = std::max(backfire_env_, requests_.backfire);
+    if (requests_.bov > 0.0f) {
+        bov_env_ = std::max(bov_env_, requests_.bov);
+        bov_flutter_phase_ = 0.0f;
+    }
+    if (requests_.explosion) explosion_env_ = 1.6f;
+    if (requests_.click) ui_click_env_ = 0.35f;
+    requests_.backfire = 0.0f;
+    requests_.bov = 0.0f;
+    requests_.explosion = false;
+    requests_.click = false;
 }
 
 void EngineAudioSynth::TriggerBackfire(float strength) {
-    backfire_env_ = std::max(backfire_env_, std::clamp(strength, 0.2f, 1.4f));
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.backfire = std::max(requests_.backfire, std::clamp(strength, 0.2f, 1.4f));
 }
 
 void EngineAudioSynth::TriggerBOV(float strength) {
-    bov_env_ = std::max(bov_env_, std::clamp(strength, 0.2f, 1.2f));
-    bov_flutter_phase_ = 0.0f;
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.bov = std::max(requests_.bov, std::clamp(strength, 0.2f, 1.2f));
 }
 
 void EngineAudioSynth::TriggerEngineExplosion() {
-    explosion_env_ = 1.6f;
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.explosion = true;
 }
 
 void EngineAudioSynth::TriggerUiClick() {
-    ui_click_env_ = 0.35f;
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.click = true;
 }
 
 void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
+    TakeRequests();
     player_voice_.SetState(params_.engine);
     rival_voice_.SetState(params_.rival);
     tires_.Set(params_.tire_slip, params_.tire_slide_mps);
@@ -184,10 +220,8 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
 }
 
 void EngineAudioSynth::UpdateStream() {
-    if (!initialized_) return;
-
 #ifdef __SWITCH__
-    if (sdl_audio_dev_ == 0) return;
+    if (!initialized_ || sdl_audio_dev_ == 0) return;
     const uint32_t chunk_bytes = static_cast<uint32_t>(kChunkSamples * 2 * sizeof(int16_t));
     const uint32_t target_queued_bytes = chunk_bytes * 3u;
     int guard = 0;
@@ -197,10 +231,24 @@ void EngineAudioSynth::UpdateStream() {
         ++guard;
     }
 #else
-    while (IsAudioStreamProcessed(stream_)) {
-        SynthesizeSamples(pcm_buffer_.data(), kChunkSamples);
-        UpdateAudioStream(stream_, pcm_buffer_.data(), kChunkSamples);
+    // Android refuses the sound to a game opened right after being installed, and takes it away on some calls and
+    // changes of headphones
+    constexpr int kMaxTries = 12;
+    const double now = GetTime();
+    const bool was_away = now - last_update_time_ > 0.5;
+    last_update_time_ = now;
+    const uint32_t blocks = blocks_.load();
+    if (blocks != blocks_seen_ || was_away) {
+        if (blocks != blocks_seen_) tries_ = 0;
+        blocks_seen_ = blocks;
+        last_block_time_ = now;
     }
+    const bool silent = !initialized_ || now - last_block_time_ > 2.0;
+    if (!silent || now < next_try_time_ || tries_ >= kMaxTries) return;
+    Shutdown();
+    ++tries_;
+    next_try_time_ = now + 1.0 + tries_;
+    Initialize();
 #endif
 }
 

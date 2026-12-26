@@ -253,6 +253,7 @@ int InitPlatform(void);          // Initialize platform (graphics, inputs and mo
 void ClosePlatform(void);        // Close platform
 
 static void AndroidCommandCallback(struct android_app *app, int32_t cmd);           // Process Android activity lifecycle commands
+static void FitToWindow(struct android_app *app);                                   // Follow the size of the window
 static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event);   // Process Android inputs
 static GamepadButton AndroidTranslateGamepadButton(int button);                     // Map Android gamepad button to raylib gamepad button
 
@@ -702,6 +703,8 @@ void PollInputEvents(void)
             CORE.Window.shouldClose = true;
         }
     }
+
+    FitToWindow(platform.app);
 }
 
 //----------------------------------------------------------------------------------
@@ -941,6 +944,43 @@ static int InitGraphicsDevice(void)
     if ((CORE.Window.flags & FLAG_WINDOW_MINIMIZED) > 0) MinimizeWindow();
 
     return 0;
+}
+
+// ANDROID: Follow the size of the window. When the app starts with the phone upright, the window can appear with
+// another size (even 1x1) and only get the right one after the rotation
+static void FitToWindow(struct android_app *app)
+{
+    if ((app->window == NULL) || !isGpuReady || platform.contextRebindRequired || (platform.surface == EGL_NO_SURFACE)) return;
+
+    int width = ANativeWindow_getWidth(app->window);
+    int height = ANativeWindow_getHeight(app->window);
+    if ((width <= 1) || (height <= 1)) return;
+
+    bool wasEmpty = (CORE.Window.display.width <= 1) || (CORE.Window.display.height <= 1);
+    float ratio = (float)width/(float)height;
+    float oldRatio = wasEmpty? 0.0f : (float)CORE.Window.display.width/(float)CORE.Window.display.height;
+    if (fabsf(ratio - oldRatio) < 0.01f) return;
+
+    CORE.Window.display.width = width;
+    CORE.Window.display.height = height;
+    CORE.Window.screenScale = MatrixIdentity();
+    SetupFramebuffer(width, height);
+
+    EGLint displayFormat = 0;
+    eglGetConfigAttrib(platform.device, platform.config, EGL_NATIVE_VISUAL_ID, &displayFormat);
+    eglMakeCurrent(platform.device, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    eglDestroySurface(platform.device, platform.surface);
+    ANativeWindow_setBuffersGeometry(app->window, CORE.Window.render.width, CORE.Window.render.height, displayFormat);
+    platform.surface = eglCreateWindowSurface(platform.device, platform.config, app->window, NULL);
+    eglMakeCurrent(platform.device, platform.surface, platform.surface, platform.context);
+
+    CORE.Window.render.width = CORE.Window.screen.width;
+    CORE.Window.render.height = CORE.Window.screen.height;
+    CORE.Window.currentFbo.width = CORE.Window.render.width;
+    CORE.Window.currentFbo.height = CORE.Window.render.height;
+    SetupViewport(CORE.Window.currentFbo.width, CORE.Window.currentFbo.height);
+
+    TRACELOG(LOG_INFO, "DISPLAY: Window is now %i x %i", width, height);
 }
 
 // ANDROID: Process activity lifecycle commands

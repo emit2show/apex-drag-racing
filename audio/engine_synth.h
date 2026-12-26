@@ -2,7 +2,9 @@
 
 #include "engine_voice.h"
 #include <raylib.h>
+#include <atomic>
 #include <cstdint>
+#include <mutex>
 #include <vector>
 
 namespace drag {
@@ -32,22 +34,42 @@ public:
     void TriggerEngineExplosion();
     void TriggerUiClick();
 
+    // Once per frame. Feeds the sound on the Switch; elsewhere the sound card asks for it by itself, and this opens the
+    // output again if the system refused it at the start or dropped it later
     void UpdateStream();
     void SynthesizeSamples(int16_t* stereo_out, int num_frames);
     void SetMasterVolume(float vol) { master_volume_ = vol; }
 
 private:
+    // What the game asks for, picked up at the start of each block: outside the Switch the sound is made in another thread
+    struct Requests {
+        SynthControlParams params;
+        float backfire = 0.0f;
+        float bov = 0.0f;
+        bool explosion = false;
+        bool click = false;
+    };
+    void TakeRequests();
 
+    std::mutex requests_mutex_;
+    Requests requests_;
     bool initialized_ = false;
 #ifdef __SWITCH__
     uint32_t sdl_audio_dev_ = 0;
 #else
+    static void FillStream(void* buffer, unsigned int frames);
     AudioStream stream_{};
+    std::atomic<uint32_t> blocks_{0};   // blocks delivered to the sound card
+    uint32_t blocks_seen_ = 0;
+    double last_block_time_ = 0.0;
+    double last_update_time_ = 0.0;
+    double next_try_time_ = 0.0;
+    int tries_ = 0;
 #endif
     std::vector<int16_t> pcm_buffer_;
 
     SynthControlParams params_{};
-    float master_volume_ = 0.65f;
+    std::atomic<float> master_volume_{0.65f};
 
     EngineVoice player_voice_{0x13579BDFu};
     EngineVoice rival_voice_{0x2468ACE1u};
