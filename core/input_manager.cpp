@@ -197,7 +197,9 @@ void InputManager::Poll(float dt) {
     int touch_cnt = GetTouchPointCount();
     if (touch_cnt > 0) s.using_touch = true;
 #ifdef __ANDROID__
-    s.using_touch = true;
+    s.using_touch = touch_cnt > 0 || gp < 0;
+    // The finger is gone: without this the last button touched would stay lit
+    if (touch_cnt == 0 && !IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) SetMousePosition(-1000, -1000);
 #endif
 
     bool t_up = false, t_down = false, t_stage = false, t_hud = false, t_pause = false;

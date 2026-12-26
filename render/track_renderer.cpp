@@ -193,7 +193,14 @@ void TrackRenderer::DrawPostcard(CarRenderer& car_renderer, const RaceConditions
     const Texture2D* lights = car_renderer.TryGetOptionalSprite(name + "_luz.png", may_load);
     const float road = box.height * 0.24f;
     const float tall = box.height - road;
-    BeginScissorMode(static_cast<int>(box.x), static_cast<int>(box.y), static_cast<int>(box.width), static_cast<int>(box.height));
+    int clip_x = static_cast<int>(box.x);
+    int clip_y = static_cast<int>(box.y);
+#ifdef __ANDROID__
+    // Phones have black bars around the picture, and the clipping counts from the corner of the glass
+    clip_x += (GetRenderWidth() - GetScreenWidth()) / 2;
+    clip_y += (GetRenderHeight() - GetScreenHeight()) / 2;
+#endif
+    BeginScissorMode(clip_x, clip_y, static_cast<int>(box.width), static_cast<int>(box.height));
     DrawRectangleRec(box, Color{20, 25, 38, 255});
     if (sky != nullptr) {
         DrawTexturePro(*sky, Rectangle{0.0f, 0.0f, static_cast<float>(sky->width), static_cast<float>(sky->height)}, Rectangle{box.x, box.y, box.width, tall}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);

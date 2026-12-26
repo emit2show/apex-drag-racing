@@ -16,6 +16,7 @@ public:
                      const std::string& opponent_label,
                      HudStyle style,
                      bool using_gamepad,
+                     bool using_touch,
                      bool is_pink_slips,
                      int cash_stake,
                      int screen_w,
@@ -25,8 +26,8 @@ public:
     void DrawStylePreview(HudStyle style, const ComputedCarStats& stats, float time_sec, int screen_w, int screen_h) const;
 
 private:
-    void DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
-    void DrawShiftLights(HudStyle style, const VehicleSimState& st, int sw, int sh) const;
+    void DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, bool using_touch, int sw, int sh) const;
+    void DrawShiftLights(HudStyle style, const VehicleSimState& st, bool using_touch, int sw, int sh) const;
     void DrawAnalogClassic(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawDigitalJdm(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawRacingMinimal(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
@@ -36,6 +37,7 @@ private:
                             const OwnedCar& player_car,
                             const std::string& opponent_label,
                             bool using_gamepad,
+                            bool using_touch,
                             bool is_pink_slips,
                             int cash_stake,
                             int sw,

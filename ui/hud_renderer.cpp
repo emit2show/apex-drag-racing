@@ -189,6 +189,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
                                      const OwnedCar& player_car,
                                      const std::string& opponent_label,
                                      bool using_gamepad,
+                                     bool using_touch,
                                      bool is_pink_slips,
                                      int cash_stake,
                                      int sw,
@@ -228,7 +229,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
                     is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
         DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
-        DrawTextFit(using_gamepad ? "[+] Pausa" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 15, 254.0f, Color{170, 184, 210, 255});
+        DrawTextFit(using_gamepad ? "[+] Pausa" : using_touch ? "Sem rival" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 15, 254.0f, Color{170, 184, 210, 255});
     }
 
     if (const RaceConditions& day = session.Rules().conditions; !day.place.empty()) {
@@ -300,6 +301,8 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
 
         const char* ctrl_hint = using_gamepad
                                     ? "Mantém [ZL Travão] + [ZR Acelerador] p/ Burnout  |  Solta ZL p/ Alinhar"
+                                : using_touch
+                                    ? "Mantém TRAVÃO + ACELERADOR p/ Burnout  |  Toca em ALINHAR quando estiver quente"
                                     : "Mantém [S Travão] + [W Acelerador] p/ Burnout  |  [SPACE/ENTER] Alinhar Já";
         DrawText(ctrl_hint, static_cast<int>(b_card.x + 18), static_cast<int>(b_card.y + 36), 13, Color{215, 224, 238, 255});
 
@@ -318,6 +321,8 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         DrawTextCentered(title, c_card.x + c_card.width * 0.5f, c_card.y + 10.0f, 18, c_card.width - 24.0f, Color{255, 200, 45, 255});
         const char* launch_hint = using_gamepad
                                       ? "Segura [L Embraiagem] + [ZR] p/ Launch Control; larga L no VERDE!"
+                                  : using_touch
+                                      ? "Segura EMBRAIAGEM + ACELERADOR p/ Launch Control; larga a embraiagem no VERDE!"
                                       : "Segura [SHIFT Embraiagem] + [W] p/ Launch Control; larga no VERDE!";
         DrawText(launch_hint, static_cast<int>(c_card.x + 16), static_cast<int>(c_card.y + 36), 12, Color{200, 215, 235, 255});
     } else if (session.Phase() == RacePhase::RACING) {
@@ -368,24 +373,26 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
                               const std::string& opponent_label,
                               HudStyle style,
                               bool using_gamepad,
+                              bool using_touch,
                               bool is_pink_slips,
                               int cash_stake,
                               int screen_w,
                               int screen_h) const {
     DrawSharedOverlays(session, player_car, opponent_label,
-                       using_gamepad, is_pink_slips, cash_stake, screen_w, screen_h);
+                       using_gamepad, using_touch, is_pink_slips, cash_stake, screen_w, screen_h);
 
     const VehicleSimState& st = session.Player();
     const ComputedCarStats& stats = session.PlayerStats();
 
-    DrawStyle(style, st, stats, screen_w, screen_h);
+    DrawStyle(style, st, stats, using_touch, screen_w, screen_h);
 }
 
-void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, int sw, int sh) const {
+void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, bool using_touch, int sw, int sh) const {
     Vector2 c{static_cast<float>(sw - 136), static_cast<float>(sh - 286)};
     if (style == HudStyle::DIGITAL_JDM) c = Vector2{static_cast<float>(sw - 225), static_cast<float>(sh - 182)};
     else if (style == HudStyle::RACING_MINIMAL) c = Vector2{static_cast<float>(sw - 274), static_cast<float>(sh - 198)};
     else if (style == HudStyle::NEON_CYBERPUNK) c = Vector2{static_cast<float>(sw - 165), static_cast<float>(sh - 268)};
+    if (using_touch) c = Vector2{static_cast<float>(sw - 90), 172.0f};  // clear of the buttons on the screen
 
     const Rectangle box{c.x - 74.0f, c.y - 21.0f, 148.0f, 42.0f};
     DrawRectangleRounded(box, 0.5f, 8, Color{9, 12, 19, 225});
@@ -406,8 +413,8 @@ void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, int
     }
 }
 
-void HudRenderer::DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, int screen_w, int screen_h) const {
-    DrawShiftLights(style, st, screen_w, screen_h);
+void HudRenderer::DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, bool using_touch, int screen_w, int screen_h) const {
+    DrawShiftLights(style, st, using_touch, screen_w, screen_h);
     switch (style) {
         case HudStyle::ANALOG_CLASSIC:
             DrawAnalogClassic(st, stats, screen_w, screen_h);
@@ -436,7 +443,7 @@ void HudRenderer::DrawStylePreview(HudStyle style, const ComputedCarStats& stats
     st.current_boost_bar = stats.max_boost_bar * std::min(1.0f, in_gear * 1.8f);
     st.best_shift_rpm = stats.redline_rpm * 0.97f;
     st.lights = ShiftLights::Automatic(st.best_shift_rpm, stats);
-    DrawStyle(style, st, stats, screen_w, screen_h);
+    DrawStyle(style, st, stats, false, screen_w, screen_h);
 }
 
 }  // namespace drag

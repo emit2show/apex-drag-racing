@@ -165,7 +165,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
     switch (st.phase) {
         case UpdatePhase::IDLE:
             title = "Procura versões novas no GitHub.";
-            action = "PROCURAR [A]";
+            action = "PROCURAR";
             break;
         case UpdatePhase::CHECKING:
             title = "A procurar...";
@@ -173,13 +173,13 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
         case UpdatePhase::UP_TO_DATE:
             title = "Já tens a versão mais recente.";
             title_color = Color{80, 235, 130, 255};
-            action = "PROCURAR OUTRA VEZ [A]";
+            action = "PROCURAR OUTRA VEZ";
             break;
         case UpdatePhase::AVAILABLE:
             title = TextFormat("Nova versão %s  (%.0f MB)", st.latest.c_str(), static_cast<double>(mb_total));
             detail = st.notes;
             title_color = Color{80, 235, 130, 255};
-            action = "ATUALIZAR AGORA [A]";
+            action = "ATUALIZAR AGORA";
             break;
         case UpdatePhase::DOWNLOADING:
             title = TextFormat("A descarregar %s...", st.latest.c_str());
@@ -189,13 +189,13 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
             title = TextFormat("A %s está pronta.", st.latest.c_str());
             detail = "É instalada quando o jogo fechar. O teu progresso fica guardado.";
             title_color = Color{80, 235, 130, 255};
-            action = "REINICIAR E INSTALAR [A]";
+            action = "REINICIAR E INSTALAR";
             break;
         case UpdatePhase::FAILED:
             title = "Não foi possível atualizar.";
             detail = st.message;
             title_color = Color{255, 110, 95, 255};
-            action = "TENTAR OUTRA VEZ [A]";
+            action = "TENTAR OUTRA VEZ";
             break;
     }
     DrawTextFit(title.c_str(), x, md.y + 108.0f, 24, inner, title_color);
@@ -217,7 +217,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
     }
 
     if (action != nullptr &&
-        (DrawInteractiveButton(Rectangle{x, md.y + md.height - 78.0f, 400.0f, 52.0f}, action, true, Color{38, 155, 85, 255}) || in.confirm)) {
+        (DrawInteractiveButton(Rectangle{x, md.y + md.height - 78.0f, 400.0f, 52.0f}, TextFormat(in.using_gamepad ? "%s [A]" : "%s", action), true, Color{38, 155, 85, 255}) || in.confirm)) {
         audio.TriggerUiClick();
         if (st.phase == UpdatePhase::AVAILABLE) {
             ota.StartDownload();
@@ -228,7 +228,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
             ota.StartCheck(false);
         }
     }
-    if (DrawInteractiveButton(Rectangle{md.x + md.width - 210.0f, md.y + md.height - 78.0f, 180.0f, 52.0f}, "FECHAR [B]", false, Color{62, 76, 102, 255})) {
+    if (DrawInteractiveButton(Rectangle{md.x + md.width - 210.0f, md.y + md.height - 78.0f, 180.0f, 52.0f}, in.using_gamepad ? "FECHAR [B]" : "FECHAR", false, Color{62, 76, 102, 255})) {
         show_ota_modal_ = false;
         audio.TriggerUiClick();
     }
@@ -395,8 +395,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     }
     if (!modal_open && (in.y_pressed ||
                         DrawInteractiveButton(Rectangle{45.0f, 68.0f, 300.0f, 36.0f},
-                                              update_news ? TextFormat("[Y] Nova versão %s!", OtaUpdater::Instance().Status().latest.c_str())
-                                                          : TextFormat("[Y] Atualizações (%s)", OtaUpdater::kAppVersion),
+                                              update_news ? TextFormat(in.using_gamepad ? "[Y] Nova versão %s!" : "Nova versão %s!", OtaUpdater::Instance().Status().latest.c_str())
+                                                          : TextFormat(in.using_gamepad ? "[Y] Atualizações (%s)" : "Atualizações (%s)", OtaUpdater::kAppVersion),
                                               update_news, update_news ? Color{38, 155, 85, 255} : Color{38, 88, 135, 255}))) {
         show_ota_modal_ = true;
         if (!update_news) OtaUpdater::Instance().StartCheck(false);
@@ -2096,7 +2096,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     std::string opp_lbl = race_session.HasOpponent() ? (active_rival_.name + " (" + active_rival_.title + ")") : (test_drive_ ? "TESTE DO CONCESSIONÁRIO" : "");
     hud_renderer.DrawRaceHud(race_session, race_car_,
-                             opp_lbl, save.hud_style, in.using_gamepad,
+                             opp_lbl, save.hud_style, in.using_gamepad, in.using_touch && !in.using_gamepad,
                              active_race_is_career_ && career_pink_slips_,
                              active_race_is_bracket_ ? BracketPrize(save) : active_rival_.cash_bet, sw, sh);
 
@@ -2115,7 +2115,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         if (race_session.Phase() == RacePhase::BURNOUT) {
             draw_touch_pad(RaceTouchLayout::kStage, "ALINHAR", in.stage_pressed, Color{245, 190, 45, 255});
         }
-        draw_touch_pad(RaceTouchLayout::kBrake, "TRAVAO", in.brake > 0.2f, Color{235, 65, 65, 255});
+        draw_touch_pad(RaceTouchLayout::kBrake, "TRAVÃO", in.brake > 0.2f, Color{235, 65, 65, 255});
         draw_touch_pad(RaceTouchLayout::kClutch, "EMBRAIAGEM", in.clutch > 0.2f, Color{235, 165, 45, 255});
 
         draw_touch_pad(RaceTouchLayout::kNitro, "NITRO", in.nitro_held, Color{55, 205, 255, 255});

@@ -51,7 +51,15 @@ open_game; sleep 5; shot voltar_ao_jogo; alive "voltar ao jogo"
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot botao_voltar; alive "botão voltar"
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10; shot segundo_arranque; alive "segundo arranque"
-tap 1220 693; sleep 6; alive "depois de sair"; shot sair
+PAGES=(pista_livre garagem mecanica visual afinacao dyno concessionario)
+for i in "${!PAGES[@]}"; do
+    tap 1140 $((160 + i * 73)); sleep 4; shot "${PAGES[$i]}"
+    tap 1104 27; sleep 2
+done
+alive menus
+tap 160 86; sleep 8; shot atualizacoes; alive atualizacoes
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap 1190 680; sleep 6; alive "depois de sair"; shot sair
 open_game; sleep 10; shot reabrir; alive reabrir
 
 adb logcat -d -v time > "$OUT/logcat.txt" 2>&1
