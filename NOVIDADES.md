@@ -1,4 +1,4 @@
-Primeira versão pública para Nintendo Switch (homebrew).
+Primeira versão pública, para Nintendo Switch (homebrew), Android e Windows.
 
 - 115 carros com desenho novo e 471 kits de carroçaria: Street Tuner, Time Attack, Pro Drag, Widebody e, em alguns, Lenda do Cinema e Lenda dos Jogos
 - 115 jantes de origem, que também podes montar em qualquer outro carro
@@ -27,6 +27,10 @@ Primeira versão pública para Nintendo Switch (homebrew).
 - Luzes de mudança por cima do velocímetro, automáticas ou à tua medida
 - Física de arranque refeita e caixas de 4 a 10 velocidades
 - Pista, garagem, menus e oficina redesenhados, tudo com o comando
-- Atualizações dentro do jogo: carrega em Y na garagem
+- Atualizações dentro do jogo: carrega em Y no menu principal
 
-**Instalação:** copia `drag_racing.nro` para `/switch/drag_racing/` no cartão SD.
+**Instalação**
+
+- Switch: copia `drag_racing.nro` para `/switch/drag_racing/` no cartão SD.
+- Android: abre o `drag_racing.apk` no telemóvel e aceita instalar.
+- Windows: extrai o `drag_racing.zip` e abre o `drag_racing.exe`.
