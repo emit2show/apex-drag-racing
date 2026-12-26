@@ -170,8 +170,8 @@ int DragRacingApp::RunHeadlessValidation() {
         return 1;
     }
 
-    std::printf("[OK] Loaded %zu cars (>= 60 required), %zu engines, %zu career tiers.\n",
-                db_.Cars().size(), db_.Engines().size(), db_.CareerTiers().size());
+    std::printf("[OK] Loaded %zu cars (>= 60 required), %zu engines, %zu careers.\n",
+                db_.Cars().size(), db_.Engines().size(), db_.Careers().size());
 
     // Verify every car references a valid stock engine and produces valid stats
     for (const auto& c : db_.Cars()) {
@@ -202,7 +202,7 @@ int DragRacingApp::RunHeadlessValidation() {
                 dyno_sim_.Samples().size());
 
     // Verify 1/4 mile fixed-timestep drag simulation against Tier 1 Boss
-    const RivalDef& boss = db_.CareerTiers().front().rivals.back();
+    const RivalDef& boss = db_.Careers().front().tiers.front().rivals.back();
     OwnedCar boss_car = db_.BuildRivalOwnedCar(boss);
     race_session_.Initialize(db_, r34, &boss_car, boss.ai_skill, 402.336f);
     race_session_.ForceStagePlayer();

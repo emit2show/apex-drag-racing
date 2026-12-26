@@ -50,7 +50,10 @@ GAME_SRCS=(
     physics/drag_physics.cpp
     physics/dyno_sim.cpp
     audio/engine_synth.cpp
+    audio/engine_state.cpp
+    audio/engine_voice.cpp
     render/fx_textures.cpp
+    render/vinyl_art.cpp
     render/wheel_art.cpp
     render/car_renderer.cpp
     render/car_renderer_hd.cpp
@@ -58,6 +61,10 @@ GAME_SRCS=(
     render/track_renderer.cpp
     ui/hud_renderer.cpp
     ui/ui_screens.cpp
+    ui/ui_setup_screens.cpp
+    ui/ui_widgets.cpp
+    ui/color_picker.cpp
+    ui/vinyl_editor.cpp
 )
 
 CXXFLAGS="-std=c++17 -O2 -fPIC -fexceptions -DPLATFORM_ANDROID -DGRAPHICS_API_OPENGL_ES2 -I$ROOT_DIR -I$RAY_SRC -I$ROOT_DIR/third_party/include -I$GLUE_DIR"

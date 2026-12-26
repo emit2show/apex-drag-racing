@@ -37,4 +37,11 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 ## Arte dos carros, kits e jantes
 - As imagens em `data/assets/cars/` e `data/assets/wheels.png`, e os ficheiros `data/car_anchors.json` e `data/wheels.json`, são gerados por `tools/build_sheet_art.py` a partir das folhas de fundo verde em `art/sheets/`. Não editar à mão.
 - Kits: `data/bodykits.json` tem nome e preço; os que cada carro tem vêm de `data/car_anchors.json` (`kits`).
-- Janelas e botões: tudo o que abre por cima de uma página usa `g_pad_menu.Begin/End` (`ui/ui_screens.cpp`), para funcionar com o comando.
+- Janelas e botões: tudo o que abre por cima de uma página usa `g_pad_menu.Begin/End` (`ui/ui_widgets.h`), para funcionar com o comando.
+
+## Vinis, carreiras e sons
+- Vinis: `tools/build_vinyls.py` gera `data/assets/vinyls.png` (campos de distância) e `data/vinyls.json`. O editor está em `ui/vinyl_editor.cpp` e as cores prontas em `data/palette.json`.
+- Carreiras: `data/career.json` é gerado. Depois de mexer na física, nos carros ou nas peças, compilar `tools/career/times.cpp`, guardar a saída numa tabela e correr `python3 tools/career/build_career.py <tabela>`.
+- Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
+- Som: `audio/engine_state.cpp` traduz o carro para `EngineSoundState`; a síntese está em `audio/engine_voice.cpp`.
+- `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder.

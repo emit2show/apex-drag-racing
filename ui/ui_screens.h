@@ -10,7 +10,9 @@
 #include "../render/car_renderer.h"
 #include "../render/particle_system.h"
 #include "../render/track_renderer.h"
+#include "color_picker.h"
 #include "hud_renderer.h"
+#include "vinyl_editor.h"
 #include <string>
 
 namespace drag {
@@ -26,6 +28,16 @@ enum class AppScreen : int {
     FREE_RUN_SETUP = 7,
     RACE_ACTIVE = 8,
     STARTER_SELECT = 9
+};
+
+struct RaceDistance {
+    const char* label;
+    float meters;
+};
+inline constexpr RaceDistance kDistances[3] = {
+    {"1/4 de milha  -  402 metros", kQuarterMileM},
+    {"1/2 milha  -  804 metros", kHalfMileM},
+    {"1 milha  -  1609 metros", kMileM},
 };
 
 struct RaceRewardSummary {
@@ -69,9 +81,10 @@ private:
 
     void HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                          EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
-                         DynoSimulator& dyno_sim, float dt, int sw, int sh, bool& quit_req);
+                         DynoSimulator& dyno_sim, HudRenderer& hud_renderer, float dt, int sw, int sh, bool& quit_req);
 
     void DrawRimPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& car, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     void DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, int sw, int sh, bool& quit_req);
 
     void HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
@@ -80,15 +93,15 @@ private:
 
     void HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                           EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
-                          int sw, int sh);
+                          DragRaceSession& race_session, ParticleSystem& particles, float dt, int sw, int sh);
 
     void HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
-                            int sw, int sh);
+                            float dt, int sw, int sh);
 
     void HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                           EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
-                          int sw, int sh);
+                          float dt, int sw, int sh);
 
     void HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                           EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
@@ -111,6 +124,18 @@ private:
                           ParticleSystem& particles, HudRenderer& hud_renderer,
                           DragRaceSession& race_session, float dt, int sw, int sh);
 
+    // Free run, career race (with a rival) or test drive of a car that is still for sale
+    void StartRun(const GameDatabase& db, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
+                  float distance_m, bool test);
+    void RestartRun(const GameDatabase& db, DragRaceSession& race_session, ParticleSystem& particles);
+
+    void DrawHudPicker(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+                       EngineAudioSynth& audio, const HudRenderer& hud_renderer, int sw, int sh);
+
+    // Lets the player hear a car that stands still: idle, and up to the limiter with the throttle
+    void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
+                   bool idle_audible);
+
     void SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DragRaceSession& race_session);
 
     AppScreen screen_ = AppScreen::GARAGE_HUB;
@@ -122,33 +147,42 @@ private:
     // Dealership state
     int dealer_cat_idx_ = 0;
     int dealer_car_idx_ = 0;
+    std::string heard_car_;      // whose engine is running in the showroom
 
     // Mechanical upgrades state
     int mech_tab_idx_ = 0;
     int mech_item_idx_ = 0;
+    std::string swap_engine_id_;  // engine waiting for the player to accept the swap
 
     // Visual shop state
     int vis_tab_idx_ = 0;
     int vis_row_idx_ = 0;
     bool show_rim_picker_ = false;
     int rim_cursor_ = 0;
-    int selected_vinyl_idx_ = 0;
-    bool paint_use_hsv_ = false;
+    enum class ColorTarget : int { PAINT = 0, PEARL = 1, RIMS = 2, NEON = 3 };
+    ColorPicker color_picker_;
+    ColorTarget color_target_ = ColorTarget::PAINT;
+    VinylEditor vinyl_editor_;
 
     // Tuning state
     int tune_row_idx_ = 0;
 
     // Career & Race setup state
+    int career_idx_ = 0;
     int career_tier_idx_ = 0;
-    int career_rival_idx_ = 0;
+    int career_rival_idx_ = -1;  // -1 = the first one still to beat
     bool career_pink_slips_ = false;
-    int free_run_dist_idx_ = 0;  // 0 = 1/4 mile (402m), 1 = 1/2 mile (804m)
+    int free_run_dist_idx_ = 0;  // index in kDistances
 
     bool active_race_is_career_ = false;
     RivalDef active_rival_{};
     OwnedCar active_rival_car_{};
     RaceRewardSummary reward_summary_{};
     bool race_paused_ = false;
+    OwnedCar race_car_{};        // the car on the strip, kept even if pink slips take it from the garage
+    bool test_drive_ = false;
+    bool show_test_modal_ = false;
+    bool show_hud_picker_ = false;
 
     // Draft preview & shopping cart state (Mech & Visual shops charge money only on checkout)
     OwnedCar draft_car_{};

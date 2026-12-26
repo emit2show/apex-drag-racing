@@ -105,7 +105,13 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
         loaded.money = j.value("money", int64_t(18500));
         loaded.active_car_uid = j.value("active_car_uid", 1);
         loaded.next_uid = j.value("next_uid", 2);
-        loaded.unlocked_tier = std::clamp(j.value("unlocked_tier", 1), 1, 6);
+        if (j.contains("career_tier") && j["career_tier"].is_object()) {
+            for (const auto& [id, tier] : j["career_tier"].items()) loaded.career_tier[id] = std::max(1, tier.get<int>());
+        } else if (!db.Careers().empty()) {
+            // Saves from before the three careers: six long tiers became ten shorter ones
+            static constexpr int kNewTier[7] = {1, 1, 4, 6, 7, 8, 9};
+            loaded.career_tier[db.Careers().front().id] = kNewTier[std::clamp(j.value("unlocked_tier", 1), 1, 6)];
+        }
         loaded.total_wins = j.value("total_wins", 0);
         loaded.total_losses = j.value("total_losses", 0);
         loaded.pinkslips_won = j.value("pinkslips_won", 0);
@@ -141,6 +147,8 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                 oc.nos_id = jc.value("nos_id", oc.nos_id);
                 const bool has_gearbox = jc.contains("gearbox_id");
                 oc.gearbox_id = jc.value("gearbox_id", oc.gearbox_id);
+                oc.drive = jc.value("drive", oc.drive);
+                if (db.FindDrivetrain(oc.drive) == nullptr) oc.drive.clear();
                 if (db.FindGearbox(oc.gearbox_id) == nullptr) oc.gearbox_id = "gearbox_stock";
 
                 oc.bodykit_preset = std::max(0, jc.value("bodykit_preset", 0));
@@ -156,7 +164,8 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                 oc.interior_style = jc.value("interior_style", 0);
 
                 oc.rim_size_inch = std::clamp(jc.value("rim_size_inch", 17), 10, 21);
-                oc.tire_profile = std::clamp(jc.value("tire_profile", 0.45f), 0.28f, 0.65f);
+                oc.rim_size_inch = std::min(oc.rim_size_inch, cdef->chassis.MaxRim());
+                oc.tire_profile = std::clamp(jc.value("tire_profile", 0.45f), cdef->chassis.MinProfile(oc.rim_size_inch), cdef->chassis.MaxProfile(oc.rim_size_inch));
                 oc.rim_painted = jc.value("rim_painted", false);
                 if (jc.contains("rim_color")) oc.rim_color = JsonToColor(jc["rim_color"], oc.rim_color);
                 if (jc.contains("paint_color")) oc.paint_color = JsonToColor(jc["paint_color"], oc.paint_color);
@@ -170,7 +179,15 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                     oc.vinyls.clear();
                     for (const auto& jv : jc["vinyls"]) {
                         VinylLayer vl;
-                        vl.shape = jv.value("shape", 0);
+                        const auto shape = jv.find("shape");
+                        if (shape != jv.end() && shape->is_number_integer()) {
+                            // The first eight vinyls, from before the catalogue
+                            static const char* const kOld[8] = {"bar", "twin", "bolt", "tribal_a", "numberdisc", "checker", "sun", "chevrons"};
+                            vl.shape = kOld[std::clamp(shape->get<int>(), 0, 7)];
+                        } else {
+                            vl.shape = jv.value("shape", std::string("bar"));
+                        }
+                        vl.mirrored = jv.value("mirrored", false);
                         vl.pos_x = jv.value("pos_x", 0.5f);
                         vl.pos_y = jv.value("pos_y", 0.42f);
                         vl.scale_x = jv.value("scale_x", 0.35f);
@@ -200,7 +217,27 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
 
                 if (jc.contains("unlocked_items") && jc["unlocked_items"].is_array()) {
                     for (const auto& ui : jc["unlocked_items"]) {
-                        oc.unlocked_items.insert(ui.get<std::string>());
+                        std::string key = ui.get<std::string>();
+                        // Engine parts used to belong to the car; now they belong to the engine that is fitted
+                        const MechPartDef* mp = db.FindMechPart(key);
+                        const bool engine_part = db.FindForcedInduction(key) != nullptr ||
+                                                 (mp != nullptr && (mp->category == "intake" || mp->category == "exhaust" || mp->category == "camshaft" ||
+                                                                    mp->category == "internals" || mp->category == "ecu"));
+                        if (engine_part) key = OwnedCar::EnginePartKey(oc.engine_id, key);
+                        oc.unlocked_items.insert(key);
+                    }
+                }
+                if (jc.contains("engine_kits") && jc["engine_kits"].is_object()) {
+                    for (const auto& [engine, jk] : jc["engine_kits"].items()) {
+                        if (db.FindEngine(engine) == nullptr) continue;
+                        EngineKit k;
+                        k.intake_id = jk.value("intake_id", k.intake_id);
+                        k.exhaust_id = jk.value("exhaust_id", k.exhaust_id);
+                        k.camshaft_id = jk.value("camshaft_id", k.camshaft_id);
+                        k.internals_id = jk.value("internals_id", k.internals_id);
+                        k.ecu_id = jk.value("ecu_id", k.ecu_id);
+                        k.fi_id = jk.value("fi_id", k.fi_id);
+                        oc.engine_kits[engine] = k;
                     }
                 }
 
@@ -208,6 +245,7 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
                 oc.losses = jc.value("losses", 0);
                 oc.best_quarter_sec = jc.value("best_quarter_sec", 0.0f);
                 oc.best_half_sec = jc.value("best_half_sec", 0.0f);
+                oc.best_mile_sec = jc.value("best_mile_sec", 0.0f);
                 oc.best_trap_kmh = jc.value("best_trap_kmh", 0.0f);
 
                 loaded.next_uid = std::max(loaded.next_uid, oc.uid + 1);
@@ -239,7 +277,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["money"] = save_data.money;
         j["active_car_uid"] = save_data.active_car_uid;
         j["next_uid"] = save_data.next_uid;
-        j["unlocked_tier"] = save_data.unlocked_tier;
+        j["career_tier"] = save_data.career_tier;
         j["total_wins"] = save_data.total_wins;
         j["total_losses"] = save_data.total_losses;
         j["pinkslips_won"] = save_data.pinkslips_won;
@@ -269,6 +307,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
             jc["fi_id"] = oc.fi_id;
             jc["nos_id"] = oc.nos_id;
             jc["gearbox_id"] = oc.gearbox_id;
+            jc["drive"] = oc.drive;
 
             jc["bodykit_preset"] = oc.bodykit_preset;
             jc["front_bumper_style"] = oc.front_bumper_style;
@@ -297,6 +336,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
             for (const auto& vl : oc.vinyls) {
                 nlohmann::json jv;
                 jv["shape"] = vl.shape;
+                jv["mirrored"] = vl.mirrored;
                 jv["pos_x"] = vl.pos_x;
                 jv["pos_y"] = vl.pos_y;
                 jv["scale_x"] = vl.scale_x;
@@ -321,10 +361,17 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
                 jc["unlocked_items"].push_back(ui);
             }
 
+            jc["engine_kits"] = nlohmann::json::object();
+            for (const auto& [engine, k] : oc.engine_kits) {
+                jc["engine_kits"][engine] = {{"intake_id", k.intake_id},       {"exhaust_id", k.exhaust_id}, {"camshaft_id", k.camshaft_id},
+                                             {"internals_id", k.internals_id}, {"ecu_id", k.ecu_id},         {"fi_id", k.fi_id}};
+            }
+
             jc["wins"] = oc.wins;
             jc["losses"] = oc.losses;
             jc["best_quarter_sec"] = oc.best_quarter_sec;
             jc["best_half_sec"] = oc.best_half_sec;
+            jc["best_mile_sec"] = oc.best_mile_sec;
             jc["best_trap_kmh"] = oc.best_trap_kmh;
 
             j["garage"].push_back(jc);

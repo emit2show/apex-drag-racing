@@ -1,0 +1,45 @@
+#pragma once
+
+#include "../render/car_renderer.h"
+#include "color_picker.h"
+
+namespace drag {
+
+// Vinyls the way big racing games do them: pick a shape from a catalogue with pictures, then move, turn and stretch it
+// directly on the car. Layers can be reordered, copied and removed.
+class VinylEditor {
+public:
+    static constexpr int kMaxLayers = 40;
+
+    void Reset();
+    bool Placing() const { return mode_ == Mode::PLACE; }
+    bool HandlesBack() const { return mode_ != Mode::LAYERS; }
+
+    // Side panel: the list of layers or the catalogue
+    void DrawPanel(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    // Outline of the chosen layer over the preview of the car
+    void DrawSelection(const OwnedCar& car, const CarRenderAnchors& at) const;
+    // Full screen view where the layer is placed by hand
+    void DrawPlacement(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, float dt, int sw, int sh);
+
+private:
+    enum class Mode { LAYERS, CATALOG, PLACE };
+
+    void DrawLayers(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawCatalog(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawLayerStrip(const GameDatabase& db, const OwnedCar& car, Rectangle area) const;
+    void StartPlacing(const OwnedCar& car, bool is_new);
+
+    Mode mode_ = Mode::LAYERS;
+    bool fresh_ = false;     // the button that opened a view must not also act in it
+    int selected_ = -1;      // layer index; -1 = the "new vinyl" row
+    int category_ = 0;
+    int cursor_ = 0;
+    bool placing_new_ = false;
+    std::vector<VinylLayer> before_;
+    ColorPicker color_;
+    Vector2 drag_{0.0f, 0.0f};
+    bool dragging_ = false;
+};
+
+}  // namespace drag

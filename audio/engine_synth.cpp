@@ -9,10 +9,6 @@
 
 namespace drag {
 
-namespace {
-constexpr double kTwoPi = 6.283185307179586;
-}
-
 bool EngineAudioSynth::Initialize() {
     if (initialized_) return true;
 #ifdef __SWITCH__
@@ -88,145 +84,93 @@ void EngineAudioSynth::TriggerUiClick() {
     ui_click_env_ = 0.35f;
 }
 
-float EngineAudioSynth::NextNoise() {
-    rng_state_ ^= rng_state_ << 13;
-    rng_state_ ^= rng_state_ >> 17;
-    rng_state_ ^= rng_state_ << 5;
-    return (static_cast<float>(rng_state_ & 0xFFFFu) / 32767.5f) - 1.0f;
-}
-
 void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
-    const float inv_sr = 1.0f / static_cast<float>(kSampleRate);
-    const int cyl = std::max(2, params_.profile.cylinders);
+    player_voice_.SetState(params_.engine);
+    rival_voice_.SetState(params_.rival);
+    tires_.Set(params_.tire_slip, params_.tire_slide_mps);
+    const float gap = std::abs(params_.rival_distance_m);
+    const float rival_gain = 0.46f / (1.0f + gap * 0.055f);
+    const float rival_pan = std::clamp(0.5f + params_.rival_distance_m * 0.035f, 0.12f, 0.88f);
 
     for (int i = 0; i < num_frames; ++i) {
-            smooth_rpm_ += (params_.rpm - smooth_rpm_) * 0.0035f;
-            smooth_throttle_ += (params_.throttle - smooth_throttle_) * 0.0045f;
+        float left = 0.0f;
+        float right = 0.0f;
+        player_voice_.Render(left, right);
+        left *= 0.92f;
+        right *= 0.92f;
 
-            float sample = 0.0f;
+        rival_gain_ += (rival_gain - rival_gain_) * 0.0008f;
+        rival_pan_ += (rival_pan - rival_pan_) * 0.0008f;
+        float rl = 0.0f;
+        float rr = 0.0f;
+        rival_voice_.Render(rl, rr);
+        const float rival = (rl + rr) * 0.5f * rival_gain_;
+        left += rival * (1.25f - rival_pan_);
+        right += rival * (0.25f + rival_pan_);
 
-            if (params_.active && smooth_rpm_ > 120.0f) {
-                // Firing fundamental frequency: (RPM / 60) * (cylinders / 2) for 4-stroke, scaled by layout multiplier
-                double rev_hz = static_cast<double>(smooth_rpm_) / 60.0;
-                double fire_hz = rev_hz * (static_cast<double>(cyl) * 0.5) * static_cast<double>(params_.profile.freq_mult * 0.78f);
+        const float white = noise_.Next();
+        const float rubber = tires_.Render();
+        left += rubber * 0.62f;
+        right += rubber * 0.50f;
 
-                crank_phase_ += (kTwoPi * fire_hz) * inv_sr;
-                if (crank_phase_ > kTwoPi * 8.0) crank_phase_ -= kTwoPi * 8.0;
+        // Air rushing past, with slow gusts
+        const float v = std::clamp(params_.speed_mps / 95.0f, 0.0f, 1.2f);
+        wind_ += (v * v - wind_) * 0.0004f;
+        wind_slow_ += (white * 6.0f - wind_slow_) * 0.00012f;
+        wind_lp_ += (white - wind_lp_) * (0.02f + 0.05f * wind_);
+        const float air = wind_lp_ * wind_ * (0.55f + 0.35f * std::clamp(wind_slow_, -1.0f, 1.0f));
+        left += air;
+        right += air;
 
-                sub_phase_ += (kTwoPi * rev_hz) * inv_sr;
-                if (sub_phase_ > kTwoPi * 8.0) sub_phase_ -= kTwoPi * 8.0;
-
-                // Harmonic combustion pulse synthesis
-                float h1 = static_cast<float>(std::sin(crank_phase_));
-                float h2 = static_cast<float>(std::sin(crank_phase_ * 2.0 + 0.4));
-                float h3 = static_cast<float>(std::sin(crank_phase_ * 3.0 + 0.9));
-                float saw = static_cast<float>(std::fmod(crank_phase_ / kTwoPi, 1.0) * 2.0 - 1.0);
-
-                // Unevenness / cross-plane V8 / Boxer / Rotary brap modulation
-                float uneven = static_cast<float>(std::sin(sub_phase_ * 1.5) * std::cos(sub_phase_ * 0.5));
-                float rumble_wave = static_cast<float>(std::sin(crank_phase_ * 0.5)) * (0.4f + 0.6f * uneven);
-
-                // Rotary idle "brap-brap-brap" lope below 1800 RPM
-                float lope = 1.0f;
-                if (cyl == 3 && smooth_rpm_ < 1750.0f && smooth_throttle_ < 0.25f) {
-                    lope = 0.55f + 0.45f * static_cast<float>(std::sin(sub_phase_ * 0.35));
-                }
-
-                float load = 0.34f + 0.66f * smooth_throttle_;
-                if (params_.rev_limiter_cut) load *= 0.18f;
-
-                float core = h1 * 0.48f
-                           + h2 * (0.24f + params_.profile.rasp * 0.20f)
-                           + h3 * (params_.profile.rasp * 0.22f)
-                           + saw * (params_.profile.rasp * 0.20f * load)
-                           + rumble_wave * (params_.profile.rumble * 0.52f)
-                           + uneven * (params_.profile.unevenness * 0.25f);
-
-                // Upgraded exhaust adds deeper sub-bass chest punch & louder growl
-                bass_lp_state_ += 0.035f * ((h1 + rumble_wave) - bass_lp_state_);
-                core += bass_lp_state_ * (0.28f + params_.exhaust_bass * 0.72f);
-
-                // Soft tube saturation for warm exhaust character
-                core = std::tanh(core * (1.15f + load * 0.95f + params_.exhaust_bass * 0.45f)) * lope;
-
-                // Dynamic low-pass filter opening with RPM & throttle
-                float rpm_norm = std::clamp(smooth_rpm_ / std::max(3000.0f, params_.redline_rpm), 0.0f, 1.2f);
-                float cutoff = std::clamp(0.10f + rpm_norm * 0.38f + smooth_throttle_ * 0.22f, 0.08f, 0.82f);
-                lp_state_ += cutoff * (core - lp_state_);
-
-                // Mechanical intake / valvetrain whine
-                float noise = NextNoise();
-                float air_rush = noise * (0.04f + 0.09f * smooth_throttle_ * rpm_norm);
-
-                sample += (lp_state_ * (0.42f + 0.22f * load) + air_rush);
-
-                // Turbo whistle / Supercharger whine
-                if (params_.boost_bar > 0.05f) {
-                    double whistle_hz = 1650.0 + static_cast<double>(params_.boost_bar) * 1450.0 + rev_hz * 11.0;
-                    turbo_phase_ += (kTwoPi * whistle_hz) * inv_sr;
-                    if (turbo_phase_ > kTwoPi) turbo_phase_ -= kTwoPi;
-                    float whistle = static_cast<float>(std::sin(turbo_phase_)) * 0.65f + noise * 0.35f;
-                    float gain = std::clamp(params_.boost_bar / 2.2f, 0.0f, 1.0f) * params_.whistle_gain * 0.20f;
-                    sample += whistle * gain;
-                }
-
-                // Nitrous hiss
-                if (params_.nitro_active) {
-                    sample += noise * 0.14f;
-                }
-
-                // Tire screech during burnout or wheelspin
-                if (params_.tire_slip > 0.12f) {
-                    double screech_hz = 740.0 + static_cast<double>(std::min(2.0f, params_.tire_slip)) * 310.0;
-                    screech_phase_ += (kTwoPi * screech_hz) * inv_sr;
-                    if (screech_phase_ > kTwoPi) screech_phase_ -= kTwoPi;
-                    float fm = static_cast<float>(std::sin(screech_phase_ + noise * 0.9f));
-                    float slip_gain = std::clamp(params_.tire_slip * 0.22f, 0.0f, 0.26f);
-                    sample += (fm * 0.72f + noise * 0.28f) * slip_gain;
-                }
-            }
-
-            // Blow-Off Valve (BOV) & Turbo Flutter ("stu-tu-tu")
-            if (bov_env_ > 0.002f) {
-                bov_flutter_phase_ += 22.0f * inv_sr;
-                float flutter = 0.58f + 0.42f * std::sin(bov_flutter_phase_ * 6.28318f);
-                sample += NextNoise() * bov_env_ * flutter * 0.34f;
-                bov_env_ *= 0.99905f;
-            } else {
-                bov_env_ = 0.0f;
-            }
-
-            // Exhaust Backfire Bang!
-            if (backfire_env_ > 0.002f) {
-                float bang = std::tanh(NextNoise() * 3.2f * backfire_env_) * backfire_env_;
-                sample += bang * 0.58f;
-                backfire_env_ *= 0.9978f;
-            } else {
-                backfire_env_ = 0.0f;
-            }
-
-            // Catastrophic Engine Blow Explosion!
-            if (explosion_env_ > 0.002f) {
-                float boom = std::tanh((NextNoise() * 2.5f + static_cast<float>(std::sin(sub_phase_ * 0.4))) * explosion_env_);
-                sample += boom * 0.75f;
-                explosion_env_ *= 0.99945f;
-            } else {
-                explosion_env_ = 0.0f;
-            }
-
-            // Clean UI feedback click
-            if (ui_click_env_ > 0.002f) {
-                sample += static_cast<float>(std::sin(ui_click_env_ * 140.0f)) * ui_click_env_ * 0.35f;
-                ui_click_env_ *= 0.992f;
-            } else {
-                ui_click_env_ = 0.0f;
-            }
-
-            float out = std::clamp(sample * master_volume_, -0.96f, 0.96f);
-            int16_t pcm = static_cast<int16_t>(out * 32760.0f);
-            stereo_out[i * 2] = pcm;
-            stereo_out[i * 2 + 1] = pcm;
+        nitro_level_ += ((params_.nitro_active ? 1.0f : 0.0f) - nitro_level_) * 0.0015f;
+        if (nitro_level_ > 0.001f) {
+            nitro_lp_ += (white - nitro_lp_) * 0.35f;
+            right += (white - nitro_lp_) * nitro_level_ * 0.13f;
+            left += (white - nitro_lp_) * nitro_level_ * 0.07f;
         }
+
+        float effects = 0.0f;
+        // Blow-off valve: pressurised air chopped by the compressor
+        if (bov_env_ > 0.002f) {
+            bov_flutter_phase_ += 26.0f / static_cast<float>(kSampleRate);
+            bov_flutter_phase_ -= std::floor(bov_flutter_phase_);
+            const float chop = bov_flutter_phase_ < 0.55f ? 1.0f : 0.28f;
+            bov_lp_ += (white - bov_lp_) * 0.42f;
+            effects += (bov_lp_ * 0.7f + (white - bov_lp_) * 0.5f) * bov_env_ * chop * 0.30f;
+            bov_env_ *= 0.99985f;
+        } else {
+            bov_env_ = 0.0f;
+        }
+        // Backfire: a dull thump with a sharp edge
+        if (backfire_env_ > 0.002f) {
+            backfire_lp_ += (white * 3.0f - backfire_lp_) * 0.07f;
+            effects += std::tanh(backfire_lp_ * 2.2f * backfire_env_ + white * backfire_env_ * backfire_env_ * 0.9f) * backfire_env_ * 0.52f;
+            backfire_env_ *= 0.9988f;
+        } else {
+            backfire_env_ = 0.0f;
+        }
+        if (explosion_env_ > 0.002f) {
+            explosion_lp_ += (white * 4.0f - explosion_lp_) * 0.035f;
+            effects += std::tanh((explosion_lp_ * 3.0f + white * 0.6f * explosion_env_) * explosion_env_) * 0.75f;
+            explosion_env_ *= 0.99994f;
+        } else {
+            explosion_env_ = 0.0f;
+        }
+        if (ui_click_env_ > 0.002f) {
+            effects += std::sin(ui_click_env_ * 140.0f) * ui_click_env_ * 0.35f;
+            ui_click_env_ *= 0.992f;
+        } else {
+            ui_click_env_ = 0.0f;
+        }
+
+        // Gentle limiter, so a burnout next to a rival never turns into harsh digital clipping
+        auto finish = [&](float x) {
+            x = std::tanh((x + effects) * master_volume_ * 1.35f) * 0.96f;
+            return static_cast<int16_t>(x * 32700.0f);
+        };
+        stereo_out[i * 2] = finish(left);
+        stereo_out[i * 2 + 1] = finish(right);
+    }
 }
 
 void EngineAudioSynth::UpdateStream() {

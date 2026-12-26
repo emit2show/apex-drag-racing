@@ -88,6 +88,10 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
             const GearboxDef* box = db.FindGearbox(item_id);
             return box != nullptr ? box->description : std::string();
         }
+        case 13: {
+            const DrivetrainDef* d = db.FindDrivetrain(item_id);
+            return d != nullptr ? d->description : std::string();
+        }
         default: {
             const EngineDef* eng = db.FindEngine(item_id);
             if (eng) {
@@ -120,6 +124,27 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
     if (const MechPartDef* mp = db.FindMechPart(item_id)) stage = mp->stage;
     Color hi_metal = (stage >= 3) ? Color{245, 195, 65, 255} : Color{200, 212, 228, 255};
     Color accent = (stage >= 3) ? Color{235, 55, 65, 255} : ((stage >= 1) ? Color{45, 165, 245, 255} : Color{120, 130, 145, 255});
+
+    if (tab_idx == 13) {
+        // Car seen from above: engine, shafts and the wheels that push, in colour
+        const bool front = item_id != "RWD";
+        const bool rear = item_id != "FWD";
+        const Color on{255, 196, 52, 255};
+        const Color off{96, 106, 124, 255};
+        const float top = cy - 62.0f;
+        const float bottom = cy + 42.0f;
+        DrawRectangleRounded(Rectangle{cx - 34.0f, top - 22.0f, 68.0f, bottom - top + 44.0f}, 0.4f, 8, Color{34, 42, 58, 255});
+        DrawRectangleRounded(Rectangle{cx - 13.0f, top + 8.0f, 26.0f, 24.0f}, 0.25f, 4, Color{190, 200, 216, 255});
+        if (rear) DrawLineEx(Vector2{cx, top + 30.0f}, Vector2{cx, bottom}, 5.0f, on);
+        DrawLineEx(Vector2{cx - 42.0f, top}, Vector2{cx + 42.0f, top}, 5.0f, front ? on : off);
+        DrawLineEx(Vector2{cx - 42.0f, bottom}, Vector2{cx + 42.0f, bottom}, 5.0f, rear ? on : off);
+        for (const float side : {-1.0f, 1.0f}) {
+            DrawRectangleRounded(Rectangle{cx + side * 48.0f - 8.0f, top - 17.0f, 16.0f, 34.0f}, 0.4f, 5, front ? on : off);
+            DrawRectangleRounded(Rectangle{cx + side * 48.0f - 8.0f, bottom - 17.0f, 16.0f, 34.0f}, 0.4f, 5, rear ? on : off);
+        }
+        DrawTextCentered(item_id, cx, box.y + box.height - 24.0f, 16, box.width - 12.0f, Color{250, 210, 60, 255});
+        return;
+    }
 
     if (tab_idx == 12) {
         // Gear stack: one cog per speed, taller first gears on the left
@@ -328,6 +353,7 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
 
 inline void DrawCarPartLocationOverlay(Rectangle car_zone,
                                        const CarDef* cdef,
+                                       const std::string& drive,
                                        const CarRenderPose& pose,
                                        const CarRenderAnchors& anchors,
                                        int tab_idx,
@@ -392,8 +418,9 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
             targets.push_back(Vector2{eng_pos.x + (rear_or_mid_engine ? -wb * 0.12f : -wb * 0.18f), body_y + 10.0f});
             zone_label = "LOCAL: ENTRE MOTOR & CAIXA DE VELOCIDADES";
             break;
+        case 13:  // Tração
         case 8: { // Pneus motrizes
-            std::string dt = cdef ? cdef->drivetrain : "RWD";
+            const std::string& dt = drive;
             if (dt == "FWD") {
                 targets.push_back(fw);
                 zone_label = "LOCAL: EIXO MOTRIZ DIANTEIRO (FWD)";
@@ -511,18 +538,22 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         {"Embraiagem", &orig.clutch_id,    &draft.clutch_id,    7},
         {"Pneus",      &orig.tires_id,     &draft.tires_id,     8},
     };
+    // Slots 0 to 4 and the turbo belong to the engine: another engine needs its own
+    const bool new_engine = draft.engine_id != orig.engine_id;
     for (const auto& ms : mslots) {
-        if (*ms.d != *ms.o && orig.unlocked_items.count(*ms.d) == 0) {
+        const bool engine_part = ms.kind <= 4;
+        const std::string key = engine_part ? OwnedCar::EnginePartKey(draft.engine_id, *ms.d) : *ms.d;
+        if ((*ms.d != *ms.o || (engine_part && new_engine)) && orig.unlocked_items.count(key) == 0) {
             const MechPartDef* mp = db.FindMechPart(*ms.d);
             if (mp && mp->price > 0) {
-                items.push_back(CartLineItem{ms.cat, mp->name, mp->id, mp->price, ms.kind});
+                items.push_back(CartLineItem{ms.cat, mp->name, key, mp->price, ms.kind});
             }
         }
     }
-    if (draft.fi_id != orig.fi_id && orig.unlocked_items.count(draft.fi_id) == 0) {
+    if ((draft.fi_id != orig.fi_id || new_engine) && !orig.OwnsEnginePart(draft.engine_id, draft.fi_id)) {
         const ForcedInductionDef* fi = db.FindForcedInduction(draft.fi_id);
         if (fi && fi->price > 0) {
-            items.push_back(CartLineItem{"Turbo / SC", fi->name, fi->id, fi->price, 9});
+            items.push_back(CartLineItem{"Turbo / SC", fi->name, OwnedCar::EnginePartKey(draft.engine_id, fi->id), fi->price, 9});
         }
     }
     if (draft.nos_id != orig.nos_id && orig.unlocked_items.count(draft.nos_id) == 0) {
@@ -543,6 +574,12 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
     if (draft.gearbox_id != orig.gearbox_id && orig.unlocked_items.count(draft.gearbox_id) == 0) {
         const GearboxDef* gb = db.FindGearbox(draft.gearbox_id);
         if (gb && gb->price > 0) items.push_back(CartLineItem{"Caixa", gb->name, gb->id, gb->price, 12});
+    }
+
+    if (const CarDef* cdef = db.FindCar(orig.car_id); cdef != nullptr && draft.Drive(*cdef) != orig.Drive(*cdef) && draft.Drive(*cdef) != cdef->drivetrain) {
+        const DrivetrainDef* d = db.FindDrivetrain(draft.drive);
+        const std::string key = "drive_" + draft.drive;
+        if (d != nullptr && orig.unlocked_items.count(key) == 0) items.push_back(CartLineItem{"Tração", d->name, key, d->price, 13});
     }
 
     const BodyKitDef* kit = db.FindBodyKit(draft.bodykit_preset);
@@ -580,25 +617,59 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
     return items;
 }
 
-inline void RevertCartSlot(const OwnedCar& orig, OwnedCar& draft, int slot_kind) {
+// Puts another engine in the car with the parts that engine has, never the ones of the engine that leaves
+inline OwnedCar WithEngine(const GameDatabase& db, const OwnedCar& owned, const OwnedCar& draft, const EngineDef& eng) {
+    OwnedCar car = draft;
+    car.engine_kits = owned.engine_kits;
+    car.engine_kits[owned.engine_id] = owned.Kit();
+    car.engine_id = eng.id;
+    car.SetKit(owned.KitOf(eng.id));
+    if (eng.id == owned.engine_id) {
+        car.tuning = owned.tuning;
+        if (car.gearbox_id != owned.gearbox_id) db.InstallGearbox(car, car.gearbox_id);
+        return car;
+    }
+    const ComputedCarStats st = db.ComputeCarStats(car);
+    const ForcedInductionDef* fi = db.FindForcedInduction(car.fi_id);
+    car.tuning.boost_target_bar = (fi == nullptr || fi->type == "STOCK") ? eng.stock_boost_bar : std::min(st.max_boost_bar, fi->max_boost_bar * 0.85f);
+    const CarDef* cdef = db.FindCar(car.car_id);
+    const EngineDef* stock = cdef ? db.FindEngine(cdef->stock_engine_id) : nullptr;
+    if (stock != nullptr) {
+        car.tuning.final_drive = std::clamp(cdef->final_drive * st.redline_rpm / std::max(3500.0f, stock->redline_rpm), 2.20f, 5.40f);
+    }
+    if (car.gearbox_id != "gearbox_stock") db.InstallGearbox(car, car.gearbox_id);
+    car.tuning.launch_control_rpm = std::clamp(car.tuning.launch_control_rpm, st.idle_rpm + 800.0f, st.redline_rpm - 200.0f);
+    return car;
+}
+
+inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCar& draft, int slot_kind) {
+    const EngineKit kit = orig.KitOf(draft.engine_id);
     switch (slot_kind) {
-        case 0: draft.intake_id = orig.intake_id; break;
-        case 1: draft.exhaust_id = orig.exhaust_id; break;
-        case 2: draft.camshaft_id = orig.camshaft_id; break;
-        case 3: draft.internals_id = orig.internals_id; break;
-        case 4: draft.ecu_id = orig.ecu_id; break;
+        case 0: draft.intake_id = kit.intake_id; break;
+        case 1: draft.exhaust_id = kit.exhaust_id; break;
+        case 2: draft.camshaft_id = kit.camshaft_id; break;
+        case 3: draft.internals_id = kit.internals_id; break;
+        case 4: draft.ecu_id = kit.ecu_id; break;
         case 5: draft.weight_id = orig.weight_id; break;
         case 6: draft.brakes_id = orig.brakes_id; break;
         case 7: draft.clutch_id = orig.clutch_id; break;
         case 8: draft.tires_id = orig.tires_id; break;
-        case 9: draft.fi_id = orig.fi_id; draft.tuning.boost_target_bar = orig.tuning.boost_target_bar; break;
+        case 9: {
+            draft.fi_id = kit.fi_id;
+            const EngineDef* eng = db.FindEngine(draft.engine_id);
+            draft.tuning.boost_target_bar = draft.engine_id == orig.engine_id ? orig.tuning.boost_target_bar : (eng ? eng->stock_boost_bar : 0.0f);
+            break;
+        }
         case 10: draft.nos_id = orig.nos_id; break;
-        case 11: draft.engine_id = orig.engine_id; draft.tuning = orig.tuning; break;
+        case 11:
+            if (const EngineDef* eng = db.FindEngine(orig.engine_id)) draft = WithEngine(db, orig, draft, *eng);
+            break;
         case 12:
             draft.gearbox_id = orig.gearbox_id;
             draft.tuning.gear_ratios = orig.tuning.gear_ratios;
             draft.tuning.final_drive = orig.tuning.final_drive;
             break;
+        case 13: draft.drive = orig.drive; break;
         case 20: draft.bodykit_preset = orig.bodykit_preset; break;
         case 21: draft.front_bumper_style = orig.front_bumper_style; break;
         case 22: draft.rear_bumper_style = orig.rear_bumper_style; break;
@@ -629,8 +700,19 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
     if (const ForcedInductionDef* fi = db.FindForcedInduction(oc.fi_id)) upg_sum += fi->price;
     if (const NitrousDef* nos = db.FindNitrous(oc.nos_id)) upg_sum += nos->price;
     if (const GearboxDef* gb = db.FindGearbox(oc.gearbox_id)) upg_sum += gb->price;
+    if (const DrivetrainDef* d = db.FindDrivetrain(oc.drive)) upg_sum += d->price;
     if (cdef && oc.engine_id != cdef->stock_engine_id) {
         if (const EngineDef* eng = db.FindEngine(oc.engine_id)) upg_sum += eng->swap_price;
+    }
+    // Engines on the shelf go with the car
+    for (const auto& [engine, k] : oc.engine_kits) {
+        if (engine == oc.engine_id) continue;
+        const EngineDef* eng = db.FindEngine(engine);
+        if (eng != nullptr && cdef && engine != cdef->stock_engine_id) upg_sum += eng->swap_price;
+        for (const std::string* pid : {&k.intake_id, &k.exhaust_id, &k.camshaft_id, &k.internals_id, &k.ecu_id}) {
+            if (const MechPartDef* mp = db.FindMechPart(*pid)) upg_sum += mp->price;
+        }
+        if (const ForcedInductionDef* fi = db.FindForcedInduction(k.fi_id)) upg_sum += fi->price;
     }
     if (const BodyKitDef* kit = db.FindBodyKit(oc.bodykit_preset)) upg_sum += kit->price;
 

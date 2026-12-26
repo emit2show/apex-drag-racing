@@ -205,7 +205,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     DrawRectangleRoundedLinesEx(prog, 0.3f, 6, 1.4f, edge);
     const char* clock = TextFormat("%.3f", session.RaceClockSec());
     DrawText(clock, static_cast<int>(prog.x + 18), static_cast<int>(prog.y + 11), 28, RAYWHITE);
-    DrawText(session.TargetDistanceM() > 600.0f ? "1/2 milha" : "1/4 milha", static_cast<int>(prog.x + prog.width - 88), static_cast<int>(prog.y + 17), 16, Color{160, 174, 202, 255});
+    DrawText(session.TargetDistanceM() > kHalfMileM + 50.0f ? "1 milha" : (session.TargetDistanceM() > kQuarterMileM + 50.0f ? "1/2 milha" : "1/4 milha"), static_cast<int>(prog.x + prog.width - 88), static_cast<int>(prog.y + 17), 16, Color{160, 174, 202, 255});
     const float bx = prog.x + 118.0f;
     const float bw = prog.width - 222.0f;
     DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw, prog.y + 25.0f}, 4.0f, Color{44, 52, 70, 255});
@@ -227,8 +227,8 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         DrawTextFit(is_pink_slips ? std::string("APOSTA: O TEU CARRO!") : std::string("Aposta: ") + FormatMoney(cash_stake), 28.0f, 41.0f, 16, 254.0f,
                     is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
-        DrawTextFit("PISTA LIVRE", 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
-        DrawTextFit(using_gamepad ? "[+] Pausa e reiniciar" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 15, 254.0f, Color{170, 184, 210, 255});
+        DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
+        DrawTextFit(using_gamepad ? "[+] Pausa" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 15, 254.0f, Color{170, 184, 210, 255});
     }
 
     // Slim status strip along the bottom: it never covers the car
@@ -253,7 +253,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         const float w = bg.width * std::clamp(norm, 0.0f, 1.0f);
         if (w > 5.0f) DrawRectangleRounded(Rectangle{bg.x, bg.y, w, bg.height}, 1.0f, 4, col);
     };
-    gauge(0, "Pneus", (st.tire_temp_c - 20.0f) / 110.0f, tire_c, TextFormat("%.0f°C", st.tire_temp_c));
+    gauge(0, "Pneus", (st.tire_temp_c - 20.0f) / (stats.optimal_tire_temp_c + 50.0f), tire_c, TextFormat("%.0f°C", st.tire_temp_c));
     gauge(1, "Motor", eng_norm, eng_c, TextFormat("%.0f°C", st.engine_temp_c));
     gauge(2, "Aderência", st.grip_use, grip_c, st.tire_slip > stats.tire_slip_peak * 2.2f ? "a patinar" : TextFormat("%.0f%%", std::min(1.0f, st.grip_use) * 100.0f));
     if (has_nos) gauge(3, "Nitro", st.nos_remaining_sec / st.nos_capacity_sec, Color{64, 208, 255, 255}, TextFormat("%.1f s", st.nos_remaining_sec));
@@ -320,10 +320,20 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         Rectangle blow_box{static_cast<float>(sw / 2 - 190), 172.0f, 380.0f, 54.0f};
         DrawRectangleRounded(blow_box, 0.2f, 6, Color{185, 22, 24, 240});
         DrawText("MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
-    } else if (st.engine_temp_c >= stats.max_safe_temp_c - 5.0f) {
-        Rectangle warn_box{static_cast<float>(sw / 2 - 165), 172.0f, 330.0f, 36.0f};
-        DrawRectangleRounded(warn_box, 0.2f, 6, Color{220, 95, 18, 225});
-        DrawText("ALERTA: TEMPERATURA CRÍTICA DO MOTOR!", static_cast<int>(warn_box.x + 16), static_cast<int>(warn_box.y + 10), 14, RAYWHITE);
+    } else {
+        float y = 172.0f;
+        auto warn = [&](const char* text, bool serious) {
+            const bool blink = !serious || std::fmod(session.RaceClockSec(), 0.4f) < 0.26f;
+            const Rectangle box{static_cast<float>(sw / 2 - 200), y, 400.0f, 36.0f};
+            DrawRectangleRounded(box, 0.3f, 6, serious ? Color{205, 34, 26, static_cast<unsigned char>(blink ? 240 : 150)} : Color{214, 120, 18, 225});
+            DrawTextCentered(text, sw * 0.5f, y + 9.0f, 17, 380.0f, RAYWHITE);
+            y += 42.0f;
+        };
+        if (st.tire_blown) warn("REBENTOU UM PNEU!", true);
+        else if (st.tire_risk > 0.12f) warn("PNEUS A ARDER: PODEM REBENTAR", true);
+        else if (st.tire_risk > 0.004f) warn("Pneus demasiado quentes", false);
+        if (st.engine_risk > 0.08f) warn("MOTOR NO LIMITE: PODE ESTOURAR", true);
+        else if (st.engine_risk > 0.012f) warn("Motor a aquecer demais", false);
     }
 }
 
@@ -342,6 +352,10 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
     const VehicleSimState& st = session.Player();
     const ComputedCarStats& stats = session.PlayerStats();
 
+    DrawStyle(style, st, stats, screen_w, screen_h);
+}
+
+void HudRenderer::DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, int screen_w, int screen_h) const {
     switch (style) {
         case HudStyle::ANALOG_CLASSIC:
             DrawAnalogClassic(st, stats, screen_w, screen_h);
@@ -356,6 +370,20 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
             DrawNeonCyberpunk(st, stats, screen_w, screen_h);
             break;
     }
+}
+
+void HudRenderer::DrawStylePreview(HudStyle style, const ComputedCarStats& stats, float time_sec, int screen_w, int screen_h) const {
+    VehicleSimState st;
+    const float shift_time = 1.6f;
+    const float t = std::fmod(time_sec, shift_time * 4.0f) / shift_time;
+    st.gear = 1 + static_cast<int>(t);
+    const float in_gear = t - std::floor(t);
+    const float low = st.gear == 1 ? stats.idle_rpm : stats.redline_rpm * 0.68f;
+    st.rpm = low + (stats.redline_rpm - low) * in_gear;
+    st.speed_mps = 62.0f * std::pow(t / 4.0f, 0.75f);
+    st.current_boost_bar = stats.max_boost_bar * std::min(1.0f, in_gear * 1.8f);
+    st.best_shift_rpm = stats.redline_rpm * 0.97f;
+    DrawStyle(style, st, stats, screen_w, screen_h);
 }
 
 }  // namespace drag

@@ -42,6 +42,15 @@ void InputManager::Poll(float dt) {
     s.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
     s.cancel = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_BACK);
     s.special_action = IsKeyPressed(KEY_F) || IsKeyPressed(KEY_X);
+    s.x_pressed = IsKeyPressed(KEY_X);
+    s.y_pressed = IsKeyPressed(KEY_F) || IsKeyPressed(KEY_DELETE);
+    auto axis = [](int neg, int pos) { return (IsKeyDown(pos) ? 1.0f : 0.0f) - (IsKeyDown(neg) ? 1.0f : 0.0f); };
+    s.left_stick = Vector2{axis(KEY_A, KEY_D), axis(KEY_W, KEY_S)};
+    s.right_stick = Vector2{axis(KEY_J, KEY_L), axis(KEY_I, KEY_K)};
+    s.l_held = IsKeyDown(KEY_Q);
+    s.r_held = IsKeyDown(KEY_E);
+    s.zl_held = IsKeyDown(KEY_Z);
+    s.zr_held = IsKeyDown(KEY_C);
     s.plus_pressed = IsKeyPressed(KEY_P) || IsKeyPressed(KEY_KP_ADD);
     s.minus_pressed = IsKeyPressed(KEY_O) || IsKeyPressed(KEY_KP_SUBTRACT);
     s.pause_pressed = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P) || IsKeyPressed(KEY_BACK);
@@ -157,6 +166,25 @@ void InputManager::Poll(float dt) {
             IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_LEFT)) {
             s.special_action = true;
         }
+
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_UP)) s.x_pressed = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_LEFT)) s.y_pressed = true;
+
+        auto stick = [&](int ax, int ay) {
+            Vector2 v{GetGamepadAxisMovement(gp, ax), GetGamepadAxisMovement(gp, ay)};
+            const float len = std::sqrt(v.x * v.x + v.y * v.y);
+            if (len < 0.16f) return Vector2{0.0f, 0.0f};
+            const float k = std::min(1.0f, (len - 0.16f) / 0.80f) / len;
+            return Vector2{v.x * k, v.y * k};
+        };
+        const Vector2 ls = stick(GAMEPAD_AXIS_LEFT_X, GAMEPAD_AXIS_LEFT_Y);
+        const Vector2 rs = stick(GAMEPAD_AXIS_RIGHT_X, GAMEPAD_AXIS_RIGHT_Y);
+        s.left_stick = Vector2{s.left_stick.x + ls.x, s.left_stick.y + ls.y};
+        s.right_stick = Vector2{s.right_stick.x + rs.x, s.right_stick.y + rs.y};
+        s.l_held = s.l_held || IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
+        s.r_held = s.r_held || IsGamepadButtonDown(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_1);
+        s.zl_held = s.zl_held || zl_axis > 0.4f;
+        s.zr_held = s.zr_held || zr_axis > 0.4f;
 
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1)) s.tab_prev = true;
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_1)) s.tab_next = true;

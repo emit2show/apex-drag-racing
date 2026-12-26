@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../core/types.h"
+#include "engine_voice.h"
 #include <raylib.h>
 #include <cstdint>
 #include <vector>
@@ -8,17 +8,13 @@
 namespace drag {
 
 struct SynthControlParams {
-    bool active = true;
-    float rpm = 900.0f;
-    float redline_rpm = 7000.0f;
-    float throttle = 0.0f;
-    float boost_bar = 0.0f;
-    float whistle_gain = 0.35f;
-    float exhaust_bass = 0.2f;
+    EngineSoundState engine;
+    EngineSoundState rival;
+    float rival_distance_m = 0.0f;  // ahead of the player when positive
     float tire_slip = 0.0f;
+    float tire_slide_mps = 0.0f;    // speed of the tread over the asphalt
+    float speed_mps = 0.0f;
     bool nitro_active = false;
-    bool rev_limiter_cut = false;
-    SoundProfile profile;
 };
 
 class EngineAudioSynth {
@@ -36,11 +32,10 @@ public:
     void TriggerUiClick();
 
     void UpdateStream();
+    void SynthesizeSamples(int16_t* stereo_out, int num_frames);
     void SetMasterVolume(float vol) { master_volume_ = vol; }
 
 private:
-    float NextNoise();
-    void SynthesizeSamples(int16_t* stereo_out, int num_frames);
 
     bool initialized_ = false;
 #ifdef __SWITCH__
@@ -53,23 +48,24 @@ private:
     SynthControlParams params_{};
     float master_volume_ = 0.65f;
 
-    // Oscillator phases & filter states
-    double crank_phase_ = 0.0;
-    double sub_phase_ = 0.0;
-    double turbo_phase_ = 0.0;
-    double screech_phase_ = 0.0;
-    float lp_state_ = 0.0f;
-    float bass_lp_state_ = 0.0f;
+    EngineVoice player_voice_{0x13579BDFu};
+    EngineVoice rival_voice_{0x2468ACE1u};
+    TireVoice tires_;
+    SoundNoise noise_{0x0BADF00Du};
+    float rival_gain_ = 0.0f;
+    float rival_pan_ = 0.5f;
+    float wind_ = 0.0f, wind_lp_ = 0.0f, wind_slow_ = 0.0f;
+    float nitro_level_ = 0.0f, nitro_lp_ = 0.0f;
 
-    // Transient envelopes
-    float smooth_rpm_ = 900.0f;
-    float smooth_throttle_ = 0.0f;
+    // One-shot effects
     float backfire_env_ = 0.0f;
     float bov_env_ = 0.0f;
     float bov_flutter_phase_ = 0.0f;
     float explosion_env_ = 0.0f;
     float ui_click_env_ = 0.0f;
-    uint32_t rng_state_ = 0x13579BDFu;
+    float backfire_lp_ = 0.0f;
+    float explosion_lp_ = 0.0f;
+    float bov_lp_ = 0.0f;
 };
 
 }  // namespace drag

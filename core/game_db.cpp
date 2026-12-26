@@ -83,7 +83,10 @@ bool GameDatabase::LoadAll(std::string& out_error) {
     gearboxes_.clear();
     visual_parts_.clear();
     body_kits_.clear();
-    career_tiers_.clear();
+    vinyls_ = VinylCatalog{};
+    palette_.clear();
+    drivetrains_.clear();
+    careers_.clear();
     starters_.clear();
     wheel_art_ = WheelArtSheet{};
     car_index_.clear();
@@ -147,10 +150,16 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 const auto& js = je.at("sound_profile");
                 e.sound.cylinders = js.at("cylinders").get<int>();
                 e.sound.unevenness = js.at("unevenness").get<float>();
-                e.sound.freq_mult = js.at("freq_mult").get<float>();
                 e.sound.rasp = js.at("rasp").get<float>();
-                e.sound.rumble = js.at("rumble").get<float>();
-                e.sound.whine = js.at("whine").get<float>();
+                e.sound.displacement_l = e.displacement_l;
+                e.sound.seed = 2166136261u;
+                for (char ch : e.id) e.sound.seed = (e.sound.seed ^ static_cast<unsigned char>(ch)) * 16777619u;
+                if (e.layout == "BOXER4") e.sound.layout = EngineLayout::BOXER4;
+                else if (e.layout == "ROTARY") e.sound.layout = EngineLayout::ROTARY;
+                else if (e.layout == "V8") e.sound.layout = EngineLayout::V8_CROSS;
+                else if (e.layout == "V10" && e.displacement_l > 7.5f) e.sound.layout = EngineLayout::V10_ODD;
+                else if (e.layout[0] == 'I') e.sound.layout = EngineLayout::INLINE;
+                else e.sound.layout = EngineLayout::BANKED;
 
                 engine_index_[e.id] = engines_.size();
                 engines_.push_back(std::move(e));
@@ -228,6 +237,11 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 g.ratios = jg.at("ratios").get<std::vector<float>>();
                 gearboxes_.push_back(g);
             }
+            for (const auto& jd : j.at("drivetrains")) {
+                drivetrains_.push_back(DrivetrainDef{jd.at("type").get<std::string>(), jd.at("name").get<std::string>(), jd.at("description").get<std::string>(),
+                                                     jd.at("price").get<int>(), jd.at("weight_kg").get<float>(), jd.at("front_pct").get<float>(),
+                                                     jd.at("efficiency").get<float>()});
+            }
             for (const auto& jn : j.at("nitrous")) {
                 NitrousDef n;
                 n.id = jn.at("id").get<std::string>();
@@ -266,6 +280,23 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             for (const auto& jk : j.at("kits")) {
                 body_kits_.push_back(BodyKitDef{jk.at("style").get<int>(), jk.at("name").get<std::string>(), jk.at("price").get<int>()});
             }
+        }
+
+        // 2c. Vinyl catalogue and the ready-made colours
+        {
+            nlohmann::json j;
+            if (!load_json_doc("vinyls.json", j)) return false;
+            vinyls_.cell = j.at("cell").get<int>();
+            vinyls_.columns = j.at("columns").get<int>();
+            vinyls_.margin = j.at("margin").get<int>();
+            for (const auto& jc : j.at("categories")) vinyls_.categories.emplace_back(jc.at("id").get<std::string>(), jc.at("name").get<std::string>());
+            for (const auto& js : j.at("shapes")) {
+                vinyls_.shapes.push_back(VinylShapeDef{js.at("id").get<std::string>(), js.at("name").get<std::string>(), js.at("category").get<std::string>(),
+                                                       js.at("cell").get<int>(), js.at("width_m").get<float>(), js.at("height_m").get<float>()});
+            }
+            nlohmann::json jp;
+            if (!load_json_doc("palette.json", jp)) return false;
+            for (const auto& c : jp.at("colors")) palette_.push_back(NamedColor{c.at("name").get<std::string>(), ParseRGBArray(c.at("rgb"))});
         }
 
         // 3. Load cars.json (at least 60 cars required)
@@ -336,47 +367,56 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             for (const auto& js : j.at("new_game").at("starters")) {
                 starters_.push_back(StarterDef{js.at("car_id").get<std::string>(), js.value("tagline", ""), js.value("money", 2500)});
             }
-            for (const auto& jt : j.at("tiers")) {
-                CareerTierDef t;
-                t.tier = jt.at("tier").get<int>();
-                t.name = jt.at("name").get<std::string>();
-                t.distance_m = jt.at("distance_m").get<float>();
-                t.description = jt.at("description").get<std::string>();
-                for (const auto& jr : jt.at("rivals")) {
-                    RivalDef r;
-                    r.id = jr.at("id").get<std::string>();
-                    r.name = jr.at("name").get<std::string>();
-                    r.title = jr.at("title").get<std::string>();
-                    r.is_boss = jr.at("is_boss").get<bool>();
-                    r.car_id = jr.at("car_id").get<std::string>();
-                    r.engine_swap_id = jr.value("engine_swap_id", std::string(""));
-                    r.mech_stage = jr.at("mech_stage").get<int>();
-                    r.gearbox_id = jr.value("gearbox_id", "");
-                    r.fi_id = jr.at("fi_id").get<std::string>();
-                    r.nos_id = jr.at("nos_id").get<std::string>();
-                    r.boost_bar = jr.at("boost_bar").get<float>();
-                    if (jr.contains("paint")) {
-                        r.paint_color = ParseRGBArray(jr.at("paint").at("color"));
-                        r.paint_finish = ParsePaintFinish(jr.at("paint").value("finish", "METALLIC"));
+            for (const auto& jc : j.at("careers")) {
+                CareerDef career;
+                career.id = jc.at("id").get<std::string>();
+                career.name = jc.at("name").get<std::string>();
+                career.description = jc.at("description").get<std::string>();
+                career.distance_m = jc.at("distance_m").get<float>();
+                career.boss_after = jc.at("boss_after").get<int>();
+                for (const auto& jt : jc.at("tiers")) {
+                    CareerTierDef t;
+                    t.tier = jt.at("tier").get<int>();
+                    t.name = jt.at("name").get<std::string>();
+                    t.description = jt.at("description").get<std::string>();
+                    for (const auto& jr : jt.at("rivals")) {
+                        RivalDef r;
+                        r.id = jr.at("id").get<std::string>();
+                        r.name = jr.at("name").get<std::string>();
+                        r.title = jr.at("title").get<std::string>();
+                        r.is_boss = jr.at("is_boss").get<bool>();
+                        r.car_id = jr.at("car_id").get<std::string>();
+                        r.engine_swap_id = jr.value("engine_swap_id", std::string(""));
+                        r.mech_stage = jr.at("mech_stage").get<int>();
+                        r.gearbox_id = jr.value("gearbox_id", "");
+                        r.final_drive = jr.value("final_drive", 0.0f);
+                        r.fi_id = jr.at("fi_id").get<std::string>();
+                        r.nos_id = jr.at("nos_id").get<std::string>();
+                        r.boost_bar = jr.at("boost_bar").get<float>();
+                        if (jr.contains("paint")) {
+                            r.paint_color = ParseRGBArray(jr.at("paint").at("color"));
+                            r.paint_finish = ParsePaintFinish(jr.at("paint").value("finish", "METALLIC"));
+                        }
+                        if (jr.contains("neon_color")) {
+                            r.neon_color = ParseRGBArray(jr.at("neon_color"), 0);
+                        }
+                        if (jr.contains("visuals")) {
+                            const auto& jvis = jr.at("visuals");
+                            r.rims_style = jvis.value("rims", 0);
+                            r.spoiler_style = jvis.value("spoiler", 0);
+                            r.exhaust_style = jvis.value("exhaust", 0);
+                            r.hood_style = jvis.value("hood", 0);
+                            r.front_bumper_style = jvis.value("front_bumper", 0);
+                            r.bodykit = jvis.value("bodykit", 0);
+                        }
+                        r.cash_bet = jr.at("cash_bet").get<int>();
+                        r.cash_reward = jr.at("cash_reward").get<int>();
+                        r.ai_skill = jr.at("ai_skill").get<float>();
+                        t.rivals.push_back(std::move(r));
                     }
-                    if (jr.contains("neon_color")) {
-                        r.neon_color = ParseRGBArray(jr.at("neon_color"), 0);
-                    }
-                    if (jr.contains("visuals")) {
-                        const auto& jvis = jr.at("visuals");
-                        r.rims_style = jvis.value("rims", 0);
-                        r.spoiler_style = jvis.value("spoiler", 0);
-                        r.exhaust_style = jvis.value("exhaust", 0);
-                        r.hood_style = jvis.value("hood", 0);
-                        r.front_bumper_style = jvis.value("front_bumper", 0);
-                        r.bodykit = jvis.value("bodykit", 0);
-                    }
-                    r.cash_bet = jr.at("cash_bet").get<int>();
-                    r.cash_reward = jr.at("cash_reward").get<int>();
-                    r.ai_skill = jr.at("ai_skill").get<float>();
-                    t.rivals.push_back(std::move(r));
+                    career.tiers.push_back(std::move(t));
                 }
-                career_tiers_.push_back(std::move(t));
+                careers_.push_back(std::move(career));
             }
         }
         // Optional artwork anchors: cars without an entry fall back to the vector renderer
@@ -564,7 +604,7 @@ OwnedCar GameDatabase::CreateStockOwnedCar(const CarDef& car_def, int uid) const
     oc.tires_id = car_def.stock_tires_id;
     oc.unlocked_items.insert("tires_stock");
     oc.rim_size_inch = static_cast<int>(std::clamp(car_def.chassis.rim_inch, 10.0f, 21.0f));
-    oc.tire_profile = std::clamp(car_def.chassis.tire_aspect, 0.28f, 0.65f);
+    oc.tire_profile = car_def.chassis.tire_aspect;
     oc.spoiler_style = 0; // 0 = authentic OEM spoiler (from HD sprite or default_spoiler_style fallback)
     oc.paint_color = car_def.default_color;
     oc.pearl_color = RGBAColor{
@@ -588,16 +628,10 @@ OwnedCar GameDatabase::CreateStockOwnedCar(const CarDef& car_def, int uid) const
     }
 
     oc.unlocked_items.insert(oc.engine_id);
-    oc.unlocked_items.insert(oc.intake_id);
-    oc.unlocked_items.insert(oc.exhaust_id);
-    oc.unlocked_items.insert(oc.camshaft_id);
-    oc.unlocked_items.insert(oc.internals_id);
-    oc.unlocked_items.insert(oc.ecu_id);
     oc.unlocked_items.insert(oc.weight_id);
     oc.unlocked_items.insert(oc.brakes_id);
     oc.unlocked_items.insert(oc.clutch_id);
     oc.unlocked_items.insert(oc.tires_id);
-    oc.unlocked_items.insert(oc.fi_id);
     oc.unlocked_items.insert(oc.nos_id);
     oc.unlocked_items.insert(oc.gearbox_id);
     return oc;
@@ -651,7 +685,7 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
 
     if (rival.is_boss) {
         VinylLayer stripe;
-        stripe.shape = 2;
+        stripe.shape = "bolt";
         stripe.pos_x = 0.50f;
         stripe.pos_y = 0.42f;
         stripe.scale_x = 0.55f;
@@ -666,6 +700,7 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.tuning.ride_height_offset_mm = -18.0f;
     oc.tuning.launch_control_rpm = std::round((stats.idle_rpm + (stats.redline_rpm - stats.idle_rpm) * 0.62f) / 100.0f) * 100.0f;
     if (!rival.gearbox_id.empty()) InstallGearbox(oc, rival.gearbox_id);
+    if (rival.final_drive > 0.1f) oc.tuning.final_drive = rival.final_drive;
     return oc;
 }
 
@@ -753,6 +788,14 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         st.torque_converter = (car->chassis.gearbox_type == "AUTO");
     }
 
+    const DrivetrainDef* drive_now = FindDrivetrain(owned.Drive(*car));
+    const DrivetrainDef* drive_stock = FindDrivetrain(car->drivetrain);
+    if (drive_now != nullptr && drive_stock != nullptr) {
+        weight += drive_now->weight_kg - drive_stock->weight_kg;
+        box_eff *= drive_now->efficiency;
+        st.front_weight_shift = drive_now->front_pct - drive_stock->front_pct;
+    }
+
     st.total_weight_kg = std::max(520.0f, weight * weight_mult);
     st.idle_rpm = eng->idle_rpm;
     st.redline_rpm = eng->redline_rpm + rpm_bonus;
@@ -760,7 +803,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     st.max_safe_temp_c = eng->max_temp_c + max_temp_bonus;
     st.shift_duration_sec = std::max(0.03f, shift_time * shift_mult);
     st.shift_power_cut = power_cut;
-    st.driveline_efficiency = box_eff * (car->drivetrain == "AWD" ? 0.95f : 1.0f);
+    st.driveline_efficiency = box_eff;
     st.base_tire_grip = 0.97f + grip_bonus;
 
     // A factory clutch carries the factory engine with a safety margin; big power needs a stronger one

@@ -1,0 +1,86 @@
+#pragma once
+
+#include "../core/input_manager.h"
+#include "../core/types.h"
+#include <raylib.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+
+// Buttons, sliders and gamepad focus shared by every menu
+namespace drag {
+
+// Buttons drawn between Begin() and End() form a window that the gamepad can operate: the D-pad or stick moves the
+// focus to the nearest button in that direction and A presses it.
+class PadMenu {
+public:
+    void NewFrame() {
+        if (!used_) id_ = 0;
+        used_ = false;
+    }
+    void Begin(const InputState& in, int id, int first_focus) {
+        const bool opened = id_ != id;
+        if (opened) {
+            id_ = id;
+            focus_ = first_focus;
+            rects_.clear();
+        }
+        used_ = true;
+        active_ = true;
+        press_ = !opened && in.confirm;
+        if (!rects_.empty()) {
+            focus_ = std::clamp(focus_, 0, static_cast<int>(rects_.size()) - 1);
+            if (in.nav_up) Move(0.0f, -1.0f);
+            if (in.nav_down) Move(0.0f, 1.0f);
+            if (in.nav_left) Move(-1.0f, 0.0f);
+            if (in.nav_right) Move(1.0f, 0.0f);
+        }
+        rects_.clear();
+    }
+    void End() { active_ = false; }
+    bool Active() const { return active_; }
+    // Registers a button and tells whether it has the focus
+    bool Add(Rectangle r) {
+        rects_.push_back(r);
+        return static_cast<int>(rects_.size()) - 1 == focus_;
+    }
+    bool Press() const { return press_; }
+
+private:
+    void Move(float dx, float dy) {
+        const Rectangle& from = rects_[static_cast<size_t>(focus_)];
+        const Vector2 c{from.x + from.width * 0.5f, from.y + from.height * 0.5f};
+        float best = 1.0e9f;
+        for (size_t i = 0; i < rects_.size(); ++i) {
+            const Vector2 d{rects_[i].x + rects_[i].width * 0.5f - c.x, rects_[i].y + rects_[i].height * 0.5f - c.y};
+            const float ahead = d.x * dx + d.y * dy;
+            const float aside = std::abs(d.x * dy) + std::abs(d.y * dx);
+            if (ahead < 4.0f) continue;
+            const float cost = ahead + aside * 0.35f;
+            if (cost < best) {
+                best = cost;
+                focus_ = static_cast<int>(i);
+            }
+        }
+    }
+
+    std::vector<Rectangle> rects_;
+    int id_ = 0;
+    int focus_ = 0;
+    bool active_ = false;
+    bool used_ = false;
+    bool press_ = false;
+};
+
+extern PadMenu g_pad_menu;
+extern bool g_pointer_blocked;  // the page behind an open window ignores mouse and touch
+
+bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Color accent = Color{42, 138, 245, 255});
+bool ButtonHeld(Rectangle rect);  // mouse or finger resting on it
+bool DrawSliderRow(Rectangle rect, const char* label, const char* value_str, float norm_val, bool selected, float& out_new_norm,
+                   Color bar_col = Color{55, 195, 255, 255});
+void DrawFocusRow(Rectangle r);  // marks the row that left/right and A act on
+uint8_t ToByte(float unit);
+
+}  // namespace drag

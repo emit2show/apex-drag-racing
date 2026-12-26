@@ -29,9 +29,19 @@ struct InputState {
     bool cancel = false;
     bool special_action = false;  // X / Y / Space for secondary action (e.g., Pink Slips toggle / Dyno pull)
     bool pause_pressed = false;
+    bool x_pressed = false;       // the two halves of special_action, for screens that need both
+    bool y_pressed = false;
     bool plus_pressed = false;    // [+]: main action of the current screen (pay and install, change gearbox)
     bool minus_pressed = false;   // [-]: secondary list or reset
     bool stage_pressed = false;
+
+    // Held controls, for direct manipulation (vinyl editor)
+    Vector2 left_stick{0.0f, 0.0f};
+    Vector2 right_stick{0.0f, 0.0f};
+    bool l_held = false;
+    bool r_held = false;
+    bool zl_held = false;
+    bool zr_held = false;
 
     bool using_gamepad = false;
     bool using_touch = false;
@@ -41,7 +51,7 @@ struct InputState {
         InputState s = *this;
         s.nav_up = s.nav_down = s.nav_left = s.nav_right = false;
         s.tab_prev = s.tab_next = s.subtab_prev = s.subtab_next = false;
-        s.confirm = s.cancel = s.special_action = false;
+        s.confirm = s.cancel = s.special_action = s.x_pressed = s.y_pressed = false;
         s.pause_pressed = s.plus_pressed = s.minus_pressed = s.hud_cycle_pressed = false;
         return s;
     }

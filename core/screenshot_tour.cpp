@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <string>
 
 namespace drag {
@@ -25,6 +26,7 @@ enum class TourStage : int {
     CAREER,
     RACE,
     RESULTS,
+    SCRIPT,
     CATALOG,
     DONE
 };
@@ -58,8 +60,8 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
     car.rims_style = 10 + (style_seed * 37 + 58) % 100;
     car.exhaust_visual_style = (style_seed + 3) % 10;
     car.interior_style = (style_seed + 8) % 10;
-    car.rim_size_inch = 19;
-    car.tire_profile = 0.36f;
+    car.rim_size_inch = std::min(19, def->chassis.MaxRim());
+    car.tire_profile = def->chassis.MinProfile(car.rim_size_inch) * 0.4f + def->chassis.MaxProfile(car.rim_size_inch) * 0.6f;
     car.rim_color = RGBAColor{30, 32, 36, 255};
     car.paint_color = paint;
     car.paint_finish = finish;
@@ -68,7 +70,7 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
     car.neon_color = RGBAColor{0, 220, 255, 230};
 
     VinylLayer stripe;
-    stripe.shape = 1;
+    stripe.shape = "twin";
     stripe.pos_x = 0.50f;
     stripe.pos_y = 0.45f;
     stripe.scale_x = 0.80f;
@@ -77,7 +79,7 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
     car.vinyls.push_back(stripe);
 
     VinylLayer number;
-    number.shape = 4;
+    number.shape = "numberdisc";
     number.pos_x = 0.55f;
     number.pos_y = 0.50f;
     number.scale_x = 0.16f;
@@ -85,6 +87,53 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
     number.color = RGBAColor{20, 20, 24, 235};
     car.vinyls.push_back(number);
     return car;
+}
+
+// The rest of the tour is a list of presses on the gamepad and pictures to take. One letter is one press:
+// A B X Y, U D L R on the d-pad, l r shoulders, z Z triggers, P pause, + and -; "." waits and anything longer is a picture
+constexpr const char* kScript[] = {
+    ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "B",
+    // Test drive from the dealership, and another gauge from the pause menu
+    "D", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
+    "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "A", ".", "B",
+    // Engine swap: the parts of the old engine must not follow
+    "U", "U", "U", "U", "A", "l", ".", "03f_tracao.png", "l", "l", "D", "D", "D", "D", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
+    // Paint, vinyls and wheels
+    "D", "A", "r", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
+    "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
+    "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "r", ".", "04m_rodas.png", "B", ".", "B"};
+
+const char* PressScripted(InputState& in, const char* step) {
+    if (step[1] != '\0') return step;
+    switch (step[0]) {
+        case 'A': in.confirm = true; break;
+        case 'B': in.cancel = true; break;
+        case 'X': in.x_pressed = in.special_action = true; break;
+        case 'Y': in.y_pressed = in.special_action = true; break;
+        case 'U': in.nav_up = true; break;
+        case 'D': in.nav_down = true; break;
+        case 'L': in.nav_left = true; break;
+        case 'R': in.nav_right = true; break;
+        case 'l': in.tab_prev = true; break;
+        case 'r': in.tab_next = true; break;
+        case 'z': in.subtab_prev = true; break;
+        case 'Z': in.subtab_next = true; break;
+        case 'P': in.pause_pressed = true; break;
+        case '+': in.plus_pressed = true; break;
+        case '-': in.minus_pressed = true; break;
+        default: break;
+    }
+    return nullptr;
+}
+
+bool CheckEngineSwap(const OwnedCar& car) {
+    const auto old_kit = car.engine_kits.find("eng_rb26dett");
+    const bool ok = car.engine_id != "eng_rb26dett" && car.intake_id == "intake_stock" && car.fi_id == "fi_stock" && old_kit != car.engine_kits.end() &&
+                    old_kit->second.intake_id == "intake_s3" && car.vinyls.size() == 3;
+    if (!ok) {
+        TraceLog(LOG_ERROR, "FAILED: motor %s, admissao %s, %d vinis", car.engine_id.c_str(), car.intake_id.c_str(), static_cast<int>(car.vinyls.size()));
+    }
+    return ok;
 }
 
 bool ExportFrame(const std::string& dir, const char* name) {
@@ -185,7 +234,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 break;
             case TourStage::MECH:
                 if (stage_frames == 40) shot_name = "03_upgrades_mecanicos.png";
-                if (stage_frames == 44) in.tab_prev = true;
+                if (stage_frames == 44 || stage_frames == 48) in.tab_prev = true;
                 if (stage_frames > 50 && stage_frames < 68 && stage_frames % 2 == 0) in.nav_down = true;
                 if (stage_frames == 80) shot_name = "03b_caixas.png";
                 if (stage_frames > 82) next_stage(TourStage::GOTO_VISUAL);
@@ -304,7 +353,22 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
             }
             case TourStage::RESULTS:
                 if (stage_frames == 60 * 3) shot_name = "16_resultado.png";
-                if (stage_frames > 60 * 3 + 2) next_stage(TourStage::CATALOG);
+                if (stage_frames > 60 * 3 + 2) next_stage(TourStage::SCRIPT);
+                break;
+            case TourStage::SCRIPT:
+                if (stage_frames % 4 == 0) {
+                    const size_t step = static_cast<size_t>(stage_frames / 4);
+                    if (step >= std::size(kScript)) {
+                        if (!CheckEngineSwap(save_.garage.front())) return 1;
+                        next_stage(TourStage::CATALOG);
+                        break;
+                    }
+                    shot_name = PressScripted(in, kScript[step]);
+                }
+                if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
+                    in.throttle = 1.0f;
+                    if (race_session_.Phase() == RacePhase::BURNOUT) in.stage_pressed = true;
+                }
                 break;
             case TourStage::CATALOG:
             case TourStage::DONE:
@@ -478,8 +542,8 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
             mod.paint_finish = demos[row].finish;
             mod.rims_style = demos[row].rim_style;
             mod.rim_color = demos[row].rim_col;
-            mod.rim_size_inch = 19;
-            mod.tire_profile = 0.34f;
+            mod.rim_size_inch = std::min(19, def->chassis.MaxRim());
+            mod.tire_profile = def->chassis.MinProfile(mod.rim_size_inch);
             mod.brakes_id = "brakes_s3";
             mod.tires_id = "tires_s4";
             mod.hood_style = demos[row].hood;
@@ -494,7 +558,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
             mod.tuning.ride_height_offset_mm = -18.0f;
 
             VinylLayer st;
-            st.shape = (row % 2 == 0) ? 1 : 2;
+            st.shape = (row % 2 == 0) ? "twin" : "bolt";
             st.pos_x = 0.48f;
             st.pos_y = 0.40f;
             st.scale_x = 0.56f;

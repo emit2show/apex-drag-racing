@@ -21,7 +21,11 @@ public:
                      int screen_w,
                      int screen_h) const;
 
+    // Only the gauges, running on their own, for the menu that chooses them
+    void DrawStylePreview(HudStyle style, const ComputedCarStats& stats, float time_sec, int screen_w, int screen_h) const;
+
 private:
+    void DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawAnalogClassic(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawDigitalJdm(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;
     void DrawRacingMinimal(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const;

@@ -315,7 +315,7 @@ void TrackRenderer::DrawMarkers(const SceneView& v, float target_m) {
         float m;
         const char* label;
     };
-    const Marker marks[] = {{0.0f, "PARTIDA"}, {18.288f, "60 PÉS"}, {100.0f, "100 M"}, {201.168f, "1/8 MILHA"}, {304.8f, "1000 PÉS"}, {402.336f, "1/4 MILHA"}, {600.0f, "600 M"}, {804.672f, "1/2 MILHA"}};
+    const Marker marks[] = {{0.0f, "PARTIDA"}, {18.288f, "60 PÉS"}, {100.0f, "100 M"}, {201.168f, "1/8 MILHA"}, {304.8f, "1000 PÉS"}, {402.336f, "1/4 MILHA"}, {600.0f, "600 M"}, {804.672f, "1/2 MILHA"}, {1000.0f, "1000 M"}, {1207.0f, "3/4 MILHA"}, {1400.0f, "1400 M"}, {1609.344f, "1 MILHA"}};
     for (const Marker& mk : marks) {
         if (mk.m > target_m + 5.0f) continue;
         float x = v.X(mk.m + 3.65f);
@@ -557,7 +557,7 @@ void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_
     }
     const int kRack[4] = {ArtRimForCar(16), ArtRimForCar(36), ArtRimForCar(33), ArtRimForCar(51)};
     for (int i = 0; i < 4 && HasWheelAtlas(); ++i) {
-        CarRenderer::DrawWheelShowcase(Vector2{232.0f + i * 66.0f, floor_y - 176.0f}, 27.0f, 0.38f, kRack[i], Color{225, 225, 225, 0}, Color{70, 74, 84, 255}, 0.3f, false);
+        CarRenderer::DrawWheelShowcase(Vector2{232.0f + i * 66.0f, floor_y - 176.0f}, 27.0f, 0.71f, kRack[i], Color{225, 225, 225, 0}, Color{70, 74, 84, 255}, 0.3f, false);
     }
     DrawRectangle(196, floor_y - 147, 268, 5, Color{74, 80, 98, 255});
     for (int c = 0; c < 2; ++c) {

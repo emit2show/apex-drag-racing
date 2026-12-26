@@ -1,4 +1,5 @@
 #include "car_renderer.h"
+#include "vinyl_art.h"
 #include "wheel_art.h"
 #include "fx_textures.h"
 
@@ -40,6 +41,7 @@ const char* kFsHead330 =
 
 const char* kFsHead100 =
     "#version 100\n"
+    "#extension GL_OES_standard_derivatives : enable\n"
     "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
     "precision highp float;\n"
     "#else\n"
@@ -78,7 +80,7 @@ const char* kPaintFs =
     "  OUT=vec4(c,a*fragColor.a);\n"
     "}\n";
 
-// Vinyls: any shape or text, clipped to painted panels and following their shading.
+// Vinyls: shapes of the catalogue, clipped to painted panels and following their shading.
 const char* kVinylFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex; uniform sampler2D paintTex;\n"
     "uniform vec2 uPivot; uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uRot; uniform float uMirrorY; uniform float uHideWing; uniform float uAmbient;\n"
@@ -88,7 +90,7 @@ const char* kVinylFs =
     "  vec2 uv=(d+uOrigin)/uSize;\n"
     "  if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) discard;\n"
     "  vec4 m=TEX(maskTex,uv); vec4 p=TEX(paintTex,uv);\n"
-    "  vec4 c=TEX(texture0,fragTexCoord)*fragColor;\n"
+    "  vec4 c=vec4(fragColor.rgb,fragColor.a*vinylEdge(TEX(texture0,fragTexCoord).r));\n"
     "  float a=c.a*p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
     "  float shade=min(p.r*1.8214,1.20);\n"
     "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"
@@ -180,7 +182,7 @@ void CarRenderer::EnsureShaders() {
     const char* vs = es2 ? kVs100 : kVs330;
     const std::string head = es2 ? kFsHead100 : kFsHead330;
     paint_sh_ = LoadShaderFromMemory(vs, (head + kPaintFs).c_str());
-    vinyl_sh_ = LoadShaderFromMemory(vs, (head + kVinylFs).c_str());
+    vinyl_sh_ = LoadShaderFromMemory(vs, (head + kVinylEdgeGlsl + kVinylFs).c_str());
     trim_sh_ = LoadShaderFromMemory(vs, (head + kTrimFs).c_str());
     glass_sh_ = LoadShaderFromMemory(vs, (head + kGlassFs).c_str());
     shaders_ready_ = true;
@@ -228,7 +230,9 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const float mx = 1.0f / vis.length_m;   // one metre along the car
     const float mv = 1.0f / vis.height_m;   // one metre of height
     const float tire_r = vis.wheel_radius_m * ppm;
-    const float ride = (owned.tuning.ride_height_offset_mm / 1000.0f) * ppm;
+    // A taller tyre lifts the whole car, a lower one drops it
+    const float wheel_r = tire_r * cdef.chassis.TireRadius(owned.rim_size_inch, owned.tire_profile) / cdef.chassis.tire_radius_m;
+    const float ride = (owned.tuning.ride_height_offset_mm / 1000.0f) * ppm + (wheel_r - tire_r);
     const float x0 = pose.rear_bumper_screen_x;
     const float gy = pose.ground_screen_y;
     const Vector2 rear_w{x0 + vis.rear_axle_x * len, gy - tire_r};
@@ -250,6 +254,9 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const Color dark_hi = Shade(Color{70, 76, 88, 255}, pose.ambient);
     const Color metal = Shade(Color{196, 203, 213, 255}, pose.ambient);
     const float fine = std::max(1.2f, ppm * 0.012f);
+
+    out.body_origin = P(0.0f, 0.0f);
+    out.body_size = Vector2{len, hgt};
 
     if (pose.reflection) {
         rlDrawRenderBatchActive();
@@ -412,9 +419,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     // ---- Wheel wells and wheels: the arch covers the top of the tyre, so lowering the car really tucks it --------------
     const bool slicks = owned.tires_id == "tires_s3" || owned.tires_id == "tires_s4";
-    const float inch_step = static_cast<float>(owned.rim_size_inch) - std::round(cdef.chassis.rim_inch);
-    const float wheel_r = tire_r * (1.0f + inch_step * 0.004f);
-    const float profile = std::clamp(owned.tire_profile - inch_step * 0.030f, 0.24f, 0.65f);
+    const float rim_ratio = RimRatio(cdef.chassis, owned);
     const int rim_style = owned.rims_style == 0 ? ArtRimForCar(cdef.number) : owned.rims_style;
     const bool factory_finish = rim_style >= kFirstArtRim && !owned.rim_painted;
     const unsigned char light = static_cast<unsigned char>(std::clamp(pose.ambient, 0.0f, 1.0f) * 255.0f);
@@ -426,8 +431,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         DrawCircleSector(arch, arch_r, 180.0f, 360.0f, 28, Color{8, 9, 12, 255});
         DrawRectangleV(Vector2{arch.x - arch_r, arch.y - 1.0f}, Vector2{arch_r * 2.0f, std::max(0.0f, tire_r - an.sill * hgt) + 1.0f}, Color{8, 9, 12, 255});
         const Vector2 c{w.x, w.y + (tire_r - wheel_r)};
-        DrawWheelShowcase(c, wheel_r, profile, rim_style, rim_paint, caliper_col, pose.wheel_rotation_rad, slicks);
-        const float rim_r = wheel_r * std::clamp(0.75f - (profile - 0.30f) * 0.54f, 0.52f, 0.78f);
+        DrawWheelShowcase(c, wheel_r, rim_ratio, rim_style, rim_paint, caliper_col, pose.wheel_rotation_rad, slicks);
+        const float rim_r = wheel_r * rim_ratio;
         const float blur = std::clamp((std::abs(pose.wheel_speed_rad) - 18.0f) / 45.0f, 0.0f, 1.0f);
         if (blur > 0.01f) {
             DrawRing(c, rim_r * 0.26f, rim_r * 0.87f, 0.0f, 360.0f, 40, WithAlpha(Shade(blur_col, 0.62f), blur * 0.80f));
@@ -509,7 +514,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     layer_quad(paint_tex);
     EndShaderMode();
 
-    if (!owned.vinyls.empty()) {
+    if (!owned.vinyls.empty() && HasVinylAtlas()) {
         SetV2(vinyl_sh_, "uPivot", rear_w);
         SetV2(vinyl_sh_, "uOrigin", origin);
         SetV2(vinyl_sh_, "uSize", Vector2{spr_w, spr_h});
@@ -518,89 +523,14 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         SetF(vinyl_sh_, "uHideWing", hide);
         SetF(vinyl_sh_, "uAmbient", pose.ambient);
         BeginShaderMode(vinyl_sh_);
+        SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "maskTex"), mask_tex);
+        SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "paintTex"), paint_tex);
         for (const auto& vl : owned.vinyls) {
-            // Text switches textures inside the batch, so the samplers are bound again for each layer
-            rlDrawRenderBatchActive();
-            SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "maskTex"), mask_tex);
-            SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "paintTex"), paint_tex);
             const Vector2 c = P(vl.pos_x, vl.pos_y);
-            const float vw = vl.scale_x * len;
-            const float vh = vl.scale_y * hgt;
-            const Color col = vl.color.ToRaylib();
             rlPushMatrix();
             rlTranslatef(c.x, c.y, 0.0f);
             rlRotatef(vl.rotation_deg - pose.chassis_pitch_deg, 0.0f, 0.0f, 1.0f);
-            switch (vl.shape) {
-                case 0:
-                    DrawRectangleV(Vector2{-vw * 0.5f, -vh * 0.21f}, Vector2{vw, vh * 0.42f}, col);
-                    break;
-                case 1:
-                    DrawRectangleV(Vector2{-vw * 0.5f, -vh * 0.33f}, Vector2{vw, vh * 0.24f}, col);
-                    DrawRectangleV(Vector2{-vw * 0.5f, vh * 0.09f}, Vector2{vw, vh * 0.24f}, col);
-                    break;
-                case 2:
-                    Tri(Vector2{-vw * 0.50f, vh * 0.10f}, Vector2{vw * 0.10f, -vh * 0.50f}, Vector2{vw * 0.02f, vh * 0.02f}, col);
-                    Tri(Vector2{vw * 0.50f, -vh * 0.10f}, Vector2{-vw * 0.10f, vh * 0.50f}, Vector2{-vw * 0.02f, -vh * 0.02f}, col);
-                    break;
-                case 3: {
-                    // Flowing claw marks that taper towards the rear
-                    for (int k = 0; k < 3; ++k) {
-                        std::vector<Vector2> up;
-                        std::vector<Vector2> dn;
-                        const float l = 1.0f - k * 0.18f;
-                        for (int i = 0; i <= 14; ++i) {
-                            float t = i / 14.0f;
-                            float x = vw * (0.5f - t * l);
-                            float y = vh * (-0.32f + k * 0.30f + 0.16f * std::sin(t * 3.4f + k * 0.5f));
-                            float w = vh * 0.13f * (1.0f - t) * std::min(1.0f, t * 6.0f + 0.15f);
-                            up.push_back(Vector2{x, y - w});
-                            dn.push_back(Vector2{x, y + w});
-                        }
-                        Ribbon(up, dn, col);
-                    }
-                    break;
-                }
-                case 4: {
-                    const float r = std::min(vw, vh) * 0.52f;
-                    DrawCircleV(Vector2{0.0f, 0.0f}, r, col);
-                    DrawRing(Vector2{0.0f, 0.0f}, r * 0.88f, r * 0.94f, 0.0f, 360.0f, 40, (col.r + col.g + col.b > 380) ? Color{18, 18, 22, col.a} : Color{240, 242, 246, col.a});
-                    const char* num = TextFormat("%02d", (cdef.number % 100));
-                    const int fs = std::max(8, static_cast<int>(r * 1.05f));
-                    const int tw = MeasureText(num, fs);
-                    DrawText(num, -tw / 2, -fs / 2, fs, (col.r + col.g + col.b > 380) ? Color{18, 18, 22, col.a} : Color{240, 242, 246, col.a});
-                    break;
-                }
-                case 5: {
-                    const int nx = 12;
-                    const float cw = vw / nx;
-                    const int ny = std::max(2, static_cast<int>(vh * 0.8f / cw));
-                    for (int i = 0; i < nx; ++i) {
-                        for (int j = 0; j < ny; ++j) {
-                            if ((i + j) % 2 == 0) DrawRectangleV(Vector2{-vw * 0.5f + i * cw, -ny * cw * 0.5f + j * cw}, Vector2{cw, cw}, col);
-                        }
-                    }
-                    break;
-                }
-                case 6: {
-                    const float r = std::max(vw, vh) * 0.75f;
-                    for (int k = 0; k < 16; ++k) {
-                        float a0 = k * 22.5f * kDeg;
-                        float a1 = a0 + 11.25f * kDeg;
-                        Tri(Vector2{0.0f, 0.0f}, Vector2{std::cos(a0) * r, std::sin(a0) * r}, Vector2{std::cos(a1) * r, std::sin(a1) * r}, col);
-                    }
-                    DrawCircleV(Vector2{0.0f, 0.0f}, vh * 0.26f, col);
-                    break;
-                }
-                default:
-                    for (int k = -2; k <= 2; ++k) {
-                        const float x = k * vw * 0.19f;
-                        const float w = vw * 0.09f;
-                        const float s = vh * 0.38f;
-                        Quad(Vector2{x - s * 0.5f, -s}, Vector2{x - s * 0.5f + w, -s}, Vector2{x + s * 0.5f + w, 0.0f}, Vector2{x + s * 0.5f, 0.0f}, col);
-                        Quad(Vector2{x + s * 0.5f, 0.0f}, Vector2{x + s * 0.5f + w, 0.0f}, Vector2{x - s * 0.5f + w, s}, Vector2{x - s * 0.5f, s}, col);
-                    }
-                    break;
-            }
+            DrawVinylQuad(vl.shape, vl.scale_x * len, vl.scale_y * hgt, vl.mirrored, vl.color.ToRaylib());
             rlPopMatrix();
         }
         EndShaderMode();
@@ -823,7 +753,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         rlEnableBackfaceCulling();
     }
 
-    out.driven_tire_contact = Vector2{(cdef.drivetrain == "FWD") ? front_w.x : rear_w.x, gy - 3.0f};
+    out.driven_tire_contact = Vector2{(owned.Drive(cdef) == "FWD") ? front_w.x : rear_w.x, gy - 3.0f};
     out.engine_bay_pos = P(h0 + 0.45f * (h1 - h0), an.TopAt(h0 + 0.45f * (h1 - h0)) - 0.10f * mv);
     return out;
 }

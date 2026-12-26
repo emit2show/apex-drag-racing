@@ -1,9 +1,23 @@
 #include "drag_physics.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace drag {
+
+namespace {
+
+// True with the given chance per second
+bool FailsNow(VehicleSimState& st, float chance_per_sec, float dt) {
+    if (st.luck == 0) return false;
+    st.luck ^= st.luck << 13;
+    st.luck ^= st.luck >> 17;
+    st.luck ^= st.luck << 5;
+    return static_cast<float>(st.luck >> 8) / 16777216.0f < chance_per_sec * dt;
+}
+
+}  // namespace
 
 void DragRaceSession::InitVehicleState(const GameDatabase& db,
                                        const OwnedCar& car,
@@ -32,6 +46,7 @@ void DragRaceSession::Initialize(const GameDatabase& db,
     player_stats_ = db.ComputeCarStats(player_car_);
     player_setup_ = VehicleSetup::Build(db, player_car_, player_stats_);
     InitVehicleState(db, player_car_, player_stats_, player_state_);
+    player_state_.luck = static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count()) | 1u;
 
     has_opponent_ = (opponent_car != nullptr);
     if (has_opponent_) {
@@ -85,6 +100,9 @@ float DragRaceSession::ComputeGripFactor(const OwnedCar& car,
     // Lower tire pressure (down toward 15-19 PSI) improves launch contact patch
     float psi = std::clamp(car.tuning.tire_pressure_psi, 12.0f, 44.0f);
     float psi_mult = 1.08f - ((psi - 16.0f) / 28.0f) * 0.16f;
+    // Too soft for this carcass: the middle of the tread lifts off the asphalt
+    const float softest = VehicleSetup::TirePressureRef(car.tires_id) - 11.0f;
+    if (psi < softest) psi_mult -= (softest - psi) * 0.030f;
 
     return stats.base_tire_grip * temp_mult * psi_mult;
 }
@@ -166,8 +184,6 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
                                   bool hold_at_line,
                                   VehicleSimState& st) {
     const float dt = kFixedDt;
-    st.just_blew_engine = false;
-    st.just_backfired = false;
     st.exhaust_flame = stats.has_turbo ? 1.0f : std::clamp((stats.peak_hp - 120.0f) / 160.0f, 0.0f, 1.0f);
     st.bov_event_strength = std::max(0.0f, st.bov_event_strength - dt * 3.5f);
     st.backfire_intensity = std::max(0.0f, st.backfire_intensity - dt * 6.5f);
@@ -197,7 +213,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         st.shift_timer = stats.shift_duration_sec * shift_mult;
         if (st.current_boost_bar > 0.25f && stats.has_turbo) {
             st.bov_event_strength = std::clamp(st.current_boost_bar / 1.5f, 0.3f, 1.0f);
-            st.current_boost_bar *= 1.0f - 0.38f * stats.shift_power_cut;
+            // The wheel keeps turning by itself: only a slow change lets the pressure fall much
+            st.current_boost_bar *= 1.0f - std::min(0.26f, st.shift_timer * 0.80f) * stats.shift_power_cut;
         }
         if (st.rpm > stats.redline_rpm * 0.72f) {
             st.backfire_intensity = 1.0f;
@@ -246,13 +263,15 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             float desired = target_boost * (0.25f + 0.75f * rpm_norm) * (0.2f + 0.8f * in.throttle);
             st.current_boost_bar += (desired - st.current_boost_bar) * std::min(1.0f, dt * 16.0f);
         } else {
-            float spool_start_rpm = stats.idle_rpm + (stats.redline_rpm - stats.idle_rpm) * min_ratio;
+            // It takes many revs to wake a big turbo up, far fewer to keep it awake once it is spinning
+            const float awake = std::clamp(st.current_boost_bar / target_boost, 0.0f, 1.0f);
+            float spool_start_rpm = stats.idle_rpm + (stats.redline_rpm - stats.idle_rpm) * min_ratio * (1.0f - 0.45f * awake);
             float spool_norm = std::clamp((st.rpm - spool_start_rpm) / std::max(700.0f, stats.redline_rpm * ((fi != nullptr && fi->type != "STOCK") ? 0.26f : 0.20f)), 0.0f, 1.0f);
             float desired = target_boost * spool_norm * in.throttle;
             // Two-step with anti-lag: a programmable ECU keeps the turbo spinning on the start line
             if (launch_ctrl_active && stats.traction_control > 0.30f) desired = std::max(desired, target_boost * 0.70f);
             if (desired >= st.current_boost_bar) {
-                st.current_boost_bar += (desired - st.current_boost_bar) * std::min(1.0f, dt * spool_rate);
+                st.current_boost_bar += (desired - st.current_boost_bar) * std::min(1.0f, dt * spool_rate * (1.0f + 1.8f * awake * awake));
             } else {
                 if (st.current_boost_bar - desired > 0.45f && in.throttle < 0.2f && st.bov_event_strength < 0.2f) {
                     st.bov_event_strength = std::clamp(st.current_boost_bar / 1.4f, 0.25f, 1.0f);
@@ -295,7 +314,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float h = dt / static_cast<float>(kSub);
     const float g0 = 9.81f;
     const float weight_n = setup.mass * g0;
-    const float grip = ComputeGripFactor(car, stats, st.tire_temp_c);
+    const float grip = ComputeGripFactor(car, stats, st.tire_temp_c) * (st.tire_blown ? 0.42f : 1.0f);
+    const float under_psi = std::clamp((setup.tire_psi_ref - car.tuning.tire_pressure_psi) / 16.0f, 0.0f, 1.0f);
     const float in_water = burnout_lock ? 0.34f : 1.0f;  // standing water under the tyres in the burnout box
     const float surface = in_water * ((st.position_m < 60.0f) ? 1.13f : 1.06f);  // sprayed and rubbered launch pad
     const float idle_w = stats.idle_rpm * 0.104719755f;
@@ -379,7 +399,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         heat_w += std::abs(applied * slip_v);
 
         const float aero = 0.5f * 1.20f * setup.cda * v * v;
-        const float psi_roll = 1.0f + std::max(0.0f, 28.0f - car.tuning.tire_pressure_psi) * 0.018f;
+        const float psi_roll = 1.0f + 0.55f * under_psi + (st.tire_blown ? 9.0f : 0.0f);
         const float roll = (v > 0.05f) ? weight_n * (0.012f + v * 0.00006f) * psi_roll : 0.0f;
         const float brake = std::min(in.brake * stats.brake_force_n, weight_n * grip * 0.92f);
 
@@ -414,13 +434,29 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     }
 
     const float slide_v = ww * wheel_r - v;
+    st.tread_slide_mps = std::abs(slide_v);
     st.wheel_slip_ratio = std::clamp((slide_v - std::max(0.9f, stats.tire_slip_peak * 1.35f * v)) / 9.0f, 0.0f, 2.5f);
 
     // Tread heats with the energy lost to sliding and cools into the air
     const float tread_heat_cap = 2900.0f * (stats.tire_width_mm / 225.0f) * (setup.drive == VehicleSetup::Drive::AWD ? 1.55f : 1.0f);
     st.tire_temp_c += (heat_w / static_cast<float>(kSub)) * (burnout_lock ? 0.95f : 0.5f) / tread_heat_cap * dt;
+    // A soft tyre bends its sidewalls at every turn, and that heat grows with speed
+    const float flex = burnout_lock ? 0.0f : v * 0.15f * std::pow(under_psi, 1.35f);
+    st.tire_core_c += (flex + (st.tire_temp_c - st.tire_core_c) * 0.055f - (st.tire_core_c - 32.0f) * 0.012f) * dt;
+    st.tire_temp_c += std::max(0.0f, st.tire_core_c - st.tire_temp_c) * 0.8f * dt;
     st.tire_temp_c += (32.0f - st.tire_temp_c) * (0.012f + 0.0007f * v) * dt;
     st.tire_temp_c = std::min(st.tire_temp_c, 210.0f);
+
+    // The hotter the rubber, the likelier it is to come apart, more so when it is soft or fast
+    st.tire_risk = 0.0f;
+    if (!st.tire_blown) {
+        const float over = st.tire_core_c - (stats.optimal_tire_temp_c + 34.0f);
+        if (over > 0.0f) st.tire_risk = std::min(4.0f, 0.02f * (std::exp(over / 13.0f) - 0.8f) * (1.0f + 1.5f * under_psi) * (0.6f + v / 60.0f));
+        if (FailsNow(st, st.tire_risk, dt)) {
+            st.tire_blown = true;
+            st.just_blew_tire = true;
+        }
+    }
 
     if (burnout_lock) st.position_m += 0.28f * dt;
     else if (!hold_at_line) st.position_m += st.speed_mps * dt;
@@ -468,14 +504,17 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (st.engine_temp_c >= stats.max_safe_temp_c) {
             float over = st.engine_temp_c - stats.max_safe_temp_c;
             st.overload_timer += (1.0f + over * 0.35f) * dt;
-            if (st.overload_timer >= 1.35f) {
-                st.engine_blown = true;
-                st.just_blew_engine = true;
-                st.nitro_firing = false;
-                st.current_boost_bar = 0.0f;
-            }
         } else {
             st.overload_timer = std::max(0.0f, st.overload_timer - dt * 0.8f);
+        }
+        // It can let go before the limit too, and the odds climb with every degree
+        const float margin = stats.max_safe_temp_c - st.engine_temp_c;
+        st.engine_risk = margin < 14.0f ? std::min(3.0f, 0.30f * std::exp(-margin / 4.0f) * (0.35f + 0.65f * in.throttle)) : 0.0f;
+        if (st.overload_timer >= 1.35f || FailsNow(st, st.engine_risk, dt)) {
+            st.engine_blown = true;
+            st.just_blew_engine = true;
+            st.nitro_firing = false;
+            st.current_boost_bar = 0.0f;
         }
     } else {
         st.rpm = std::max(0.0f, st.rpm - 3200.0f * dt);
@@ -619,13 +658,17 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
                 st.telemetry.time_eighth_sec = et;
                 st.telemetry.speed_eighth_kmh = kmh;
             }
-            if (st.telemetry.time_quarter_sec <= 0.0f && st.position_m >= 402.336f) {
+            if (st.telemetry.time_quarter_sec <= 0.0f && st.position_m >= kQuarterMileM) {
                 st.telemetry.time_quarter_sec = et;
                 st.telemetry.speed_quarter_kmh = kmh;
             }
-            if (st.telemetry.time_half_sec <= 0.0f && st.position_m >= 804.672f) {
+            if (st.telemetry.time_half_sec <= 0.0f && st.position_m >= kHalfMileM) {
                 st.telemetry.time_half_sec = et;
                 st.telemetry.speed_half_kmh = kmh;
+            }
+            if (st.telemetry.time_mile_sec <= 0.0f && st.position_m >= kMileM) {
+                st.telemetry.time_mile_sec = et;
+                st.telemetry.speed_mile_kmh = kmh;
             }
             if (!st.finished && st.position_m >= target_distance_m_) {
                 st.finished = true;
@@ -640,7 +683,7 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
         // End race when player finishes, or blows engine and stops, or times out
         bool player_dead = player_state_.engine_blown && player_state_.speed_mps < 0.8f;
         bool both_done = has_opponent_
-                             ? ((player_state_.finished || player_dead) && (opponent_state_.finished || race_clock_sec_ > 45.0f))
+                             ? ((player_state_.finished || player_dead) && (opponent_state_.finished || race_clock_sec_ > 100.0f))
                              : (player_state_.finished || player_dead);
 
         if (both_done) {

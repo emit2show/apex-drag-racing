@@ -29,6 +29,8 @@ struct CarRenderAnchors {
     Vector2 exhaust_dir{-1.0f, 0.0f};
     Vector2 driven_tire_contact{0.0f, 0.0f};
     Vector2 engine_bay_pos{0.0f, 0.0f};
+    Vector2 body_origin{0.0f, 0.0f};  // rear bottom corner of the bodywork on screen
+    Vector2 body_size{0.0f, 0.0f};    // length and height in pixels
 };
 
 class CarRenderer {
@@ -45,9 +47,11 @@ public:
     // Car parked on the polished showroom floor, with its mirror image
     CarRenderAnchors DrawCarShowroom(const GameDatabase& db, const OwnedCar& owned, CarRenderPose pose);
 
+    // Radius of the rim as a share of the whole wheel
+    static float RimRatio(const ChassisDef& chassis, const OwnedCar& owned);
     static void DrawWheelShowcase(Vector2 center,
                                   float tire_r,
-                                  float tire_profile,
+                                  float rim_ratio,
                                   int rim_style,
                                   Color rim_col,
                                   Color caliper_col,
@@ -57,7 +61,7 @@ public:
 private:
     CarRenderAnchors DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col);
     void EnsureShaders();
-    void EnsureWheelArt(const GameDatabase& db);
+    void EnsureAtlases(const GameDatabase& db);
 
     const Texture2D* TryGetOptionalSprite(const std::string& relative_path);
 
@@ -65,7 +69,7 @@ private:
     std::unordered_map<std::string, bool> sprite_checked_;
     std::unordered_map<std::string, unsigned int> sprite_last_use_;
     unsigned int frame_index_ = 0;
-    bool wheel_art_checked_ = false;
+    bool atlases_checked_ = false;
 
     bool shaders_ready_ = false;
     Shader paint_sh_{};

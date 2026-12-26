@@ -1,0 +1,388 @@
+{
+ "colors": [
+  {
+   "name": "Branco gelo",
+   "rgb": [
+    246,
+    248,
+    250
+   ]
+  },
+  {
+   "name": "Pérola",
+   "rgb": [
+    232,
+    226,
+    212
+   ]
+  },
+  {
+   "name": "Prata",
+   "rgb": [
+    190,
+    196,
+    204
+   ]
+  },
+  {
+   "name": "Cinza nardo",
+   "rgb": [
+    136,
+    142,
+    146
+   ]
+  },
+  {
+   "name": "Grafite",
+   "rgb": [
+    78,
+    84,
+    92
+   ]
+  },
+  {
+   "name": "Antracite",
+   "rgb": [
+    44,
+    48,
+    54
+   ]
+  },
+  {
+   "name": "Preto",
+   "rgb": [
+    16,
+    17,
+    20
+   ]
+  },
+  {
+   "name": "Titânio",
+   "rgb": [
+    152,
+    144,
+    132
+   ]
+  },
+  {
+   "name": "Vermelho corrida",
+   "rgb": [
+    214,
+    24,
+    32
+   ]
+  },
+  {
+   "name": "Escarlate",
+   "rgb": [
+    238,
+    48,
+    28
+   ]
+  },
+  {
+   "name": "Vinho",
+   "rgb": [
+    120,
+    14,
+    34
+   ]
+  },
+  {
+   "name": "Framboesa",
+   "rgb": [
+    196,
+    16,
+    82
+   ]
+  },
+  {
+   "name": "Coral",
+   "rgb": [
+    250,
+    98,
+    78
+   ]
+  },
+  {
+   "name": "Tijolo",
+   "rgb": [
+    158,
+    62,
+    42
+   ]
+  },
+  {
+   "name": "Cobre",
+   "rgb": [
+    186,
+    100,
+    58
+   ]
+  },
+  {
+   "name": "Bronze",
+   "rgb": [
+    150,
+    108,
+    62
+   ]
+  },
+  {
+   "name": "Laranja",
+   "rgb": [
+    246,
+    112,
+    18
+   ]
+  },
+  {
+   "name": "Tangerina",
+   "rgb": [
+    255,
+    146,
+    38
+   ]
+  },
+  {
+   "name": "Âmbar",
+   "rgb": [
+    250,
+    174,
+    24
+   ]
+  },
+  {
+   "name": "Amarelo",
+   "rgb": [
+    252,
+    208,
+    16
+   ]
+  },
+  {
+   "name": "Limão",
+   "rgb": [
+    226,
+    234,
+    48
+   ]
+  },
+  {
+   "name": "Creme",
+   "rgb": [
+    240,
+    222,
+    170
+   ]
+  },
+  {
+   "name": "Areia",
+   "rgb": [
+    206,
+    184,
+    146
+   ]
+  },
+  {
+   "name": "Dourado",
+   "rgb": [
+    208,
+    168,
+    72
+   ]
+  },
+  {
+   "name": "Verde ácido",
+   "rgb": [
+    136,
+    220,
+    32
+   ]
+  },
+  {
+   "name": "Verde relva",
+   "rgb": [
+    62,
+    168,
+    58
+   ]
+  },
+  {
+   "name": "Verde inglês",
+   "rgb": [
+    18,
+    82,
+    52
+   ]
+  },
+  {
+   "name": "Verde azeitona",
+   "rgb": [
+    104,
+    112,
+    56
+   ]
+  },
+  {
+   "name": "Esmeralda",
+   "rgb": [
+    10,
+    140,
+    98
+   ]
+  },
+  {
+   "name": "Menta",
+   "rgb": [
+    142,
+    222,
+    186
+   ]
+  },
+  {
+   "name": "Turquesa",
+   "rgb": [
+    20,
+    178,
+    172
+   ]
+  },
+  {
+   "name": "Petróleo",
+   "rgb": [
+    12,
+    92,
+    106
+   ]
+  },
+  {
+   "name": "Azul céu",
+   "rgb": [
+    112,
+    192,
+    238
+   ]
+  },
+  {
+   "name": "Azul elétrico",
+   "rgb": [
+    18,
+    120,
+    244
+   ]
+  },
+  {
+   "name": "Azul rali",
+   "rgb": [
+    22,
+    72,
+    204
+   ]
+  },
+  {
+   "name": "Azul marinho",
+   "rgb": [
+    18,
+    38,
+    94
+   ]
+  },
+  {
+   "name": "Azul gelo",
+   "rgb": [
+    176,
+    208,
+    230
+   ]
+  },
+  {
+   "name": "Índigo",
+   "rgb": [
+    62,
+    54,
+    168
+   ]
+  },
+  {
+   "name": "Azul noite",
+   "rgb": [
+    14,
+    22,
+    48
+   ]
+  },
+  {
+   "name": "Ciano",
+   "rgb": [
+    0,
+    214,
+    240
+   ]
+  },
+  {
+   "name": "Roxo",
+   "rgb": [
+    112,
+    36,
+    168
+   ]
+  },
+  {
+   "name": "Violeta",
+   "rgb": [
+    154,
+    84,
+    226
+   ]
+  },
+  {
+   "name": "Lavanda",
+   "rgb": [
+    190,
+    170,
+    226
+   ]
+  },
+  {
+   "name": "Púrpura noite",
+   "rgb": [
+    58,
+    18,
+    82
+   ]
+  },
+  {
+   "name": "Magenta",
+   "rgb": [
+    232,
+    28,
+    160
+   ]
+  },
+  {
+   "name": "Rosa choque",
+   "rgb": [
+    255,
+    72,
+    150
+   ]
+  },
+  {
+   "name": "Rosa",
+   "rgb": [
+    246,
+    170,
+    198
+   ]
+  },
+  {
+   "name": "Ameixa",
+   "rgb": [
+    94,
+    24,
+    64
+   ]
+  }
+ ]
+}

@@ -3,8 +3,13 @@
 #include "../core/game_db.h"
 #include "../core/types.h"
 #include "vehicle_setup.h"
+#include <cstdint>
 
 namespace drag {
+
+inline constexpr float kQuarterMileM = 402.336f;
+inline constexpr float kHalfMileM = 804.672f;
+inline constexpr float kMileM = 1609.344f;
 
 enum class RacePhase : int {
     BURNOUT = 0,
@@ -26,6 +31,8 @@ struct TelemetryData {
     float speed_quarter_kmh = 0.0f;
     float time_half_sec = 0.0f;
     float speed_half_kmh = 0.0f;
+    float time_mile_sec = 0.0f;
+    float speed_mile_kmh = 0.0f;
 
     float finish_time_sec = 0.0f;
     float finish_speed_kmh = 0.0f;
@@ -53,11 +60,17 @@ struct VehicleSimState {
     float rev_limiter_timer = 0.0f;
 
     float current_boost_bar = 0.0f;
-    float tire_temp_c = 30.0f;
+    float tire_temp_c = 30.0f;      // tread: decides the grip
+    float tire_core_c = 30.0f;      // carcass: warms up slowly and decides whether the tyre survives
     float engine_temp_c = 88.0f;
     float overload_timer = 0.0f;
     bool engine_blown = false;
     bool just_blew_engine = false;
+    float engine_risk = 0.0f;       // chance per second of the engine letting go at this temperature
+    float tire_risk = 0.0f;         // the same for the driven tyres
+    bool tire_blown = false;
+    bool just_blew_tire = false;
+    uint32_t luck = 0;              // random state for failures; 0 = only fails past the hard limits (rivals)
 
     float nos_remaining_sec = 0.0f;
     float nos_capacity_sec = 0.0f;
@@ -73,6 +86,7 @@ struct VehicleSimState {
     float best_shift_rpm = 7000.0f;
     int shift_grade = 0;            // 3 = perfect, 2 = good, 1 = early, -1 = late
     float shift_grade_timer = 0.0f;
+    float tread_slide_mps = 0.0f;   // speed of the driven tread over the asphalt
     float wheel_rotation_rad = 0.0f;
     float driven_wheel_omega = 0.0f;
     float chassis_pitch_deg = 0.0f; // Positive = nose up (weight transfer / wheelie)
@@ -100,6 +114,11 @@ public:
 
     // Fixed-timestep advance (called inside accumulator loop)
     void StepFixed(const GameDatabase& db, const VehicleControlInput& player_input);
+
+    // Bangs and pops stay marked until the screen has shown them: several steps can run in one frame
+    void ClearEvents() {
+        for (VehicleSimState* st : {&player_state_, &opponent_state_}) st->just_backfired = st->just_blew_engine = st->just_blew_tire = false;
+    }
 
     // Quick skip from burnout to staging line
     void ForceStagePlayer();
@@ -144,7 +163,7 @@ private:
     float ai_skill_ = 0.80f;
     float ai_target_rt_ = 0.11f;
 
-    float target_distance_m_ = 402.336f;
+    float target_distance_m_ = kQuarterMileM;
     RacePhase phase_ = RacePhase::BURNOUT;
     float burnout_timer_sec_ = 10.0f;
     float tree_timer_sec_ = 0.0f;

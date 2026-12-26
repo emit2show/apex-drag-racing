@@ -61,14 +61,21 @@ set(DRAG_SOURCES
     physics/drag_physics.cpp
     physics/dyno_sim.cpp
     audio/engine_synth.cpp
+    audio/engine_state.cpp
+    audio/engine_voice.cpp
     render/particle_system.cpp
     render/fx_textures.cpp
+    render/vinyl_art.cpp
     render/wheel_art.cpp
     render/car_renderer.cpp
     render/car_renderer_hd.cpp
     render/track_renderer.cpp
     ui/hud_renderer.cpp
     ui/ui_screens.cpp
+    ui/ui_setup_screens.cpp
+    ui/ui_widgets.cpp
+    ui/color_picker.cpp
+    ui/vinyl_editor.cpp
 )
 
 add_executable(drag_racing ${DRAG_SOURCES})

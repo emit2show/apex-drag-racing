@@ -15,7 +15,7 @@ public:
     const std::vector<CarDef>& Cars() const { return cars_; }
     const std::vector<EngineDef>& Engines() const { return engines_; }
     const std::vector<StarterDef>& Starters() const { return starters_; }
-    const std::vector<CareerTierDef>& CareerTiers() const { return career_tiers_; }
+    const std::vector<CareerDef>& Careers() const { return careers_; }
 
     const CarDef* FindCar(const std::string& id) const;
     const EngineDef* FindEngine(const std::string& id) const;
@@ -29,6 +29,15 @@ public:
     const WheelArtSheet& WheelArt() const { return wheel_art_; }
     const std::vector<VisualPartDef>& VisualParts(const std::string& category) const;
     const BodyKitDef* FindBodyKit(int style) const;
+    const std::vector<DrivetrainDef>& Drivetrains() const { return drivetrains_; }
+    const DrivetrainDef* FindDrivetrain(const std::string& type) const {
+        for (const auto& d : drivetrains_) {
+            if (d.type == type) return &d;
+        }
+        return nullptr;
+    }
+    const VinylCatalog& Vinyls() const { return vinyls_; }
+    const std::vector<NamedColor>& Palette() const { return palette_; }
     const VisualPartDef* FindVisualPart(const std::string& category, int style_index) const;
 
     std::vector<const MechPartDef*> GetMechPartsByCategory(const std::string& category) const;
@@ -51,9 +60,12 @@ private:
     std::vector<NitrousDef> nitrous_kits_;
     std::vector<GearboxDef> gearboxes_;
     std::unordered_map<std::string, std::vector<VisualPartDef>> visual_parts_;
-    std::vector<CareerTierDef> career_tiers_;
+    std::vector<CareerDef> careers_;
     std::vector<StarterDef> starters_;
     std::vector<BodyKitDef> body_kits_;
+    std::vector<DrivetrainDef> drivetrains_;
+    VinylCatalog vinyls_;
+    std::vector<NamedColor> palette_;
     WheelArtSheet wheel_art_;
 
     std::unordered_map<std::string, size_t> car_index_;

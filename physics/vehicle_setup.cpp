@@ -5,18 +5,26 @@
 
 namespace drag {
 
+float VehicleSetup::TirePressureRef(const std::string& tires_id) {
+    if (tires_id == "tires_s4") return 18.0f;
+    if (tires_id == "tires_s3") return 22.0f;
+    if (tires_id == "tires_s2") return 26.0f;
+    return 28.0f;
+}
+
 VehicleSetup VehicleSetup::Build(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats) {
     VehicleSetup s;
     const CarDef* def = db.FindCar(car.car_id);
     if (def == nullptr) return s;
     const ChassisDef& ch = def->chassis;
 
-    s.drive = (def->drivetrain == "FWD") ? Drive::FWD : ((def->drivetrain == "AWD") ? Drive::AWD : Drive::RWD);
+    s.drive = (car.Drive(*def) == "FWD") ? Drive::FWD : ((car.Drive(*def) == "AWD") ? Drive::AWD : Drive::RWD);
     s.mass = stats.total_weight_kg + 75.0f;
-    s.wheel_r = std::max(0.22f, ch.tire_radius_m);
+    s.tire_psi_ref = TirePressureRef(car.tires_id);
+    s.wheel_r = std::max(0.22f, ch.TireRadius(car.rim_size_inch, car.tire_profile));
     const float per_wheel = 1.15f * std::pow(s.wheel_r / 0.32f, 3.0f) * (stats.tire_width_mm / 225.0f);
     s.wheel_inertia = per_wheel * (s.drive == Drive::AWD ? 4.0f : 2.0f) + 0.25f;
-    s.front_share = std::clamp(ch.front_weight_pct / 100.0f, 0.30f, 0.70f);
+    s.front_share = std::clamp((ch.front_weight_pct + stats.front_weight_shift) / 100.0f, 0.30f, 0.70f);
     const float cg = ch.height_m * 0.385f + car.tuning.ride_height_offset_mm * 0.001f;
     s.cg_over_wb = cg / std::max(1.8f, ch.wheelbase_m);
     s.cda = def->drag_cd * 0.82f * ch.width_m * ch.height_m;
