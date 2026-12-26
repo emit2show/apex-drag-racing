@@ -1,70 +1,81 @@
 #!/usr/bin/env bash
+# Builds and signs drag_racing.apk. Runs on Linux (GitHub Actions) and on Windows inside the msys2 of
+# devkitPro (GERAR_APK.bat), with the SDK and the NDK that Android Studio installs.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SDK_ROOT="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
-BUILD_TOOLS="$SDK_ROOT/build-tools/35.0.0"
+fail() { echo "ERRO: $*" >&2; exit 1; }
+
+case "$(uname -s)" in
+    Linux) HOST_TAG="linux-x86_64"; EXE=""; native() { printf '%s' "$1"; } ;;
+    *) HOST_TAG="windows-x86_64"; EXE=".exe"; native() { cygpath -m "$1"; } ;;
+esac
+
+ROOT_DIR="$(native "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)")"
+SDK_ROOT="$(native "${ANDROID_SDK_ROOT:-/opt/android-sdk}")"
+
+newest() { ls -d "$1"/*/ 2>/dev/null | sort -V | tail -n 1 | sed 's:/*$::'; }
+NDK_ROOT="$(newest "$SDK_ROOT/ndk")"
+BUILD_TOOLS="$(newest "$SDK_ROOT/build-tools")"
 PLATFORM_JAR="$SDK_ROOT/platforms/android-35/android.jar"
-NDK_VERSION="29.0.14206865"
-NDK_ROOT="$SDK_ROOT/ndk/$NDK_VERSION"
+[ -n "$NDK_ROOT" ] || fail "falta o NDK em $SDK_ROOT/ndk"
+[ -n "$BUILD_TOOLS" ] || fail "faltam as build-tools em $SDK_ROOT/build-tools"
+[ -f "$PLATFORM_JAR" ] || fail "falta a plataforma android-35 em $SDK_ROOT/platforms"
 
-if [ ! -d "$NDK_ROOT/toolchains" ]; then
-    echo "[1/6] Installing Android NDK $NDK_VERSION..."
-    (yes || true) | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" >/dev/null
-fi
+JAVA_BIN=""
+[ -n "${JAVA_HOME:-}" ] && JAVA_BIN="$(native "$JAVA_HOME")/bin/"
+"${JAVA_BIN}java" -version >/dev/null 2>&1 || fail "não encontrei o Java (define JAVA_HOME)"
 
-TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
-CC="$TOOLCHAIN/aarch64-linux-android26-clang"
-CXX="$TOOLCHAIN/aarch64-linux-android26-clang++"
-AR="$TOOLCHAIN/llvm-ar"
-
+TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/$HOST_TAG/bin"
+TARGET="--target=aarch64-linux-android26"
 RAY_SRC="$ROOT_DIR/third_party/raylib/src"
 GLUE_DIR="$NDK_ROOT/sources/android/native_app_glue"
 RAY_OUT="$ROOT_DIR/third_party/raylib_android"
 WORK_DIR="$ROOT_DIR/build-android"
+JOBS="$(nproc 2>/dev/null || echo 4)"
 
-mkdir -p "$RAY_OUT/obj" "$RAY_OUT/lib" "$WORK_DIR/obj" "$WORK_DIR/lib/arm64-v8a" "$WORK_DIR/res/drawable" "$WORK_DIR/compiled_res"
+echo "NDK $(basename "$NDK_ROOT"), build-tools $(basename "$BUILD_TOOLS")"
+mkdir -p "$RAY_OUT/obj" "$RAY_OUT/lib" "$WORK_DIR/obj" "$WORK_DIR/lib/arm64-v8a" "$WORK_DIR/res/drawable" "$WORK_DIR/compiled_res" "$WORK_DIR/assets"
 
-if [ ! -f "$RAY_OUT/lib/libraylib.a" ]; then
-    echo "[2/6] Building Raylib 5.5 for Android (arm64-v8a, GLES2)..."
-    RAY_CFLAGS="-O2 -fPIC -DPLATFORM_ANDROID -DGRAPHICS_API_OPENGL_ES2 -I$RAY_SRC -I$RAY_SRC/external/glfw/include -I$GLUE_DIR"
+# Runs up to $JOBS compilers at the same time and stops at the first one that fails
+PIDS=()
+finish_jobs() {
+    local pid
+    for pid in ${PIDS[@]+"${PIDS[@]}"}; do wait "$pid" || fail "a compilação falhou"; done
+    PIDS=()
+}
+run_job() {
+    "$@" &
+    PIDS+=("$!")
+    if [ "${#PIDS[@]}" -ge "$JOBS" ]; then finish_jobs; fi
+}
+
+if [ ! -f "$RAY_OUT/lib/libraylib.a" ] || [ -n "$(find "$RAY_SRC" -name '*.[ch]' -newer "$RAY_OUT/lib/libraylib.a" | head -n 1)" ]; then
+    echo "[1/5] Raylib para Android (arm64-v8a, GLES2)..."
+    RAY_CFLAGS=("$TARGET" -O2 -fPIC -w -DPLATFORM_ANDROID -DGRAPHICS_API_OPENGL_ES2 "-I$RAY_SRC" "-I$RAY_SRC/external/glfw/include" "-I$GLUE_DIR")
+    RAY_OBJS=()
     for mod in rcore rshapes rtextures rtext rmodels utils raudio; do
-        "$CC" $RAY_CFLAGS -c "$RAY_SRC/${mod}.c" -o "$RAY_OUT/obj/${mod}.o" &
+        RAY_OBJS+=("$RAY_OUT/obj/$mod.o")
+        run_job "$TOOLCHAIN/clang$EXE" "${RAY_CFLAGS[@]}" -c "$RAY_SRC/$mod.c" -o "$RAY_OUT/obj/$mod.o"
     done
-    "$CC" $RAY_CFLAGS -c "$GLUE_DIR/android_native_app_glue.c" -o "$RAY_OUT/obj/android_native_app_glue.o" &
-    wait
-    "$AR" rcs "$RAY_OUT/lib/libraylib.a" "$RAY_OUT"/obj/*.o
+    run_job "$TOOLCHAIN/clang$EXE" "${RAY_CFLAGS[@]}" -c "$GLUE_DIR/android_native_app_glue.c" -o "$RAY_OUT/obj/android_native_app_glue.o"
+    finish_jobs
+    "$TOOLCHAIN/llvm-ar$EXE" rcs "$RAY_OUT/lib/libraylib.a" "${RAY_OBJS[@]}"
 fi
 
-echo "[3/6] Compiling C++17 game sources into libmain.so (arm64-v8a)..."
-GAME_SRCS=(
-    main.cpp
-    core/app.cpp
-    core/game_db.cpp
-    core/input_manager.cpp
-    core/save_manager.cpp
-    core/ota_updater.cpp
-    core/screenshot_tour.cpp
-    physics/drag_physics.cpp
-    physics/dyno_sim.cpp
-    audio/engine_synth.cpp
-    render/car_renderer.cpp
-    render/particle_system.cpp
-    render/track_renderer.cpp
-    ui/hud_renderer.cpp
-    ui/ui_screens.cpp
-)
-
-CXXFLAGS="-std=c++17 -O2 -fPIC -fexceptions -DPLATFORM_ANDROID -DGRAPHICS_API_OPENGL_ES2 -I$ROOT_DIR -I$RAY_SRC -I$ROOT_DIR/third_party/include -I$GLUE_DIR"
+echo "[2/5] Código do jogo (libmain.so)..."
+CXXFLAGS=("$TARGET" -std=c++17 -O2 -fPIC -fexceptions -Wall -Wextra -DPLATFORM_ANDROID -DGRAPHICS_API_OPENGL_ES2
+    "-I$ROOT_DIR" "-I$ROOT_DIR/core" "-I$ROOT_DIR/physics" "-I$ROOT_DIR/audio" "-I$ROOT_DIR/render" "-I$ROOT_DIR/ui"
+    "-I$RAY_SRC" "-isystem" "$ROOT_DIR/third_party/include" "-I$GLUE_DIR")
 OBJS=()
-for src in "${GAME_SRCS[@]}"; do
-    obj="$WORK_DIR/obj/$(echo "$src" | tr '/' '_' | sed 's/\.cpp$/.o/')"
+cd "$ROOT_DIR"
+for src in main.cpp core/*.cpp physics/*.cpp audio/*.cpp render/*.cpp ui/*.cpp; do
+    obj="$WORK_DIR/obj/$(echo "${src%.cpp}" | tr '/' '_').o"
     OBJS+=("$obj")
-    "$CXX" $CXXFLAGS -c "$ROOT_DIR/$src" -o "$obj" &
+    run_job "$TOOLCHAIN/clang++$EXE" "${CXXFLAGS[@]}" -c "$ROOT_DIR/$src" -o "$obj"
 done
-wait
+finish_jobs
 
-"$CXX" -shared -static-libstdc++ -o "$WORK_DIR/lib/arm64-v8a/libmain.so" \
+"$TOOLCHAIN/clang++$EXE" "$TARGET" -shared -static-libstdc++ -o "$WORK_DIR/lib/arm64-v8a/libmain.so" \
     "${OBJS[@]}" \
     -Wl,--whole-archive "$RAY_OUT/obj/android_native_app_glue.o" -Wl,--no-whole-archive \
     "$RAY_OUT/lib/libraylib.a" \
@@ -72,56 +83,39 @@ wait
     -Wl,--build-id=sha1 \
     -Wl,-z,max-page-size=16384 \
     -llog -landroid -lEGL -lGLESv2 -lOpenSLES -latomic -lm -lc
+"$TOOLCHAIN/llvm-strip$EXE" --strip-unneeded "$WORK_DIR/lib/arm64-v8a/libmain.so"
 
-"$TOOLCHAIN/llvm-strip" --strip-unneeded "$WORK_DIR/lib/arm64-v8a/libmain.so"
-
-echo "[4/6] Staging Android resources and data/ assets..."
-python3 -c '
-from PIL import Image
-im = Image.open("'"$ROOT_DIR"'/icon.jpg").convert("RGBA").resize((192, 192), Image.Resampling.LANCZOS)
-im.save("'"$WORK_DIR"'/res/drawable/icon.png")
-'
-
-rm -rf "$WORK_DIR/assets"
-mkdir -p "$WORK_DIR/assets/data"
-cp -r "$ROOT_DIR/data/"* "$WORK_DIR/assets/data/"
-
-"$BUILD_TOOLS/aapt2" compile --dir "$WORK_DIR/res" -o "$WORK_DIR/compiled_res/res.zip"
-"$BUILD_TOOLS/aapt2" link \
+echo "[3/5] Dados e ícone..."
+cp "$ROOT_DIR/icon.jpg" "$WORK_DIR/res/drawable/icon.jpg"
+rm -rf "$WORK_DIR/assets/data"
+cp -r "$ROOT_DIR/data" "$WORK_DIR/assets/"
+"$BUILD_TOOLS/aapt2$EXE" compile --dir "$WORK_DIR/res" -o "$WORK_DIR/compiled_res/res.zip"
+"$BUILD_TOOLS/aapt2$EXE" link \
     -I "$PLATFORM_JAR" \
     --manifest "$ROOT_DIR/android/AndroidManifest.xml" \
-    -A "$WORK_DIR/assets" \
-    -0 json -0 png \
     -o "$WORK_DIR/unaligned.apk" \
     "$WORK_DIR/compiled_res/res.zip"
+# Added by relative path, which becomes the name inside the apk: aapt2 on Windows names the data files with backslashes
+# and Android does not find them. Some hundreds at a time, because Windows limits the length of a command
+(cd "$WORK_DIR" && find assets -type f -print0 | xargs -0 -n 250 "$BUILD_TOOLS/aapt$EXE" add -0 json -0 png -0 ttf unaligned.apk >/dev/null)
+(cd "$WORK_DIR" && "$BUILD_TOOLS/aapt$EXE" add -0 so unaligned.apk lib/arm64-v8a/libmain.so >/dev/null)
+"$BUILD_TOOLS/aapt$EXE" list "$WORK_DIR/unaligned.apk" | grep -c '^assets/data/cars.json' >/dev/null || fail "os dados não entraram no apk"
 
-echo "[5/6] Injecting native arm64-v8a library & aligning APK..."
-(cd "$WORK_DIR" && python3 -c '
-import zipfile
-with zipfile.ZipFile("unaligned.apk", "a", compression=zipfile.ZIP_STORED) as zf:
-    zf.write("lib/arm64-v8a/libmain.so", "lib/arm64-v8a/libmain.so")
-')
+echo "[4/5] Alinhar..."
+"$BUILD_TOOLS/zipalign$EXE" -f -P 16 4 "$WORK_DIR/unaligned.apk" "$WORK_DIR/aligned.apk"
 
-"$BUILD_TOOLS/zipalign" -f -P 16 4 "$WORK_DIR/unaligned.apk" "$WORK_DIR/aligned.apk"
-
+echo "[5/5] Assinar..."
 KEYSTORE="$ROOT_DIR/android/debug.keystore"
 if [ ! -f "$KEYSTORE" ]; then
-    keytool -genkeypair -v \
-        -keystore "$KEYSTORE" \
-        -storepass android \
-        -keypass android \
-        -alias androiddebugkey \
+    # MSYS would turn "/O=" style text into a path; this one has no slash, but keep it out of the way
+    MSYS2_ARG_CONV_EXCL="CN=" "${JAVA_BIN}keytool" -genkeypair \
+        -keystore "$KEYSTORE" -storepass android -keypass android -alias androiddebugkey \
         -keyalg RSA -keysize 2048 -validity 10000 \
-        -dname "CN=Apex Drag Racing,O=Android,C=PT" >/dev/null 2>&1
+        -dname "CN=Apex Drag Racing,O=Android,C=PT" >/dev/null 2>&1 || fail "não consegui criar a chave de assinatura"
 fi
-
-echo "[6/6] Signing & verifying drag_racing.apk..."
-"$BUILD_TOOLS/apksigner" sign \
-    --ks "$KEYSTORE" \
-    --ks-pass pass:android \
-    --key-pass pass:android \
-    --out "$ROOT_DIR/drag_racing.apk" \
-    "$WORK_DIR/aligned.apk"
-
-"$BUILD_TOOLS/apksigner" verify --verbose "$ROOT_DIR/drag_racing.apk" | head -n 6
+SIGNER=("${JAVA_BIN}java" -jar "$BUILD_TOOLS/lib/apksigner.jar")
+"${SIGNER[@]}" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+    --out "$ROOT_DIR/drag_racing.apk" "$WORK_DIR/aligned.apk"
+"${SIGNER[@]}" verify --verbose "$ROOT_DIR/drag_racing.apk" | head -n 6 || true
 ls -lh "$ROOT_DIR/drag_racing.apk"
+echo "== PRONTO"

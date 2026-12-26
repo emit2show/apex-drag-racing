@@ -1,4 +1,5 @@
 #include "app.h"
+#include "ota_updater.h"
 
 #include <raylib.h>
 #include <algorithm>
@@ -11,12 +12,18 @@ extern "C" void SetCustomUiFont(Font font, float sizeScale);
 namespace drag {
 
 bool DragRacingApp::Initialize() {
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__SWITCH__)
+    // The Switch driver has no multisampled modes: asking for one makes the window fail to open
     SetConfigFlags(FLAG_VSYNC_HINT);
 #else
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
 #endif
     InitWindow(kScreenWidth, kScreenHeight, "APEX DRAG RACING 2.5D - Switch & PC Edition");
+    if (!IsWindowReady()) {
+        TraceLog(LOG_FATAL, "Não foi possível abrir a janela do jogo.");
+        return false;
+    }
+    OtaUpdater::Instance().LoadConfig();
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);  // ESC is handled cleanly by our in-game navigation & pause menu
 
@@ -78,6 +85,10 @@ bool DragRacingApp::Initialize() {
 void DragRacingApp::Run() {
     if (!initialized_) return;
 
+#ifdef __SWITCH__
+    OtaUpdater::Instance().StartCheck(true);
+#endif
+
     bool quit_requested = false;
     while (!WindowShouldClose() && !quit_requested) {
         float frame_dt = std::clamp(GetFrameTime(), 0.0001f, 0.10f);
@@ -124,6 +135,7 @@ void DragRacingApp::Run() {
         // Real-time procedural engine audio stream refill
         audio_.UpdateStream();
 
+        car_renderer_.BeginFrame();
         BeginDrawing();
         ClearBackground(Color{10, 13, 20, 255});
 
@@ -141,6 +153,7 @@ void DragRacingApp::Run() {
 void DragRacingApp::Shutdown() {
     if (!initialized_) return;
     car_renderer_.UnloadCachedTextures();
+    track_renderer_.UnloadTextures();
     if (ui_font_.texture.id != 0) {
         SetCustomUiFont(Font{}, 1.0f);
         UnloadFont(ui_font_);
@@ -158,8 +171,8 @@ int DragRacingApp::RunHeadlessValidation() {
         return 1;
     }
 
-    std::printf("[OK] Loaded %zu cars (>= 60 required), %zu engines, %zu career tiers.\n",
-                db_.Cars().size(), db_.Engines().size(), db_.CareerTiers().size());
+    std::printf("[OK] Loaded %zu cars (>= 60 required), %zu engines, %zu careers.\n",
+                db_.Cars().size(), db_.Engines().size(), db_.Careers().size());
 
     // Verify every car references a valid stock engine and produces valid stats
     for (const auto& c : db_.Cars()) {
@@ -190,7 +203,7 @@ int DragRacingApp::RunHeadlessValidation() {
                 dyno_sim_.Samples().size());
 
     // Verify 1/4 mile fixed-timestep drag simulation against Tier 1 Boss
-    const RivalDef& boss = db_.CareerTiers().front().rivals.back();
+    const RivalDef& boss = db_.Careers().front().tiers.front().rivals.back();
     OwnedCar boss_car = db_.BuildRivalOwnedCar(boss);
     race_session_.Initialize(db_, r34, &boss_car, boss.ai_skill, 402.336f);
     race_session_.ForceStagePlayer();

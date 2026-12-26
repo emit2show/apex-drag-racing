@@ -28,7 +28,7 @@ ROMFS       := data
 
 APP_TITLE   := Apex Drag Racing 2.5D
 APP_AUTHOR  := Switch Homebrew Garage
-APP_VERSION := 1.0.0
+APP_VERSION := 0.1
 ifneq ($(wildcard $(TOPDIR)/icon.jpg),)
 ICON        := $(TOPDIR)/icon.jpg
 endif

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 namespace drag {
 
@@ -23,63 +24,376 @@ RGBAColor JsonToColor(const nlohmann::json& j, RGBAColor fallback = RGBAColor{18
     return c;
 }
 
-}  // namespace
+bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_uid, OwnedCar& oc) {
+    std::string cid = jc.value("car_id", "");
+    const CarDef* cdef = db.FindCar(cid);
+    if (cdef == nullptr) return false;
 
-std::string SaveManager::GetSaveFilePath() {
-#ifdef __SWITCH__
-    return "sdmc:/switch/drag_racing/save.json";
-#else
-    return "save.json";
-#endif
+    oc = db.CreateStockOwnedCar(*cdef, jc.value("uid", default_uid));
+    std::string eid = jc.value("engine_id", cdef->stock_engine_id);
+    if (db.FindEngine(eid) != nullptr) oc.engine_id = eid;
+
+    oc.intake_id = jc.value("intake_id", oc.intake_id);
+    oc.exhaust_id = jc.value("exhaust_id", oc.exhaust_id);
+    oc.camshaft_id = jc.value("camshaft_id", oc.camshaft_id);
+    oc.internals_id = jc.value("internals_id", oc.internals_id);
+    oc.ecu_id = jc.value("ecu_id", oc.ecu_id);
+    oc.weight_id = jc.value("weight_id", oc.weight_id);
+    oc.brakes_id = jc.value("brakes_id", oc.brakes_id);
+    oc.clutch_id = jc.value("clutch_id", oc.clutch_id);
+    oc.tires_id = jc.value("tires_id", oc.tires_id);
+    oc.fi_id = jc.value("fi_id", oc.fi_id);
+    oc.intercooler_id = jc.value("intercooler_id", oc.intercooler_id);
+    oc.oil_cooler_id = jc.value("oil_cooler_id", oc.oil_cooler_id);
+    oc.fuel_cooler_id = jc.value("fuel_cooler_id", oc.fuel_cooler_id);
+    if (jc.contains("clutch_health") && jc["clutch_health"].is_object()) {
+        for (const auto& [id, h] : jc["clutch_health"].items()) oc.clutch_health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
+    }
+    if (jc.contains("health") && jc["health"].is_object()) {
+        for (const auto& [id, h] : jc["health"].items()) oc.health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
+    }
+    oc.diff_id = jc.value("diff_id", oc.diff_id);
+    oc.suspension_id = jc.value("suspension_id", oc.suspension_id);
+    oc.wheelie_id = jc.value("wheelie_id", oc.wheelie_id);
+    oc.nos_id = jc.value("nos_id", oc.nos_id);
+    oc.nos_bottles = std::clamp(jc.value("nos_bottles", 1), 1, GameDatabase::kMaxBottles);
+    const bool has_gearbox = jc.contains("gearbox_id");
+    oc.gearbox_id = jc.value("gearbox_id", oc.gearbox_id);
+    oc.drive = jc.value("drive", oc.drive);
+    if (db.FindDrivetrain(oc.drive) == nullptr) oc.drive.clear();
+    if (db.FindGearbox(oc.gearbox_id) == nullptr) oc.gearbox_id = "gearbox_stock";
+
+    oc.bodykit_preset = std::max(0, jc.value("bodykit_preset", 0));
+    oc.front_bumper_style = jc.value("front_bumper_style", 0);
+    oc.rear_bumper_style = jc.value("rear_bumper_style", 0);
+    oc.side_skirt_style = jc.value("side_skirt_style", 0);
+    oc.hood_style = jc.value("hood_style", 0);
+    oc.spoiler_style = jc.value("spoiler_style", oc.spoiler_style);
+    oc.headlights_style = jc.value("headlights_style", 0);
+    oc.taillights_style = jc.value("taillights_style", 0);
+    oc.rims_style = jc.value("rims_style", 0);
+    oc.exhaust_visual_style = jc.value("exhaust_visual_style", 0);
+    oc.interior_style = jc.value("interior_style", 0);
+
+    oc.rim_size_inch = std::clamp(jc.value("rim_size_inch", 17), 10, 21);
+    oc.rim_size_inch = std::min(oc.rim_size_inch, cdef->chassis.MaxRim());
+    oc.tire_profile = std::clamp(jc.value("tire_profile", 0.45f), cdef->chassis.MinProfile(oc.rim_size_inch), cdef->chassis.MaxProfile(oc.rim_size_inch));
+    oc.rim_painted = jc.value("rim_painted", false);
+    if (jc.contains("rim_color")) oc.rim_color = JsonToColor(jc["rim_color"], oc.rim_color);
+    if (jc.contains("paint_color")) oc.paint_color = JsonToColor(jc["paint_color"], oc.paint_color);
+    if (jc.contains("pearl_color")) oc.pearl_color = JsonToColor(jc["pearl_color"], oc.pearl_color);
+    oc.paint_finish = static_cast<PaintFinish>(std::clamp(jc.value("paint_finish", 1), 0, 3));
+    oc.window_tint = std::clamp(jc.value("window_tint", 0.35f), 0.10f, 0.92f);
+    oc.neon_enabled = jc.value("neon_enabled", false);
+    if (jc.contains("neon_color")) oc.neon_color = JsonToColor(jc["neon_color"], oc.neon_color);
+
+    if (jc.contains("vinyls") && jc["vinyls"].is_array()) {
+        oc.vinyls.clear();
+        for (const auto& jv : jc["vinyls"]) {
+            VinylLayer vl;
+            const auto shape = jv.find("shape");
+            if (shape != jv.end() && shape->is_number_integer()) {
+                // The first eight vinyls, from before the catalogue
+                static const char* const kOld[8] = {"bar", "twin", "bolt", "tribal_a", "numberdisc", "checker", "sun", "chevrons"};
+                vl.shape = kOld[std::clamp(shape->get<int>(), 0, 7)];
+            } else {
+                vl.shape = jv.value("shape", std::string("bar"));
+            }
+            vl.mirrored = jv.value("mirrored", false);
+            vl.pos_x = jv.value("pos_x", 0.5f);
+            vl.pos_y = jv.value("pos_y", 0.42f);
+            vl.scale_x = jv.value("scale_x", 0.35f);
+            vl.scale_y = jv.value("scale_y", 0.16f);
+            vl.rotation_deg = jv.value("rotation_deg", 0.0f);
+            if (jv.contains("color")) vl.color = JsonToColor(jv["color"], vl.color);
+            oc.vinyls.push_back(vl);
+        }
+    }
+
+    if (jc.contains("tuning")) {
+        const auto& jt = jc["tuning"];
+        // Saves made before the real gearboxes keep the car but start from its corrected ratios
+        if (has_gearbox && jt.contains("gear_ratios") && jt["gear_ratios"].is_array() && !jt["gear_ratios"].empty()) {
+            oc.tuning.gear_ratios.clear();
+            for (const auto& gr : jt["gear_ratios"]) {
+                oc.tuning.gear_ratios.push_back(gr.get<float>());
+            }
+        }
+        if (has_gearbox) oc.tuning.final_drive = jt.value("final_drive", oc.tuning.final_drive);
+        oc.tuning.ride_height_offset_mm = jt.value("ride_height_offset_mm", 0.0f);
+        oc.tuning.suspension_stiffness = jt.value("suspension_stiffness", 0.55f);
+        oc.tuning.tire_pressure_psi = jt.value("tire_pressure_psi", 28.0f);
+        oc.tuning.boost_target_bar = jt.value("boost_target_bar", oc.tuning.boost_target_bar);
+        oc.tuning.launch_control_rpm = jt.value("launch_control_rpm", oc.tuning.launch_control_rpm);
+        CarTuning& t = oc.tuning;
+        t.stall_rpm = jt.value("stall_rpm", t.stall_rpm);
+        t.vtec_rpm = jt.value("vtec_rpm", t.vtec_rpm);
+        t.ignition_deg = std::clamp(jt.value("ignition_deg", 0.0f), -10.0f, 10.0f);
+        t.lambda = std::clamp(jt.value("lambda", 0.84f), 0.70f, 1.05f);
+        t.antilag = std::clamp(jt.value("antilag", 0), 0, 2);
+        t.damper_front = jt.value("damper_front", t.damper_front);
+        t.damper_rear = jt.value("damper_rear", t.damper_rear);
+        t.diff_lock = jt.value("diff_lock", t.diff_lock);
+        t.wheelie_bar = jt.value("wheelie_bar", t.wheelie_bar);
+        if (jt.contains("fuel_id")) {
+            t.fuel_id = jt["fuel_id"].get<std::string>();
+            if (db.FindFuel(t.fuel_id) == nullptr) t.fuel_id = "gas98";
+        } else if (db.KnockExcess(oc, t.boost_target_bar, false) > 0.0f) {
+            // From before there was a choice of fuel: start with one that suits the pressure this car had
+            t.fuel_id = "race";
+        }
+        oc.tuning.shift_light_custom = jt.value("shift_light_custom", false);
+        oc.tuning.shift_yellow_rpm = jt.value("shift_yellow_rpm", oc.tuning.shift_yellow_rpm);
+        oc.tuning.shift_green_rpm = jt.value("shift_green_rpm", oc.tuning.shift_green_rpm);
+        oc.tuning.shift_red_rpm = jt.value("shift_red_rpm", oc.tuning.shift_red_rpm);
+    }
+
+    if (jc.contains("unlocked_items") && jc["unlocked_items"].is_array()) {
+        for (const auto& ui : jc["unlocked_items"]) {
+            std::string key = ui.get<std::string>();
+            // Engine parts used to belong to the car; now they belong to the engine that is fitted
+            const MechPartDef* mp = db.FindMechPart(key);
+            const bool engine_part = db.FindForcedInduction(key) != nullptr ||
+                                     (mp != nullptr && (mp->category == "intake" || mp->category == "exhaust" || mp->category == "camshaft" ||
+                                                        mp->category == "internals" || mp->category == "ecu"));
+            if (engine_part) key = OwnedCar::EnginePartKey(oc.engine_id, key);
+            oc.unlocked_items.insert(key);
+        }
+    }
+    if (jc.contains("engine_kits") && jc["engine_kits"].is_object()) {
+        for (const auto& [engine, jk] : jc["engine_kits"].items()) {
+            if (db.FindEngine(engine) == nullptr) continue;
+            EngineKit k;
+            k.intake_id = jk.value("intake_id", k.intake_id);
+            k.exhaust_id = jk.value("exhaust_id", k.exhaust_id);
+            k.camshaft_id = jk.value("camshaft_id", k.camshaft_id);
+            k.internals_id = jk.value("internals_id", k.internals_id);
+            k.ecu_id = jk.value("ecu_id", k.ecu_id);
+            k.fi_id = jk.value("fi_id", k.fi_id);
+            k.intercooler_id = jk.value("intercooler_id", k.intercooler_id);
+            k.oil_cooler_id = jk.value("oil_cooler_id", k.oil_cooler_id);
+            k.fuel_cooler_id = jk.value("fuel_cooler_id", k.fuel_cooler_id);
+            oc.engine_kits[engine] = k;
+        }
+    }
+
+    oc.wins = jc.value("wins", 0);
+    oc.losses = jc.value("losses", 0);
+    oc.best_quarter_sec = jc.value("best_quarter_sec", 0.0f);
+    oc.best_half_sec = jc.value("best_half_sec", 0.0f);
+    oc.best_mile_sec = jc.value("best_mile_sec", 0.0f);
+    oc.best_trap_kmh = jc.value("best_trap_kmh", 0.0f);
+    return true;
 }
+
+nlohmann::json CarToJson(const OwnedCar& oc) {
+    nlohmann::json jc;
+    jc["uid"] = oc.uid;
+    jc["car_id"] = oc.car_id;
+    jc["engine_id"] = oc.engine_id;
+    jc["intake_id"] = oc.intake_id;
+    jc["exhaust_id"] = oc.exhaust_id;
+    jc["camshaft_id"] = oc.camshaft_id;
+    jc["internals_id"] = oc.internals_id;
+    jc["ecu_id"] = oc.ecu_id;
+    jc["weight_id"] = oc.weight_id;
+    jc["brakes_id"] = oc.brakes_id;
+    jc["clutch_id"] = oc.clutch_id;
+    jc["tires_id"] = oc.tires_id;
+    jc["fi_id"] = oc.fi_id;
+    jc["intercooler_id"] = oc.intercooler_id;
+    jc["oil_cooler_id"] = oc.oil_cooler_id;
+    jc["fuel_cooler_id"] = oc.fuel_cooler_id;
+    jc["clutch_health"] = oc.clutch_health;
+    jc["health"] = oc.health;
+    jc["diff_id"] = oc.diff_id;
+    jc["suspension_id"] = oc.suspension_id;
+    jc["wheelie_id"] = oc.wheelie_id;
+    jc["nos_id"] = oc.nos_id;
+    jc["nos_bottles"] = oc.nos_bottles;
+    jc["gearbox_id"] = oc.gearbox_id;
+    jc["drive"] = oc.drive;
+
+    jc["bodykit_preset"] = oc.bodykit_preset;
+    jc["front_bumper_style"] = oc.front_bumper_style;
+    jc["rear_bumper_style"] = oc.rear_bumper_style;
+    jc["side_skirt_style"] = oc.side_skirt_style;
+    jc["hood_style"] = oc.hood_style;
+    jc["spoiler_style"] = oc.spoiler_style;
+    jc["headlights_style"] = oc.headlights_style;
+    jc["taillights_style"] = oc.taillights_style;
+    jc["rims_style"] = oc.rims_style;
+    jc["exhaust_visual_style"] = oc.exhaust_visual_style;
+    jc["interior_style"] = oc.interior_style;
+
+    jc["rim_size_inch"] = oc.rim_size_inch;
+    jc["tire_profile"] = oc.tire_profile;
+    jc["rim_painted"] = oc.rim_painted;
+    jc["rim_color"] = ColorToJson(oc.rim_color);
+    jc["paint_color"] = ColorToJson(oc.paint_color);
+    jc["pearl_color"] = ColorToJson(oc.pearl_color);
+    jc["paint_finish"] = static_cast<int>(oc.paint_finish);
+    jc["window_tint"] = oc.window_tint;
+    jc["neon_enabled"] = oc.neon_enabled;
+    jc["neon_color"] = ColorToJson(oc.neon_color);
+
+    jc["vinyls"] = nlohmann::json::array();
+    for (const auto& vl : oc.vinyls) {
+        nlohmann::json jv;
+        jv["shape"] = vl.shape;
+        jv["mirrored"] = vl.mirrored;
+        jv["pos_x"] = vl.pos_x;
+        jv["pos_y"] = vl.pos_y;
+        jv["scale_x"] = vl.scale_x;
+        jv["scale_y"] = vl.scale_y;
+        jv["rotation_deg"] = vl.rotation_deg;
+        jv["color"] = ColorToJson(vl.color);
+        jc["vinyls"].push_back(jv);
+    }
+
+    nlohmann::json jt;
+    jt["gear_ratios"] = oc.tuning.gear_ratios;
+    jt["final_drive"] = oc.tuning.final_drive;
+    jt["ride_height_offset_mm"] = oc.tuning.ride_height_offset_mm;
+    jt["suspension_stiffness"] = oc.tuning.suspension_stiffness;
+    jt["tire_pressure_psi"] = oc.tuning.tire_pressure_psi;
+    jt["boost_target_bar"] = oc.tuning.boost_target_bar;
+    jt["launch_control_rpm"] = oc.tuning.launch_control_rpm;
+    jt["stall_rpm"] = oc.tuning.stall_rpm;
+    jt["vtec_rpm"] = oc.tuning.vtec_rpm;
+    jt["fuel_id"] = oc.tuning.fuel_id;
+    jt["ignition_deg"] = oc.tuning.ignition_deg;
+    jt["lambda"] = oc.tuning.lambda;
+    jt["antilag"] = oc.tuning.antilag;
+    jt["damper_front"] = oc.tuning.damper_front;
+    jt["damper_rear"] = oc.tuning.damper_rear;
+    jt["diff_lock"] = oc.tuning.diff_lock;
+    jt["wheelie_bar"] = oc.tuning.wheelie_bar;
+    jt["shift_light_custom"] = oc.tuning.shift_light_custom;
+    jt["shift_yellow_rpm"] = oc.tuning.shift_yellow_rpm;
+    jt["shift_green_rpm"] = oc.tuning.shift_green_rpm;
+    jt["shift_red_rpm"] = oc.tuning.shift_red_rpm;
+    jc["tuning"] = jt;
+
+    jc["unlocked_items"] = nlohmann::json::array();
+    for (const auto& ui : oc.unlocked_items) {
+        jc["unlocked_items"].push_back(ui);
+    }
+
+    jc["engine_kits"] = nlohmann::json::object();
+    for (const auto& [engine, k] : oc.engine_kits) {
+        jc["engine_kits"][engine] = {{"intake_id", k.intake_id},       {"exhaust_id", k.exhaust_id}, {"camshaft_id", k.camshaft_id},
+                                     {"internals_id", k.internals_id}, {"ecu_id", k.ecu_id},         {"fi_id", k.fi_id},
+                                     {"intercooler_id", k.intercooler_id}, {"oil_cooler_id", k.oil_cooler_id}, {"fuel_cooler_id", k.fuel_cooler_id}};
+    }
+
+    jc["wins"] = oc.wins;
+    jc["losses"] = oc.losses;
+    jc["best_quarter_sec"] = oc.best_quarter_sec;
+    jc["best_half_sec"] = oc.best_half_sec;
+    jc["best_mile_sec"] = oc.best_mile_sec;
+    jc["best_trap_kmh"] = oc.best_trap_kmh;
+    return jc;
+}
+
+}  // namespace
 
 namespace {
 
-void GrantStarterCollection(const GameDatabase& db, PlayerSaveData& save) {
-    const char* starter_ids[] = {
-        "car_001_r34",
-        "car_004_supra_mk4",
-        "car_006_rx7_fd",
-        "car_010_civic_ek9",
-        "car_021_charger_69",
-        "car_036_m3_e30",
-        "car_050_911_930",
-        "car_061_saxo_cup"
-    };
-    for (const char* cid : starter_ids) {
-        bool already_have = false;
-        for (const auto& g : save.garage) {
-            if (g.car_id == cid) { already_have = true; break; }
-        }
-        if (already_have) continue;
-        const CarDef* cdef = db.FindCar(cid);
-        if (cdef != nullptr) {
-            OwnedCar oc = db.CreateStockOwnedCar(*cdef, save.next_uid++);
-            save.garage.push_back(std::move(oc));
-        }
+// Android keeps these in the private folder of the app, reached through raylib
+bool ReadText(const std::string& path, std::string& out) {
+#ifdef __ANDROID__
+    char* text = LoadFileText(path.c_str());
+    if (text == nullptr) return false;
+    out = text;
+    UnloadFileText(text);
+    return true;
+#else
+    std::ifstream f(path, std::ios::binary);
+    if (!f.is_open()) return false;
+    out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    return true;
+#endif
+}
+
+bool WriteText(const std::string& path, std::string text) {
+#ifdef __ANDROID__
+    return SaveFileText(path.c_str(), text.data());
+#else
+    const std::filesystem::path fs_path(path);
+    if (fs_path.has_parent_path()) {
+        std::error_code ec;
+        std::filesystem::create_directories(fs_path.parent_path(), ec);
     }
-    if (save.garage.empty() && !db.Cars().empty()) {
-        save.garage.push_back(db.CreateStockOwnedCar(db.Cars().front(), save.next_uid++));
-    }
+    std::ofstream f(path, std::ios::trunc | std::ios::binary);
+    if (!f.is_open()) return false;
+    f << text;
+    return static_cast<bool>(f);
+#endif
+}
+
+std::string InSaveFolder(const std::string& name) {
+#ifdef __SWITCH__
+    return "sdmc:/switch/drag_racing/" + name;
+#else
+    return name;
+#endif
 }
 
 }  // namespace
 
-void SaveManager::ResetToNewGame(const GameDatabase& db, PlayerSaveData& out_save) const {
-    out_save = PlayerSaveData{};
-    out_save.money = 125000;
-    out_save.next_uid = 1;
-    out_save.unlocked_tier = 1;
-    out_save.starter_pack_granted = true;
-    out_save.hud_style = HudStyle::ANALOG_CLASSIC;
+std::string SaveManager::SlotPath(int slot) { return InSaveFolder(slot == 0 ? std::string("save.json") : "save_" + std::to_string(slot + 1) + ".json"); }
 
-    GrantStarterCollection(db, out_save);
-    if (!out_save.garage.empty()) {
-        out_save.active_car_uid = out_save.garage.front().uid;
-    }
+void SaveManager::SelectSlot(int slot) {
+    slot_ = std::clamp(slot, 0, kSlots - 1);
+    WriteText(InSaveFolder("slot.txt"), std::to_string(slot_));
+}
+
+bool SaveManager::HasGame(int slot) const {
+    std::string text;
+    return ReadText(SlotPath(slot), text) && text.size() > 2;
+}
+
+void SaveManager::DeleteSlot(int slot) const {
+#ifdef __ANDROID__
+    WriteText(SlotPath(slot), "");
+#else
+    std::error_code ec;
+    std::filesystem::remove(SlotPath(slot), ec);
+#endif
+}
+
+bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_save) {
+    std::string text;
+    if (ReadText(InSaveFolder("slot.txt"), text) && !text.empty() && text[0] >= '0' && text[0] < '0' + kSlots) slot_ = text[0] - '0';
+    if (LoadSlot(db, slot_, out_save)) return true;
+    if (HasGame(slot_) && ReadText(SlotPath(slot_), text)) WriteText(SlotPath(slot_) + ".danificado", text);  // unreadable: keep a copy before starting again
+    ResetToNewGame(out_save);
+    Save(out_save);
+    return false;
+}
+
+void SaveManager::ResetToNewGame(PlayerSaveData& out_save) const {
+    out_save = PlayerSaveData{};
+    out_save.money = 0;
+    out_save.next_uid = 1;
+    out_save.choosing_starter = true;
+}
+
+void SaveManager::StartNewGame(const GameDatabase& db, const StarterDef& starter, PlayerSaveData& out_save) const {
+    const CarDef* def = db.FindCar(starter.car_id);
+    if (def == nullptr) return;
+    const HudStyle hud = out_save.hud_style;
+    out_save = PlayerSaveData{};
+    out_save.hud_style = hud;
+    out_save.money = starter.money;
+    out_save.next_uid = 2;
+    out_save.active_car_uid = 1;
+    out_save.garage.push_back(db.CreateStockOwnedCar(*def, 1));
 }
 
 void SaveManager::EnsurePlayableState(const GameDatabase& db, PlayerSaveData& save_data) const {
+    if (save_data.choosing_starter) return;
     // Prevent soft-lock if player lost their last car in Pink Slips and cannot afford the cheapest car
     int cheapest_price = 5200;
     for (const auto& c : db.Cars()) {
@@ -102,40 +416,30 @@ void SaveManager::EnsurePlayableState(const GameDatabase& db, PlayerSaveData& sa
     }
 }
 
-bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_save) {
-    nlohmann::json j;
-#ifdef __ANDROID__
-    char* raw_txt = LoadFileText("save.json");
-    if (raw_txt == nullptr) {
-        ResetToNewGame(db, out_save);
-        Save(out_save);
-        return true;
-    }
+bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out_save) const {
+    std::string text;
+    if (!ReadText(SlotPath(slot), text) || text.empty()) return false;
     try {
-        j = nlohmann::json::parse(raw_txt);
-        UnloadFileText(raw_txt);
-#else
-    std::string path = GetSaveFilePath();
-    std::ifstream f(path);
-    if (!f.is_open()) {
-        ResetToNewGame(db, out_save);
-        Save(out_save);
-        return true;
-    }
-
-    try {
-        f >> j;
-#endif
+        const nlohmann::json j = nlohmann::json::parse(text);
 
         PlayerSaveData loaded;
         loaded.money = j.value("money", int64_t(18500));
         loaded.active_car_uid = j.value("active_car_uid", 1);
         loaded.next_uid = j.value("next_uid", 2);
-        loaded.unlocked_tier = std::clamp(j.value("unlocked_tier", 1), 1, 6);
+        if (j.contains("career_tier") && j["career_tier"].is_object()) {
+            for (const auto& [id, tier] : j["career_tier"].items()) loaded.career_tier[id] = std::max(1, tier.get<int>());
+        } else if (!db.Careers().empty()) {
+            // Saves from before the three careers: six long tiers became ten shorter ones
+            static constexpr int kNewTier[7] = {1, 1, 4, 6, 7, 8, 9};
+            loaded.career_tier[db.Careers().front().id] = kNewTier[std::clamp(j.value("unlocked_tier", 1), 1, 6)];
+        }
         loaded.total_wins = j.value("total_wins", 0);
         loaded.total_losses = j.value("total_losses", 0);
         loaded.pinkslips_won = j.value("pinkslips_won", 0);
         loaded.pinkslips_lost = j.value("pinkslips_lost", 0);
+        loaded.traction_help = j.value("traction_help", false);
+        loaded.last_career = j.value("last_career", loaded.last_career);
+        loaded.bracket_round = std::max(0, j.value("bracket_round", 0));
         loaded.hud_style = static_cast<HudStyle>(std::clamp(j.value("hud_style", 0), 0, 3));
 
         if (j.contains("defeated_rivals") && j["defeated_rivals"].is_array()) {
@@ -146,134 +450,45 @@ bool SaveManager::LoadOrInitialize(const GameDatabase& db, PlayerSaveData& out_s
 
         if (j.contains("garage") && j["garage"].is_array()) {
             for (const auto& jc : j["garage"]) {
-                std::string cid = jc.value("car_id", "");
-                const CarDef* cdef = db.FindCar(cid);
-                if (cdef == nullptr) continue;
-
-                OwnedCar oc = db.CreateStockOwnedCar(*cdef, jc.value("uid", loaded.next_uid++));
-                std::string eid = jc.value("engine_id", cdef->stock_engine_id);
-                if (db.FindEngine(eid) != nullptr) oc.engine_id = eid;
-
-                oc.intake_id = jc.value("intake_id", oc.intake_id);
-                oc.exhaust_id = jc.value("exhaust_id", oc.exhaust_id);
-                oc.camshaft_id = jc.value("camshaft_id", oc.camshaft_id);
-                oc.internals_id = jc.value("internals_id", oc.internals_id);
-                oc.ecu_id = jc.value("ecu_id", oc.ecu_id);
-                oc.weight_id = jc.value("weight_id", oc.weight_id);
-                oc.brakes_id = jc.value("brakes_id", oc.brakes_id);
-                oc.clutch_id = jc.value("clutch_id", oc.clutch_id);
-                oc.tires_id = jc.value("tires_id", oc.tires_id);
-                oc.fi_id = jc.value("fi_id", oc.fi_id);
-                oc.nos_id = jc.value("nos_id", oc.nos_id);
-
-                oc.bodykit_preset = std::clamp(jc.value("bodykit_preset", 0), 0, 4);
-                oc.front_bumper_style = jc.value("front_bumper_style", 0);
-                oc.rear_bumper_style = jc.value("rear_bumper_style", 0);
-                oc.side_skirt_style = jc.value("side_skirt_style", 0);
-                oc.hood_style = jc.value("hood_style", 0);
-                oc.spoiler_style = jc.value("spoiler_style", oc.spoiler_style);
-                oc.headlights_style = jc.value("headlights_style", 0);
-                oc.taillights_style = jc.value("taillights_style", 0);
-                oc.rims_style = jc.value("rims_style", 0);
-                oc.exhaust_visual_style = jc.value("exhaust_visual_style", 0);
-                oc.interior_style = jc.value("interior_style", 0);
-
-                oc.rim_size_inch = std::clamp(jc.value("rim_size_inch", 17), 14, 21);
-                oc.tire_profile = std::clamp(jc.value("tire_profile", 0.45f), 0.28f, 0.65f);
-                if (jc.contains("rim_color")) oc.rim_color = JsonToColor(jc["rim_color"], oc.rim_color);
-                if (jc.contains("paint_color")) oc.paint_color = JsonToColor(jc["paint_color"], oc.paint_color);
-                if (jc.contains("pearl_color")) oc.pearl_color = JsonToColor(jc["pearl_color"], oc.pearl_color);
-                oc.paint_finish = static_cast<PaintFinish>(std::clamp(jc.value("paint_finish", 1), 0, 3));
-                oc.window_tint = std::clamp(jc.value("window_tint", 0.35f), 0.10f, 0.92f);
-                oc.neon_enabled = jc.value("neon_enabled", false);
-                if (jc.contains("neon_color")) oc.neon_color = JsonToColor(jc["neon_color"], oc.neon_color);
-
-                if (jc.contains("vinyls") && jc["vinyls"].is_array()) {
-                    oc.vinyls.clear();
-                    for (const auto& jv : jc["vinyls"]) {
-                        VinylLayer vl;
-                        vl.shape = jv.value("shape", 0);
-                        vl.pos_x = jv.value("pos_x", 0.5f);
-                        vl.pos_y = jv.value("pos_y", 0.42f);
-                        vl.scale_x = jv.value("scale_x", 0.35f);
-                        vl.scale_y = jv.value("scale_y", 0.16f);
-                        vl.rotation_deg = jv.value("rotation_deg", 0.0f);
-                        if (jv.contains("color")) vl.color = JsonToColor(jv["color"], vl.color);
-                        oc.vinyls.push_back(vl);
-                    }
-                }
-
-                if (jc.contains("tuning")) {
-                    const auto& jt = jc["tuning"];
-                    if (jt.contains("gear_ratios") && jt["gear_ratios"].is_array() && !jt["gear_ratios"].empty()) {
-                        oc.tuning.gear_ratios.clear();
-                        for (const auto& gr : jt["gear_ratios"]) {
-                            oc.tuning.gear_ratios.push_back(gr.get<float>());
-                        }
-                    }
-                    oc.tuning.final_drive = jt.value("final_drive", oc.tuning.final_drive);
-                    oc.tuning.ride_height_offset_mm = jt.value("ride_height_offset_mm", 0.0f);
-                    oc.tuning.suspension_stiffness = jt.value("suspension_stiffness", 0.55f);
-                    oc.tuning.tire_pressure_psi = jt.value("tire_pressure_psi", 28.0f);
-                    oc.tuning.boost_target_bar = jt.value("boost_target_bar", oc.tuning.boost_target_bar);
-                    oc.tuning.launch_control_rpm = jt.value("launch_control_rpm", oc.tuning.launch_control_rpm);
-                }
-
-                if (jc.contains("unlocked_items") && jc["unlocked_items"].is_array()) {
-                    for (const auto& ui : jc["unlocked_items"]) {
-                        oc.unlocked_items.insert(ui.get<std::string>());
-                    }
-                }
-
-                oc.wins = jc.value("wins", 0);
-                oc.losses = jc.value("losses", 0);
-                oc.best_quarter_sec = jc.value("best_quarter_sec", 0.0f);
-                oc.best_half_sec = jc.value("best_half_sec", 0.0f);
-                oc.best_trap_kmh = jc.value("best_trap_kmh", 0.0f);
-
+                OwnedCar oc;
+                if (!CarFromJson(db, jc, loaded.next_uid++, oc)) continue;
                 loaded.next_uid = std::max(loaded.next_uid, oc.uid + 1);
                 loaded.garage.push_back(std::move(oc));
             }
         }
 
-        EnsurePlayableState(db, loaded);
-        loaded.starter_pack_granted = j.value("starter_pack_granted", false);
-        bool upgraded = false;
-        if (!loaded.starter_pack_granted) {
-            GrantStarterCollection(db, loaded);
-            loaded.money = std::max<int64_t>(loaded.money, 125000);
-            loaded.starter_pack_granted = true;
-            upgraded = true;
+        if (j.contains("setups") && j["setups"].is_array()) {
+            for (const auto& js : j["setups"]) {
+                SavedSetup setup;
+                setup.name = js.value("name", "Setup");
+                if (js.contains("car") && CarFromJson(db, js["car"], 0, setup.car)) loaded.setups.push_back(std::move(setup));
+            }
         }
+
+        loaded.choosing_starter = j.value("choosing_starter", false);
+        EnsurePlayableState(db, loaded);
         out_save = std::move(loaded);
-        if (upgraded) Save(out_save);
         return true;
     } catch (...) {
-        ResetToNewGame(db, out_save);
-        Save(out_save);
         return false;
     }
 }
 
 bool SaveManager::Save(const PlayerSaveData& save_data) const {
     try {
-        std::string path = GetSaveFilePath();
-        std::filesystem::path fs_path(path);
-        if (fs_path.has_parent_path() && !fs_path.parent_path().empty()) {
-            std::error_code ec;
-            std::filesystem::create_directories(fs_path.parent_path(), ec);
-        }
-
         nlohmann::json j;
         j["money"] = save_data.money;
         j["active_car_uid"] = save_data.active_car_uid;
         j["next_uid"] = save_data.next_uid;
-        j["unlocked_tier"] = save_data.unlocked_tier;
+        j["career_tier"] = save_data.career_tier;
         j["total_wins"] = save_data.total_wins;
         j["total_losses"] = save_data.total_losses;
         j["pinkslips_won"] = save_data.pinkslips_won;
         j["pinkslips_lost"] = save_data.pinkslips_lost;
-        j["starter_pack_granted"] = save_data.starter_pack_granted;
+        j["choosing_starter"] = save_data.choosing_starter;
+        j["traction_help"] = save_data.traction_help;
+        j["last_career"] = save_data.last_career;
+        j["bracket_round"] = save_data.bracket_round;
         j["hud_style"] = static_cast<int>(save_data.hud_style);
         j["defeated_rivals"] = nlohmann::json::array();
         for (const auto& r : save_data.defeated_rivals) {
@@ -282,90 +497,12 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
 
         j["garage"] = nlohmann::json::array();
         for (const auto& oc : save_data.garage) {
-            nlohmann::json jc;
-            jc["uid"] = oc.uid;
-            jc["car_id"] = oc.car_id;
-            jc["engine_id"] = oc.engine_id;
-            jc["intake_id"] = oc.intake_id;
-            jc["exhaust_id"] = oc.exhaust_id;
-            jc["camshaft_id"] = oc.camshaft_id;
-            jc["internals_id"] = oc.internals_id;
-            jc["ecu_id"] = oc.ecu_id;
-            jc["weight_id"] = oc.weight_id;
-            jc["brakes_id"] = oc.brakes_id;
-            jc["clutch_id"] = oc.clutch_id;
-            jc["tires_id"] = oc.tires_id;
-            jc["fi_id"] = oc.fi_id;
-            jc["nos_id"] = oc.nos_id;
-
-            jc["bodykit_preset"] = oc.bodykit_preset;
-            jc["front_bumper_style"] = oc.front_bumper_style;
-            jc["rear_bumper_style"] = oc.rear_bumper_style;
-            jc["side_skirt_style"] = oc.side_skirt_style;
-            jc["hood_style"] = oc.hood_style;
-            jc["spoiler_style"] = oc.spoiler_style;
-            jc["headlights_style"] = oc.headlights_style;
-            jc["taillights_style"] = oc.taillights_style;
-            jc["rims_style"] = oc.rims_style;
-            jc["exhaust_visual_style"] = oc.exhaust_visual_style;
-            jc["interior_style"] = oc.interior_style;
-
-            jc["rim_size_inch"] = oc.rim_size_inch;
-            jc["tire_profile"] = oc.tire_profile;
-            jc["rim_color"] = ColorToJson(oc.rim_color);
-            jc["paint_color"] = ColorToJson(oc.paint_color);
-            jc["pearl_color"] = ColorToJson(oc.pearl_color);
-            jc["paint_finish"] = static_cast<int>(oc.paint_finish);
-            jc["window_tint"] = oc.window_tint;
-            jc["neon_enabled"] = oc.neon_enabled;
-            jc["neon_color"] = ColorToJson(oc.neon_color);
-
-            jc["vinyls"] = nlohmann::json::array();
-            for (const auto& vl : oc.vinyls) {
-                nlohmann::json jv;
-                jv["shape"] = vl.shape;
-                jv["pos_x"] = vl.pos_x;
-                jv["pos_y"] = vl.pos_y;
-                jv["scale_x"] = vl.scale_x;
-                jv["scale_y"] = vl.scale_y;
-                jv["rotation_deg"] = vl.rotation_deg;
-                jv["color"] = ColorToJson(vl.color);
-                jc["vinyls"].push_back(jv);
-            }
-
-            nlohmann::json jt;
-            jt["gear_ratios"] = oc.tuning.gear_ratios;
-            jt["final_drive"] = oc.tuning.final_drive;
-            jt["ride_height_offset_mm"] = oc.tuning.ride_height_offset_mm;
-            jt["suspension_stiffness"] = oc.tuning.suspension_stiffness;
-            jt["tire_pressure_psi"] = oc.tuning.tire_pressure_psi;
-            jt["boost_target_bar"] = oc.tuning.boost_target_bar;
-            jt["launch_control_rpm"] = oc.tuning.launch_control_rpm;
-            jc["tuning"] = jt;
-
-            jc["unlocked_items"] = nlohmann::json::array();
-            for (const auto& ui : oc.unlocked_items) {
-                jc["unlocked_items"].push_back(ui);
-            }
-
-            jc["wins"] = oc.wins;
-            jc["losses"] = oc.losses;
-            jc["best_quarter_sec"] = oc.best_quarter_sec;
-            jc["best_half_sec"] = oc.best_half_sec;
-            jc["best_trap_kmh"] = oc.best_trap_kmh;
-
-            j["garage"].push_back(jc);
+            j["garage"].push_back(CarToJson(oc));
         }
 
-        std::string dumped = j.dump(2);
-#ifdef __ANDROID__
-        return SaveFileText("save.json", dumped.data());
-#else
-        std::ofstream f(path, std::ios::trunc);
-        if (!f.is_open()) return false;
-        f << dumped;
-        return true;
-#endif
+        j["setups"] = nlohmann::json::array();
+        for (const auto& setup : save_data.setups) j["setups"].push_back({{"name", setup.name}, {"car", CarToJson(setup.car)}});
+        return WriteText(SlotPath(slot_), j.dump(2));
     } catch (...) {
         return false;
     }

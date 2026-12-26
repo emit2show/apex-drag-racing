@@ -14,13 +14,51 @@ public:
 
     const std::vector<CarDef>& Cars() const { return cars_; }
     const std::vector<EngineDef>& Engines() const { return engines_; }
-    const std::vector<CareerTierDef>& CareerTiers() const { return career_tiers_; }
+    const std::vector<StarterDef>& Starters() const { return starters_; }
+    const std::vector<CareerDef>& Careers() const { return careers_; }
 
     const CarDef* FindCar(const std::string& id) const;
     const EngineDef* FindEngine(const std::string& id) const;
     const MechPartDef* FindMechPart(const std::string& id) const;
     const ForcedInductionDef* FindForcedInduction(const std::string& id) const;
     const NitrousDef* FindNitrous(const std::string& id) const;
+    const GearboxDef* FindGearbox(const std::string& id) const;
+    const std::vector<GearboxDef>& Gearboxes() const { return gearboxes_; }
+    // Fits a gearbox: loads its ratios and a final drive matched to the car's top speed
+    void InstallGearbox(OwnedCar& car, const std::string& gearbox_id) const;
+    const WheelArtSheet& WheelArt() const { return wheel_art_; }
+    const std::vector<VisualPartDef>& VisualParts(const std::string& category) const;
+    const BodyKitDef* FindBodyKit(int style) const;
+    const std::vector<DrivetrainDef>& Drivetrains() const { return drivetrains_; }
+    const DrivetrainDef* FindDrivetrain(const std::string& type) const {
+        for (const auto& d : drivetrains_) {
+            if (d.type == type) return &d;
+        }
+        return nullptr;
+    }
+    const std::vector<FuelDef>& Fuels() const { return fuels_; }
+    const FuelDef* FindFuel(const std::string& id) const {
+        for (const auto& f : fuels_) {
+            if (f.id == id) return &f;
+        }
+        return nullptr;
+    }
+    const std::vector<HelpSection>& Help() const { return help_; }
+    const std::vector<TrackPlace>& Places() const { return places_; }
+    // Weather of a race: the same number always gives the same day
+    RaceConditions RollConditions(uint32_t day) const;
+    // Parts and labour to make a worn part new again
+    int RepairPrice(const OwnedCar& car, WearPart part) const;
+
+    static constexpr int kMaxBottles = 4;
+    // Cost of going from the bottles a car has to this number of them; each extra one costs a lot more
+    int BottlePrice(int owned, int wanted) const {
+        int total = 0;
+        for (const auto& [count, price] : bottle_prices_) total += (count > owned && count <= wanted) ? price : 0;
+        return total;
+    }
+    const VinylCatalog& Vinyls() const { return vinyls_; }
+    const std::vector<NamedColor>& Palette() const { return palette_; }
     const VisualPartDef* FindVisualPart(const std::string& category, int style_index) const;
 
     std::vector<const MechPartDef*> GetMechPartsByCategory(const std::string& category) const;
@@ -30,10 +68,21 @@ public:
 
     OwnedCar CreateStockOwnedCar(const CarDef& car_def, int uid) const;
     OwnedCar BuildRivalOwnedCar(const RivalDef& rival) const;
+    // The same rival on a given day: in the rain he leaves the slicks at home
+    OwnedCar BuildRivalOnDay(const RivalDef& rival, const RaceConditions& day) const;
     ComputedCarStats ComputeCarStats(const OwnedCar& owned) const;
-    float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active) const;
+    float SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float current_boost_bar, bool nitro_active, float air_density = 1.0f, CamProfile cam = CamProfile::AUTO) const;
+    // Engine speed at which this car changes to the hot cam, 0 if it has only one
+    float VtecPoint(const OwnedCar& owned) const;
+    // Octane that is missing for this map at full load; above zero the engine detonates
+    float KnockExcess(const OwnedCar& owned, float boost_bar, bool nitro_active, float air_c = 20.0f, float engine_c = 90.0f) const;
+    int PartStage(const std::string& id) const {
+        const MechPartDef* mp = FindMechPart(id);
+        return mp != nullptr ? mp->stage : 0;
+    }
 
 private:
+    static float CamFactor(const EngineDef& eng, float lookup_rpm, bool hot);
     float InterpolateRawTorque(const EngineDef& eng, float rpm) const;
 
     std::vector<CarDef> cars_;
@@ -41,8 +90,19 @@ private:
     std::vector<MechPartDef> mech_parts_;
     std::vector<ForcedInductionDef> forced_inductions_;
     std::vector<NitrousDef> nitrous_kits_;
+    std::vector<GearboxDef> gearboxes_;
     std::unordered_map<std::string, std::vector<VisualPartDef>> visual_parts_;
-    std::vector<CareerTierDef> career_tiers_;
+    std::vector<CareerDef> careers_;
+    std::vector<StarterDef> starters_;
+    std::vector<BodyKitDef> body_kits_;
+    std::vector<DrivetrainDef> drivetrains_;
+    std::vector<std::pair<int, int>> bottle_prices_;
+    std::vector<FuelDef> fuels_;
+    std::vector<TrackPlace> places_;
+    std::vector<HelpSection> help_;
+    VinylCatalog vinyls_;
+    std::vector<NamedColor> palette_;
+    WheelArtSheet wheel_art_;
 
     std::unordered_map<std::string, size_t> car_index_;
     std::unordered_map<std::string, size_t> engine_index_;

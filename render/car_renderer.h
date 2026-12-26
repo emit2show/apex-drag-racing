@@ -17,6 +17,11 @@ struct CarRenderPose {
     bool braking = false;
     bool headlights_on = true;
     float wheel_slip = 0.0f;
+    float wheel_speed_rad = 0.0f;     // Blurs the spokes at speed
+    float ambient = 1.0f;             // Scene brightness applied to the bodywork
+    float light_sweep = -1.0f;        // 0..1 position of a passing overhead light along the car, <0 = none
+    bool beam = true;                 // Long light cone in front of the headlights
+    bool reflection = false;          // Draw only the mirrored image below ground_screen_y (wet asphalt / polished floor)
 };
 
 struct CarRenderAnchors {
@@ -24,31 +29,56 @@ struct CarRenderAnchors {
     Vector2 exhaust_dir{-1.0f, 0.0f};
     Vector2 driven_tire_contact{0.0f, 0.0f};
     Vector2 engine_bay_pos{0.0f, 0.0f};
+    Vector2 body_origin{0.0f, 0.0f};  // rear bottom corner of the bodywork on screen
+    Vector2 body_size{0.0f, 0.0f};    // length and height in pixels
 };
 
 class CarRenderer {
 public:
     ~CarRenderer();
     void UnloadCachedTextures();
+    // Once per frame, before drawing: drops the car images not used for longest to keep memory bounded
+    void BeginFrame();
 
     CarRenderAnchors DrawCar(const GameDatabase& db,
                              const OwnedCar& owned,
                              const CarRenderPose& pose);
 
+    // Car parked on the polished showroom floor, with its mirror image
+    CarRenderAnchors DrawCarShowroom(const GameDatabase& db, const OwnedCar& owned, CarRenderPose pose);
+
+    // Radius of the rim as a share of the whole wheel
+    static float RimRatio(const ChassisDef& chassis, const OwnedCar& owned);
     static void DrawWheelShowcase(Vector2 center,
                                   float tire_r,
-                                  float tire_profile,
+                                  float rim_ratio,
                                   int rim_style,
                                   Color rim_col,
                                   Color caliper_col,
                                   float wheel_rot_rad,
                                   bool is_slick);
 
+    // Picture from data/, loaded the first time and kept while it is in use. nullptr if there is none,
+    // or if it is not in memory yet and may_load is off (menus keep scrolling smoothly that way)
+    const Texture2D* TryGetOptionalSprite(const std::string& relative_path, bool may_load = true);
+
 private:
-    const Texture2D* TryGetOptionalSprite(const std::string& relative_path);
+    CarRenderAnchors DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col);
+    void EnsureShaders();
+    void EnsureAtlases(const GameDatabase& db);
+
 
     std::unordered_map<std::string, Texture2D> sprite_cache_;
     std::unordered_map<std::string, bool> sprite_checked_;
+    std::unordered_map<std::string, unsigned int> sprite_last_use_;
+    unsigned int frame_index_ = 0;
+    bool atlases_checked_ = false;
+
+    bool shaders_ready_ = false;
+    Shader paint_sh_{};
+    Shader vinyl_sh_{};
+    Shader trim_sh_{};
+    Shader glass_sh_{};
 };
 
 }  // namespace drag

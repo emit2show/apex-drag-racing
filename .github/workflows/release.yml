@@ -1,4 +1,4 @@
-name: Build & Publish Switch (.nro) and Android (.apk)
+name: Build & Publish Switch (.nro), Android (.apk) and Windows (.zip)
 
 on:
   push:
@@ -14,21 +14,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 21 & Python Pillow
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Pillow & Android NDK
+      - name: Install Android NDK
         run: |
-          python3 -m pip install --break-system-packages pillow || pip install pillow
           yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" >/dev/null || true
 
       - name: Build Signed drag_racing.apk
-        env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: |
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
           chmod +x android/build_apk.sh
           ./android/build_apk.sh
 
@@ -63,25 +61,50 @@ jobs:
           name: switch-nro
           path: drag_racing.nro
 
-  publish-release:
-    needs: [ build-android, build-switch ]
+  build-windows:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+
+      - name: Build drag_racing.exe and pack it with its data
+        run: |
+          sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64-posix
+          cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-win -j4 --target drag_racing
+          mkdir -p "pack/Apex Drag Racing"
+          x86_64-w64-mingw32-strip build-win/drag_racing.exe
+          cp -r build-win/drag_racing.exe data "pack/Apex Drag Racing/"
+          (cd pack && zip -qr ../drag_racing.zip .)
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: android-apk
+          name: windows-zip
+          path: drag_racing.zip
+
+  # Publishes the version written in core/ota_updater.h (kAppVersion), once: raise it to release a new one
+  publish-release:
+    needs: [ build-android, build-switch, build-windows ]
+    if: ${{ always() && needs.build-switch.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
         with:
-          name: switch-nro
+          path: out
+          merge-multiple: true
 
-      - name: Create or Update Latest GitHub Release
+      - name: Publish GitHub Release if this version is new
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" drag_racing.apk drag_racing.nro \
-            --repo "${{ github.repository }}" \
-            --title "Apex Drag Racing 2.5D $TAG" \
-            --notes "Build automático (Android arm64-v8a APK + Nintendo Switch Homebrew NRO) a partir do commit ${{ github.sha }}." \
+          TAG=$(sed -n 's/.*kAppVersion = "\(.*\)";.*/\1/p' core/ota_updater.h)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "A versão $TAG já está publicada."
+            exit 0
+          fi
+          gh release create "$TAG" out/drag_racing.* \
+            --target "${{ github.sha }}" \
+            --title "Apex Drag Racing $TAG" \
+            --notes-file NOVIDADES.md \
             --latest

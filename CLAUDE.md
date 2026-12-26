@@ -30,6 +30,30 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 ## 6. Estrutura Modular Obrigatória
 - `core/` — Gestão da aplicação, carregamento da base de dados JSON, estado global do jogador, Save System (`sdmc:/switch/drag_racing/save.json` na Switch e `save.json` no PC) e mapeamento unificado de Input (Joy-Con / Pro Controller + Teclado).
 - `physics/` — Simulação longitudinal 2.5D em fixed timestep, transmissão manual obrigatória, embraiagem, launch control, burnout/aquecimento de pneus, Christmas Tree (tempo de reação + Red Light), sobreaquecimento/explosão do motor, IA dos rivais e cálculo de Dyno.
+  - `physics/auto_tune.*` simula corridas sem rival visível (`SimulateRun`), afina o carro sozinho (`AutoTune`) e dá conselhos (`AdviseCar`, `AdviseRun`).
+  - `RaceRules` leva as condições do dia, a ajuda de tração e o handicap. Os rivais têm `luck == 0`: não gastam peças nem detonam; `steady_rival` tira-lhes os erros (tabelas e simulações).
+  - Depois de mexer na física, gerar de novo `data/career.json` com `tools/career/`.
+- `core/car_care.cpp` — Condições do dia, octanas em falta (`KnockExcess`) e preço das reparações.
+- `ui/ui_tuning.cpp`, `ui/ui_help.cpp` — Afinação por separadores e Ajuda (textos em `data/help.json`).
 - `audio/` — Sintetizador de áudio procedural em tempo real via `AudioStream` do Raylib (harmónicos de 4 cil, 5 cil, 6 em linha, Boxer, V6, V8, V10, V12, W16 e Rotativo, escape desportivo, turbo spool, blow-off valve, screech de pneus e estouros de backfire).
 - `render/` — Renderizador vetorial/procedural 2.5D por camadas (suportando sprites PNG opcionais em `assets/`), pintura (sólida, metálica, perolada, mate), vinis multi-camada, néons com reflexo no asfalto, travões, interior/bancos/roll cage, transferência de peso/wheelie, fumo volumétrico, chamas de backfire/nitro e pista de drag detalhada.
 - `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 4 estilos de HUD selecionáveis.
+
+## Arte dos carros, kits e jantes
+- As imagens em `data/assets/cars/` e `data/assets/wheels.png`, e os ficheiros `data/car_anchors.json` e `data/wheels.json`, são gerados por `tools/build_sheet_art.py` a partir das folhas de fundo verde em `art/sheets/`. Não editar à mão.
+- Kits: `data/bodykits.json` tem nome e preço; os que cada carro tem vêm de `data/car_anchors.json` (`kits`).
+- Janelas e botões: tudo o que abre por cima de uma página usa `g_pad_menu.Begin/End` (`ui/ui_widgets.h`), para funcionar com o comando.
+
+## Vinis, carreiras e sons
+- Cenários: `tools/build_scenery.py` gera `data/assets/scenery/` (paisagem ao meio-dia em duas camadas, luzes da noite e céus). A hora e o clima são cores aplicadas por cima em `TrackRenderer::LookOf`. `drag_racing --cenarios <pasta>` tira uma fotografia de cada pista e clima.
+- Android: `GERAR_APK.bat` gera o apk e `TESTAR_APK.bat` experimenta-o num emulador do Android Studio (toques, fotografias e registo em `build-android/test`). Em Android não há ficheiros antes de `InitWindow()`, e `BeginScissorMode` ignora as faixas pretas do ecrã.
+- Vinis: `tools/build_vinyls.py` gera `data/assets/vinyls.png` (campos de distância) e `data/vinyls.json`. O editor está em `ui/vinyl_editor.cpp` e as cores prontas em `data/palette.json`.
+- Carreiras: `data/career.json` é gerado. Depois de mexer na física, nos carros ou nas peças, compilar `tools/career/times.cpp`, guardar a saída numa tabela e correr `python3 tools/career/build_career.py <tabela>`.
+  São seis carreiras: `quarter`, `half` e `mile` aceitam qualquer carro (e têm de vir primeiro, por esta ordem); as `class_*` têm `"class"` em cada tier e só aceitam carros dessa classe.
+- Classes: `physics/car_class.cpp` dá o índice (100 a 999) por uma corrida ideal. Conta peças, pressão, mapa e combustível; não conta afinação de caixa, suspensão, pneus nem desgaste. Os menus usam `IndexOf()`, que guarda os resultados. Se mudar, refazer a tabela e a carreira.
+- VTEC: `vtec_rpm` e `vtec_step` em `data/engines.json`. A curva de binário do ficheiro é a da came certa em cada rotação; `CamFactor` tira a força da came errada.
+- Nenhuma caixa passa mudanças sozinha: é sempre o jogador (as de conversor são semiautomáticas).
+- O carro só se escolhe, só se repara e só se vende na Garagem (`HandleMyCars`).
+- Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
+- Som: `audio/engine_state.cpp` traduz o carro para `EngineSoundState`; a síntese está em `audio/engine_voice.cpp`.
+- `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder.

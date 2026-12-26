@@ -42,6 +42,17 @@ void InputManager::Poll(float dt) {
     s.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
     s.cancel = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_BACK);
     s.special_action = IsKeyPressed(KEY_F) || IsKeyPressed(KEY_X);
+    s.x_pressed = IsKeyPressed(KEY_X);
+    s.y_pressed = IsKeyPressed(KEY_F) || IsKeyPressed(KEY_DELETE);
+    auto axis = [](int neg, int pos) { return (IsKeyDown(pos) ? 1.0f : 0.0f) - (IsKeyDown(neg) ? 1.0f : 0.0f); };
+    s.left_stick = Vector2{axis(KEY_A, KEY_D), axis(KEY_W, KEY_S)};
+    s.right_stick = Vector2{axis(KEY_J, KEY_L), axis(KEY_I, KEY_K)};
+    s.l_held = IsKeyDown(KEY_Q);
+    s.r_held = IsKeyDown(KEY_E);
+    s.zl_held = IsKeyDown(KEY_Z);
+    s.zr_held = IsKeyDown(KEY_C);
+    s.plus_pressed = IsKeyPressed(KEY_P) || IsKeyPressed(KEY_KP_ADD);
+    s.minus_pressed = IsKeyPressed(KEY_O) || IsKeyPressed(KEY_KP_SUBTRACT);
     s.pause_pressed = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P) || IsKeyPressed(KEY_BACK);
 
     // Gamepad / Nintendo Switch Joy-Con & Pro Controller
@@ -64,6 +75,10 @@ void InputManager::Poll(float dt) {
 
         s.throttle = std::max(s.throttle, zr_axis);
         s.brake = std::max(s.brake, zl_axis);
+
+        // The Switch triggers are on/off: the right stick gives a true analogue throttle
+        const float ry = -GetGamepadAxisMovement(gp, GAMEPAD_AXIS_RIGHT_Y);
+        if (ry > 0.12f) s.throttle = std::max(s.throttle, std::clamp((ry - 0.12f) / 0.80f, 0.0f, 1.0f));
 
         // L bumper = Clutch (Embraiagem)
         if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1)) {
@@ -88,23 +103,24 @@ void InputManager::Poll(float dt) {
         // Minus button cycles HUD style
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_MIDDLE_LEFT)) {
             s.hud_cycle_pressed = true;
+            s.minus_pressed = true;
         }
 
         // Plus button pauses / starts race
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_MIDDLE_RIGHT)) {
             s.pause_pressed = true;
+            s.plus_pressed = true;
         }
 
-        // Menu navigation via D-Pad & Left Stick with auto-repeat
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_UP)) s.nav_up = true;
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_DOWN)) s.nav_down = true;
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_LEFT)) s.nav_left = true;
-        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) s.nav_right = true;
-
+        // Menu navigation via D-Pad & Left Stick: a held direction repeats, so sliders can be swept
         float lx = GetGamepadAxisMovement(gp, GAMEPAD_AXIS_LEFT_X);
         float ly = GetGamepadAxisMovement(gp, GAMEPAD_AXIS_LEFT_Y);
         int sx = (lx > 0.55f) ? 1 : ((lx < -0.55f) ? -1 : 0);
         int sy = (ly > 0.55f) ? 1 : ((ly < -0.55f) ? -1 : 0);
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_LEFT)) sx = -1;
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) sx = 1;
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_UP)) sy = -1;
+        if (IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_FACE_DOWN)) sy = 1;
 
         if (sx != 0) {
             if (sx != last_stick_x_) {
@@ -151,6 +167,27 @@ void InputManager::Poll(float dt) {
             s.special_action = true;
         }
 
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_UP)) s.x_pressed = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_FACE_LEFT)) s.y_pressed = true;
+
+        auto stick = [&](int ax, int ay) {
+            Vector2 v{GetGamepadAxisMovement(gp, ax), GetGamepadAxisMovement(gp, ay)};
+            const float len = std::sqrt(v.x * v.x + v.y * v.y);
+            if (len < 0.16f) return Vector2{0.0f, 0.0f};
+            const float k = std::min(1.0f, (len - 0.16f) / 0.80f) / len;
+            return Vector2{v.x * k, v.y * k};
+        };
+        const Vector2 ls = stick(GAMEPAD_AXIS_LEFT_X, GAMEPAD_AXIS_LEFT_Y);
+        const Vector2 rs = stick(GAMEPAD_AXIS_RIGHT_X, GAMEPAD_AXIS_RIGHT_Y);
+        // The triggers of the Switch are only on or off: the left stick feeds the throttle in little by little
+        if (race_touch_active_) s.throttle = std::max(s.throttle, std::clamp(-ls.y * 1.1f, 0.0f, 1.0f));
+        s.left_stick = Vector2{s.left_stick.x + ls.x, s.left_stick.y + ls.y};
+        s.right_stick = Vector2{s.right_stick.x + rs.x, s.right_stick.y + rs.y};
+        s.l_held = s.l_held || IsGamepadButtonDown(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
+        s.r_held = s.r_held || IsGamepadButtonDown(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_1);
+        s.zl_held = s.zl_held || zl_axis > 0.4f;
+        s.zr_held = s.zr_held || zr_axis > 0.4f;
+
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1)) s.tab_prev = true;
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_1)) s.tab_next = true;
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_2)) s.subtab_prev = true;
@@ -160,7 +197,9 @@ void InputManager::Poll(float dt) {
     int touch_cnt = GetTouchPointCount();
     if (touch_cnt > 0) s.using_touch = true;
 #ifdef __ANDROID__
-    s.using_touch = true;
+    s.using_touch = touch_cnt > 0 || gp < 0;
+    // The finger is gone: without this the last button touched would stay lit
+    if (touch_cnt == 0 && !IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) SetMousePosition(-1000, -1000);
 #endif
 
     bool t_up = false, t_down = false, t_stage = false, t_hud = false, t_pause = false;
@@ -189,6 +228,11 @@ void InputManager::Poll(float dt) {
     prev_touch_stage_ = t_stage;
     prev_touch_hud_ = t_hud;
     prev_touch_pause_ = t_pause;
+
+    // A foot needs a moment to reach the floor, a button does not
+    if (s.throttle > throttle_ramp_) throttle_ramp_ = std::min(s.throttle, throttle_ramp_ + dt / 0.16f);
+    else throttle_ramp_ = s.throttle;
+    s.throttle = throttle_ramp_;
 
     state_ = s;
 }

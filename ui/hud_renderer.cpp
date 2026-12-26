@@ -1,4 +1,6 @@
 #include "hud_renderer.h"
+#include "ui_text.h"
+#include "../render/fx_textures.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,76 +19,61 @@ const char* HudRenderer::GetHudStyleName(HudStyle style) {
 }
 
 void HudRenderer::DrawAnalogClassic(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const {
-    Vector2 center{static_cast<float>(sw - 148), static_cast<float>(sh - 134)};
-    float radius = 108.0f;
+    const Vector2 c{static_cast<float>(sw - 136), static_cast<float>(sh - 132)};
+    const float r = 118.0f;
+    const int max_k = std::clamp(static_cast<int>(std::ceil((stats.max_rpm + 200.0f) / 1000.0f)), 5, 13);
+    const float dial = static_cast<float>(max_k) * 1000.0f;
+    auto deg_at = [&](float rpm) { return 135.0f + std::clamp(rpm / dial, 0.0f, 1.02f) * 270.0f; };
+    auto polar = [&](float deg, float rad) { return Vector2{c.x + std::cos(deg * 0.01745329f) * rad, c.y + std::sin(deg * 0.01745329f) * rad}; };
+    const bool shift_now = st.rpm >= st.lights.green;
 
-    int max_k = std::clamp(static_cast<int>(std::ceil((stats.max_rpm + 200.0f) / 1000.0f)), 5, 13);
-    float dial_max_rpm = static_cast<float>(max_k) * 1000.0f;
-    float red_start_deg = 135.0f + std::clamp(stats.redline_rpm / dial_max_rpm, 0.55f, 0.98f) * 260.0f;
+    DrawCircleV(c, r + 7.0f, Color{8, 10, 15, 235});
+    DrawRing(c, r + 2.0f, r + 6.0f, 0.0f, 360.0f, 64, shift_now ? Color{255, 60, 40, 255} : Color{78, 88, 112, 255});
+    DrawCircleGradient(static_cast<int>(c.x), static_cast<int>(c.y), r + 1.0f, Color{30, 34, 46, 250}, Color{11, 13, 19, 250});
 
-    DrawCircleV(center, radius + 6.0f, Color{42, 46, 54, 245});
-    DrawCircleV(center, radius, Color{16, 18, 24, 245});
-    DrawRing(center, radius - 12.0f, radius - 2.0f, red_start_deg, 395.0f, 16, Color{215, 35, 35, 225});
+    // Track, live arc, ideal shift window and red zone
+    DrawRing(c, r - 13.0f, r - 4.0f, 135.0f, 405.0f, 64, Color{38, 44, 60, 255});
+    DrawRing(c, r - 13.0f, r - 4.0f, deg_at(stats.redline_rpm), 405.0f, 16, Color{214, 34, 40, 255});
+    DrawRing(c, r - 13.0f, r - 4.0f, deg_at(st.lights.green), deg_at(std::max(st.lights.red, st.lights.green + 60.0f)), 8, Color{58, 236, 116, 255});
+    DrawRing(c, r - 19.0f, r - 15.0f, 135.0f, deg_at(st.rpm), 64, shift_now ? Color{255, 92, 60, 255} : Color{88, 190, 255, 255});
 
     for (int k = 0; k <= max_k; ++k) {
-        float t = static_cast<float>(k * 1000) / dial_max_rpm;
-        float deg = 135.0f + t * 260.0f;
-        float rad = deg * 0.01745329f;
-        Vector2 p0{center.x + std::cos(rad) * (radius - 16.0f), center.y + std::sin(rad) * (radius - 16.0f)};
-        Vector2 p1{center.x + std::cos(rad) * (radius - 3.0f), center.y + std::sin(rad) * (radius - 3.0f)};
-        Color tc = (k * 1000 >= stats.redline_rpm - 50.0f) ? Color{245, 60, 60, 255} : RAYWHITE;
-        DrawLineEx(p0, p1, 2.5f, tc);
-
-        char num[8];
-        std::snprintf(num, sizeof(num), "%d", k);
-        Vector2 pt{center.x + std::cos(rad) * (radius - 31.0f) - 5.0f, center.y + std::sin(rad) * (radius - 31.0f) - 7.0f};
-        DrawText(num, static_cast<int>(pt.x), static_cast<int>(pt.y), 14, tc);
+        const float d = deg_at(static_cast<float>(k) * 1000.0f);
+        const bool red = static_cast<float>(k) * 1000.0f >= stats.redline_rpm - 50.0f;
+        DrawLineEx(polar(d, r - 14.0f), polar(d, r - 3.0f), 3.0f, red ? Color{255, 220, 214, 255} : RAYWHITE);
+        if (k < max_k) DrawLineEx(polar(deg_at(k * 1000.0f + 500.0f), r - 10.0f), polar(deg_at(k * 1000.0f + 500.0f), r - 4.0f), 1.5f, Color{150, 160, 184, 255});
+        const char* n = TextFormat("%d", k);
+        const Vector2 p = polar(d, r - 33.0f);
+        DrawText(n, static_cast<int>(p.x - MeasureText(n, 19) * 0.5f), static_cast<int>(p.y - 9.0f), 19, red ? Color{255, 96, 90, 255} : Color{232, 238, 250, 255});
     }
 
-    // Exact Redline tick marker
-    float red_rad = red_start_deg * 0.01745329f;
-    DrawLineEx(Vector2{center.x + std::cos(red_rad) * (radius - 20.0f), center.y + std::sin(red_rad) * (radius - 20.0f)},
-               Vector2{center.x + std::cos(red_rad) * (radius - 1.0f), center.y + std::sin(red_rad) * (radius - 1.0f)},
-               3.0f, Color{255, 215, 55, 255});
+    const float nd = deg_at(st.rpm);
+    DrawLineEx(polar(nd + 180.0f, 16.0f), polar(nd, r - 17.0f), 4.5f, Color{255, 58, 44, 255});
+    BeginBlendMode(BLEND_ADDITIVE);
+    DrawGlow(polar(nd, r - 26.0f), 22.0f, 22.0f, Color{255, 70, 40, 120});
+    if (shift_now) DrawGlow(c, r * 1.35f, r * 1.35f, Color{255, 50, 30, 70});
+    EndBlendMode();
+    DrawCircleV(c, 11.0f, Color{200, 206, 218, 255});
+    DrawCircleV(c, 6.0f, Color{60, 66, 80, 255});
 
-    // Shift light LED
-    bool shift_now = (st.rpm >= stats.redline_rpm * 0.94f);
-    DrawCircleV(Vector2{center.x, center.y - 46.0f}, 9.0f, shift_now ? Color{255, 45, 30, 255} : Color{50, 22, 22, 255});
-    if (shift_now) DrawCircleV(Vector2{center.x, center.y - 46.0f}, 16.0f, Color{255, 60, 30, 95});
-    DrawText(TextFormat("RED %.0f", stats.redline_rpm), static_cast<int>(center.x - 32), static_cast<int>(center.y - 30), 11, Color{235, 130, 130, 230});
+    const char* gear = (st.gear == 0) ? "N" : TextFormat("%d", st.gear);
+    DrawText(gear, static_cast<int>(c.x - MeasureText(gear, 40) * 0.5f), static_cast<int>(c.y - 66.0f), 40, shift_now ? Color{255, 96, 72, 255} : Color{255, 208, 64, 255});
+    const char* spd = TextFormat("%.0f", st.speed_mps * 3.6f);
+    DrawText(spd, static_cast<int>(c.x - MeasureText(spd, 38) * 0.5f), static_cast<int>(c.y + 24.0f), 38, RAYWHITE);
+    DrawText("km/h", static_cast<int>(c.x - MeasureText("km/h", 15) * 0.5f), static_cast<int>(c.y + 64.0f), 15, Color{160, 172, 198, 255});
 
-    // Sweeping red tachometer needle aligned 1:1 with numbered k*1000 ticks
-    float rpm_t = std::clamp(st.rpm / dial_max_rpm, 0.0f, 1.02f);
-    float needle_rad = (135.0f + rpm_t * 260.0f) * 0.01745329f;
-    Vector2 tip{center.x + std::cos(needle_rad) * (radius - 14.0f), center.y + std::sin(needle_rad) * (radius - 14.0f)};
-    DrawLineEx(center, tip, 4.0f, Color{245, 48, 42, 255});
-    DrawCircleV(center, 10.0f, Color{190, 196, 205, 255});
-
-    // Digital speed & gear inset inside dial
-    char spd_buf[32];
-    std::snprintf(spd_buf, sizeof(spd_buf), "%d", static_cast<int>(std::round(st.speed_mps * 3.6f)));
-    DrawText(spd_buf, static_cast<int>(center.x - 28), static_cast<int>(center.y + 24), 28, RAYWHITE);
-    DrawText("KM/H", static_cast<int>(center.x - 18), static_cast<int>(center.y + 56), 12, Color{170, 178, 190, 255});
-
-    char gear_buf[8];
-    if (st.gear == 0) std::snprintf(gear_buf, sizeof(gear_buf), "N");
-    else std::snprintf(gear_buf, sizeof(gear_buf), "%d", st.gear);
-    DrawRectangleRounded(Rectangle{center.x + 32.0f, center.y - 16.0f, 34.0f, 36.0f}, 0.2f, 4, Color{30, 34, 44, 255});
-    DrawText(gear_buf, static_cast<int>(center.x + 41), static_cast<int>(center.y - 11), 26, Color{250, 205, 45, 255});
-
-    // Secondary Analog Boost Dial
-    Vector2 bcenter{static_cast<float>(sw - 295), static_cast<float>(sh - 86)};
-    float br = 52.0f;
-    DrawCircleV(bcenter, br + 4.0f, Color{42, 46, 54, 240});
-    DrawCircleV(bcenter, br, Color{16, 18, 24, 245});
-    float boost_t = std::clamp(st.current_boost_bar / 2.6f, 0.0f, 1.0f);
-    float b_rad = (145.0f + boost_t * 250.0f) * 0.01745329f;
-    DrawLineEx(bcenter, Vector2{bcenter.x + std::cos(b_rad) * (br - 8.0f), bcenter.y + std::sin(b_rad) * (br - 8.0f)},
-               3.0f, Color{65, 205, 255, 255});
-    char b_txt[32];
-    std::snprintf(b_txt, sizeof(b_txt), "%.2f BAR", st.current_boost_bar);
-    DrawText(b_txt, static_cast<int>(bcenter.x - 30), static_cast<int>(bcenter.y + 18), 12, Color{150, 220, 255, 255});
-    DrawText("BOOST", static_cast<int>(bcenter.x - 22), static_cast<int>(bcenter.y - 32), 11, Color{165, 175, 185, 255});
+    if (stats.max_boost_bar > 0.05f) {
+        const Vector2 b{static_cast<float>(sw - 304), static_cast<float>(sh - 66)};
+        const float br = 44.0f;
+        const float full = std::max(1.0f, stats.max_boost_bar * 1.1f);
+        DrawCircleV(b, br + 5.0f, Color{8, 10, 15, 235});
+        DrawRing(b, br + 1.0f, br + 4.0f, 0.0f, 360.0f, 40, Color{78, 88, 112, 255});
+        DrawRing(b, br - 9.0f, br - 3.0f, 135.0f, 405.0f, 40, Color{38, 44, 60, 255});
+        DrawRing(b, br - 9.0f, br - 3.0f, 135.0f, 135.0f + std::clamp(st.current_boost_bar / full, 0.0f, 1.0f) * 270.0f, 40, Color{70, 204, 255, 255});
+        const char* bt = TextFormat("%.2f", st.current_boost_bar);
+        DrawText(bt, static_cast<int>(b.x - MeasureText(bt, 23) * 0.5f), static_cast<int>(b.y - 14.0f), 23, RAYWHITE);
+        DrawText("bar", static_cast<int>(b.x - MeasureText("bar", 13) * 0.5f), static_cast<int>(b.y + 12.0f), 13, Color{160, 172, 198, 255});
+    }
 }
 
 void HudRenderer::DrawDigitalJdm(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const {
@@ -130,12 +117,12 @@ void HudRenderer::DrawDigitalJdm(const VehicleSimState& st, const ComputedCarSta
     std::snprintf(gtxt, sizeof(gtxt), "%s", st.gear == 0 ? "N" : std::to_string(st.gear).c_str());
     DrawRectangleRounded(Rectangle{box.x + 346.0f, box.y + 68.0f, 48.0f, 54.0f}, 0.18f, 4, Color{28, 32, 38, 255});
     DrawText(gtxt, static_cast<int>(box.x + 360), static_cast<int>(box.y + 75), 38,
-             (st.rpm >= stats.redline_rpm * 0.94f) ? Color{255, 50, 50, 255} : Color{95, 255, 130, 255});
+             (st.rpm >= st.lights.green) ? Color{255, 50, 50, 255} : Color{95, 255, 130, 255});
 }
 
 void HudRenderer::DrawRacingMinimal(const VehicleSimState& st, const ComputedCarStats& stats, int sw, int sh) const {
     float w = 520.0f;
-    Rectangle panel{static_cast<float>(sw) * 0.5f - w * 0.5f, static_cast<float>(sh - 114), w, 98.0f};
+    Rectangle panel{static_cast<float>(sw) - w - 14.0f, static_cast<float>(sh - 170), w, 98.0f};
     DrawRectangleRounded(panel, 0.15f, 6, Color{14, 16, 22, 232});
     DrawRectangleRoundedLinesEx(panel, 0.15f, 6, 1.5f, Color{110, 120, 138, 200});
 
@@ -179,7 +166,7 @@ void HudRenderer::DrawNeonCyberpunk(const VehicleSimState& st, const ComputedCar
     DrawRing(center, r - 8.0f, r - 3.0f, red_deg, 395.0f, 16, Color{255, 45, 85, 230});
 
     float rpm_t = std::clamp(st.rpm / dial_max_rpm, 0.0f, 1.0f);
-    Color arc_c = (st.rpm >= stats.redline_rpm * 0.93f) ? Color{255, 35, 145, 255} : Color{0, 245, 255, 255};
+    Color arc_c = (st.rpm >= st.lights.green) ? Color{255, 35, 145, 255} : Color{0, 245, 255, 255};
     DrawRing(center, r - 22.0f, r - 8.0f, 135.0f, 135.0f + rpm_t * 260.0f, 32, arc_c);
 
     float bst_t = std::clamp(st.current_boost_bar / 2.6f, 0.0f, 1.0f);
@@ -200,10 +187,9 @@ void HudRenderer::DrawNeonCyberpunk(const VehicleSimState& st, const ComputedCar
 
 void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
                                      const OwnedCar& player_car,
-                                     const std::string& player_car_name,
                                      const std::string& opponent_label,
-                                     HudStyle style,
                                      bool using_gamepad,
+                                     bool using_touch,
                                      bool is_pink_slips,
                                      int cash_stake,
                                      int sw,
@@ -211,97 +197,101 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     const VehicleSimState& st = session.Player();
     const ComputedCarStats& stats = session.PlayerStats();
 
-    // Top Track Progress Bar (0m -> 402m / 804m)
-    Rectangle prog{280.0f, 14.0f, static_cast<float>(sw - 560), 34.0f};
-    DrawRectangleRounded(prog, 0.3f, 6, Color{14, 17, 25, 225});
-    DrawRectangleRoundedLinesEx(prog, 0.3f, 6, 1.5f, Color{75, 86, 110, 220});
+    const Color panel{9, 12, 19, 214};
+    const Color edge{70, 82, 108, 210};
 
-    float dist_label_km = session.TargetDistanceM() > 600.0f ? 804.0f : 402.0f;
-    char dist_title[64];
-    std::snprintf(dist_title, sizeof(dist_title), "%s (%.0fm)  |  TEMPO: %.3fs",
-                  session.TargetDistanceM() > 600.0f ? "1/2 MILHA" : "1/4 MILHA",
-                  dist_label_km,
-                  session.RaceClockSec());
-    DrawText(dist_title, static_cast<int>(prog.x + 16), static_cast<int>(prog.y + 9), 16, Color{230, 236, 245, 255});
-
-    float track_bar_x = prog.x + 310.0f;
-    float track_bar_w = prog.width - 330.0f;
-    DrawLineEx(Vector2{track_bar_x, prog.y + 17.0f}, Vector2{track_bar_x + track_bar_w, prog.y + 17.0f}, 4.0f, Color{52, 58, 72, 255});
-
-    if (session.HasOpponent()) {
-        float ot = std::clamp(session.Opponent().position_m / session.TargetDistanceM(), 0.0f, 1.0f);
-        DrawCircleV(Vector2{track_bar_x + ot * track_bar_w, prog.y + 13.0f}, 6.5f, Color{255, 70, 70, 255});
-    }
-    float pt = std::clamp(st.position_m / session.TargetDistanceM(), 0.0f, 1.0f);
-    DrawCircleV(Vector2{track_bar_x + pt * track_bar_w, prog.y + 21.0f}, 7.0f, Color{45, 235, 115, 255});
-
-    // Left Status Panel: Tire Temp (Grip), Engine Temp (Overheat!), Nitrous Bottle & Stake Badge
-    Rectangle left_panel{16.0f, static_cast<float>(sh - 166), 270.0f, 150.0f};
-    DrawRectangleRounded(left_panel, 0.14f, 6, Color{14, 17, 24, 232});
-    DrawRectangleRoundedLinesEx(left_panel, 0.14f, 6, 1.5f, Color{72, 82, 102, 210});
-
-    DrawText(player_car_name.c_str(), 28, static_cast<int>(left_panel.y + 10), 15, Color{240, 245, 255, 255});
-
-    auto draw_bar = [&](float y, const char* label, float val_norm, Color fill_c, const char* val_text) {
-        DrawText(label, 28, static_cast<int>(y), 13, Color{180, 190, 206, 255});
-        Rectangle bg{108.0f, y + 1.0f, 112.0f, 13.0f};
-        DrawRectangleRounded(bg, 0.3f, 4, Color{34, 38, 48, 255});
-        Rectangle fg{bg.x, bg.y, bg.width * std::clamp(val_norm, 0.0f, 1.0f), bg.height};
-        if (fg.width > 1.0f) DrawRectangleRounded(fg, 0.3f, 4, fill_c);
-        DrawText(val_text, 226, static_cast<int>(y), 13, RAYWHITE);
+    // Race progress with both cars on the same line
+    Rectangle prog{306.0f, 14.0f, static_cast<float>(sw - 612), 50.0f};
+    DrawRectangleRounded(prog, 0.3f, 6, panel);
+    DrawRectangleRoundedLinesEx(prog, 0.3f, 6, 1.4f, edge);
+    const char* clock = TextFormat("%.3f", session.RaceClockSec());
+    DrawText(clock, static_cast<int>(prog.x + 18), static_cast<int>(prog.y + 11), 28, RAYWHITE);
+    DrawText(session.TargetDistanceM() > kHalfMileM + 50.0f ? "1 milha" : (session.TargetDistanceM() > kQuarterMileM + 50.0f ? "1/2 milha" : "1/4 milha"), static_cast<int>(prog.x + prog.width - 88), static_cast<int>(prog.y + 17), 16, Color{160, 174, 202, 255});
+    const float bx = prog.x + 118.0f;
+    const float bw = prog.width - 222.0f;
+    DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw, prog.y + 25.0f}, 4.0f, Color{44, 52, 70, 255});
+    const float p_t = std::clamp(st.position_m / session.TargetDistanceM(), 0.0f, 1.0f);
+    DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw * p_t, prog.y + 25.0f}, 4.0f, Color{54, 226, 116, 255});
+    auto marker = [&](float t, float dy, Color col) {
+        const Vector2 m{bx + bw * t, prog.y + 25.0f + dy};
+        DrawPoly(m, 3, 9.0f, dy < 0.0f ? 90.0f : -90.0f, col);
     };
+    if (session.HasOpponent()) marker(std::clamp(session.Opponent().position_m / session.TargetDistanceM(), 0.0f, 1.0f), -11.0f, Color{255, 82, 78, 255});
+    marker(p_t, 11.0f, Color{72, 244, 132, 255});
 
-    // Tire Temp Bar with Optimal Window Color
-    float t_diff = std::abs(st.tire_temp_c - stats.optimal_tire_temp_c);
-    Color tire_c = (t_diff <= 14.0f) ? Color{45, 235, 95, 255}
-                 : (st.tire_temp_c < stats.optimal_tire_temp_c) ? Color{65, 165, 255, 255}
-                                                                : Color{255, 60, 45, 255};
-    char tire_txt[24];
-    std::snprintf(tire_txt, sizeof(tire_txt), "%.0fC", st.tire_temp_c);
-    draw_bar(left_panel.y + 38.0f, "PNEUS", (st.tire_temp_c - 20.0f) / 110.0f, tire_c, tire_txt);
-
-    // Engine Temp Bar
-    float eng_norm = (st.engine_temp_c - 75.0f) / std::max(25.0f, (stats.max_safe_temp_c + 10.0f - 75.0f));
-    Color eng_c = (st.engine_temp_c >= stats.max_safe_temp_c - 4.0f) ? Color{255, 38, 38, 255}
-                : (st.engine_temp_c >= stats.max_safe_temp_c - 15.0f) ? Color{255, 185, 30, 255}
-                                                                      : Color{60, 215, 130, 255};
-    char eng_txt[24];
-    std::snprintf(eng_txt, sizeof(eng_txt), "%.0fC", st.engine_temp_c);
-    draw_bar(left_panel.y + 64.0f, "MOTOR", eng_norm, eng_c, eng_txt);
-
-    // Nitrous Bottle Bar
-    float nos_norm = (st.nos_capacity_sec > 0.01f) ? (st.nos_remaining_sec / st.nos_capacity_sec) : 0.0f;
-    char nos_txt[24];
-    if (st.nos_capacity_sec > 0.01f) std::snprintf(nos_txt, sizeof(nos_txt), "%.0f%%", nos_norm * 100.0f);
-    else std::snprintf(nos_txt, sizeof(nos_txt), "N/A");
-    draw_bar(left_panel.y + 90.0f, "NITRO", nos_norm, Color{50, 210, 255, 255}, nos_txt);
-
-    // HUD Style & Controls footer inside left panel
-    char hud_lbl[96];
-    std::snprintf(hud_lbl, sizeof(hud_lbl), "HUD [%s]: %s",
-                  using_gamepad ? "-" : "H", GetHudStyleName(style));
-    DrawText(hud_lbl, 28, static_cast<int>(left_panel.y + 118), 12, Color{150, 165, 190, 255});
-
-    // Top-left Stake / Mode info
-    Rectangle mode_box{16.0f, 14.0f, 250.0f, 52.0f};
-    DrawRectangleRounded(mode_box, 0.2f, 6, Color{14, 17, 25, 225});
+    // Who and what is at stake
+    Rectangle mode_box{16.0f, 14.0f, 278.0f, 50.0f};
+    DrawRectangleRounded(mode_box, 0.2f, 6, panel);
+    DrawRectangleRoundedLinesEx(mode_box, 0.2f, 6, 1.4f, edge);
     if (session.HasOpponent()) {
-        DrawText(opponent_label.c_str(), 26, 20, 15, Color{255, 195, 60, 255});
-        if (is_pink_slips) {
-            DrawText("APOSTA: PINK SLIPS (CARRO!)", 26, 40, 14, Color{255, 65, 180, 255});
-        } else {
-            char bet_s[64];
-            std::snprintf(bet_s, sizeof(bet_s), "APOSTA: $%d", cash_stake);
-            DrawText(bet_s, 26, 40, 14, Color{85, 235, 115, 255});
-        }
+        DrawTextFit(opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{255, 200, 72, 255});
+        DrawTextFit(is_pink_slips ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : std::string("Aposta: ") + FormatMoney(cash_stake), 28.0f, 41.0f, 16, 254.0f,
+                    is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
-        DrawText("TEST & TUNE - PISTA LIVRE", 26, 21, 15, Color{95, 215, 255, 255});
-        DrawText(using_gamepad ? "[+] Menu / Reiniciar" : "[R] Reiniciar  [ESC] Oficina", 26, 41, 13, Color{180, 190, 210, 255});
+        DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
+        DrawTextFit(using_gamepad ? "[+] Pausa" : using_touch ? "Sem rival" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 15, 254.0f, Color{170, 184, 210, 255});
+    }
+
+    if (const RaceConditions& day = session.Rules().conditions; !day.place.empty()) {
+        const Rectangle place{16.0f, 68.0f, 278.0f, 24.0f};
+        DrawRectangleRounded(place, 0.35f, 6, panel);
+        DrawTextFit(TextFormat("%s  |  %s, %.0f°C", day.place.c_str(), WeatherName(day.weather), day.air_c), 28.0f, 73.0f, 14, 256.0f, Color{186, 202, 230, 255});
+    }
+
+    // Slim status strip along the bottom: it never covers the car
+    const float t_diff = std::abs(st.tire_temp_c - stats.optimal_tire_temp_c);
+    const Color tire_c = (t_diff <= 14.0f) ? Color{52, 232, 104, 255}
+                       : (st.tire_temp_c < stats.optimal_tire_temp_c ? Color{74, 168, 255, 255} : Color{255, 70, 52, 255});
+    const float eng_norm = (st.engine_temp_c - 75.0f) / std::max(25.0f, stats.max_safe_temp_c + 10.0f - 75.0f);
+    const Color eng_c = (st.engine_temp_c >= stats.max_safe_temp_c - 4.0f) ? Color{255, 46, 42, 255}
+                      : (st.engine_temp_c >= stats.max_safe_temp_c - 15.0f ? Color{255, 186, 40, 255} : Color{70, 214, 140, 255});
+    const Color grip_c = (st.tire_slip > stats.tire_slip_peak * 2.2f) ? Color{255, 74, 54, 255} : Color{250, 208, 70, 255};
+    const bool has_nos = st.nos_capacity_sec > 0.01f;
+
+    Rectangle strip{16.0f, static_cast<float>(sh - 58), has_nos ? 782.0f : 630.0f, 46.0f};
+    DrawRectangleRounded(strip, 0.28f, 6, panel);
+    DrawRectangleRoundedLinesEx(strip, 0.28f, 6, 1.4f, edge);
+    auto gauge = [&](int slot, const char* label, float norm, Color col, const char* value) {
+        const float x = strip.x + 16.0f + slot * 152.0f;
+        DrawText(label, static_cast<int>(x), static_cast<int>(strip.y + 7), 15, Color{172, 186, 212, 255});
+        DrawText(value, static_cast<int>(x + 136.0f - MeasureText(value, 16)), static_cast<int>(strip.y + 6), 16, RAYWHITE);
+        Rectangle bg{x, strip.y + 28.0f, 136.0f, 8.0f};
+        DrawRectangleRounded(bg, 1.0f, 4, Color{36, 42, 58, 255});
+        const float w = bg.width * std::clamp(norm, 0.0f, 1.0f);
+        if (w > 5.0f) DrawRectangleRounded(Rectangle{bg.x, bg.y, w, bg.height}, 1.0f, 4, col);
+    };
+    gauge(0, "Pneus", (st.tire_temp_c - 20.0f) / (stats.optimal_tire_temp_c + 50.0f), tire_c, TextFormat("%.0f°C", st.tire_temp_c));
+    gauge(1, "Motor", eng_norm, eng_c, TextFormat("%.0f°C", st.engine_temp_c));
+    gauge(2, "Aderência", st.grip_use, grip_c, st.tire_slip > stats.tire_slip_peak * 2.2f ? "a patinar" : TextFormat("%.0f%%", std::min(1.0f, st.grip_use) * 100.0f));
+    const bool clutch_hot = st.clutch_temp_c > 200.0f;
+    const Color clutch_c = st.clutch_health < 0.25f || clutch_hot ? Color{255, 70, 52, 255} : (st.clutch_health < 0.5f ? Color{255, 186, 40, 255} : Color{96, 200, 255, 255});
+    gauge(3, "Embr.", st.clutch_health, clutch_c, st.clutch_health <= 0.01f ? "queimada" : (clutch_hot ? "quente" : TextFormat("%.0f%%", st.clutch_health * 100.0f)));
+    if (has_nos) {
+        // Bar: the bottle in use. Number: the full ones waiting
+        const float left = st.nos_shot ? st.nos_remaining_sec / st.nos_capacity_sec : (st.nos_bottles > 0 ? 1.0f : 0.0f);
+        gauge(4, using_gamepad ? "Nitro [X]" : "Nitro", left, st.nos_shot ? Color{255, 120, 220, 255} : Color{64, 208, 255, 255},
+              st.nos_shot ? TextFormat("%.1f s", st.nos_remaining_sec) : (st.nos_bottles > 0 ? TextFormat("%dx", st.nos_bottles) : "vazio"));
+    }
+
+    // Shift feedback right after each gear change
+    if (st.shift_grade_timer > 0.0f && session.Phase() == RacePhase::RACING) {
+        const float k = std::clamp(st.shift_grade_timer / 0.9f, 0.0f, 1.0f);
+        const char* txt = (st.shift_grade == 3) ? "PASSAGEM PERFEITA!" : (st.shift_grade == 2) ? "Boa passagem" : (st.shift_grade == 1) ? "Cedo demais" : "Tarde demais";
+        Color col = (st.shift_grade == 3) ? Color{72, 250, 132, 255} : (st.shift_grade == 2) ? Color{250, 214, 82, 255} : Color{255, 128, 90, 255};
+        col.a = static_cast<unsigned char>(255.0f * std::min(1.0f, k * 2.0f));
+        const int fs = (st.shift_grade == 3) ? 36 : 28;
+        DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(118.0f - (1.0f - k) * 18.0f), fs, col);
+    }
+    if (st.clutch_slipping && session.Phase() == RacePhase::RACING) {
+        const char* why = st.clutch_health <= 0.01f ? "EMBRAIAGEM QUEIMADA: troca os discos na mecânica"
+                        : st.clutch_health < 0.5f   ? "A EMBRAIAGEM ESTÁ GASTA E A PATINAR: troca os discos"
+                                                    : "A EMBRAIAGEM ESTÁ A PATINAR: precisas de uma mais forte";
+        DrawTextCentered(why, sw * 0.5f, 96.0f, 18, 700.0f, Color{255, 170, 72, 255});
     }
 
     // Phase-specific center banners (Burnout Guide, Christmas Tree RT, Overheat, Engine Blown)
     if (session.Phase() == RacePhase::BURNOUT) {
-        Rectangle b_card{static_cast<float>(sw / 2 - 255), 62.0f, 510.0f, 88.0f};
+        Rectangle b_card{static_cast<float>(sw / 2 - 290), 74.0f, 580.0f, 92.0f};
         DrawRectangleRounded(b_card, 0.18f, 6, Color{12, 16, 24, 232});
         DrawRectangleRoundedLinesEx(b_card, 0.18f, 6, 2.0f, tire_c);
 
@@ -311,6 +301,8 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
 
         const char* ctrl_hint = using_gamepad
                                     ? "Mantém [ZL Travão] + [ZR Acelerador] p/ Burnout  |  Solta ZL p/ Alinhar"
+                                : using_touch
+                                    ? "Mantém TRAVÃO + ACELERADOR p/ Burnout  |  Toca em ALINHAR quando estiver quente"
                                     : "Mantém [S Travão] + [W Acelerador] p/ Burnout  |  [SPACE/ENTER] Alinhar Já";
         DrawText(ctrl_hint, static_cast<int>(b_card.x + 18), static_cast<int>(b_card.y + 36), 13, Color{215, 224, 238, 255});
 
@@ -320,16 +312,22 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
                       st.tire_temp_c, stats.optimal_tire_temp_c, grip_mult * 100.0f);
         DrawText(grip_info, static_cast<int>(b_card.x + 22), static_cast<int>(b_card.y + 60), 15, tire_c);
     } else if (session.Phase() == RacePhase::TREE_COUNTDOWN) {
-        Rectangle c_card{static_cast<float>(sw / 2 - 220), 64.0f, 440.0f, 62.0f};
+        Rectangle c_card{static_cast<float>(sw / 2 - 260), 74.0f, 520.0f, 66.0f};
         DrawRectangleRounded(c_card, 0.2f, 6, Color{12, 16, 24, 232});
-        DrawText("PREPARA O ARRANQUE! (CAIXA MANUAL)", static_cast<int>(c_card.x + 34), static_cast<int>(c_card.y + 10), 18, Color{255, 200, 45, 255});
+        const float my_wait = session.PlayerDelaySec() - session.OpponentDelaySec();
+        const std::string title = !session.Rules().Handicap() ? std::string("PREPARA O ARRANQUE!")
+                                  : my_wait > 0.0f ? std::string(TextFormat("O RIVAL SAI PRIMEIRO: ESPERA %.2f s PELO TEU VERDE", my_wait))
+                                                   : std::string(TextFormat("SAIS PRIMEIRO, %.2f s ANTES DO RIVAL", -my_wait));
+        DrawTextCentered(title, c_card.x + c_card.width * 0.5f, c_card.y + 10.0f, 18, c_card.width - 24.0f, Color{255, 200, 45, 255});
         const char* launch_hint = using_gamepad
                                       ? "Segura [L Embraiagem] + [ZR] p/ Launch Control; larga L no VERDE!"
+                                  : using_touch
+                                      ? "Segura EMBRAIAGEM + ACELERADOR p/ Launch Control; larga a embraiagem no VERDE!"
                                       : "Segura [SHIFT Embraiagem] + [W] p/ Launch Control; larga no VERDE!";
         DrawText(launch_hint, static_cast<int>(c_card.x + 16), static_cast<int>(c_card.y + 36), 12, Color{200, 215, 235, 255});
     } else if (session.Phase() == RacePhase::RACING) {
         if (st.telemetry.reaction_recorded && session.RaceClockSec() < 3.2f) {
-            Rectangle rt_box{static_cast<float>(sw / 2 - 145), 62.0f, 290.0f, 38.0f};
+            Rectangle rt_box{static_cast<float>(sw / 2 - 145), 74.0f, 290.0f, 38.0f};
             Color rtc = st.telemetry.false_start_red_light ? Color{255, 42, 42, 255} : Color{55, 245, 115, 255};
             DrawRectangleRounded(rt_box, 0.25f, 6, Color{12, 16, 24, 225});
             DrawRectangleRoundedLinesEx(rt_box, 0.25f, 6, 2.0f, rtc);
@@ -341,44 +339,94 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
             }
             DrawText(rt_s, static_cast<int>(rt_box.x + 18), static_cast<int>(rt_box.y + 11), 15, rtc);
         }
-
-        // Shift Up Warning Pill
-        if (!st.engine_blown && st.rpm >= stats.redline_rpm * 0.94f) {
-            Rectangle s_box{static_cast<float>(sw / 2 - 90), 108.0f, 180.0f, 34.0f};
-            DrawRectangleRounded(s_box, 0.3f, 6, Color{235, 34, 34, 235});
-            DrawText(using_gamepad ? "SHIFT UP! [R / A]" : "SHIFT UP! [E / SPACE]",
-                     static_cast<int>(s_box.x + 14), static_cast<int>(s_box.y + 9), 15, RAYWHITE);
-        }
     }
 
     // Critical Engine Overheat / Blown Warning
     if (st.engine_blown) {
-        Rectangle blow_box{static_cast<float>(sw / 2 - 190), 150.0f, 380.0f, 54.0f};
+        Rectangle blow_box{static_cast<float>(sw / 2 - 190), 172.0f, 380.0f, 54.0f};
         DrawRectangleRounded(blow_box, 0.2f, 6, Color{185, 22, 24, 240});
-        DrawText("MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
-    } else if (st.engine_temp_c >= stats.max_safe_temp_c - 5.0f) {
-        Rectangle warn_box{static_cast<float>(sw / 2 - 165), 150.0f, 330.0f, 36.0f};
-        DrawRectangleRounded(warn_box, 0.2f, 6, Color{220, 95, 18, 225});
-        DrawText("ALERTA: TEMPERATURA CRÍTICA DO MOTOR!", static_cast<int>(warn_box.x + 16), static_cast<int>(warn_box.y + 10), 14, RAYWHITE);
+        DrawText(st.over_revved ? "O MOTOR PASSOU DAS ROTAÇÕES E PARTIU!" : st.knock_seconds > 0.8f ? "O MOTOR DETONOU E PARTIU!" : st.rev_warning > 0.95f ? "O MOTOR PARTIU NO CORTE!" : "MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
+    } else {
+        float y = 172.0f;
+        auto warn = [&](const char* text, bool serious) {
+            const bool blink = !serious || std::fmod(session.RaceClockSec(), 0.4f) < 0.26f;
+            const Rectangle box{static_cast<float>(sw / 2 - 200), y, 400.0f, 36.0f};
+            DrawRectangleRounded(box, 0.3f, 6, serious ? Color{205, 34, 26, static_cast<unsigned char>(blink ? 240 : 150)} : Color{214, 120, 18, 225});
+            DrawTextCentered(text, sw * 0.5f, y + 9.0f, 17, 380.0f, RAYWHITE);
+            y += 42.0f;
+        };
+        if (st.tire_blown) warn("REBENTOU UM PNEU!", true);
+        else if (st.tire_risk > 0.12f) warn("PNEUS A ARDER: PODEM REBENTAR", true);
+        else if (st.tire_risk > 0.004f) warn("Pneus demasiado quentes", false);
+        if (st.missed_shift_timer > 0.0f) warn("A MUDANÇA NÃO ENTROU", true);
+        if (st.knock > 3.0f) warn("A DETONAR: FALTAM OCTANAS", true);
+        else if (st.knock > 0.5f) warn("O motor está a detonar", false);
+        if (st.rev_warning > 0.95f) warn("NO CORTE: O MOTOR PODE PARTIR", true);
+        else if (st.rev_warning > 0.45f) warn("Larga o corte: sobe a mudança", false);
+        else if (st.engine_risk > 0.08f) warn("MOTOR NO LIMITE: PODE ESTOURAR", true);
+        else if (st.engine_risk > 0.012f) warn("Motor a aquecer demais", false);
     }
 }
 
 void HudRenderer::DrawRaceHud(const DragRaceSession& session,
                               const OwnedCar& player_car,
-                              const std::string& player_car_name,
                               const std::string& opponent_label,
                               HudStyle style,
                               bool using_gamepad,
+                              bool using_touch,
                               bool is_pink_slips,
                               int cash_stake,
                               int screen_w,
                               int screen_h) const {
-    DrawSharedOverlays(session, player_car, player_car_name, opponent_label,
-                       style, using_gamepad, is_pink_slips, cash_stake, screen_w, screen_h);
+    DrawSharedOverlays(session, player_car, opponent_label,
+                       using_gamepad, using_touch, is_pink_slips, cash_stake, screen_w, screen_h);
 
     const VehicleSimState& st = session.Player();
     const ComputedCarStats& stats = session.PlayerStats();
 
+    DrawStyle(style, st, stats, using_touch, screen_w, screen_h);
+}
+
+void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, bool has_vtec, bool using_touch, int sw, int sh) const {
+    Vector2 c{static_cast<float>(sw - 136), static_cast<float>(sh - 286)};
+    if (style == HudStyle::DIGITAL_JDM) c = Vector2{static_cast<float>(sw - 225), static_cast<float>(sh - 182)};
+    else if (style == HudStyle::RACING_MINIMAL) c = Vector2{static_cast<float>(sw - 274), static_cast<float>(sh - 198)};
+    else if (style == HudStyle::NEON_CYBERPUNK) c = Vector2{static_cast<float>(sw - 165), static_cast<float>(sh - 268)};
+    if (using_touch) c = Vector2{static_cast<float>(sw - 90), 172.0f};  // clear of the buttons on the screen
+
+    const Rectangle box{c.x - 74.0f, c.y - 21.0f, 148.0f, 42.0f};
+    DrawRectangleRounded(box, 0.5f, 8, Color{9, 12, 19, 225});
+    DrawRectangleRoundedLinesEx(box, 0.5f, 8, 1.4f, Color{70, 82, 108, 220});
+    const float at[3] = {st.lights.yellow, st.lights.green, st.lights.red};
+    const Color on[3] = {Color{255, 206, 40, 255}, Color{52, 246, 108, 255}, Color{255, 44, 38, 255}};
+    for (int i = 0; i < 3; ++i) {
+        const Vector2 p{c.x + static_cast<float>(i - 1) * 46.0f, c.y};
+        const bool lit = st.rpm >= at[i] && !st.engine_blown;
+        DrawCircleV(p, 15.0f, Color{24, 29, 40, 255});
+        DrawCircleV(p, 12.5f, lit ? on[i] : Color{static_cast<unsigned char>(on[i].r / 6), static_cast<unsigned char>(on[i].g / 6), static_cast<unsigned char>(on[i].b / 6), 255});
+        if (lit) {
+            BeginBlendMode(BLEND_ADDITIVE);
+            DrawCircleGradient(static_cast<int>(p.x), static_cast<int>(p.y), 34.0f, Color{on[i].r, on[i].g, on[i].b, 130}, Color{on[i].r, on[i].g, on[i].b, 0});
+            EndBlendMode();
+        }
+        DrawCircleV(Vector2{p.x - 4.0f, p.y - 4.5f}, 3.0f, Color{255, 255, 255, static_cast<unsigned char>(lit ? 170 : 40)});
+    }
+    if (!has_vtec) return;
+    // Hot cam: flashes when it comes in, then stays lit while it is working
+    const Rectangle sign{c.x - 42.0f, box.y - 32.0f, 84.0f, 27.0f};
+    const bool flash = st.vtec_on && st.vtec_timer < 0.5f && std::fmod(st.vtec_timer, 0.16f) < 0.08f;
+    if (st.vtec_on) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawCircleGradient(static_cast<int>(c.x), static_cast<int>(sign.y + 13.0f), flash ? 92.0f : 62.0f, Color{255, 50, 40, 120}, Color{255, 50, 40, 0});
+        EndBlendMode();
+    }
+    DrawRectangleRounded(sign, 0.4f, 6, st.vtec_on ? (flash ? Color{255, 236, 226, 255} : Color{226, 32, 34, 255}) : Color{16, 19, 28, 225});
+    DrawRectangleRoundedLinesEx(sign, 0.4f, 6, 1.4f, st.vtec_on ? Color{255, 170, 150, 255} : Color{70, 82, 108, 220});
+    DrawTextCentered("VTEC", c.x, sign.y + 5.0f, 18, 76.0f, st.vtec_on ? (flash ? Color{190, 20, 24, 255} : RAYWHITE) : Color{104, 114, 136, 255});
+}
+
+void HudRenderer::DrawStyle(HudStyle style, const VehicleSimState& st, const ComputedCarStats& stats, bool using_touch, int screen_w, int screen_h) const {
+    DrawShiftLights(style, st, stats.vtec_rpm > 0.0f, using_touch, screen_w, screen_h);
     switch (style) {
         case HudStyle::ANALOG_CLASSIC:
             DrawAnalogClassic(st, stats, screen_w, screen_h);
@@ -393,6 +441,23 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
             DrawNeonCyberpunk(st, stats, screen_w, screen_h);
             break;
     }
+}
+
+void HudRenderer::DrawStylePreview(HudStyle style, const ComputedCarStats& stats, float time_sec, int screen_w, int screen_h) const {
+    VehicleSimState st;
+    const float shift_time = 1.6f;
+    const float t = std::fmod(time_sec, shift_time * 4.0f) / shift_time;
+    st.gear = 1 + static_cast<int>(t);
+    const float in_gear = t - std::floor(t);
+    const float low = st.gear == 1 ? stats.idle_rpm : stats.redline_rpm * 0.68f;
+    st.rpm = low + (stats.redline_rpm - low) * in_gear;
+    st.speed_mps = 62.0f * std::pow(t / 4.0f, 0.75f);
+    st.current_boost_bar = stats.max_boost_bar * std::min(1.0f, in_gear * 1.8f);
+    st.best_shift_rpm = stats.redline_rpm * 0.97f;
+    st.lights = ShiftLights::Automatic(st.best_shift_rpm, stats);
+    st.vtec_on = stats.vtec_rpm > 0.0f && st.rpm >= stats.vtec_rpm;
+    st.vtec_timer = 1.0f;
+    DrawStyle(style, st, stats, false, screen_w, screen_h);
 }
 
 }  // namespace drag

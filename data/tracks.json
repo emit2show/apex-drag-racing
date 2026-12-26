@@ -1,0 +1,316 @@
+{
+  "places": [
+    {
+      "id": "porto",
+      "name": "Marginal do Douro",
+      "where": "Porto, Portugal",
+      "altitude_m": 3,
+      "air_c": [
+        11,
+        27
+      ],
+      "prep": [
+        0.95,
+        1.01
+      ],
+      "weather": {
+        "clear": 5,
+        "cloudy": 3,
+        "rain": 2,
+        "fog": 1,
+        "sand": 0
+      },
+      "hours": {
+        "day": 2,
+        "sunset": 2,
+        "night": 2
+      }
+    },
+    {
+      "id": "toquio",
+      "name": "Baía de Tóquio",
+      "where": "Tóquio, Japão",
+      "altitude_m": 5,
+      "air_c": [
+        12,
+        30
+      ],
+      "prep": [
+        0.98,
+        1.04
+      ],
+      "weather": {
+        "clear": 5,
+        "cloudy": 3,
+        "rain": 3,
+        "fog": 0,
+        "sand": 0
+      },
+      "hours": {
+        "day": 1,
+        "sunset": 2,
+        "night": 4
+      }
+    },
+    {
+      "id": "fuji",
+      "name": "Reta do Monte Fuji",
+      "where": "Shizuoka, Japão",
+      "altitude_m": 580,
+      "air_c": [
+        6,
+        22
+      ],
+      "prep": [
+        0.96,
+        1.03
+      ],
+      "weather": {
+        "clear": 6,
+        "cloudy": 3,
+        "rain": 1,
+        "fog": 2,
+        "sand": 0
+      },
+      "hours": {
+        "day": 4,
+        "sunset": 2,
+        "night": 1
+      }
+    },
+    {
+      "id": "nevada",
+      "name": "Estrada do Deserto",
+      "where": "Nevada, EUA",
+      "altitude_m": 640,
+      "air_c": [
+        20,
+        41
+      ],
+      "prep": [
+        0.88,
+        0.96
+      ],
+      "weather": {
+        "clear": 8,
+        "cloudy": 1,
+        "rain": 0,
+        "fog": 0,
+        "sand": 2
+      },
+      "hours": {
+        "day": 3,
+        "sunset": 3,
+        "night": 2
+      }
+    },
+    {
+      "id": "miami",
+      "name": "Avenida do Oceano",
+      "where": "Miami, EUA",
+      "altitude_m": 2,
+      "air_c": [
+        22,
+        34
+      ],
+      "prep": [
+        0.96,
+        1.02
+      ],
+      "weather": {
+        "clear": 7,
+        "cloudy": 2,
+        "rain": 2,
+        "fog": 0,
+        "sand": 0
+      },
+      "hours": {
+        "day": 2,
+        "sunset": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "dubai",
+      "name": "Pista das Dunas",
+      "where": "Dubai, Emirados",
+      "altitude_m": 15,
+      "air_c": [
+        24,
+        43
+      ],
+      "prep": [
+        0.97,
+        1.03
+      ],
+      "weather": {
+        "clear": 7,
+        "cloudy": 0,
+        "rain": 0,
+        "fog": 0,
+        "sand": 3
+      },
+      "hours": {
+        "day": 2,
+        "sunset": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "alpes",
+      "name": "Vale dos Alpes",
+      "where": "Tirol, Áustria",
+      "altitude_m": 1240,
+      "air_c": [
+        5,
+        20
+      ],
+      "prep": [
+        0.9,
+        0.97
+      ],
+      "weather": {
+        "clear": 6,
+        "cloudy": 3,
+        "rain": 2,
+        "fog": 2,
+        "sand": 0
+      },
+      "hours": {
+        "day": 5,
+        "sunset": 2,
+        "night": 1
+      }
+    },
+    {
+      "id": "londres",
+      "name": "Docas de Londres",
+      "where": "Londres, Reino Unido",
+      "altitude_m": 10,
+      "air_c": [
+        7,
+        22
+      ],
+      "prep": [
+        0.93,
+        1.0
+      ],
+      "weather": {
+        "clear": 2,
+        "cloudy": 5,
+        "rain": 4,
+        "fog": 2,
+        "sand": 0
+      },
+      "hours": {
+        "day": 3,
+        "sunset": 2,
+        "night": 3
+      }
+    },
+    {
+      "id": "rio",
+      "name": "Orla do Rio",
+      "where": "Rio de Janeiro, Brasil",
+      "altitude_m": 5,
+      "air_c": [
+        22,
+        36
+      ],
+      "prep": [
+        0.92,
+        0.99
+      ],
+      "weather": {
+        "clear": 7,
+        "cloudy": 2,
+        "rain": 2,
+        "fog": 0,
+        "sand": 0
+      },
+      "hours": {
+        "day": 3,
+        "sunset": 3,
+        "night": 2
+      }
+    },
+    {
+      "id": "santorini",
+      "name": "Falésia de Santorini",
+      "where": "Santorini, Grécia",
+      "altitude_m": 120,
+      "air_c": [
+        17,
+        33
+      ],
+      "prep": [
+        0.9,
+        0.97
+      ],
+      "weather": {
+        "clear": 9,
+        "cloudy": 1,
+        "rain": 0,
+        "fog": 0,
+        "sand": 0
+      },
+      "hours": {
+        "day": 3,
+        "sunset": 4,
+        "night": 2
+      }
+    },
+    {
+      "id": "detroit",
+      "name": "Reta das Fábricas",
+      "where": "Detroit, EUA",
+      "altitude_m": 190,
+      "air_c": [
+        4,
+        26
+      ],
+      "prep": [
+        0.92,
+        0.99
+      ],
+      "weather": {
+        "clear": 4,
+        "cloudy": 4,
+        "rain": 2,
+        "fog": 1,
+        "sand": 0
+      },
+      "hours": {
+        "day": 2,
+        "sunset": 2,
+        "night": 4
+      }
+    },
+    {
+      "id": "texas",
+      "name": "Pista Internacional do Texas",
+      "where": "Texas, EUA",
+      "altitude_m": 60,
+      "air_c": [
+        14,
+        33
+      ],
+      "prep": [
+        1.02,
+        1.08
+      ],
+      "weather": {
+        "clear": 7,
+        "cloudy": 2,
+        "rain": 1,
+        "fog": 0,
+        "sand": 0
+      },
+      "hours": {
+        "day": 2,
+        "sunset": 2,
+        "night": 4
+      }
+    }
+  ]
+}

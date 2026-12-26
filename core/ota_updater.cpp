@@ -3,13 +3,17 @@
 #include <nlohmann/json.hpp>
 #include <raylib.h>
 #include <algorithm>
+#include <array>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <vector>
 
 #ifdef __SWITCH__
 #include <curl/curl.h>
+#include <switch.h>
 #endif
 
 #ifdef __ANDROID__
@@ -22,28 +26,185 @@ namespace drag {
 
 namespace {
 
-std::string TrimWhitespace(const std::string& s) {
-    size_t b = 0;
-    while (b < s.size() && (s[b] == ' ' || s[b] == '\t' || s[b] == '\r' || s[b] == '\n')) ++b;
-    size_t e = s.size();
-    while (e > b && (s[e - 1] == ' ' || s[e - 1] == '\t' || s[e - 1] == '\r' || s[e - 1] == '\n')) --e;
-    return s.substr(b, e - b);
+std::array<int, 3> ParseVersion(const std::string& tag) {
+    std::array<int, 3> v{0, 0, 0};
+    const size_t start = tag.find_first_of("0123456789");
+    if (start != std::string::npos) std::sscanf(tag.c_str() + start, "%d.%d.%d", &v[0], &v[1], &v[2]);
+    return v;
 }
 
-std::string GetUpdaterConfigPath() {
-#ifdef __SWITCH__
-    return "sdmc:/switch/drag_racing/updater.json";
-#else
-    return "updater.json";
-#endif
+// First lines of the release description, without Markdown marks
+std::string SummarizeNotes(const std::string& body) {
+    std::string out;
+    int lines = 0;
+    size_t pos = 0;
+    while (pos < body.size() && lines < 5) {
+        size_t end = body.find('\n', pos);
+        if (end == std::string::npos) end = body.size();
+        std::string line = body.substr(pos, end - pos);
+        pos = end + 1;
+        line.erase(std::remove_if(line.begin(), line.end(), [](char c) { return c == '\r' || c == '*' || c == '`' || c == '#'; }), line.end());
+        const size_t first = line.find_first_not_of(' ');
+        if (first == std::string::npos) continue;
+        line.erase(0, first);
+        if (!out.empty()) out += '\n';
+        out += line;
+        ++lines;
+    }
+    return out;
 }
 
 #ifdef __SWITCH__
+constexpr const char* kCaBundle = "romfs:/cacert.pem";
+constexpr const char* kDefaultNro = "sdmc:/switch/drag_racing/drag_racing.nro";
+constexpr const char* kUserAgent = "User-Agent: ApexDragRacing-Switch";
+constexpr size_t kWriteBufferBytes = 1024 * 1024;
+
+Thread g_thread;
+bool g_thread_open = false;
+
+class Sha256 {
+public:
+    void Update(const unsigned char* p, size_t len) {
+        total_ += len;
+        while (len > 0) {
+            const size_t take = std::min(len, block_.size() - used_);
+            std::memcpy(block_.data() + used_, p, take);
+            used_ += take;
+            p += take;
+            len -= take;
+            if (used_ == block_.size()) {
+                Transform();
+                used_ = 0;
+            }
+        }
+    }
+
+    std::string Hex() {
+        const uint64_t bits = total_ * 8;
+        const unsigned char one = 0x80;
+        const unsigned char zero = 0;
+        Update(&one, 1);
+        while (used_ != 56) Update(&zero, 1);
+        std::array<unsigned char, 8> len{};
+        for (size_t i = 0; i < 8; ++i) len[i] = static_cast<unsigned char>(bits >> (56 - 8 * i));
+        Update(len.data(), len.size());
+        std::string out;
+        char word[9];
+        for (uint32_t h : h_) {
+            std::snprintf(word, sizeof(word), "%08x", static_cast<unsigned>(h));
+            out += word;
+        }
+        return out;
+    }
+
+private:
+    static uint32_t Ror(uint32_t x, int r) { return (x >> r) | (x << (32 - r)); }
+
+    void Transform() {
+        static constexpr std::array<uint32_t, 64> K = {
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
+        std::array<uint32_t, 64> w{};
+        for (size_t i = 0; i < 16; ++i) {
+            w[i] = static_cast<uint32_t>(block_[i * 4]) << 24 | static_cast<uint32_t>(block_[i * 4 + 1]) << 16 |
+                   static_cast<uint32_t>(block_[i * 4 + 2]) << 8 | static_cast<uint32_t>(block_[i * 4 + 3]);
+        }
+        for (size_t i = 16; i < 64; ++i) {
+            const uint32_t s0 = Ror(w[i - 15], 7) ^ Ror(w[i - 15], 18) ^ (w[i - 15] >> 3);
+            const uint32_t s1 = Ror(w[i - 2], 17) ^ Ror(w[i - 2], 19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+        }
+        std::array<uint32_t, 8> v = h_;
+        for (size_t i = 0; i < 64; ++i) {
+            const uint32_t t1 = v[7] + (Ror(v[4], 6) ^ Ror(v[4], 11) ^ Ror(v[4], 25)) + ((v[4] & v[5]) ^ (~v[4] & v[6])) + K[i] + w[i];
+            const uint32_t t2 = (Ror(v[0], 2) ^ Ror(v[0], 13) ^ Ror(v[0], 22)) + ((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
+            v = {t1 + t2, v[0], v[1], v[2], v[3] + t1, v[4], v[5], v[6]};
+        }
+        for (size_t i = 0; i < 8; ++i) h_[i] += v[i];
+    }
+
+    std::array<uint32_t, 8> h_ = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+    std::array<unsigned char, 64> block_{};
+    size_t used_ = 0;
+    uint64_t total_ = 0;
+};
+
+// Collects 1 MB before touching the SD card: many small writes are what makes downloads slow
+struct FileSink {
+    std::FILE* file = nullptr;
+    std::vector<unsigned char> buffer;
+    Sha256 sha;
+    int64_t written = 0;
+    bool failed = false;
+
+    bool Flush() {
+        if (buffer.empty()) return !failed;
+        sha.Update(buffer.data(), buffer.size());
+        if (std::fwrite(buffer.data(), 1, buffer.size(), file) != buffer.size()) failed = true;
+        written += static_cast<int64_t>(buffer.size());
+        buffer.clear();
+        return !failed;
+    }
+};
+
 size_t CurlWriteToString(void* contents, size_t size, size_t nmemb, void* userp) {
-    size_t total = size * nmemb;
-    auto* out = static_cast<std::string*>(userp);
-    out->append(static_cast<const char*>(contents), total);
+    const size_t total = size * nmemb;
+    static_cast<std::string*>(userp)->append(static_cast<const char*>(contents), total);
     return total;
+}
+
+size_t CurlWriteToFile(void* contents, size_t size, size_t nmemb, void* userp) {
+    const size_t total = size * nmemb;
+    auto* sink = static_cast<FileSink*>(userp);
+    const auto* src = static_cast<const unsigned char*>(contents);
+    sink->buffer.insert(sink->buffer.end(), src, src + total);
+    if (sink->buffer.size() >= kWriteBufferBytes && !sink->Flush()) return 0;
+    return total;
+}
+
+struct ProgressSink {
+    std::mutex* mutex;
+    UpdateStatus* status;
+    const std::atomic<bool>* cancel;
+};
+
+int CurlProgress(void* userp, curl_off_t total, curl_off_t now, curl_off_t, curl_off_t) {
+    auto* p = static_cast<ProgressSink*>(userp);
+    std::lock_guard<std::mutex> lock(*p->mutex);
+    p->status->bytes_done = static_cast<int64_t>(now);
+    if (total > 0) p->status->bytes_total = static_cast<int64_t>(total);
+    return p->cancel->load() ? 1 : 0;
+}
+
+int CurlCancel(void* userp, curl_off_t, curl_off_t, curl_off_t, curl_off_t) {
+    return static_cast<const std::atomic<bool>*>(userp)->load() ? 1 : 0;
+}
+
+void SetCommonCurlOptions(CURL* curl, const std::string& url, const curl_slist* headers) {
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
+    curl_easy_setopt(curl, CURLOPT_CAINFO, kCaBundle);
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl, CURLOPT_TCP_NODELAY, 1L);
+    curl_easy_setopt(curl, CURLOPT_IPRESOLVE, static_cast<long>(CURL_IPRESOLVE_V4));
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+}
+
+std::string DescribeCurlError(CURLcode res) {
+    if (res == CURLE_PEER_FAILED_VERIFICATION || res == CURLE_SSL_CACERT_BADFILE) {
+        return "Ligação segura recusada. Confirma a data e a hora da consola.";
+    }
+    return std::string("Sem ligação ao GitHub (") + curl_easy_strerror(res) + ").";
 }
 #endif
 
@@ -51,153 +212,58 @@ size_t CurlWriteToString(void* contents, size_t size, size_t nmemb, void* userp)
 
 OtaUpdater& OtaUpdater::Instance() {
     static OtaUpdater inst;
-    if (!inst.config_loaded_) inst.LoadConfig();
     return inst;
 }
 
 void OtaUpdater::SetExecutablePath(const char* argv0) {
-    if (argv0 != nullptr && argv0[0] != '\0') {
-        exec_path_ = argv0;
-    }
+    if (argv0 == nullptr || argv0[0] == '\0') return;
+    exec_path_ = argv0;
+#ifdef __SWITCH__
+    if (exec_path_[0] == '/') exec_path_ = "sdmc:" + exec_path_;
+#endif
 }
 
+// Optional updater.json: {"repo": "owner/name", "github_token": "..."} for forks and private repositories
 void OtaUpdater::LoadConfig() {
-    config_loaded_ = true;
-    repo_ = kDefaultRepo;
-    branch_ = kDefaultBranch;
-    github_token_.clear();
-
-    nlohmann::json j;
-    bool parsed = false;
+    std::string text;
 #ifdef __ANDROID__
     char* txt = LoadFileText("updater.json");
     if (txt != nullptr) {
-        try {
-            j = nlohmann::json::parse(txt);
-            parsed = true;
-        } catch (...) {}
+        text = txt;
         UnloadFileText(txt);
     }
 #else
-    for (const auto& p : {GetUpdaterConfigPath(), std::string("data/updater.json")}) {
-        std::ifstream f(p);
-        if (f.is_open()) {
-            try {
-                f >> j;
-                parsed = true;
-                break;
-            } catch (...) {}
-        }
-    }
-#endif
-    if (parsed && j.is_object()) {
-        std::string r = TrimWhitespace(j.value("repo", std::string(kDefaultRepo)));
-        std::string br = TrimWhitespace(j.value("branch", std::string(kDefaultBranch)));
-        if (!r.empty()) repo_ = r;
-        if (!br.empty()) branch_ = br;
-        github_token_ = TrimWhitespace(j.value("github_token", std::string("")));
-    }
-}
-
-bool OtaUpdater::SaveConfig() const {
-    nlohmann::json j;
-    j["repo"] = repo_;
-    j["branch"] = branch_;
-    j["github_token"] = github_token_;
-    std::string dumped = j.dump(2);
-
-#ifdef __ANDROID__
-    return SaveFileText("updater.json", dumped.data());
+#ifdef __SWITCH__
+    std::ifstream f("sdmc:/switch/drag_racing/updater.json");
 #else
-    std::string path = GetUpdaterConfigPath();
-    std::filesystem::path fp(path);
-    if (fp.has_parent_path() && !fp.parent_path().empty()) {
-        std::error_code ec;
-        std::filesystem::create_directories(fp.parent_path(), ec);
-    }
-    std::ofstream f(path, std::ios::trunc);
-    if (!f.is_open()) return false;
-    f << dumped;
-    return true;
+    std::ifstream f("updater.json");
 #endif
-}
-
-std::string OtaUpdater::MaskedToken() const {
-    if (github_token_.empty()) return "Nenhum (Repositório Público)";
-    if (github_token_.size() <= 8) return "Configurado (****)";
-    return github_token_.substr(0, 4) + "..." + github_token_.substr(github_token_.size() - 4);
-}
-
-void OtaUpdater::ClearToken() {
-    github_token_.clear();
-    SaveConfig();
-}
-
-bool OtaUpdater::PasteTokenFromClipboard(std::string& out_msg) {
-    std::string clip;
-#ifdef __ANDROID__
-    struct android_app* app = GetAndroidApp();
-    if (app != nullptr && app->activity != nullptr && app->activity->vm != nullptr) {
-        JNIEnv* env = nullptr;
-        JavaVM* vm = app->activity->vm;
-        bool attached = false;
-        if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
-            if (vm->AttachCurrentThread(&env, nullptr) == JNI_OK) attached = true;
-        }
-        if (env != nullptr) {
-            jclass act_cls = env->GetObjectClass(app->activity->clazz);
-            jmethodID get_svc = env->GetMethodID(act_cls, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;");
-            jstring svc_name = env->NewStringUTF("clipboard");
-            jobject cm = env->CallObjectMethod(app->activity->clazz, get_svc, svc_name);
-            if (cm != nullptr && !env->ExceptionCheck()) {
-                jclass cm_cls = env->GetObjectClass(cm);
-                jmethodID get_clip = env->GetMethodID(cm_cls, "getPrimaryClip", "()Landroid/content/ClipData;");
-                jobject cd = env->CallObjectMethod(cm, get_clip);
-                if (cd != nullptr && !env->ExceptionCheck()) {
-                    jclass cd_cls = env->GetObjectClass(cd);
-                    jmethodID get_cnt = env->GetMethodID(cd_cls, "getItemCount", "()I");
-                    if (env->CallIntMethod(cd, get_cnt) > 0) {
-                        jmethodID get_item = env->GetMethodID(cd_cls, "getItemAt", "(I)Landroid/content/ClipData$Item;");
-                        jobject item = env->CallObjectMethod(cd, get_item, 0);
-                        if (item != nullptr) {
-                            jclass it_cls = env->GetObjectClass(item);
-                            jmethodID coerce = env->GetMethodID(it_cls, "coerceToText", "(Landroid/content/Context;)Ljava/lang/CharSequence;");
-                            jobject cs = env->CallObjectMethod(item, coerce, app->activity->clazz);
-                            if (cs != nullptr) {
-                                jclass cs_cls = env->GetObjectClass(cs);
-                                jmethodID to_str = env->GetMethodID(cs_cls, "toString", "()Ljava/lang/String;");
-                                auto jtxt = static_cast<jstring>(env->CallObjectMethod(cs, to_str));
-                                if (jtxt != nullptr) {
-                                    const char* utf = env->GetStringUTFChars(jtxt, nullptr);
-                                    if (utf != nullptr) {
-                                        clip = utf;
-                                        env->ReleaseStringUTFChars(jtxt, utf);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (env->ExceptionCheck()) env->ExceptionClear();
-            env->DeleteLocalRef(svc_name);
-            if (attached) vm->DetachCurrentThread();
-        }
-    }
-#else
-    const char* raw = GetClipboardText();
-    if (raw != nullptr) clip = raw;
+    if (f.is_open()) text.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
 #endif
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (!j.is_object()) return;
+    const auto read = [&](const char* key, std::string& out) {
+        const auto it = j.find(key);
+        if (it != j.end() && it->is_string() && !it->get<std::string>().empty()) out = it->get<std::string>();
+    };
+    read("repo", repo_);
+    read("github_token", github_token_);
+}
 
-    clip = TrimWhitespace(clip);
-    if (clip.size() < 12 || clip.find(' ') != std::string::npos) {
-        out_msg = "Área de transferência sem Token GitHub válido! Copia um Fine-Grained Token (ghp_/github_pat_).";
-        return false;
-    }
-    github_token_ = clip;
-    SaveConfig();
-    out_msg = "Token GitHub guardado com sucesso (" + MaskedToken() + ")!";
-    return true;
+UpdateStatus OtaUpdater::Status() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return status_;
+}
+
+bool OtaUpdater::Busy() const {
+    const UpdatePhase phase = Status().phase;
+    return phase == UpdatePhase::CHECKING || phase == UpdatePhase::DOWNLOADING || phase == UpdatePhase::READY;
+}
+
+void OtaUpdater::Fail(const std::string& message, bool silent) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    status_.phase = silent ? UpdatePhase::IDLE : UpdatePhase::FAILED;
+    status_.message = message;
 }
 
 bool OtaUpdater::HttpGet(const std::string& url,
@@ -210,42 +276,32 @@ bool OtaUpdater::HttpGet(const std::string& url,
 
 #ifdef __SWITCH__
     CURL* curl = curl_easy_init();
-    if (!curl) {
-        out_err = "Falha ao inicializar libcurl na Switch.";
+    if (curl == nullptr) {
+        out_err = "Falha ao iniciar a rede.";
         return false;
     }
-    struct curl_slist* headers = nullptr;
-    headers = curl_slist_append(headers, "User-Agent: ApexDragRacing-Switch/1.0");
-    if (!accept_header.empty()) {
-        headers = curl_slist_append(headers, ("Accept: " + accept_header).c_str());
-    }
-    if (!github_token_.empty()) {
-        headers = curl_slist_append(headers, ("Authorization: Bearer " + github_token_).c_str());
-    }
-
-    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 12L);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 90L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+    curl_slist* headers = curl_slist_append(nullptr, kUserAgent);
+    headers = curl_slist_append(headers, ("Accept: " + accept_header).c_str());
+    if (!github_token_.empty()) headers = curl_slist_append(headers, ("Authorization: Bearer " + github_token_).c_str());
+    SetCommonCurlOptions(curl, url, headers);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 20L);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, CurlWriteToString);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &out_body);
-
-    CURLcode res = curl_easy_perform(curl);
+    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, CurlCancel);
+    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &cancel_);
+    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+    const CURLcode res = curl_easy_perform(curl);
     long code = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
-    out_http_code = static_cast<int>(code);
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
-
+    out_http_code = static_cast<int>(code);
     if (res != CURLE_OK) {
-        out_err = std::string("Erro de rede Switch: ") + curl_easy_strerror(res);
+        out_err = DescribeCurlError(res);
         return false;
     }
-    if (out_http_code < 200 || out_http_code >= 300) {
-        out_err = "GitHub respondeu HTTP " + std::to_string(out_http_code) +
-                  (out_http_code == 404 && github_token_.empty() ? " (Se o repo for privado, cola um Token GitHub!)" : "");
+    if (out_http_code != 200) {
+        out_err = "O GitHub respondeu HTTP " + std::to_string(out_http_code) + ".";
         return false;
     }
     return true;
@@ -317,7 +373,7 @@ bool OtaUpdater::HttpGet(const std::string& url,
     if (out_http_code < 200 || out_http_code >= 300) {
         env->CallVoidMethod(conn, disconnect);
         out_err = "GitHub HTTP " + std::to_string(out_http_code) +
-                  (out_http_code == 404 && github_token_.empty() ? " (Repo privado: cola um Token GitHub!)" : "");
+                  (out_http_code == 404 && github_token_.empty() ? " (repositório privado?)" : "");
         return cleanup_and_ret(false);
     }
 
@@ -345,154 +401,228 @@ bool OtaUpdater::HttpGet(const std::string& url,
 #else
     (void)url;
     (void)accept_header;
-    out_err = "No PC usa 'git pull' no repositório GitHub para atualizar.";
+    out_err = "No PC, descarrega as versões novas em github.com/" + repo_ + "/releases";
     return false;
 #endif
 }
 
-bool OtaUpdater::SyncJsonDatabase(GameDatabase& db, std::string& out_msg) {
-    const char* files[4] = {"cars.json", "engines.json", "parts.json", "career.json"};
-    std::vector<std::string> payloads(4);
-
-    for (int i = 0; i < 4; ++i) {
-        std::string url = "https://api.github.com/repos/" + repo_ + "/contents/data/" + files[i] + "?ref=" + branch_;
-        int code = 0;
-        std::string err;
-        if (!HttpGet(url, "application/vnd.github.raw+json", payloads[i], code, err)) {
-            out_msg = std::string("Falha ao transferir ") + files[i] + ": " + err;
-            return false;
-        }
-        try {
-            auto parsed = nlohmann::json::parse(payloads[i]);
-            if (!parsed.is_object()) {
-                out_msg = std::string("JSON inválido recebido em ") + files[i];
-                return false;
-            }
-        } catch (...) {
-            out_msg = std::string("Erro ao validar JSON de ") + files[i];
-            return false;
-        }
-    }
-
-    for (int i = 0; i < 4; ++i) {
-#ifdef __ANDROID__
-        std::string ota_name = std::string("ota_") + files[i];
-        SaveFileText(ota_name.c_str(), payloads[i].data());
-#elif defined(__SWITCH__)
-        std::error_code ec;
-        std::filesystem::create_directories("sdmc:/switch/drag_racing/data", ec);
-        std::ofstream f(std::string("sdmc:/switch/drag_racing/data/") + files[i], std::ios::trunc | std::ios::binary);
-        if (f.is_open()) f.write(payloads[i].data(), static_cast<std::streamsize>(payloads[i].size()));
-#else
-        std::ofstream f(std::string("data/") + files[i], std::ios::trunc | std::ios::binary);
-        if (f.is_open()) f.write(payloads[i].data(), static_cast<std::streamsize>(payloads[i].size()));
-#endif
-    }
-
-    std::string db_err;
-    if (!db.LoadAll(db_err)) {
-        out_msg = "Transferido, mas erro ao recarregar BD: " + db_err;
-        return false;
-    }
-    out_msg = TextFormat("Base de dados atualizada via GitHub! (%zu carros, %zu motores ativos)",
-                         db.Cars().size(), db.Engines().size());
-    return true;
-}
-
-bool OtaUpdater::CheckAndUpdateAppBinary(std::string& out_msg) {
-    std::string rel_url = "https://api.github.com/repos/" + repo_ + "/releases/latest";
+void OtaUpdater::RunCheck(bool silent) {
     std::string body;
-    int code = 0;
     std::string err;
-    if (!HttpGet(rel_url, "application/vnd.github+json", body, code, err)) {
-        out_msg = "Não foi possível obter Release do GitHub: " + err;
-        return false;
+    int code = 0;
+    if (!HttpGet("https://api.github.com/repos/" + repo_ + "/releases/latest", "application/vnd.github+json", body, code, err)) {
+        Fail(code == 404 ? "Ainda não há versões publicadas no GitHub." : err, silent);
+        return;
     }
-
-    nlohmann::json rel;
-    try {
-        rel = nlohmann::json::parse(body);
-    } catch (...) {
-        out_msg = "Resposta inválida da API GitHub Releases.";
-        return false;
+    const nlohmann::json rel = nlohmann::json::parse(body, nullptr, false);
+    if (!rel.is_object() || !rel.contains("tag_name") || !rel["tag_name"].is_string()) {
+        Fail("Resposta inesperada do GitHub.", silent);
+        return;
     }
+    const std::string tag = rel["tag_name"].get<std::string>();
+    const std::string notes = (rel.contains("body") && rel["body"].is_string()) ? rel["body"].get<std::string>() : std::string();
 
-    std::string tag = rel.value("tag_name", "");
-    std::string html_url = rel.value("html_url", "https://github.com/" + repo_ + "/releases");
-
-#ifdef __SWITCH__
-    std::string asset_api_url;
-    std::string asset_browser_url;
+#ifdef __ANDROID__
+    const std::string wanted = ".apk";
+#else
+    const std::string wanted = ".nro";
+#endif
+    std::string url;
+    std::string digest;
+    int64_t size = 0;
     if (rel.contains("assets") && rel["assets"].is_array()) {
         for (const auto& a : rel["assets"]) {
-            std::string aname = a.value("name", "");
-            if (aname.find(".nro") != std::string::npos) {
-                asset_api_url = a.value("url", "");
-                asset_browser_url = a.value("browser_download_url", "");
-                break;
-            }
+            const std::string name = a.value("name", "");
+            if (name.size() < wanted.size() || name.compare(name.size() - wanted.size(), wanted.size(), wanted) != 0) continue;
+            url = a.value(github_token_.empty() ? "browser_download_url" : "url", "");
+            size = a.value("size", static_cast<int64_t>(0));
+            if (a.contains("digest") && a["digest"].is_string()) digest = a["digest"].get<std::string>();
+            break;
         }
     }
-    std::string dl_url = (!github_token_.empty() && !asset_api_url.empty()) ? asset_api_url : asset_browser_url;
-    if (dl_url.empty()) {
-        out_msg = "Release " + tag + " encontrada, mas ainda sem ficheiro .nro anexado.";
-        return false;
+    const bool newer = ParseVersion(tag) > ParseVersion(kAppVersion);
+    if (newer && url.empty()) {
+        Fail("A versão " + tag + " ainda não tem o ficheiro " + wanted + ".", silent);
+        return;
     }
 
-    std::string nro_bytes;
-    if (!HttpGet(dl_url, "application/octet-stream", nro_bytes, code, err)) {
-        out_msg = "Erro ao descarregar .nro (" + tag + "): " + err;
-        return false;
-    }
-    if (nro_bytes.size() < 512 * 1024 || nro_bytes.substr(0x10, 4) != "NRO0") {
-        out_msg = "Ficheiro .nro recebido é inválido ou incompleto.";
-        return false;
+    std::lock_guard<std::mutex> lock(mutex_);
+    asset_url_ = url;
+    asset_sha256_ = (digest.rfind("sha256:", 0) == 0) ? digest.substr(7) : std::string();
+    status_.latest = tag;
+    status_.notes = SummarizeNotes(notes);
+    status_.bytes_done = 0;
+    status_.bytes_total = size;
+    status_.phase = newer ? UpdatePhase::AVAILABLE : UpdatePhase::UP_TO_DATE;
+}
+
+#ifdef __SWITCH__
+
+void OtaUpdater::RunDownload() {
+    std::string url;
+    std::string expected_sha;
+    int64_t expected_size = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        url = asset_url_;
+        expected_sha = asset_sha256_;
+        expected_size = status_.bytes_total;
     }
 
-    std::string target_nro = "sdmc:/switch/drag_racing/drag_racing.nro";
-    if (!exec_path_.empty() && exec_path_.find("sdmc:/") == 0 && exec_path_.find(".nro") != std::string::npos) {
-        target_nro = exec_path_;
-    } else {
+    if (exec_path_.rfind("sdmc:/", 0) != 0 || exec_path_.find(".nro") == std::string::npos) {
         std::error_code ec;
         std::filesystem::create_directories("sdmc:/switch/drag_racing", ec);
+        exec_path_ = kDefaultNro;
+    }
+    const std::string tmp = exec_path_ + ".tmp";
+
+    auto sink = std::make_unique<FileSink>();
+    sink->buffer.reserve(kWriteBufferBytes + 256 * 1024);
+    sink->file = std::fopen(tmp.c_str(), "wb");
+    if (sink->file == nullptr) {
+        Fail("Não consigo escrever no cartão SD.", false);
+        return;
     }
 
-    std::string tmp_nro = target_nro + ".tmp";
-    {
-        std::ofstream out(tmp_nro, std::ios::binary | std::ios::trunc);
-        if (!out.is_open()) {
-            out_msg = "Sem permissão de escrita no cartão SD: " + tmp_nro;
-            return false;
-        }
-        out.write(nro_bytes.data(), static_cast<std::streamsize>(nro_bytes.size()));
+    CURLcode res = CURLE_FAILED_INIT;
+    long code = 0;
+    CURL* curl = curl_easy_init();
+    if (curl != nullptr) {
+        ProgressSink progress{&mutex_, &status_, &cancel_};
+        curl_slist* headers = curl_slist_append(nullptr, kUserAgent);
+        headers = curl_slist_append(headers, "Accept: application/octet-stream");
+        if (!github_token_.empty()) headers = curl_slist_append(headers, ("Authorization: Bearer " + github_token_).c_str());
+        SetCommonCurlOptions(curl, url, headers);
+        curl_easy_setopt(curl, CURLOPT_BUFFERSIZE, 256L * 1024L);
+        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1024L);
+        curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
+        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, CurlWriteToFile);
+        curl_easy_setopt(curl, CURLOPT_WRITEDATA, sink.get());
+        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, CurlProgress);
+        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &progress);
+        curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+        res = curl_easy_perform(curl);
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
+        curl_slist_free_all(headers);
+        curl_easy_cleanup(curl);
     }
-    std::remove(target_nro.c_str());
-    std::rename(tmp_nro.c_str(), target_nro.c_str());
-    out_msg = "Switch atualizada p/ " + tag + " (" + target_nro + ")! Reinicia o jogo no Homebrew Menu.";
-    return true;
+    const bool saved = sink->Flush();
+    const bool closed = std::fclose(sink->file) == 0;
 
-#elif defined(__ANDROID__)
-    std::string apk_url = html_url;
-    if (github_token_.empty() && rel.contains("assets") && rel["assets"].is_array()) {
-        for (const auto& a : rel["assets"]) {
-            std::string aname = a.value("name", "");
-            if (aname.find(".apk") != std::string::npos) {
-                apk_url = a.value("browser_download_url", html_url);
-                break;
-            }
-        }
+    std::string problem;
+    if (!saved || !closed) problem = "Sem espaço ou erro de escrita no cartão SD.";
+    else if (res != CURLE_OK) problem = DescribeCurlError(res);
+    else if (code != 200) problem = "O GitHub respondeu HTTP " + std::to_string(code) + ".";
+    else if (expected_size > 0 && sink->written != expected_size) problem = "O ficheiro chegou incompleto. Tenta outra vez.";
+    else if (!expected_sha.empty() && sink->sha.Hex() != expected_sha) problem = "O ficheiro chegou danificado. Tenta outra vez.";
+
+    if (problem.empty()) {
+        std::array<char, 4> magic{};
+        std::ifstream check(tmp, std::ios::binary);
+        check.seekg(0x10);
+        check.read(magic.data(), static_cast<std::streamsize>(magic.size()));
+        if (!check || std::memcmp(magic.data(), "NRO0", magic.size()) != 0) problem = "O ficheiro recebido não é um .nro válido.";
     }
-    OpenURL(apk_url.c_str());
-    if (tag == kAppVersion) {
-        out_msg = "Já tens a versão " + tag + " (a abrir página da Release no browser caso queiras reinstalar).";
-    } else {
-        out_msg = "Nova versão " + tag + " encontrada! A abrir transferência da APK no browser Android...";
+    if (!problem.empty()) {
+        std::remove(tmp.c_str());
+        Fail(problem, false);
+        return;
     }
-    return true;
+    std::lock_guard<std::mutex> lock(mutex_);
+    status_.phase = UpdatePhase::READY;
+}
+
+void OtaUpdater::CheckThread(void* silent) {
+    Instance().RunCheck(silent != nullptr);
+}
+
+void OtaUpdater::DownloadThread(void*) {
+    Instance().RunDownload();
+}
+
+void OtaUpdater::Launch(void (*entry)(void*), void* arg) {
+    Finish();
+    // Core 1, so a download never competes with the race running on core 0
+    if (R_FAILED(threadCreate(&g_thread, entry, arg, nullptr, 256 * 1024, 0x2B, 1))) {
+        Fail("Não consegui iniciar a atualização.", false);
+        return;
+    }
+    g_thread_open = true;
+    if (R_FAILED(threadStart(&g_thread))) {
+        threadClose(&g_thread);
+        g_thread_open = false;
+        Fail("Não consegui iniciar a atualização.", false);
+    }
+}
+
+void OtaUpdater::Finish() {
+    if (!g_thread_open) return;
+    cancel_ = true;
+    threadWaitForExit(&g_thread);
+    threadClose(&g_thread);
+    cancel_ = false;
+    g_thread_open = false;
+}
+
+void OtaUpdater::ApplyPendingUpdate() {
+    if (Status().phase != UpdatePhase::READY) return;
+    const std::string tmp = exec_path_ + ".tmp";
+    const std::string backup = exec_path_ + ".old";
+    std::remove(backup.c_str());
+    if (std::rename(exec_path_.c_str(), backup.c_str()) != 0 && std::filesystem::exists(exec_path_)) return;
+    if (std::rename(tmp.c_str(), exec_path_.c_str()) != 0) {
+        std::rename(backup.c_str(), exec_path_.c_str());
+        return;
+    }
+    std::remove(backup.c_str());
+    if (relaunch_ && envHasNextLoad()) {
+        envSetNextLoad(exec_path_.c_str(), ("\"" + exec_path_ + "\"").c_str());
+    }
+}
 
 #else
-    out_msg = "Última Release no GitHub: " + tag + " (atual: " + kAppVersion + ").";
-    return true;
+
+void OtaUpdater::RunDownload() {
+    std::string url;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        url = asset_url_;
+        status_.phase = UpdatePhase::AVAILABLE;
+    }
+    OpenURL(url.c_str());
+}
+
+void OtaUpdater::Finish() {}
+
+void OtaUpdater::ApplyPendingUpdate() {}
+
+#endif
+
+void OtaUpdater::StartCheck(bool silent) {
+    if (Busy()) return;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        status_.phase = UpdatePhase::CHECKING;
+        status_.message.clear();
+    }
+#ifdef __SWITCH__
+    Launch(CheckThread, silent ? this : nullptr);
+#else
+    RunCheck(silent);
+#endif
+}
+
+void OtaUpdater::StartDownload() {
+    if (Status().phase != UpdatePhase::AVAILABLE) return;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        status_.phase = UpdatePhase::DOWNLOADING;
+        status_.bytes_done = 0;
+    }
+#ifdef __SWITCH__
+    Launch(DownloadThread, nullptr);
+#else
+    RunDownload();
 #endif
 }
 

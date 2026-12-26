@@ -2,8 +2,14 @@
 
 #include "../core/game_db.h"
 #include "../core/types.h"
+#include "vehicle_setup.h"
+#include <cstdint>
 
 namespace drag {
+
+inline constexpr float kQuarterMileM = 402.336f;
+inline constexpr float kHalfMileM = 804.672f;
+inline constexpr float kMileM = 1609.344f;
 
 enum class RacePhase : int {
     BURNOUT = 0,
@@ -25,6 +31,8 @@ struct TelemetryData {
     float speed_quarter_kmh = 0.0f;
     float time_half_sec = 0.0f;
     float speed_half_kmh = 0.0f;
+    float time_mile_sec = 0.0f;
+    float speed_mile_kmh = 0.0f;
 
     float finish_time_sec = 0.0f;
     float finish_speed_kmh = 0.0f;
@@ -50,19 +58,58 @@ struct VehicleSimState {
     int gear = 1;                   // 0 = Neutral, 1..N = Forward gears
     float shift_timer = 0.0f;
     float rev_limiter_timer = 0.0f;
+    bool vtec_on = false;           // the hot cam is in
+    float vtec_timer = 0.0f;        // since it came in, to show it
 
     float current_boost_bar = 0.0f;
-    float tire_temp_c = 30.0f;
+    float tire_temp_c = 30.0f;      // tread: decides the grip
+    float tire_core_c = 30.0f;      // carcass: warms up slowly and decides whether the tyre survives
     float engine_temp_c = 88.0f;
     float overload_timer = 0.0f;
     bool engine_blown = false;
     bool just_blew_engine = false;
+    float engine_risk = 0.0f;       // chance per second of the engine letting go at this temperature
+    float knock = 0.0f;             // octane missing right now, 0 = burning cleanly
+    float knock_seconds = 0.0f;     // time spent detonating in this run
+    float spin_seconds = 0.0f;      // time spent past the grip of the tyres
+    float limiter_seconds = 0.0f;
+    float engine_health = 1.0f;     // what the run leaves of each part, 1 = new
+    float turbo_health = 1.0f;
+    float gearbox_health = 1.0f;
+    float tire_health = 1.0f;
+    float missed_shift_timer = 0.0f;  // the gear did not go in
+    bool over_revved = false;       // a downshift threw the engine past what it can take
+    float rev_stress = 0.0f;        // seconds spent on the rev limiter, forgotten slowly
+    float rev_warning = 0.0f;       // share of what the engine can take, 1 = it may break any moment
+    float tire_risk = 0.0f;         // the same for the driven tyres
+    bool tire_blown = false;
+    bool just_blew_tire = false;
+    uint32_t luck = 0;              // random state for failures; 0 = only fails past the hard limits (rivals)
 
-    float nos_remaining_sec = 0.0f;
+    float nos_remaining_sec = 0.0f;  // of the bottle in use
+    int nos_bottles = 0;             // full ones left
+    bool nos_shot = false;           // the solenoid is open: the bottle empties to the end
+    bool nos_button = false;
     float nos_capacity_sec = 0.0f;
     bool nitro_firing = false;
 
-    float wheel_slip_ratio = 0.0f;  // 0 = full hook, >0 = wheelspin
+    float wheel_slip_ratio = 0.0f;  // 0 = full hook, >0 = wheelspin (drives smoke, sound and shake)
+    float tire_slip = 0.0f;         // true slip ratio of the driven tyres
+    float grip_use = 0.0f;          // 0..1+ share of the available grip in use
+    float clutch_bite = 0.0f;       // 0 = open, 1 = fully clamped
+    float clutch_health = 1.0f;     // 1 = new, 0 = burnt
+    float clutch_temp_c = 60.0f;
+    float overrun_timer = 0.0f;     // fuel still burning in the exhaust after lifting off
+    float last_throttle = 0.0f;
+    bool clutch_slipping = false;   // engine torque beats a closed clutch
+    float accel_filtered = 0.0f;    // load transfer follows the body, not the instant force
+    float accel_rate = 0.0f;
+    float front_lift = 0.0f;        // share of the weight lifted off the front wheels
+    float best_shift_rpm = 7000.0f;
+    ShiftLights lights;
+    int shift_grade = 0;            // 3 = perfect, 2 = good, 1 = early, -1 = late
+    float shift_grade_timer = 0.0f;
+    float tread_slide_mps = 0.0f;   // speed of the driven tread over the asphalt
     float wheel_rotation_rad = 0.0f;
     float driven_wheel_omega = 0.0f;
     float chassis_pitch_deg = 0.0f; // Positive = nose up (weight transfer / wheelie)
@@ -71,10 +118,24 @@ struct VehicleSimState {
     float bov_event_strength = 0.0f;
     float backfire_intensity = 0.0f;
     bool just_backfired = false;
+    float exhaust_flame = 1.0f;     // how visible a backfire is: small engines without a turbo only pop
 
     bool staged = false;
     bool finished = false;
     TelemetryData telemetry;
+};
+
+// Rules of a race besides the distance
+struct RaceRules {
+    RaceConditions conditions;
+    bool traction_help = false;     // eases off the throttle for the player when the tyres let go
+    bool rival_only = false;        // simulations: the player's lane stays empty
+    float rival_trim = -1.0f;       // simulations: how well the driver holds the tyres at their limit, below 0 = by skill
+    bool steady_rival = false;      // the rival never makes a mistake (tables and simulations)
+    // Handicap race: each driver says his time beforehand and the slower one leaves first. 0 = heads-up
+    float player_dial_sec = 0.0f;
+    float opponent_dial_sec = 0.0f;
+    bool Handicap() const { return player_dial_sec > 0.0f && opponent_dial_sec > 0.0f; }
 };
 
 class DragRaceSession {
@@ -85,10 +146,16 @@ public:
                     const OwnedCar& player_car,
                     const OwnedCar* opponent_car,
                     float opponent_ai_skill,
-                    float target_distance_m);
+                    float target_distance_m,
+                    const RaceRules& rules = RaceRules{});
 
     // Fixed-timestep advance (called inside accumulator loop)
     void StepFixed(const GameDatabase& db, const VehicleControlInput& player_input);
+
+    // Bangs and pops stay marked until the screen has shown them: several steps can run in one frame
+    void ClearEvents() {
+        for (VehicleSimState* st : {&player_state_, &opponent_state_}) st->just_backfired = st->just_blew_engine = st->just_blew_tire = false;
+    }
 
     // Quick skip from burnout to staging line
     void ForceStagePlayer();
@@ -103,6 +170,13 @@ public:
     bool PlayerRedLight() const { return player_state_.telemetry.false_start_red_light; }
     bool HasOpponent() const { return has_opponent_; }
     bool PlayerWon() const { return player_won_; }
+    const RaceRules& Rules() const { return rules_; }
+    void SetTractionHelp(bool on) { rules_.traction_help = on; }
+    float PlayerDelaySec() const { return player_delay_; }    // how much later than the first one each lane gets its green
+    float OpponentDelaySec() const { return opponent_delay_; }
+    // Quicker than the time that was announced
+    bool PlayerBrokeOut() const { return BrokeOut(player_state_, rules_.player_dial_sec); }
+    bool OpponentBrokeOut() const { return BrokeOut(opponent_state_, rules_.opponent_dial_sec); }
 
     const VehicleSimState& Player() const { return player_state_; }
     const VehicleSimState& Opponent() const { return opponent_state_; }
@@ -116,27 +190,40 @@ private:
     void StepVehicle(const GameDatabase& db,
                      const OwnedCar& car,
                      const ComputedCarStats& stats,
+                     const VehicleSetup& setup,
                      const VehicleControlInput& in,
                      bool in_burnout_phase,
                      bool hold_at_line,
                      VehicleSimState& st);
     VehicleControlInput ComputeOpponentAI(float dt);
+    float FinishEt(const VehicleSimState& st) const { return st.finished ? st.telemetry.finish_time_sec - st.telemetry.reaction_time_sec : 0.0f; }
+    bool BrokeOut(const VehicleSimState& st, float dial) const { return rules_.Handicap() && st.finished && FinishEt(st) < dial - 0.0005f; }
+    bool DecideWinner() const;
+    float RivalDice();              // 0..1
 
     OwnedCar player_car_;
     OwnedCar opponent_car_;
     ComputedCarStats player_stats_;
     ComputedCarStats opponent_stats_;
+    VehicleSetup player_setup_;
+    VehicleSetup opponent_setup_;
     bool has_opponent_ = false;
     float ai_skill_ = 0.80f;
     float ai_target_rt_ = 0.11f;
+    float ai_shift_miss_ = 0.0f;    // how far from the best point the rival changes gear this time
+    bool ai_jumps_ = false;         // leaves before the green
+    uint32_t rival_dice_ = 1;
+    int ai_last_gear_ = 1;
+    RaceRules rules_;
+    float player_delay_ = 0.0f;
+    float opponent_delay_ = 0.0f;
 
-    float target_distance_m_ = 402.336f;
+    float target_distance_m_ = kQuarterMileM;
     RacePhase phase_ = RacePhase::BURNOUT;
     float burnout_timer_sec_ = 10.0f;
     float tree_timer_sec_ = 0.0f;
     int tree_step_ = 0;
     float race_clock_sec_ = 0.0f;
-    bool green_dropped_ = false;
     bool player_won_ = false;
     float post_finish_timer_ = 0.0f;
 

@@ -35,13 +35,15 @@ struct RGBAColor {
     static RGBAColor FromRaylib(Color c) { return RGBAColor{c.r, c.g, c.b, c.a}; }
 };
 
+enum class EngineLayout : int { INLINE, BOXER4, BANKED, V8_CROSS, V10_ODD, ROTARY };
+
 struct SoundProfile {
     int cylinders = 4;
-    float unevenness = 0.1f;
-    float freq_mult = 1.0f;
+    float unevenness = 0.1f;  // how different the cylinders are from each other
     float rasp = 0.5f;
-    float rumble = 0.3f;
-    float whine = 0.15f;
+    EngineLayout layout = EngineLayout::INLINE;
+    float displacement_l = 2.0f;
+    uint32_t seed = 1;        // small fixed differences, so that no two engines sound the same
 };
 
 struct EngineDef {
@@ -62,7 +64,11 @@ struct EngineDef {
     float max_temp_c = 130.0f;
     bool swappable = false;
     int swap_price = 5000;
-    std::vector<std::pair<float, float>> torque_curve;
+    std::vector<std::pair<float, float>> torque_curve;   // with the right cam at each speed
+    // Honda engines with two cam profiles: the speed the factory changes to the hot one, 0 = a single profile, and the
+    // share of the torque the mild one has lost by then
+    float vtec_rpm = 0.0f;
+    float vtec_step = 0.0f;
     SoundProfile sound;
 };
 
@@ -84,6 +90,28 @@ struct MechPartDef {
     float brake_force_mult = 1.0f;
     RGBAColor caliper_color{150, 155, 160, 255};
     float exhaust_bass = 0.0f;
+    float clutch_capacity_mult = 1.0f;
+    float flywheel_mult = 1.0f;
+    float traction_control = 0.0f;
+    float slip_peak = 0.10f;
+    float slide_ratio = 0.78f;
+    float width_mult = 1.0f;
+    float boost_heat_mult = 1.0f;   // heat the turbo or blower puts into the engine
+    float boost_torque = 0.0f;      // denser air at 1 bar of boost
+    float airflow_mult = 1.0f;      // how much heat the moving air takes away
+    float diff_lock = 0.0f;         // most a differential can tie both wheels together
+    float wet_grip = 0.80f;         // share of its grip a tyre keeps in the rain
+};
+
+struct FuelDef {
+    std::string id;
+    std::string name;
+    std::string description;
+    float octane = 98.0f;           // resistance to detonation
+    float power = 1.0f;
+    float heat = 1.0f;
+    int run_price = 0;              // what one run costs
+    int min_ecu = 0;                // stage of the ECU it needs
 };
 
 struct ForcedInductionDef {
@@ -98,6 +126,7 @@ struct ForcedInductionDef {
     float weight_kg = 0.0f;
     float heat_factor = 1.0f;
     float whistle_gain = 0.35f;
+    float max_hp = 0.0f;           // airflow limit of the compressor, 0 = follows the factory engine
 };
 
 struct NitrousDef {
@@ -111,10 +140,72 @@ struct NitrousDef {
     float weight_kg = 0.0f;
 };
 
+struct GearboxDef {
+    std::string id;
+    std::string name;
+    std::string type;             // STOCK, H, DOG, SEQ, DCT, AUTO
+    std::string description;
+    int gears = 0;
+    int price = 0;
+    float shift_time_sec = 0.28f;
+    float power_cut = 1.0f;       // share of drive lost while shifting (1 = clutch in, 0 = seamless)
+    float efficiency = 0.91f;
+    float weight_kg = 0.0f;
+    int top_speed_gear = 0;       // gear that reaches the car's top speed; the ones above are overdrives
+    float stall_max = 0.0f;       // highest stall speed its converter can be set to, 0 = not adjustable
+    bool transbrake = false;      // holds the car on the line against the engine and lets go at once
+    std::vector<float> ratios;
+};
+
 struct VisualPartDef {
     std::string id;
     std::string category;
     int style_index = 0;
+    std::string name;
+    int price = 0;
+};
+
+// Wheels cut from artwork (data/assets/wheels.png + data/wheels.json), indexed by car number - 1
+struct WheelArtDef {
+    bool valid = false;
+    float metal = 0.6f;       // typical brightness of the rim, so any wheel can be painted any colour
+    RGBAColor average;
+};
+
+struct WheelArtSheet {
+    int cell = 128;
+    int columns = 16;
+    int rim_px = 60;
+    std::vector<WheelArtDef> wheels;
+};
+
+// Attachment points measured on each car's own artwork (data/car_anchors.json, built by tools/build_sheet_art.py).
+// X is a fraction of the car length (0 = rear), heights are fractions of the car height above the ground.
+struct CarAnchors {
+    std::vector<float> top;       // 51 samples of the body's upper outline
+    float hood_x0 = 0.69f;        // base of the windshield
+    float front_bottom = 0.15f;
+    float rear_bottom = 0.18f;
+    float sill = 0.15f;
+    std::array<float, 4> glass{0.30f, 0.62f, 0.60f, 0.92f};  // x0, x1, bottom, top
+    float arch = 1.045f;          // radius of the wheel arch, in tyre radii
+    std::array<float, 2> head{0.968f, -1.0f};  // headlight and taillight centres; height < 0 = estimated
+    std::array<float, 2> tail{0.014f, -1.0f};
+    bool has_oem_wing = false;
+
+    bool Valid() const { return top.size() > 1; }
+    float TopAt(float nx) const {
+        float f = (nx < 0.0f ? 0.0f : (nx > 1.0f ? 1.0f : nx)) * static_cast<float>(top.size() - 1);
+        size_t i = static_cast<size_t>(f);
+        if (i + 1 >= top.size()) return top.back();
+        float t = f - static_cast<float>(i);
+        return top[i] * (1.0f - t) + top[i + 1] * t;
+    }
+};
+
+// Complete body kits (data/bodykits.json). Which ones a car has depends on its artwork (CarVisualProfile::kits)
+struct BodyKitDef {
+    int style = 1;
     std::string name;
     int price = 0;
 };
@@ -131,6 +222,47 @@ struct CarVisualProfile {
     bool has_popup_headlights = false;
     std::vector<Vector2> body_points;
     std::vector<Vector2> window_points;
+    CarAnchors anchors;
+    std::map<int, CarAnchors> kits;  // body kit style -> anchors measured on that kit's artwork
+};
+
+// Real-world chassis data used by the physics
+struct ChassisDef {
+    std::string tire = "205/55R16";
+    float rim_inch = 17.0f;       // both read from the tyre size
+    float tire_aspect = 0.45f;
+    float tire_width_mm = 205.0f;
+    float tire_radius_m = 0.31f;
+    float wheelbase_m = 2.55f;
+    float front_weight_pct = 55.0f;
+    float width_m = 1.72f;
+    float height_m = 1.36f;
+    std::string gearbox_type = "H";
+    float shift_time_sec = 0.28f;
+
+    // The rim has a fixed size: the profile only sets how much rubber stands around it
+    static constexpr float kMinProfile = 0.25f;
+    static constexpr float kMaxProfile = 0.85f;
+    float RimRadius(int inch) const { return static_cast<float>(inch) * 0.0127f; }
+    float StockTireRadius() const { return rim_inch * 0.0127f + tire_width_mm * 0.001f * tire_aspect; }
+    // Outer radius of a wheel in metres, on the same scale as tire_radius_m
+    float TireRadius(int inch, float profile) const {
+        return tire_radius_m * (RimRadius(inch) + tire_width_mm * 0.001f * profile) / StockTireRadius();
+    }
+    // Profiles that still fit under the arches of this car with a given rim
+    float MinProfile(int inch) const { return FitProfile(inch, 0.90f); }
+    float MaxProfile(int inch) const { return FitProfile(inch, 1.06f); }
+    int MaxRim() const {
+        int inch = 21;
+        while (inch > 10 && RimRadius(inch) + tire_width_mm * 0.001f * kMinProfile > StockTireRadius() * 1.06f) --inch;
+        return inch;
+    }
+
+private:
+    float FitProfile(int inch, float share) const {
+        const float p = (StockTireRadius() * share - RimRadius(inch)) / (tire_width_mm * 0.001f);
+        return p < kMinProfile ? kMinProfile : (p > kMaxProfile ? kMaxProfile : p);
+    }
 };
 
 struct CarDef {
@@ -141,22 +273,56 @@ struct CarDef {
     std::string drivetrain;  // FWD, RWD, AWD
     float weight_kg = 1300.0f;
     std::string stock_engine_id;
+    std::string stock_tires_id = "tires_stock";
     int price = 10000;
+    float traction_control = 0.0f;  // what the factory electronics do, 0 = none
     float drag_cd = 0.32f;
     std::vector<float> gear_ratios;
     float final_drive = 3.90f;
     RGBAColor default_color{180, 185, 192, 255};
     CarVisualProfile visual;
+    ChassisDef chassis;
 };
 
 struct VinylLayer {
-    int shape = 0;            // 0=Stripe, 1=TwinStripe, 2=Lightning, 3=Tear/Tribal, 4=NumberCircle, 5=Checker, 6=RisingSun/Star, 7=Chevron
-    float pos_x = 0.50f;      // Normalized [0..1] along body length
-    float pos_y = 0.42f;      // Normalized [0..1] along body height
-    float scale_x = 0.35f;
+    std::string shape = "bar";  // VinylShapeDef::id
+    float pos_x = 0.50f;        // centre, as a share of the body length
+    float pos_y = 0.42f;        // centre, as a share of the body height (0 = ground)
+    float scale_x = 0.35f;      // size, as a share of the body length and height
     float scale_y = 0.16f;
     float rotation_deg = 0.0f;
-    RGBAColor color{240, 240, 240, 230};
+    bool mirrored = false;
+    RGBAColor color{240, 240, 240, 255};
+};
+
+// Shapes that can be put on a car (data/vinyls.json)
+struct VinylShapeDef {
+    std::string id;
+    std::string name;
+    std::string category;
+    int cell = 0;
+    float width_m = 0.4f;       // size when it is first placed
+    float height_m = 0.4f;
+};
+
+struct VinylCatalog {
+    int cell = 160;
+    int columns = 12;
+    int margin = 9;             // empty pixels around each shape
+    std::vector<std::pair<std::string, std::string>> categories;  // id, name
+    std::vector<VinylShapeDef> shapes;
+
+    const VinylShapeDef* Find(const std::string& id) const {
+        for (const auto& s : shapes) {
+            if (s.id == id) return &s;
+        }
+        return nullptr;
+    }
+};
+
+struct NamedColor {
+    std::string name;
+    RGBAColor color;
 };
 
 struct CarTuning {
@@ -167,7 +333,100 @@ struct CarTuning {
     float tire_pressure_psi = 28.0f;      // 12 PSI (drag radial hook) to 44 PSI
     float boost_target_bar = 0.0f;        // 0.0 to max allowed by turbo/stock
     float launch_control_rpm = 4200.0f;   // 2500 to redline
+    float stall_rpm = 3200.0f;            // converter of the gearboxes that let it be chosen
+
+    // Engine map
+    std::string fuel_id = "gas98";
+    float ignition_deg = 0.0f;            // advance over the safe factory map
+    float lambda = 0.84f;                 // mixture at full load: below 0.8 rich and cool, above 0.9 lean and hot
+    int antilag = 0;                      // 0 off, 1 soft, 2 hard
+    float vtec_rpm = 0.0f;                // where the hot cam comes in, 0 = the factory point
+
+    // Chassis
+    float damper_front = 0.45f;           // 0 lets the nose rise freely, 1 holds it down
+    float damper_rear = 0.55f;            // 0 bounces, 1 is slow to settle
+    float diff_lock = 0.60f;              // share of what the differential allows
+    float wheelie_bar = 0.50f;            // 0 touches early, 1 lets the nose climb
+    // Shift lights over the gauges: automatic ones follow the best point of each gear
+    bool shift_light_custom = false;
+    float shift_yellow_rpm = 5500.0f;
+    float shift_green_rpm = 6200.0f;
+    float shift_red_rpm = 6700.0f;
 };
+
+enum class Weather : int { CLEAR = 0, CLOUDY = 1, RAIN = 2, FOG = 3, SAND = 4 };
+enum class Hour : int { DAY = 0, SUNSET = 1, NIGHT = 2 };
+const char* WeatherName(Weather w);
+const char* HourName(Hour h);
+
+// Air and asphalt of one race. The defaults are the reference the cars were measured in
+struct RaceConditions {
+    std::string place;
+    std::string where;
+    std::string scene;            // artwork in data/assets/scenery
+    Weather weather = Weather::CLEAR;
+    Hour hour = Hour::NIGHT;
+    float air_c = 20.0f;
+    float altitude_m = 0.0f;
+    float track_c = 28.0f;
+    float prep = 1.0f;            // rubber and glue on the strip
+
+    float AirDensity() const;     // relative to the reference
+    float SurfaceGrip() const;    // the same, for a dry tyre on a dry strip
+    // What the weather leaves of it for a tyre that keeps wet_grip of its grip in the rain
+    float WeatherGrip(float wet_grip) const;
+};
+
+struct HelpTopic {
+    std::string title;
+    std::string text;
+};
+
+struct HelpSection {
+    std::string title;
+    std::vector<HelpTopic> topics;
+};
+
+struct TrackPlace {
+    std::string id;
+    std::string name;
+    std::string where;
+    std::array<int, 5> weather{1, 0, 0, 0, 0};  // how often each Weather and Hour happens here
+    std::array<int, 3> hours{0, 0, 1};
+    float altitude_m = 0.0f;
+    float air_min_c = 10.0f;
+    float air_max_c = 25.0f;
+    float prep_min = 0.95f;
+    float prep_max = 1.0f;
+};
+
+// Which wheels push the car. Every car can be converted; the differences between two of them are what the conversion changes
+struct DrivetrainDef {
+    std::string type;             // FWD, RWD, AWD
+    std::string name;
+    std::string description;
+    int price = 0;
+    float weight_kg = 0.0f;
+    float front_pct = 0.0f;       // share of the weight that moves to the front axle
+    float efficiency = 1.0f;      // relative to a rear-wheel-drive car
+};
+
+// The parts that are bolted to one particular engine: they do not fit another one
+struct EngineKit {
+    std::string intake_id = "intake_stock";
+    std::string exhaust_id = "exhaust_stock";
+    std::string camshaft_id = "cam_stock";
+    std::string internals_id = "internals_stock";
+    std::string ecu_id = "ecu_stock";
+    std::string fi_id = "fi_stock";
+    std::string intercooler_id = "intercooler_stock";
+    std::string oil_cooler_id = "oil_cooler_stock";
+    std::string fuel_cooler_id = "fuel_cooler_stock";
+};
+
+// Parts that wear out with every run and are repaired in the garage
+enum class WearPart : int { ENGINE = 0, TURBO = 1, GEARBOX = 2, TIRES = 3 };
+inline constexpr WearPart kWearParts[4] = {WearPart::ENGINE, WearPart::TURBO, WearPart::GEARBOX, WearPart::TIRES};
 
 struct OwnedCar {
     int uid = 1;
@@ -184,13 +443,25 @@ struct OwnedCar {
     std::string brakes_id = "brakes_stock";
     std::string clutch_id = "clutch_stock";
     std::string tires_id = "tires_stock";
+    std::string gearbox_id = "gearbox_stock";
+    std::string drive;            // converted drivetrain, empty = as it left the factory
+
+    std::string diff_id = "diff_stock";
+    std::string suspension_id = "susp_stock";
+    std::string wheelie_id = "wheelie_none";
+
+    // Cooling
+    std::string intercooler_id = "intercooler_stock";
+    std::string oil_cooler_id = "oil_cooler_stock";
+    std::string fuel_cooler_id = "fuel_cooler_stock";
 
     // Forced induction & nitrous
     std::string fi_id = "fi_stock";
     std::string nos_id = "nos_none";
+    int nos_bottles = 1;          // each one is a single shot
 
     // Visual part style indices (0..9) & full Body Kit preset (0..4)
-    int bodykit_preset = 0;       // 0=Stock, 1=Street Aero, 2=Widebody GT, 3=Time Attack, 4=Pro-Mod Drag
+    int bodykit_preset = 0;       // 0 = stock body, otherwise a BodyKitDef style
     int front_bumper_style = 0;
     int rear_bumper_style = 0;
     int side_skirt_style = 0;
@@ -203,8 +474,9 @@ struct OwnedCar {
     int interior_style = 0;
 
     // Wheel, paint, tint, neon & vinyl customization
-    int rim_size_inch = 17;       // 14..21
-    float tire_profile = 0.45f;   // 0.28..0.65
+    int rim_size_inch = 17;       // 10..ChassisDef::MaxRim()
+    float tire_profile = 0.45f;   // sidewall height as a share of the tyre width
+    bool rim_painted = false;     // false = factory finish of the wheel
     RGBAColor rim_color{210, 214, 220, 255};
 
     RGBAColor paint_color{180, 185, 190, 255};
@@ -218,14 +490,73 @@ struct OwnedCar {
     std::vector<VinylLayer> vinyls;
     CarTuning tuning;
 
-    // Per-car owned upgrades unlocked for free re-equip
+    // Per-car owned upgrades unlocked for free re-equip. Engine parts are stored per engine, see EnginePartKey()
     std::set<std::string> unlocked_items;
+    // Kits of the engines this car owns that are not fitted now
+    std::map<std::string, EngineKit> engine_kits;
+    // What is left of each clutch this car has used, 1 = new. Ones never fitted are not here
+    std::map<std::string, float> clutch_health;
+    // The same for the engine, turbo, gearbox and tyres that are fitted, see WearKey()
+    std::map<std::string, float> health;
+
+    // Bottles paid for so far
+    int OwnedBottles() const {
+        int n = 1;
+        for (int k = 2; k <= 4; ++k) {
+            if (unlocked_items.count("nos_bottles_" + std::to_string(k)) > 0) n = k;
+        }
+        return n;
+    }
+
+    float ClutchHealth() const {
+        const auto it = clutch_health.find(clutch_id);
+        return it == clutch_health.end() ? 1.0f : it->second;
+    }
+
+    std::string WearKey(WearPart part) const {
+        switch (part) {
+            case WearPart::ENGINE: return "engine/" + engine_id;
+            case WearPart::TURBO: return "turbo/" + engine_id + "/" + fi_id;
+            case WearPart::GEARBOX: return "gearbox/" + gearbox_id;
+            case WearPart::TIRES: return "tires/" + tires_id;
+        }
+        return std::string();
+    }
+    float Health(WearPart part) const {
+        const auto it = health.find(WearKey(part));
+        return it == health.end() ? 1.0f : it->second;
+    }
+
+    const std::string& Drive(const CarDef& def) const { return drive.empty() ? def.drivetrain : drive; }
+
+    static std::string EnginePartKey(const std::string& engine, const std::string& part) { return engine + "/" + part; }
+    bool OwnsEnginePart(const std::string& engine, const std::string& part) const { return unlocked_items.count(EnginePartKey(engine, part)) > 0; }
+
+    EngineKit Kit() const { return EngineKit{intake_id, exhaust_id, camshaft_id, internals_id, ecu_id, fi_id, intercooler_id, oil_cooler_id, fuel_cooler_id}; }
+    void SetKit(const EngineKit& k) {
+        intake_id = k.intake_id;
+        exhaust_id = k.exhaust_id;
+        camshaft_id = k.camshaft_id;
+        internals_id = k.internals_id;
+        ecu_id = k.ecu_id;
+        fi_id = k.fi_id;
+        intercooler_id = k.intercooler_id;
+        oil_cooler_id = k.oil_cooler_id;
+        fuel_cooler_id = k.fuel_cooler_id;
+    }
+    // The kit an engine has when it goes into this car: the one it was taken out with, or stock
+    EngineKit KitOf(const std::string& engine) const {
+        if (engine == engine_id) return Kit();
+        const auto it = engine_kits.find(engine);
+        return it != engine_kits.end() ? it->second : EngineKit{};
+    }
 
     // Telemetry records
     int wins = 0;
     int losses = 0;
     float best_quarter_sec = 0.0f;
     float best_half_sec = 0.0f;
+    float best_mile_sec = 0.0f;
     float best_trap_kmh = 0.0f;
 };
 
@@ -236,6 +567,8 @@ struct RivalDef {
     bool is_boss = false;
     std::string car_id;
     std::string engine_swap_id;
+    std::string gearbox_id;
+    float final_drive = 0.0f;     // 0 = whatever the gearbox brings
     int mech_stage = 1;
     std::string fi_id = "fi_stock";
     std::string nos_id = "nos_none";
@@ -248,6 +581,7 @@ struct RivalDef {
     int exhaust_style = 0;
     int hood_style = 0;
     int front_bumper_style = 0;
+    int bodykit = 0;
     int cash_bet = 1000;
     int cash_reward = 2000;
     float ai_skill = 0.80f;
@@ -256,27 +590,63 @@ struct RivalDef {
 struct CareerTierDef {
     int tier = 1;
     std::string name;
-    float distance_m = 402.336f;
     std::string description;
+    std::string class_name;       // the only class that may race here, empty = any car
     std::vector<RivalDef> rivals;
 };
 
+// One career per race distance, each with its own ladder of rivals
+struct CareerDef {
+    std::string id;
+    std::string name;
+    std::string description;
+    float distance_m = 402.336f;
+    int boss_after = 5;           // rivals to beat in a tier before its boss accepts a race
+    std::vector<CareerTierDef> tiers;
+    bool ByClass() const { return !tiers.empty() && !tiers.front().class_name.empty(); }
+};
+
+struct StarterDef {
+    std::string car_id;
+    std::string tagline;
+    int money = 2500;
+};
+
+// Everything done to a car, kept to be put on another one of the same model
+struct SavedSetup {
+    std::string name;
+    OwnedCar car;
+};
+
 struct PlayerSaveData {
-    int64_t money = 125000;
+    bool choosing_starter = false;  // new game: the first car has not been picked yet
+    int64_t money = 2500;
     int active_car_uid = 1;
     int next_uid = 2;
-    int unlocked_tier = 1;
+    std::map<std::string, int> career_tier;  // career id -> highest open tier
+    std::string last_career = "class_quarter";  // the career page opens where it was left
     int total_wins = 0;
     int total_losses = 0;
     int pinkslips_won = 0;
     int pinkslips_lost = 0;
-    bool starter_pack_granted = false;
     HudStyle hud_style = HudStyle::ANALOG_CLASSIC;
+    bool traction_help = false;     // the driver aid that eases off the throttle when the tyres let go
+    int bracket_round = 0;          // rounds won in a row in the handicap races
     std::set<std::string> defeated_rivals;
     std::vector<OwnedCar> garage;
+    std::vector<SavedSetup> setups;
+
+    int UnlockedTier(const std::string& career_id) const {
+        const auto it = career_tier.find(career_id);
+        return it == career_tier.end() ? 1 : it->second;
+    }
 };
 
+// Cam profile of the engines that have two: AUTO is the one the ECU would have chosen at that speed
+enum class CamProfile : int { AUTO = 0, MILD = 1, HOT = 2 };
+
 struct ComputedCarStats {
+    float vtec_rpm = 0.0f;              // where this car changes to the hot cam, 0 = it has only one
     float total_weight_kg = 1300.0f;
     float peak_hp = 150.0f;
     float peak_hp_rpm = 6000.0f;
@@ -294,6 +664,29 @@ struct ComputedCarStats {
     float exhaust_bass = 0.0f;
     bool has_turbo = false;
     bool has_supercharger = false;
+
+    float clutch_capacity_nm = 400.0f;
+    float engine_inertia = 0.16f;       // kg*m2 at the crankshaft, flywheel included
+    float traction_control = 0.0f;      // 0..1 share of wheelspin the ECU trims away
+    float tire_slip_peak = 0.10f;       // slip ratio with the most grip
+    float tire_slide_ratio = 0.78f;     // grip left once the tyre is fully spinning
+    float tire_width_mm = 205.0f;
+    float wet_grip = 0.86f;
+    float shift_power_cut = 1.0f;
+    float driveline_efficiency = 0.91f;
+    bool torque_converter = false;
+    bool transbrake = false;
+    float stall_rpm = 2400.0f;          // engine speed the converter holds a full-throttle engine at
+    float diff_gain = 0.0f;             // grip won by tying the driven wheels together
+    float gearbox_abuse = 1.0f;         // how much faster this setup wears the gearbox out
+    float engine_health = 1.0f;
+    float turbo_health = 1.0f;
+    float gearbox_health = 1.0f;
+    float tire_health = 1.0f;
+    float boost_heat_mult = 1.0f;
+    float airflow_mult = 1.0f;
+    float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust
+    float front_weight_shift = 0.0f;    // % moved to the front axle by a drivetrain conversion
 };
 
 }  // namespace drag

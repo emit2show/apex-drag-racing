@@ -27,6 +27,7 @@ public:
     // Headless automated validation of JSON DB, fixed-timestep physics, dyno, and save system
     int RunHeadlessValidation();
     int RunScreenshotTour(const std::string& out_dir);
+    int RunSceneryShots(const std::string& out_dir);  // the same race on every strip, under every weather
 
 private:
     GameDatabase db_;

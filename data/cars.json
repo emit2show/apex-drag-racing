@@ -9,16 +9,16 @@
       "weight_kg": 1560,
       "stock_engine_id": "eng_rb26dett",
       "price": 68000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        3.827,
+        2.36,
+        1.685,
+        1.312,
+        1.0,
+        0.793
       ],
-      "final_drive": 4.65,
+      "final_drive": 3.545,
       "default_color": [
         32,
         92,
@@ -27,10 +27,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.63,
-        "height_m": 1.465,
-        "front_axle_x": 0.806,
-        "rear_axle_x": 0.1986,
-        "wheel_radius_m": 0.3849,
+        "height_m": 1.3988,
+        "front_axle_x": 0.7967,
+        "rear_axle_x": 0.2045,
+        "wheel_radius_m": 0.3184,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -102,7 +102,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "245/40R18",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3184,
+        "wheelbase_m": 2.665,
+        "front_weight_pct": 56.0,
+        "width_m": 1.785,
+        "height_m": 1.36,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 2,
@@ -113,15 +125,15 @@
       "weight_kg": 1430,
       "stock_engine_id": "eng_rb26dett",
       "price": 46000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.4,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.214,
+        1.925,
+        1.302,
+        1.0,
+        0.752
       ],
-      "final_drive": 4.59,
+      "final_drive": 4.111,
       "default_color": [
         82,
         88,
@@ -130,10 +142,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.61,
-        "height_m": 1.505,
-        "front_axle_x": 0.7975,
-        "rear_axle_x": 0.2025,
-        "wheel_radius_m": 0.4,
+        "height_m": 1.3715,
+        "front_axle_x": 0.7962,
+        "rear_axle_x": 0.2068,
+        "wheel_radius_m": 0.3078,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -205,7 +217,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/50R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3078,
+        "wheelbase_m": 2.615,
+        "front_weight_pct": 59.0,
+        "width_m": 1.755,
+        "height_m": 1.34,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 3,
@@ -216,16 +240,16 @@
       "weight_kg": 1740,
       "stock_engine_id": "eng_vr38dett",
       "price": 98000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.27,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        4.056,
+        2.301,
+        1.595,
+        1.248,
+        1.001,
+        0.796
       ],
-      "final_drive": 3.51,
+      "final_drive": 3.7,
       "default_color": [
         215,
         220,
@@ -234,10 +258,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.59,
-        "height_m": 1.486,
-        "front_axle_x": 0.8156,
-        "rear_axle_x": 0.1885,
-        "wheel_radius_m": 0.4044,
+        "height_m": 1.3987,
+        "front_axle_x": 0.8106,
+        "rear_axle_x": 0.2017,
+        "wheel_radius_m": 0.3449,
         "default_spoiler_style": 3,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -309,7 +333,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "285/35R20",
+        "tire_width_mm": 285,
+        "tire_radius_m": 0.3449,
+        "wheelbase_m": 2.78,
+        "front_weight_pct": 53.0,
+        "width_m": 1.895,
+        "height_m": 1.37,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.15
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 4,
@@ -320,16 +357,16 @@
       "weight_kg": 1570,
       "stock_engine_id": "eng_2jzgte",
       "price": 64000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        3.827,
+        2.36,
+        1.685,
+        1.312,
+        1.0,
+        0.793
       ],
-      "final_drive": 3.92,
+      "final_drive": 3.266,
       "default_color": [
         220,
         42,
@@ -338,10 +375,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.54,
-        "height_m": 1.396,
-        "front_axle_x": 0.8099,
-        "rear_axle_x": 0.2089,
-        "wheel_radius_m": 0.3837,
+        "height_m": 1.3443,
+        "front_axle_x": 0.7962,
+        "rear_axle_x": 0.2083,
+        "wheel_radius_m": 0.318,
         "default_spoiler_style": 3,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -409,7 +446,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "245/45R17",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.318,
+        "wheelbase_m": 2.55,
+        "front_weight_pct": 53.0,
+        "width_m": 1.81,
+        "height_m": 1.265,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 5,
@@ -420,7 +469,7 @@
       "weight_kg": 1520,
       "stock_engine_id": "eng_b58",
       "price": 56000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.29,
       "gear_ratios": [
         3.28,
         2.16,
@@ -429,7 +478,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 3.82,
+      "final_drive": 3.165,
       "default_color": [
         238,
         195,
@@ -438,10 +487,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.52,
-        "height_m": 1.475,
-        "front_axle_x": 0.795,
-        "rear_axle_x": 0.205,
-        "wheel_radius_m": 0.3972,
+        "height_m": 1.3739,
+        "front_axle_x": 0.7929,
+        "rear_axle_x": 0.2121,
+        "wheel_radius_m": 0.3291,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -509,7 +558,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "275/35R19",
+        "tire_width_mm": 275,
+        "tire_radius_m": 0.3291,
+        "wheelbase_m": 2.47,
+        "front_weight_pct": 50.0,
+        "width_m": 1.854,
+        "height_m": 1.292,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.14
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.6
     },
     {
       "number": 6,
@@ -520,15 +582,15 @@
       "weight_kg": 1280,
       "stock_engine_id": "eng_13brew",
       "price": 52000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.483,
+        2.015,
+        1.391,
+        1.0,
+        0.719
       ],
-      "final_drive": 4.65,
+      "final_drive": 4.1,
       "default_color": [
         235,
         192,
@@ -537,10 +599,10 @@
       "visual_profile": {
         "archetype": "rotary_sleek",
         "length_m": 4.27,
-        "height_m": 1.32,
-        "front_axle_x": 0.8237,
-        "rear_axle_x": 0.2222,
-        "wheel_radius_m": 0.3765,
+        "height_m": 1.2648,
+        "front_axle_x": 0.8113,
+        "rear_axle_x": 0.2267,
+        "wheel_radius_m": 0.3078,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": true,
@@ -608,7 +670,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/50R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3078,
+        "wheelbase_m": 2.425,
+        "front_weight_pct": 50.0,
+        "width_m": 1.76,
+        "height_m": 1.23,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 7,
@@ -619,15 +693,15 @@
       "weight_kg": 1250,
       "stock_engine_id": "eng_13bt",
       "price": 24500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.483,
+        2.015,
+        1.391,
+        1.0,
+        0.719
       ],
-      "final_drive": 4.61,
+      "final_drive": 4.1,
       "default_color": [
         235,
         238,
@@ -636,10 +710,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.48,
-        "height_m": 1.407,
-        "front_axle_x": 0.7975,
-        "rear_axle_x": 0.2107,
-        "wheel_radius_m": 0.3795,
+        "height_m": 1.3257,
+        "front_axle_x": 0.796,
+        "rear_axle_x": 0.2129,
+        "wheel_radius_m": 0.3081,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": true,
@@ -707,7 +781,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/55R16",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3081,
+        "wheelbase_m": 2.43,
+        "front_weight_pct": 50.5,
+        "width_m": 1.69,
+        "height_m": 1.27,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 8,
@@ -718,15 +804,15 @@
       "weight_kg": 990,
       "stock_engine_id": "eng_bp18",
       "price": 11500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.38,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.136,
+        1.888,
+        1.33,
+        1.0,
+        0.814
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.1,
       "default_color": [
         210,
         38,
@@ -735,10 +821,10 @@
       "visual_profile": {
         "archetype": "roadster",
         "length_m": 3.96,
-        "height_m": 1.56,
-        "front_axle_x": 0.7965,
-        "rear_axle_x": 0.1991,
-        "wheel_radius_m": 0.3343,
+        "height_m": 1.2534,
+        "front_axle_x": 0.8077,
+        "rear_axle_x": 0.2055,
+        "wheel_radius_m": 0.2816,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": true,
@@ -810,7 +896,19 @@
             0.507
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/60R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2816,
+        "wheelbase_m": 2.265,
+        "front_weight_pct": 52.0,
+        "width_m": 1.675,
+        "height_m": 1.235,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 9,
@@ -821,15 +919,15 @@
       "weight_kg": 1040,
       "stock_engine_id": "eng_b16a",
       "price": 15500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.23,
+        2.105,
+        1.458,
+        1.107,
+        0.848
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.4,
       "default_color": [
         218,
         45,
@@ -838,10 +936,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.0,
-        "height_m": 1.403,
-        "front_axle_x": 0.8139,
-        "rear_axle_x": 0.1558,
-        "wheel_radius_m": 0.329,
+        "height_m": 1.3279,
+        "front_axle_x": 0.8091,
+        "rear_axle_x": 0.1611,
+        "wheel_radius_m": 0.2874,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -909,7 +1007,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "195/60R14",
+        "tire_width_mm": 195,
+        "tire_radius_m": 0.2874,
+        "wheelbase_m": 2.57,
+        "front_weight_pct": 61.0,
+        "width_m": 1.695,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 10,
@@ -920,15 +1030,15 @@
       "weight_kg": 1090,
       "stock_engine_id": "eng_b16b",
       "price": 22500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.23,
+        2.105,
+        1.458,
+        1.107,
+        0.848
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.4,
       "default_color": [
         242,
         242,
@@ -937,10 +1047,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.16,
-        "height_m": 1.459,
-        "front_axle_x": 0.8052,
-        "rear_axle_x": 0.1558,
-        "wheel_radius_m": 0.3332,
+        "height_m": 1.3681,
+        "front_axle_x": 0.8033,
+        "rear_axle_x": 0.1617,
+        "wheel_radius_m": 0.2903,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1008,7 +1118,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "195/55R15",
+        "tire_width_mm": 195,
+        "tire_radius_m": 0.2903,
+        "wheelbase_m": 2.62,
+        "front_weight_pct": 62.0,
+        "width_m": 1.695,
+        "height_m": 1.36,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 11,
@@ -1019,15 +1141,15 @@
       "weight_kg": 1080,
       "stock_engine_id": "eng_b18c",
       "price": 26500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.23,
+        2.105,
+        1.458,
+        1.107,
+        0.848
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.4,
       "default_color": [
         242,
         242,
@@ -1036,10 +1158,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.61,
-        "height_m": 1.505,
+        "height_m": 1.3979,
         "front_axle_x": 0.8017,
-        "rear_axle_x": 0.1983,
-        "wheel_radius_m": 0.3619,
+        "rear_axle_x": 0.2013,
+        "wheel_radius_m": 0.2903,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1111,7 +1233,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "195/55R15",
+        "tire_width_mm": 195,
+        "tire_radius_m": 0.2903,
+        "wheelbase_m": 2.57,
+        "front_weight_pct": 62.0,
+        "width_m": 1.695,
+        "height_m": 1.33,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 12,
@@ -1122,16 +1256,16 @@
       "weight_kg": 1250,
       "stock_engine_id": "eng_f20c",
       "price": 31000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
+        3.133,
+        2.045,
+        1.481,
+        1.161,
         0.97,
-        0.79
+        0.81
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.756,
       "default_color": [
         180,
         186,
@@ -1140,10 +1274,10 @@
       "visual_profile": {
         "archetype": "roadster",
         "length_m": 4.06,
-        "height_m": 1.353,
-        "front_axle_x": 0.8205,
-        "rear_axle_x": 0.2051,
-        "wheel_radius_m": 0.347,
+        "height_m": 1.2981,
+        "front_axle_x": 0.813,
+        "rear_axle_x": 0.2116,
+        "wheel_radius_m": 0.3078,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1215,7 +1349,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/50R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3078,
+        "wheelbase_m": 2.4,
+        "front_weight_pct": 50.0,
+        "width_m": 1.75,
+        "height_m": 1.285,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 13,
@@ -1226,15 +1372,15 @@
       "weight_kg": 1370,
       "stock_engine_id": "eng_c30a",
       "price": 78000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.071,
+        1.727,
+        1.23,
+        0.967,
+        0.771
       ],
-      "final_drive": 4.31,
+      "final_drive": 4.062,
       "default_color": [
         218,
         34,
@@ -1243,10 +1389,10 @@
       "visual_profile": {
         "archetype": "mid_engine_wedge",
         "length_m": 4.4,
-        "height_m": 1.315,
-        "front_axle_x": 0.8091,
-        "rear_axle_x": 0.2075,
-        "wheel_radius_m": 0.356,
+        "height_m": 1.2195,
+        "front_axle_x": 0.7958,
+        "rear_axle_x": 0.2102,
+        "wheel_radius_m": 0.3078,
         "default_spoiler_style": 3,
         "has_side_scoop": true,
         "has_popup_headlights": true,
@@ -1314,7 +1460,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/50R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3078,
+        "wheelbase_m": 2.53,
+        "front_weight_pct": 42.0,
+        "width_m": 1.81,
+        "height_m": 1.17,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 14,
@@ -1325,15 +1483,15 @@
       "weight_kg": 1360,
       "stock_engine_id": "eng_4g63t_6",
       "price": 38000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        2.785,
+        1.95,
+        1.407,
+        1.031,
+        0.72
       ],
-      "final_drive": 4.36,
+      "final_drive": 4.529,
       "default_color": [
         238,
         242,
@@ -1342,10 +1500,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.56,
-        "height_m": 1.764,
-        "front_axle_x": 0.8107,
-        "rear_axle_x": 0.2058,
-        "wheel_radius_m": 0.3659,
+        "height_m": 1.5048,
+        "front_axle_x": 0.7997,
+        "rear_axle_x": 0.2097,
+        "wheel_radius_m": 0.3092,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1417,7 +1575,19 @@
             0.594
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/45R17",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3092,
+        "wheelbase_m": 2.51,
+        "front_weight_pct": 60.0,
+        "width_m": 1.77,
+        "height_m": 1.415,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 15,
@@ -1428,16 +1598,16 @@
       "weight_kg": 1410,
       "stock_engine_id": "eng_4g63t_9",
       "price": 43500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.36,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        2.909,
+        1.944,
+        1.434,
+        1.1,
+        0.868,
+        0.693
       ],
-      "final_drive": 4.59,
+      "final_drive": 4.583,
       "default_color": [
         198,
         32,
@@ -1446,10 +1616,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.54,
-        "height_m": 1.794,
-        "front_axle_x": 0.8066,
+        "height_m": 1.5152,
+        "front_axle_x": 0.8005,
         "rear_axle_x": 0.2058,
-        "wheel_radius_m": 0.4017,
+        "wheel_radius_m": 0.3136,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1521,7 +1691,19 @@
             0.582
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/45R17",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3136,
+        "wheelbase_m": 2.625,
+        "front_weight_pct": 59.0,
+        "width_m": 1.77,
+        "height_m": 1.45,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 16,
@@ -1532,15 +1714,15 @@
       "weight_kg": 1270,
       "stock_engine_id": "eng_ej22g",
       "price": 62000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.36,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.083,
+        2.062,
+        1.545,
+        1.151,
+        0.825
       ],
-      "final_drive": 4.36,
+      "final_drive": 4.444,
       "default_color": [
         26,
         86,
@@ -1549,10 +1731,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.51,
-        "height_m": 1.611,
-        "front_axle_x": 0.8067,
-        "rear_axle_x": 0.1975,
-        "wheel_radius_m": 0.379,
+        "height_m": 1.4373,
+        "front_axle_x": 0.7947,
+        "rear_axle_x": 0.204,
+        "wheel_radius_m": 0.3022,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1624,7 +1806,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/40R17",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3022,
+        "wheelbase_m": 2.52,
+        "front_weight_pct": 59.0,
+        "width_m": 1.77,
+        "height_m": 1.39,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 17,
@@ -1635,16 +1829,16 @@
       "weight_kg": 1240,
       "stock_engine_id": "eng_sr20det",
       "price": 32500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        3.626,
+        2.2,
+        1.541,
+        1.213,
+        1.0,
+        0.767
       ],
-      "final_drive": 4.65,
+      "final_drive": 3.692,
       "default_color": [
         45,
         105,
@@ -1653,10 +1847,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.49,
-        "height_m": 1.454,
-        "front_axle_x": 0.8033,
-        "rear_axle_x": 0.209,
-        "wheel_radius_m": 0.368,
+        "height_m": 1.3312,
+        "front_axle_x": 0.7973,
+        "rear_axle_x": 0.214,
+        "wheel_radius_m": 0.3081,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1728,7 +1922,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/55R16",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3081,
+        "wheelbase_m": 2.525,
+        "front_weight_pct": 55.0,
+        "width_m": 1.695,
+        "height_m": 1.285,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 18,
@@ -1741,13 +1947,13 @@
       "price": 21000,
       "drag_cd": 0.3,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.321,
+        1.902,
+        1.308,
+        1.0,
+        0.759
       ],
-      "final_drive": 4.47,
+      "final_drive": 4.083,
       "default_color": [
         152,
         32,
@@ -1756,10 +1962,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.44,
-        "height_m": 1.419,
-        "front_axle_x": 0.7869,
-        "rear_axle_x": 0.2172,
-        "wheel_radius_m": 0.373,
+        "height_m": 1.2971,
+        "front_axle_x": 0.7909,
+        "rear_axle_x": 0.2223,
+        "wheel_radius_m": 0.3057,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": true,
@@ -1827,7 +2033,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/60R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3057,
+        "wheelbase_m": 2.475,
+        "front_weight_pct": 54.0,
+        "width_m": 1.69,
+        "height_m": 1.29,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 19,
@@ -1840,14 +2058,14 @@
       "price": 23500,
       "drag_cd": 0.3,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        3.794,
+        2.324,
+        1.624,
+        1.271,
+        1.0,
+        0.794
       ],
-      "final_drive": 4.08,
+      "final_drive": 3.538,
       "default_color": [
         225,
         126,
@@ -1856,10 +2074,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.6,
-        "height_m": 1.559,
-        "front_axle_x": 0.8285,
-        "rear_axle_x": 0.1883,
-        "wheel_radius_m": 0.4138,
+        "height_m": 1.4262,
+        "front_axle_x": 0.8198,
+        "rear_axle_x": 0.1904,
+        "wheel_radius_m": 0.3251,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -1927,7 +2145,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/50R17",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3251,
+        "wheelbase_m": 2.65,
+        "front_weight_pct": 53.0,
+        "width_m": 1.815,
+        "height_m": 1.315,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.3
     },
     {
       "number": 20,
@@ -1938,15 +2169,15 @@
       "weight_kg": 970,
       "stock_engine_id": "eng_4age",
       "price": 18500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.36,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.587,
+        2.022,
+        1.384,
+        1.0,
+        0.861
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.3,
       "default_color": [
         242,
         242,
@@ -1955,10 +2186,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.58,
-        "height_m": 1.519,
-        "front_axle_x": 0.8039,
-        "rear_axle_x": 0.2228,
-        "wheel_radius_m": 0.3715,
+        "height_m": 1.4034,
+        "front_axle_x": 0.8049,
+        "rear_axle_x": 0.2231,
+        "wheel_radius_m": 0.2816,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": true,
@@ -2026,7 +2257,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/60R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2816,
+        "wheelbase_m": 2.4,
+        "front_weight_pct": 53.0,
+        "width_m": 1.625,
+        "height_m": 1.335,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 21,
@@ -2037,14 +2280,14 @@
       "weight_kg": 1680,
       "stock_engine_id": "eng_426hemi",
       "price": 65000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.45,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.65,
+        1.93,
+        1.39,
         1.0
       ],
-      "final_drive": 3.14,
+      "final_drive": 3.54,
       "default_color": [
         232,
         102,
@@ -2053,10 +2296,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.96,
-        "height_m": 1.527,
-        "front_axle_x": 0.8122,
-        "rear_axle_x": 0.2424,
-        "wheel_radius_m": 0.3466,
+        "height_m": 1.406,
+        "front_axle_x": 0.8152,
+        "rear_axle_x": 0.2378,
+        "wheel_radius_m": 0.3323,
         "default_spoiler_style": 1,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -2124,7 +2367,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/70R15",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3461,
+        "wheelbase_m": 2.97,
+        "front_weight_pct": 56.0,
+        "width_m": 1.95,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 22,
@@ -2135,16 +2390,17 @@
       "weight_kg": 1930,
       "stock_engine_id": "eng_demon62",
       "price": 118000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.38,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        4.71,
+        3.14,
+        2.1,
+        1.67,
+        1.29,
+        1.0,
+        0.84
       ],
-      "final_drive": 3.1,
+      "final_drive": 3.09,
       "default_color": [
         168,
         22,
@@ -2153,10 +2409,10 @@
       "visual_profile": {
         "archetype": "muscle_modern",
         "length_m": 4.88,
-        "height_m": 1.568,
-        "front_axle_x": 0.8273,
-        "rear_axle_x": 0.245,
-        "wheel_radius_m": 0.42,
+        "height_m": 1.4892,
+        "front_axle_x": 0.8213,
+        "rear_axle_x": 0.2098,
+        "wheel_radius_m": 0.3457,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -2224,7 +2480,20 @@
             0.613
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "315/40R18",
+        "tire_width_mm": 315,
+        "tire_radius_m": 0.3457,
+        "wheelbase_m": 2.95,
+        "front_weight_pct": 57.0,
+        "width_m": 2.0,
+        "height_m": 1.46,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.16
+      },
+      "stock_tires_id": "tires_s3",
+      "traction_control": 0.6
     },
     {
       "number": 23,
@@ -2235,14 +2504,14 @@
       "weight_kg": 1620,
       "stock_engine_id": "eng_boss429",
       "price": 69000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.46,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.32,
+        1.69,
+        1.29,
         1.0
       ],
-      "final_drive": 3.29,
+      "final_drive": 3.91,
       "default_color": [
         34,
         36,
@@ -2251,10 +2520,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.92,
-        "height_m": 1.598,
-        "front_axle_x": 0.8341,
-        "rear_axle_x": 0.2212,
-        "wheel_radius_m": 0.3571,
+        "height_m": 1.4312,
+        "front_axle_x": 0.8134,
+        "rear_axle_x": 0.2158,
+        "wheel_radius_m": 0.3232,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -2322,7 +2591,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/60R15",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3232,
+        "wheelbase_m": 2.74,
+        "front_weight_pct": 56.0,
+        "width_m": 1.82,
+        "height_m": 1.3,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 24,
@@ -2333,17 +2614,17 @@
       "weight_kg": 1890,
       "stock_engine_id": "eng_predator52",
       "price": 96000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.37,
       "gear_ratios": [
-        3.4,
-        2.35,
-        1.75,
-        1.36,
-        1.09,
-        0.9,
-        0.74
+        3.14,
+        2.05,
+        1.43,
+        1.1,
+        0.86,
+        0.68,
+        0.55
       ],
-      "final_drive": 4.09,
+      "final_drive": 3.73,
       "default_color": [
         28,
         88,
@@ -2352,10 +2633,10 @@
       "visual_profile": {
         "archetype": "muscle_modern",
         "length_m": 4.84,
-        "height_m": 1.549,
-        "front_axle_x": 0.812,
-        "rear_axle_x": 0.216,
-        "wheel_radius_m": 0.4066,
+        "height_m": 1.4299,
+        "front_axle_x": 0.8097,
+        "rear_axle_x": 0.2185,
+        "wheel_radius_m": 0.3398,
         "default_spoiler_style": 4,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -2423,7 +2704,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "315/30R20",
+        "tire_width_mm": 315,
+        "tire_radius_m": 0.3398,
+        "wheelbase_m": 2.72,
+        "front_weight_pct": 56.0,
+        "width_m": 1.945,
+        "height_m": 1.38,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.08
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.55
     },
     {
       "number": 25,
@@ -2434,15 +2728,15 @@
       "weight_kg": 1390,
       "stock_engine_id": "eng_windsor50",
       "price": 16800,
-      "drag_cd": 0.3,
+      "drag_cd": 0.38,
       "gear_ratios": [
         3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        1.99,
+        1.33,
+        1.0,
+        0.68
       ],
-      "final_drive": 3.77,
+      "final_drive": 3.27,
       "default_color": [
         48,
         56,
@@ -2451,10 +2745,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.51,
-        "height_m": 1.448,
-        "front_axle_x": 0.786,
-        "rear_axle_x": 0.2099,
-        "wheel_radius_m": 0.3434,
+        "height_m": 1.3729,
+        "front_axle_x": 0.7893,
+        "rear_axle_x": 0.2107,
+        "wheel_radius_m": 0.3174,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -2526,7 +2820,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/60R15",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3174,
+        "wheelbase_m": 2.55,
+        "front_weight_pct": 57.0,
+        "width_m": 1.755,
+        "height_m": 1.32,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 26,
@@ -2537,14 +2843,14 @@
       "weight_kg": 1560,
       "stock_engine_id": "eng_bbc396",
       "price": 54000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.46,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.52,
+        1.88,
+        1.46,
         1.0
       ],
-      "final_drive": 3.24,
+      "final_drive": 3.55,
       "default_color": [
         224,
         96,
@@ -2553,10 +2859,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.86,
-        "height_m": 1.456,
-        "front_axle_x": 0.8178,
-        "rear_axle_x": 0.2146,
-        "wheel_radius_m": 0.364,
+        "height_m": 1.4391,
+        "front_axle_x": 0.8163,
+        "rear_axle_x": 0.2151,
+        "wheel_radius_m": 0.3232,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -2624,7 +2930,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/60R15",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3232,
+        "wheelbase_m": 2.74,
+        "front_weight_pct": 55.0,
+        "width_m": 1.88,
+        "height_m": 1.3,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 27,
@@ -2635,16 +2953,16 @@
       "weight_kg": 1760,
       "stock_engine_id": "eng_lt4",
       "price": 82000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.35,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        2.66,
+        1.78,
+        1.3,
+        1.0,
+        0.8,
+        0.63
       ],
-      "final_drive": 3.34,
+      "final_drive": 3.73,
       "default_color": [
         235,
         238,
@@ -2653,10 +2971,10 @@
       "visual_profile": {
         "archetype": "muscle_modern",
         "length_m": 4.78,
-        "height_m": 1.516,
-        "front_axle_x": 0.8415,
-        "rear_axle_x": 0.2033,
-        "wheel_radius_m": 0.408,
+        "height_m": 1.4087,
+        "front_axle_x": 0.8129,
+        "rear_axle_x": 0.1985,
+        "wheel_radius_m": 0.3369,
         "default_spoiler_style": 4,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -2724,7 +3042,20 @@
             0.555
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "305/30R20",
+        "tire_width_mm": 305,
+        "tire_radius_m": 0.3369,
+        "wheelbase_m": 2.81,
+        "front_weight_pct": 54.0,
+        "width_m": 1.9,
+        "height_m": 1.33,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.6
     },
     {
       "number": 28,
@@ -2735,14 +3066,14 @@
       "weight_kg": 1740,
       "stock_engine_id": "eng_ls6_454",
       "price": 62000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.47,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.52,
+        1.88,
+        1.46,
         1.0
       ],
-      "final_drive": 3.15,
+      "final_drive": 3.55,
       "default_color": [
         188,
         28,
@@ -2751,10 +3082,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 5.0,
-        "height_m": 1.56,
-        "front_axle_x": 0.82,
-        "rear_axle_x": 0.224,
-        "wheel_radius_m": 0.38,
+        "height_m": 1.4797,
+        "front_axle_x": 0.8209,
+        "rear_axle_x": 0.236,
+        "wheel_radius_m": 0.3337,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -2822,7 +3153,19 @@
             0.747
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/70R14",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3337,
+        "wheelbase_m": 2.84,
+        "front_weight_pct": 57.0,
+        "width_m": 1.92,
+        "height_m": 1.34,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 29,
@@ -2833,16 +3176,16 @@
       "weight_kg": 1510,
       "stock_engine_id": "eng_ls9",
       "price": 88000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.36,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
+        2.29,
+        1.61,
         1.21,
-        0.97,
-        0.79
+        1.0,
+        0.81,
+        0.67
       ],
-      "final_drive": 3.11,
+      "final_drive": 3.42,
       "default_color": [
         34,
         128,
@@ -2851,10 +3194,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.58,
-        "height_m": 1.395,
-        "front_axle_x": 0.8129,
-        "rear_axle_x": 0.1775,
-        "wheel_radius_m": 0.4119,
+        "height_m": 1.3327,
+        "front_axle_x": 0.7975,
+        "rear_axle_x": 0.1794,
+        "wheel_radius_m": 0.3293,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -2922,7 +3265,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "335/25R20",
+        "tire_width_mm": 335,
+        "tire_radius_m": 0.3293,
+        "wheelbase_m": 2.685,
+        "front_weight_pct": 52.0,
+        "width_m": 1.93,
+        "height_m": 1.24,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.5
     },
     {
       "number": 30,
@@ -2933,17 +3289,17 @@
       "weight_kg": 1560,
       "stock_engine_id": "eng_lt6",
       "price": 112000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.4,
-        2.35,
-        1.75,
-        1.36,
-        1.09,
-        0.9,
-        0.74
+        2.905,
+        1.759,
+        1.22,
+        0.878,
+        0.653,
+        0.508,
+        0.397
       ],
-      "final_drive": 4.5,
+      "final_drive": 5.56,
       "default_color": [
         228,
         58,
@@ -2952,10 +3308,10 @@
       "visual_profile": {
         "archetype": "supercar_modern",
         "length_m": 4.58,
-        "height_m": 1.357,
-        "front_axle_x": 0.786,
-        "rear_axle_x": 0.177,
-        "wheel_radius_m": 0.3958,
+        "height_m": 1.2997,
+        "front_axle_x": 0.7803,
+        "rear_axle_x": 0.1829,
+        "wheel_radius_m": 0.3441,
         "default_spoiler_style": 4,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3023,7 +3379,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "345/25R21",
+        "tire_width_mm": 345,
+        "tire_radius_m": 0.3441,
+        "wheelbase_m": 2.72,
+        "front_weight_pct": 40.0,
+        "width_m": 2.025,
+        "height_m": 1.235,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.08
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
     },
     {
       "number": 31,
@@ -3034,14 +3403,14 @@
       "weight_kg": 1650,
       "stock_engine_id": "eng_426hemi",
       "price": 72000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.47,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.65,
+        1.93,
+        1.39,
         1.0
       ],
-      "final_drive": 3.14,
+      "final_drive": 3.54,
       "default_color": [
         132,
         36,
@@ -3050,10 +3419,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.94,
-        "height_m": 1.514,
-        "front_axle_x": 0.8105,
-        "rear_axle_x": 0.2298,
-        "wheel_radius_m": 0.3984,
+        "height_m": 1.4522,
+        "front_axle_x": 0.8098,
+        "rear_axle_x": 0.216,
+        "wheel_radius_m": 0.3232,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3121,7 +3490,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/60R15",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3232,
+        "wheelbase_m": 2.74,
+        "front_weight_pct": 58.0,
+        "width_m": 1.9,
+        "height_m": 1.29,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 32,
@@ -3132,14 +3513,14 @@
       "weight_kg": 1640,
       "stock_engine_id": "eng_pontiac400",
       "price": 52000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.45,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.52,
+        1.88,
+        1.46,
         1.0
       ],
-      "final_drive": 3.16,
+      "final_drive": 3.55,
       "default_color": [
         232,
         86,
@@ -3148,10 +3529,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.92,
-        "height_m": 1.486,
-        "front_axle_x": 0.8,
-        "rear_axle_x": 0.2431,
-        "wheel_radius_m": 0.4052,
+        "height_m": 1.4335,
+        "front_axle_x": 0.8114,
+        "rear_axle_x": 0.2366,
+        "wheel_radius_m": 0.3269,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -3219,7 +3600,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/70R14",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3269,
+        "wheelbase_m": 2.84,
+        "front_weight_pct": 56.0,
+        "width_m": 1.92,
+        "height_m": 1.33,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 33,
@@ -3230,14 +3623,14 @@
       "weight_kg": 1660,
       "stock_engine_id": "eng_pontiac400_77",
       "price": 29000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.42,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.43,
+        1.61,
+        1.23,
         1.0
       ],
-      "final_drive": 2.99,
+      "final_drive": 3.42,
       "default_color": [
         26,
         26,
@@ -3246,10 +3639,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.9,
-        "height_m": 1.437,
-        "front_axle_x": 0.8112,
-        "rear_axle_x": 0.2289,
-        "wheel_radius_m": 0.3936,
+        "height_m": 1.3991,
+        "front_axle_x": 0.7925,
+        "rear_axle_x": 0.2262,
+        "wheel_radius_m": 0.3324,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3317,7 +3710,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/70R15",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3393,
+        "wheelbase_m": 2.75,
+        "front_weight_pct": 56.0,
+        "width_m": 1.86,
+        "height_m": 1.25,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 34,
@@ -3328,16 +3733,16 @@
       "weight_kg": 1530,
       "stock_engine_id": "eng_viper84",
       "price": 115000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.43,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        2.26,
+        1.58,
+        1.19,
+        1.0,
+        0.77,
+        0.63
       ],
-      "final_drive": 3.06,
+      "final_drive": 3.55,
       "default_color": [
         238,
         240,
@@ -3346,10 +3751,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.48,
-        "height_m": 1.419,
-        "front_axle_x": 0.825,
-        "rear_axle_x": 0.225,
-        "wheel_radius_m": 0.3827,
+        "height_m": 1.3304,
+        "front_axle_x": 0.7962,
+        "rear_axle_x": 0.2231,
+        "wheel_radius_m": 0.3378,
         "default_spoiler_style": 9,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3417,7 +3822,20 @@
             0.514
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "355/30R19",
+        "tire_width_mm": 355,
+        "tire_radius_m": 0.3391,
+        "wheelbase_m": 2.51,
+        "front_weight_pct": 49.0,
+        "width_m": 1.94,
+        "height_m": 1.25,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.5
     },
     {
       "number": 35,
@@ -3428,14 +3846,14 @@
       "weight_kg": 1590,
       "stock_engine_id": "eng_buick38t",
       "price": 48000,
-      "drag_cd": 0.36,
+      "drag_cd": 0.39,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
-        1.0
+        2.74,
+        1.57,
+        1.0,
+        0.67
       ],
-      "final_drive": 2.97,
+      "final_drive": 3.42,
       "default_color": [
         20,
         22,
@@ -3444,10 +3862,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.59,
-        "height_m": 1.375,
-        "front_axle_x": 0.8018,
-        "rear_axle_x": 0.2365,
-        "wheel_radius_m": 0.3308,
+        "height_m": 1.3453,
+        "front_axle_x": 0.7993,
+        "rear_axle_x": 0.2369,
+        "wheel_radius_m": 0.3091,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3519,7 +3937,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "255/50R16",
+        "tire_width_mm": 255,
+        "tire_radius_m": 0.3224,
+        "wheelbase_m": 2.745,
+        "front_weight_pct": 57.0,
+        "width_m": 1.81,
+        "height_m": 1.4,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 36,
@@ -3530,15 +3960,15 @@
       "weight_kg": 1200,
       "stock_engine_id": "eng_s14",
       "price": 44000,
-      "drag_cd": 0.36,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.72,
+        2.4,
+        1.77,
+        1.26,
+        1.0
       ],
-      "final_drive": 4.45,
+      "final_drive": 3.25,
       "default_color": [
         212,
         34,
@@ -3547,10 +3977,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.57,
-        "height_m": 1.744,
-        "front_axle_x": 0.8341,
-        "rear_axle_x": 0.2227,
-        "wheel_radius_m": 0.3682,
+        "height_m": 1.4185,
+        "front_axle_x": 0.8293,
+        "rear_axle_x": 0.2236,
+        "wheel_radius_m": 0.296,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -3622,7 +4052,19 @@
             0.551
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/55R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.2957,
+        "wheelbase_m": 2.565,
+        "front_weight_pct": 52.0,
+        "width_m": 1.68,
+        "height_m": 1.37,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 37,
@@ -3633,16 +4075,16 @@
       "weight_kg": 1495,
       "stock_engine_id": "eng_s54",
       "price": 39000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        4.23,
+        2.53,
+        1.67,
+        1.23,
+        1.0,
+        0.83
       ],
-      "final_drive": 4.65,
+      "final_drive": 3.62,
       "default_color": [
         188,
         156,
@@ -3651,10 +4093,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.63,
-        "height_m": 1.85,
-        "front_axle_x": 0.8455,
-        "rear_axle_x": 0.2033,
-        "wheel_radius_m": 0.3764,
+        "height_m": 1.448,
+        "front_axle_x": 0.8368,
+        "rear_axle_x": 0.2083,
+        "wheel_radius_m": 0.3223,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3726,7 +4168,20 @@
             0.407
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "255/40R18",
+        "tire_width_mm": 255,
+        "tire_radius_m": 0.3223,
+        "wheelbase_m": 2.73,
+        "front_weight_pct": 50.5,
+        "width_m": 1.78,
+        "height_m": 1.37,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.35
     },
     {
       "number": 38,
@@ -3737,16 +4192,16 @@
       "weight_kg": 1605,
       "stock_engine_id": "eng_s65",
       "price": 46000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        4.055,
+        2.396,
+        1.582,
+        1.192,
+        1.0,
+        0.872
       ],
-      "final_drive": 4.64,
+      "final_drive": 3.846,
       "default_color": [
         238,
         240,
@@ -3755,10 +4210,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.61,
-        "height_m": 1.85,
-        "front_axle_x": 0.8387,
-        "rear_axle_x": 0.1976,
-        "wheel_radius_m": 0.3718,
+        "height_m": 1.4485,
+        "front_axle_x": 0.8345,
+        "rear_axle_x": 0.212,
+        "wheel_radius_m": 0.3262,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3830,7 +4285,20 @@
             0.407
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "265/40R18",
+        "tire_width_mm": 265,
+        "tire_radius_m": 0.3262,
+        "wheelbase_m": 2.76,
+        "front_weight_pct": 51.0,
+        "width_m": 1.8,
+        "height_m": 1.42,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.55
     },
     {
       "number": 39,
@@ -3841,7 +4309,7 @@
       "weight_kg": 1775,
       "stock_engine_id": "eng_s58",
       "price": 84000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
         3.28,
         2.16,
@@ -3850,7 +4318,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 3.8,
+      "final_drive": 3.171,
       "default_color": [
         38,
         128,
@@ -3859,10 +4327,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.59,
-        "height_m": 1.643,
-        "front_axle_x": 0.823,
-        "rear_axle_x": 0.1811,
-        "wheel_radius_m": 0.3967,
+        "height_m": 1.399,
+        "front_axle_x": 0.8317,
+        "rear_axle_x": 0.2131,
+        "wheel_radius_m": 0.331,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -3934,7 +4402,20 @@
             0.555
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "285/30R20",
+        "tire_width_mm": 285,
+        "tire_radius_m": 0.331,
+        "wheelbase_m": 2.857,
+        "front_weight_pct": 54.0,
+        "width_m": 1.887,
+        "height_m": 1.393,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.14
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 40,
@@ -3945,15 +4426,15 @@
       "weight_kg": 840,
       "stock_engine_id": "eng_vw18_8v",
       "price": 13500,
-      "drag_cd": 0.36,
+      "drag_cd": 0.42,
       "gear_ratios": [
-        3.35,
-        2.08,
+        3.45,
+        2.12,
         1.44,
-        1.08,
-        0.84
+        1.13,
+        0.91
       ],
-      "final_drive": 4.85,
+      "final_drive": 3.7,
       "default_color": [
         210,
         38,
@@ -3962,10 +4443,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.87,
-        "height_m": 1.451,
-        "front_axle_x": 0.8099,
-        "rear_axle_x": 0.1667,
-        "wheel_radius_m": 0.3225,
+        "height_m": 1.4013,
+        "front_axle_x": 0.8061,
+        "rear_axle_x": 0.1656,
+        "wheel_radius_m": 0.2804,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4029,7 +4510,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/70R13",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2804,
+        "wheelbase_m": 2.4,
+        "front_weight_pct": 61.0,
+        "width_m": 1.63,
+        "height_m": 1.39,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 41,
@@ -4040,7 +4533,7 @@
       "weight_kg": 1477,
       "stock_engine_id": "eng_vr6_32",
       "price": 24500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
         3.28,
         2.16,
@@ -4049,7 +4542,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 4.08,
+      "final_drive": 3.65,
       "default_color": [
         34,
         88,
@@ -4058,10 +4551,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.08,
-        "height_m": 1.85,
-        "front_axle_x": 0.8128,
-        "rear_axle_x": 0.1702,
-        "wheel_radius_m": 0.3472,
+        "height_m": 1.4367,
+        "front_axle_x": 0.8041,
+        "rear_axle_x": 0.1742,
+        "wheel_radius_m": 0.3106,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4129,7 +4622,19 @@
             0.515
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/40R18",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3106,
+        "wheelbase_m": 2.52,
+        "front_weight_pct": 60.0,
+        "width_m": 1.735,
+        "height_m": 1.445,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 42,
@@ -4140,7 +4645,7 @@
       "weight_kg": 1090,
       "stock_engine_id": "eng_audi21t_s1",
       "price": 92000,
-      "drag_cd": 0.36,
+      "drag_cd": 0.43,
       "gear_ratios": [
         3.28,
         2.16,
@@ -4149,7 +4654,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 4.46,
+      "final_drive": 3.198,
       "default_color": [
         242,
         242,
@@ -4158,10 +4663,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.63,
-        "height_m": 1.741,
-        "front_axle_x": 0.8053,
-        "rear_axle_x": 0.1903,
-        "wheel_radius_m": 0.42,
+        "height_m": 1.5041,
+        "front_axle_x": 0.7772,
+        "rear_axle_x": 0.2189,
+        "wheel_radius_m": 0.3012,
         "default_spoiler_style": 8,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -4233,7 +4738,19 @@
             0.659
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/45R16",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3012,
+        "wheelbase_m": 2.224,
+        "front_weight_pct": 57.0,
+        "width_m": 1.8,
+        "height_m": 1.34,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 43,
@@ -4244,7 +4761,7 @@
       "weight_kg": 2075,
       "stock_engine_id": "eng_ea825_40tt",
       "price": 104000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.35,
       "gear_ratios": [
         3.4,
         2.35,
@@ -4254,7 +4771,7 @@
         0.9,
         0.74
       ],
-      "final_drive": 3.71,
+      "final_drive": 3.178,
       "default_color": [
         96,
         102,
@@ -4263,10 +4780,10 @@
       "visual_profile": {
         "archetype": "wagon_sleeper",
         "length_m": 4.7,
-        "height_m": 1.85,
-        "front_axle_x": 0.8273,
-        "rear_axle_x": 0.1888,
-        "wheel_radius_m": 0.4153,
+        "height_m": 1.4803,
+        "front_axle_x": 0.8134,
+        "rear_axle_x": 0.2085,
+        "wheel_radius_m": 0.3558,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4334,7 +4851,20 @@
             0.541
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "285/30R22",
+        "tire_width_mm": 285,
+        "tire_radius_m": 0.3558,
+        "wheelbase_m": 2.93,
+        "front_weight_pct": 55.0,
+        "width_m": 1.95,
+        "height_m": 1.46,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.16
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 44,
@@ -4345,15 +4875,15 @@
       "weight_kg": 1340,
       "stock_engine_id": "eng_m102_evo2",
       "price": 58000,
-      "drag_cd": 0.36,
+      "drag_cd": 0.29,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        4.08,
+        2.52,
+        1.77,
+        1.26,
+        1.0
       ],
-      "final_drive": 4.51,
+      "final_drive": 3.46,
       "default_color": [
         36,
         40,
@@ -4362,10 +4892,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.59,
-        "height_m": 1.85,
-        "front_axle_x": 0.8386,
-        "rear_axle_x": 0.2283,
-        "wheel_radius_m": 0.3705,
+        "height_m": 1.4207,
+        "front_axle_x": 0.8303,
+        "rear_axle_x": 0.2252,
+        "wheel_radius_m": 0.3061,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4437,7 +4967,19 @@
             0.42
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "245/40R17",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3061,
+        "wheelbase_m": 2.665,
+        "front_weight_pct": 53.0,
+        "width_m": 1.72,
+        "height_m": 1.34,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 45,
@@ -4448,17 +4990,17 @@
       "weight_kg": 1730,
       "stock_engine_id": "eng_m156",
       "price": 49500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.4,
-        2.35,
-        1.75,
-        1.36,
-        1.09,
-        0.9,
-        0.74
+        4.38,
+        2.86,
+        1.92,
+        1.37,
+        1.0,
+        0.82,
+        0.73
       ],
-      "final_drive": 4.2,
+      "final_drive": 2.82,
       "default_color": [
         196,
         202,
@@ -4467,10 +5009,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.48,
-        "height_m": 1.541,
-        "front_axle_x": 0.834,
-        "rear_axle_x": 0.2174,
-        "wheel_radius_m": 0.3542,
+        "height_m": 1.4112,
+        "front_axle_x": 0.8275,
+        "rear_axle_x": 0.2188,
+        "wheel_radius_m": 0.3099,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4542,7 +5084,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "255/35R18",
+        "tire_width_mm": 255,
+        "tire_radius_m": 0.3099,
+        "wheelbase_m": 2.765,
+        "front_weight_pct": 54.0,
+        "width_m": 1.795,
+        "height_m": 1.43,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.12
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.5
     },
     {
       "number": 46,
@@ -4553,15 +5108,15 @@
       "weight_kg": 1275,
       "stock_engine_id": "eng_cosworth_yb",
       "price": 46000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.38,
       "gear_ratios": [
-        3.35,
+        3.61,
         2.08,
-        1.44,
-        1.08,
-        0.84
+        1.36,
+        1.0,
+        0.83
       ],
-      "final_drive": 4.27,
+      "final_drive": 3.62,
       "default_color": [
         28,
         76,
@@ -4570,10 +5125,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.6,
-        "height_m": 1.85,
-        "front_axle_x": 0.8368,
-        "rear_axle_x": 0.1883,
-        "wheel_radius_m": 0.4042,
+        "height_m": 1.5375,
+        "front_axle_x": 0.825,
+        "rear_axle_x": 0.1897,
+        "wheel_radius_m": 0.2999,
         "default_spoiler_style": 7,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4641,7 +5196,19 @@
             0.549
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/45R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.2968,
+        "wheelbase_m": 2.55,
+        "front_weight_pct": 60.0,
+        "width_m": 1.73,
+        "height_m": 1.4,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 47,
@@ -4652,15 +5219,15 @@
       "weight_kg": 1340,
       "stock_engine_id": "eng_lancia20t",
       "price": 48000,
-      "drag_cd": 0.36,
+      "drag_cd": 0.41,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.5,
+        2.176,
+        1.519,
+        1.132,
+        0.929
       ],
-      "final_drive": 4.37,
+      "final_drive": 3.111,
       "default_color": [
         205,
         32,
@@ -4669,10 +5236,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.91,
-        "height_m": 1.508,
-        "front_axle_x": 0.8093,
-        "rear_axle_x": 0.1525,
-        "wheel_radius_m": 0.3479,
+        "height_m": 1.3842,
+        "front_axle_x": 0.8101,
+        "rear_axle_x": 0.1604,
+        "wheel_radius_m": 0.2857,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4736,7 +5303,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/50R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.2857,
+        "wheelbase_m": 2.48,
+        "front_weight_pct": 63.0,
+        "width_m": 1.695,
+        "height_m": 1.365,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 48,
@@ -4747,15 +5326,15 @@
       "weight_kg": 880,
       "stock_engine_id": "eng_xu9ja",
       "price": 14800,
-      "drag_cd": 0.36,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        2.923,
+        1.85,
+        1.28,
+        0.969,
+        0.757
       ],
-      "final_drive": 4.69,
+      "final_drive": 3.688,
       "default_color": [
         215,
         220,
@@ -4764,10 +5343,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.89,
-        "height_m": 1.85,
-        "front_axle_x": 0.8238,
-        "rear_axle_x": 0.1454,
-        "wheel_radius_m": 0.3513,
+        "height_m": 1.3798,
+        "front_axle_x": 0.8205,
+        "rear_axle_x": 0.156,
+        "wheel_radius_m": 0.2849,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -4831,7 +5410,19 @@
             0.38
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/55R15",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2849,
+        "wheelbase_m": 2.42,
+        "front_weight_pct": 62.0,
+        "width_m": 1.57,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 49,
@@ -4842,15 +5433,15 @@
       "weight_kg": 970,
       "stock_engine_id": "eng_cleon14t",
       "price": 38500,
-      "drag_cd": 0.36,
+      "drag_cd": 0.37,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.364,
+        2.059,
+        1.381,
+        1.057,
+        0.868
       ],
-      "final_drive": 4.49,
+      "final_drive": 3.889,
       "default_color": [
         32,
         86,
@@ -4859,10 +5450,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.87,
-        "height_m": 1.649,
-        "front_axle_x": 0.8386,
-        "rear_axle_x": 0.1659,
-        "wheel_radius_m": 0.3558,
+        "height_m": 1.4037,
+        "front_axle_x": 0.841,
+        "rear_axle_x": 0.1656,
+        "wheel_radius_m": 0.2913,
         "default_spoiler_style": 8,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -4926,7 +5517,19 @@
             0.594
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "220/55R14",
+        "tire_width_mm": 220,
+        "tire_radius_m": 0.2913,
+        "wheelbase_m": 2.43,
+        "front_weight_pct": 40.0,
+        "width_m": 1.75,
+        "height_m": 1.32,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 50,
@@ -4937,14 +5540,14 @@
       "weight_kg": 1335,
       "stock_engine_id": "eng_930_33t",
       "price": 74000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.39,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
-        1.0
+        2.25,
+        1.304,
+        0.893,
+        0.625
       ],
-      "final_drive": 3.05,
+      "final_drive": 4.222,
       "default_color": [
         176,
         182,
@@ -4953,10 +5556,10 @@
       "visual_profile": {
         "archetype": "porsche_911",
         "length_m": 4.42,
-        "height_m": 1.85,
-        "front_axle_x": 0.7863,
-        "rear_axle_x": 0.2137,
-        "wheel_radius_m": 0.3832,
+        "height_m": 1.3368,
+        "front_axle_x": 0.7977,
+        "rear_axle_x": 0.2462,
+        "wheel_radius_m": 0.3078,
         "default_spoiler_style": 7,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5028,7 +5631,19 @@
             0.413
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/50R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3078,
+        "wheelbase_m": 2.272,
+        "front_weight_pct": 39.0,
+        "width_m": 1.775,
+        "height_m": 1.31,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 51,
@@ -5039,7 +5654,7 @@
       "weight_kg": 1470,
       "stock_engine_id": "eng_gt2rs_38tt",
       "price": 168000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.35,
       "gear_ratios": [
         3.4,
         2.35,
@@ -5049,7 +5664,7 @@
         0.9,
         0.74
       ],
-      "final_drive": 3.52,
+      "final_drive": 3.164,
       "default_color": [
         196,
         200,
@@ -5058,10 +5673,10 @@
       "visual_profile": {
         "archetype": "porsche_911",
         "length_m": 4.4,
-        "height_m": 1.365,
-        "front_axle_x": 0.7837,
-        "rear_axle_x": 0.2082,
-        "wheel_radius_m": 0.3951,
+        "height_m": 1.3325,
+        "front_axle_x": 0.7756,
+        "rear_axle_x": 0.2155,
+        "wheel_radius_m": 0.3551,
         "default_spoiler_style": 5,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5133,7 +5748,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "325/30R21",
+        "tire_width_mm": 325,
+        "tire_radius_m": 0.3551,
+        "wheelbase_m": 2.453,
+        "front_weight_pct": 39.0,
+        "width_m": 1.88,
+        "height_m": 1.297,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.06
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
     },
     {
       "number": 52,
@@ -5144,15 +5772,15 @@
       "weight_kg": 1250,
       "stock_engine_id": "eng_f120a",
       "price": 185000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        2.769,
+        1.722,
+        1.227,
+        0.962,
+        0.767
       ],
-      "final_drive": 3.48,
+      "final_drive": 2.727,
       "default_color": [
         218,
         28,
@@ -5161,10 +5789,10 @@
       "visual_profile": {
         "archetype": "mid_engine_wedge",
         "length_m": 4.34,
-        "height_m": 1.22,
-        "front_axle_x": 0.7769,
-        "rear_axle_x": 0.186,
-        "wheel_radius_m": 0.3676,
+        "height_m": 1.195,
+        "front_axle_x": 0.7727,
+        "rear_axle_x": 0.1918,
+        "wheel_radius_m": 0.3248,
         "default_spoiler_style": 3,
         "has_side_scoop": true,
         "has_popup_headlights": true,
@@ -5232,7 +5860,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "335/35R17",
+        "tire_width_mm": 335,
+        "tire_radius_m": 0.3248,
+        "wheelbase_m": 2.45,
+        "front_weight_pct": 42.0,
+        "width_m": 1.98,
+        "height_m": 1.13,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 53,
@@ -5243,17 +5883,17 @@
       "weight_kg": 1485,
       "stock_engine_id": "eng_f136",
       "price": 142000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.4,
-        2.35,
-        1.75,
-        1.36,
-        1.09,
-        0.9,
-        0.74
+        3.08,
+        2.19,
+        1.63,
+        1.29,
+        1.03,
+        0.84,
+        0.69
       ],
-      "final_drive": 4.6,
+      "final_drive": 5.14,
       "default_color": [
         222,
         32,
@@ -5262,10 +5902,10 @@
       "visual_profile": {
         "archetype": "supercar_modern",
         "length_m": 4.48,
-        "height_m": 1.351,
-        "front_axle_x": 0.781,
-        "rear_axle_x": 0.1488,
-        "wheel_radius_m": 0.4165,
+        "height_m": 1.2848,
+        "front_axle_x": 0.7693,
+        "rear_axle_x": 0.1603,
+        "wheel_radius_m": 0.3483,
         "default_spoiler_style": 1,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5333,7 +5973,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "295/35R20",
+        "tire_width_mm": 295,
+        "tire_radius_m": 0.3483,
+        "wheelbase_m": 2.65,
+        "front_weight_pct": 42.0,
+        "width_m": 1.937,
+        "height_m": 1.213,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.06
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
     },
     {
       "number": 54,
@@ -5344,15 +5997,15 @@
       "weight_kg": 1490,
       "stock_engine_id": "eng_lambo_v12_52",
       "price": 155000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.42,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        2.232,
+        1.625,
+        1.086,
+        0.858,
+        0.707
       ],
-      "final_drive": 3.69,
+      "final_drive": 4.09,
       "default_color": [
         242,
         242,
@@ -5361,10 +6014,10 @@
       "visual_profile": {
         "archetype": "mid_engine_wedge",
         "length_m": 4.3,
-        "height_m": 1.216,
-        "front_axle_x": 0.7746,
-        "rear_axle_x": 0.1762,
-        "wheel_radius_m": 0.326,
+        "height_m": 1.161,
+        "front_axle_x": 0.7787,
+        "rear_axle_x": 0.1814,
+        "wheel_radius_m": 0.3035,
         "default_spoiler_style": 3,
         "has_side_scoop": true,
         "has_popup_headlights": true,
@@ -5432,7 +6085,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "345/35R15",
+        "tire_width_mm": 345,
+        "tire_radius_m": 0.3035,
+        "wheelbase_m": 2.45,
+        "front_weight_pct": 42.0,
+        "width_m": 2.0,
+        "height_m": 1.07,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 55,
@@ -5443,7 +6108,7 @@
       "weight_kg": 1382,
       "stock_engine_id": "eng_lambo_v10_52",
       "price": 165000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.38,
       "gear_ratios": [
         3.4,
         2.35,
@@ -5453,7 +6118,7 @@
         0.9,
         0.74
       ],
-      "final_drive": 4.31,
+      "final_drive": 3.552,
       "default_color": [
         82,
         208,
@@ -5462,10 +6127,10 @@
       "visual_profile": {
         "archetype": "supercar_modern",
         "length_m": 4.62,
-        "height_m": 1.35,
-        "front_axle_x": 0.7737,
-        "rear_axle_x": 0.1605,
-        "wheel_radius_m": 0.4088,
+        "height_m": 1.2517,
+        "front_axle_x": 0.7727,
+        "rear_axle_x": 0.171,
+        "wheel_radius_m": 0.3369,
         "default_spoiler_style": 5,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5533,7 +6198,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "305/30R20",
+        "tire_width_mm": 305,
+        "tire_radius_m": 0.3369,
+        "wheelbase_m": 2.62,
+        "front_weight_pct": 43.0,
+        "width_m": 1.924,
+        "height_m": 1.165,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.05
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.75
     },
     {
       "number": 56,
@@ -5544,16 +6222,16 @@
       "weight_kg": 1138,
       "stock_engine_id": "eng_s70_2",
       "price": 245000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        3.23,
+        2.19,
+        1.71,
+        1.39,
+        1.16,
+        0.93
       ],
-      "final_drive": 3.03,
+      "final_drive": 2.37,
       "default_color": [
         232,
         138,
@@ -5562,10 +6240,10 @@
       "visual_profile": {
         "archetype": "supercar_modern",
         "length_m": 4.6,
-        "height_m": 1.355,
-        "front_axle_x": 0.7925,
-        "rear_axle_x": 0.14,
-        "wheel_radius_m": 0.4104,
+        "height_m": 1.2804,
+        "front_axle_x": 0.7838,
+        "rear_axle_x": 0.1325,
+        "wheel_radius_m": 0.3487,
         "default_spoiler_style": 1,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5633,7 +6311,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "315/45R17",
+        "tire_width_mm": 315,
+        "tire_radius_m": 0.3487,
+        "wheelbase_m": 2.718,
+        "front_weight_pct": 42.0,
+        "width_m": 1.82,
+        "height_m": 1.14,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 57,
@@ -5644,17 +6334,17 @@
       "weight_kg": 1419,
       "stock_engine_id": "eng_m840t",
       "price": 176000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.4,
-        2.35,
-        1.75,
-        1.36,
-        1.09,
-        0.9,
-        0.74
+        3.98,
+        2.61,
+        1.91,
+        1.48,
+        1.16,
+        0.91,
+        0.69
       ],
-      "final_drive": 4.0,
+      "final_drive": 3.31,
       "default_color": [
         235,
         118,
@@ -5663,10 +6353,10 @@
       "visual_profile": {
         "archetype": "supercar_modern",
         "length_m": 4.58,
-        "height_m": 1.382,
-        "front_axle_x": 0.7893,
-        "rear_axle_x": 0.1529,
-        "wheel_radius_m": 0.3974,
+        "height_m": 1.276,
+        "front_axle_x": 0.7722,
+        "rear_axle_x": 0.1619,
+        "wheel_radius_m": 0.3369,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5734,7 +6424,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "305/30R20",
+        "tire_width_mm": 305,
+        "tire_radius_m": 0.3369,
+        "wheelbase_m": 2.67,
+        "front_weight_pct": 42.0,
+        "width_m": 1.93,
+        "height_m": 1.196,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.07
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
     },
     {
       "number": 58,
@@ -5745,16 +6448,16 @@
       "weight_kg": 1585,
       "stock_engine_id": "eng_fordgt54",
       "price": 138000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        2.61,
+        1.71,
+        1.23,
+        0.94,
+        0.77,
+        0.63
       ],
-      "final_drive": 3.07,
+      "final_drive": 3.36,
       "default_color": [
         28,
         86,
@@ -5763,10 +6466,10 @@
       "visual_profile": {
         "archetype": "mid_engine_wedge",
         "length_m": 4.4,
-        "height_m": 1.203,
-        "front_axle_x": 0.7714,
-        "rear_axle_x": 0.1673,
-        "wheel_radius_m": 0.3861,
+        "height_m": 1.1784,
+        "front_axle_x": 0.7846,
+        "rear_axle_x": 0.1783,
+        "wheel_radius_m": 0.3573,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5834,7 +6537,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "315/40R19",
+        "tire_width_mm": 315,
+        "tire_radius_m": 0.3581,
+        "wheelbase_m": 2.71,
+        "front_weight_pct": 43.0,
+        "width_m": 1.95,
+        "height_m": 1.125,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_s1"
     },
     {
       "number": 59,
@@ -5845,7 +6560,7 @@
       "weight_kg": 1995,
       "stock_engine_id": "eng_w16_80qt",
       "price": 340000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.35,
       "gear_ratios": [
         3.4,
         2.35,
@@ -5855,7 +6570,7 @@
         0.9,
         0.74
       ],
-      "final_drive": 2.65,
+      "final_drive": 2.187,
       "default_color": [
         28,
         92,
@@ -5864,10 +6579,10 @@
       "visual_profile": {
         "archetype": "supercar_modern",
         "length_m": 4.54,
-        "height_m": 1.356,
-        "front_axle_x": 0.8091,
-        "rear_axle_x": 0.14,
-        "wheel_radius_m": 0.42,
+        "height_m": 1.2899,
+        "front_axle_x": 0.8064,
+        "rear_axle_x": 0.1868,
+        "wheel_radius_m": 0.3466,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -5935,7 +6650,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "355/25R21",
+        "tire_width_mm": 355,
+        "tire_radius_m": 0.3466,
+        "wheelbase_m": 2.71,
+        "front_weight_pct": 44.0,
+        "width_m": 2.038,
+        "height_m": 1.212,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.08
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.75
     },
     {
       "number": 60,
@@ -5946,7 +6674,7 @@
       "weight_kg": 1420,
       "stock_engine_id": "eng_jesko_50tt",
       "price": 385000,
-      "drag_cd": 0.28,
+      "drag_cd": 0.3,
       "gear_ratios": [
         3.4,
         2.35,
@@ -5956,7 +6684,7 @@
         0.9,
         0.74
       ],
-      "final_drive": 3.17,
+      "final_drive": 3.026,
       "default_color": [
         235,
         240,
@@ -5965,10 +6693,10 @@
       "visual_profile": {
         "archetype": "supercar_modern",
         "length_m": 4.52,
-        "height_m": 1.249,
-        "front_axle_x": 0.8093,
-        "rear_axle_x": 0.2101,
-        "wheel_radius_m": 0.3781,
+        "height_m": 1.258,
+        "front_axle_x": 0.7891,
+        "rear_axle_x": 0.1786,
+        "wheel_radius_m": 0.3609,
         "default_spoiler_style": 5,
         "has_side_scoop": true,
         "has_popup_headlights": false,
@@ -6036,7 +6764,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "345/30R21",
+        "tire_width_mm": 345,
+        "tire_radius_m": 0.3609,
+        "wheelbase_m": 2.7,
+        "front_weight_pct": 43.0,
+        "width_m": 2.03,
+        "height_m": 1.21,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.04
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.8
     },
     {
       "number": 61,
@@ -6047,15 +6788,15 @@
       "weight_kg": 935,
       "stock_engine_id": "eng_tu5j4",
       "price": 6800,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.417,
+        1.95,
+        1.357,
+        1.054,
+        0.854
       ],
-      "final_drive": 4.85,
+      "final_drive": 3.938,
       "default_color": [
         32,
         82,
@@ -6064,10 +6805,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.04,
-        "height_m": 1.756,
-        "front_axle_x": 0.8053,
-        "rear_axle_x": 0.144,
-        "wheel_radius_m": 0.3501,
+        "height_m": 1.405,
+        "front_axle_x": 0.8015,
+        "rear_axle_x": 0.1518,
+        "wheel_radius_m": 0.2726,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6135,7 +6876,19 @@
             0.555
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/55R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2726,
+        "wheelbase_m": 2.385,
+        "front_weight_pct": 63.0,
+        "width_m": 1.62,
+        "height_m": 1.36,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 62,
@@ -6146,15 +6899,15 @@
       "weight_kg": 950,
       "stock_engine_id": "eng_tu5j4",
       "price": 6900,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.417,
+        1.95,
+        1.357,
+        1.054,
+        0.854
       ],
-      "final_drive": 4.85,
+      "final_drive": 3.938,
       "default_color": [
         240,
         242,
@@ -6163,10 +6916,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.02,
-        "height_m": 1.85,
-        "front_axle_x": 0.815,
-        "rear_axle_x": 0.141,
-        "wheel_radius_m": 0.3453,
+        "height_m": 1.5338,
+        "front_axle_x": 0.813,
+        "rear_axle_x": 0.1434,
+        "wheel_radius_m": 0.2726,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6234,7 +6987,19 @@
             0.546
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/55R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2726,
+        "wheelbase_m": 2.385,
+        "front_weight_pct": 63.0,
+        "width_m": 1.61,
+        "height_m": 1.36,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 63,
@@ -6245,15 +7010,15 @@
       "weight_kg": 925,
       "stock_engine_id": "eng_fiat14t",
       "price": 8200,
-      "drag_cd": 0.36,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.909,
+        2.055,
+        1.344,
+        0.978,
+        0.78
       ],
-      "final_drive": 4.67,
+      "final_drive": 3.35,
       "default_color": [
         208,
         36,
@@ -6262,10 +7027,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.77,
-        "height_m": 1.548,
-        "front_axle_x": 0.8035,
-        "rear_axle_x": 0.1572,
-        "wheel_radius_m": 0.3293,
+        "height_m": 1.4609,
+        "front_axle_x": 0.8125,
+        "rear_axle_x": 0.1516,
+        "wheel_radius_m": 0.2633,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6329,7 +7094,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/60R13",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2633,
+        "wheelbase_m": 2.36,
+        "front_weight_pct": 63.0,
+        "width_m": 1.56,
+        "height_m": 1.37,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 64,
@@ -6340,15 +7117,15 @@
       "weight_kg": 1000,
       "stock_engine_id": "eng_fiat14t",
       "price": 7800,
-      "drag_cd": 0.3,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.909,
+        2.238,
+        1.52,
+        1.156,
+        0.872
       ],
-      "final_drive": 4.64,
+      "final_drive": 3.35,
       "default_color": [
         235,
         196,
@@ -6357,10 +7134,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.16,
-        "height_m": 1.85,
-        "front_axle_x": 0.8142,
-        "rear_axle_x": 0.14,
-        "wheel_radius_m": 0.3589,
+        "height_m": 1.5969,
+        "front_axle_x": 0.8099,
+        "rear_axle_x": 0.1385,
+        "wheel_radius_m": 0.2726,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6428,7 +7205,19 @@
             0.585
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/55R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2726,
+        "wheelbase_m": 2.45,
+        "front_weight_pct": 64.0,
+        "width_m": 1.625,
+        "height_m": 1.45,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 65,
@@ -6439,15 +7228,15 @@
       "weight_kg": 981,
       "stock_engine_id": "eng_f7r",
       "price": 14500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.07,
+        1.86,
+        1.32,
+        1.03,
+        0.82
       ],
-      "final_drive": 4.63,
+      "final_drive": 3.87,
       "default_color": [
         26,
         62,
@@ -6456,10 +7245,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.14,
-        "height_m": 1.85,
+        "height_m": 1.5682,
         "front_axle_x": 0.8261,
-        "rear_axle_x": 0.1435,
-        "wheel_radius_m": 0.36,
+        "rear_axle_x": 0.1465,
+        "wheel_radius_m": 0.2849,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6527,7 +7316,19 @@
             0.38
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/55R15",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2849,
+        "wheelbase_m": 2.47,
+        "front_weight_pct": 63.0,
+        "width_m": 1.64,
+        "height_m": 1.365,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 66,
@@ -6538,15 +7339,15 @@
       "weight_kg": 960,
       "stock_engine_id": "eng_vw18_16v",
       "price": 11200,
-      "drag_cd": 0.36,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
+        3.45,
+        2.12,
         1.44,
-        1.08,
-        0.84
+        1.13,
+        0.89
       ],
-      "final_drive": 4.85,
+      "final_drive": 3.67,
       "default_color": [
         46,
         50,
@@ -6555,10 +7356,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.89,
-        "height_m": 1.799,
-        "front_axle_x": 0.8282,
-        "rear_axle_x": 0.1586,
-        "wheel_radius_m": 0.3427,
+        "height_m": 1.4141,
+        "front_axle_x": 0.8052,
+        "rear_axle_x": 0.1717,
+        "wheel_radius_m": 0.2816,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6622,7 +7423,19 @@
             0.545
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/60R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2816,
+        "wheelbase_m": 2.475,
+        "front_weight_pct": 62.0,
+        "width_m": 1.68,
+        "height_m": 1.405,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 67,
@@ -6633,15 +7446,15 @@
       "weight_kg": 970,
       "stock_engine_id": "eng_vw18_16v",
       "price": 10800,
-      "drag_cd": 0.3,
+      "drag_cd": 0.38,
       "gear_ratios": [
-        3.35,
-        2.08,
+        3.45,
+        2.12,
         1.44,
-        1.08,
-        0.84
+        1.13,
+        0.89
       ],
-      "final_drive": 4.85,
+      "final_drive": 3.67,
       "default_color": [
         185,
         190,
@@ -6650,10 +7463,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.54,
-        "height_m": 1.581,
-        "front_axle_x": 0.7854,
-        "rear_axle_x": 0.1741,
-        "wheel_radius_m": 0.3676,
+        "height_m": 1.4998,
+        "front_axle_x": 0.791,
+        "rear_axle_x": 0.1807,
+        "wheel_radius_m": 0.2816,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6721,7 +7534,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/60R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2816,
+        "wheelbase_m": 2.4,
+        "front_weight_pct": 61.0,
+        "width_m": 1.645,
+        "height_m": 1.28,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 68,
@@ -6732,15 +7557,15 @@
       "weight_kg": 820,
       "stock_engine_id": "eng_c16se",
       "price": 5800,
-      "drag_cd": 0.36,
+      "drag_cd": 0.35,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.55,
+        2.14,
+        1.48,
+        1.12,
+        0.89
       ],
-      "final_drive": 4.85,
+      "final_drive": 3.74,
       "default_color": [
         215,
         38,
@@ -6749,10 +7574,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.85,
-        "height_m": 1.543,
-        "front_axle_x": 0.8198,
-        "rear_axle_x": 0.1577,
-        "wheel_radius_m": 0.3468,
+        "height_m": 1.4682,
+        "front_axle_x": 0.8244,
+        "rear_axle_x": 0.1591,
+        "wheel_radius_m": 0.2843,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6816,7 +7641,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/65R14",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2843,
+        "wheelbase_m": 2.345,
+        "front_weight_pct": 62.0,
+        "width_m": 1.54,
+        "height_m": 1.36,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 69,
@@ -6829,13 +7666,13 @@
       "price": 11800,
       "drag_cd": 0.3,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.55,
+        2.16,
+        1.48,
+        1.13,
+        0.89
       ],
-      "final_drive": 4.59,
+      "final_drive": 3.55,
       "default_color": [
         196,
         32,
@@ -6844,10 +7681,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.06,
-        "height_m": 1.548,
-        "front_axle_x": 0.8093,
-        "rear_axle_x": 0.1737,
-        "wheel_radius_m": 0.3355,
+        "height_m": 1.4601,
+        "front_axle_x": 0.8164,
+        "rear_axle_x": 0.1715,
+        "wheel_radius_m": 0.2874,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -6915,7 +7752,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "195/60R14",
+        "tire_width_mm": 195,
+        "tire_radius_m": 0.2874,
+        "wheelbase_m": 2.52,
+        "front_weight_pct": 62.0,
+        "width_m": 1.66,
+        "height_m": 1.39,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 70,
@@ -6926,15 +7775,15 @@
       "weight_kg": 915,
       "stock_engine_id": "eng_cvh16",
       "price": 6200,
-      "drag_cd": 0.36,
+      "drag_cd": 0.35,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.15,
+        1.91,
+        1.28,
+        0.95,
+        0.76
       ],
-      "final_drive": 4.8,
+      "final_drive": 4.06,
       "default_color": [
         34,
         96,
@@ -6943,10 +7792,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.81,
-        "height_m": 1.736,
-        "front_axle_x": 0.8186,
-        "rear_axle_x": 0.1504,
-        "wheel_radius_m": 0.3203,
+        "height_m": 1.4126,
+        "front_axle_x": 0.8158,
+        "rear_axle_x": 0.1524,
+        "wheel_radius_m": 0.2692,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7010,7 +7859,19 @@
             0.543
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/60R13",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2692,
+        "wheelbase_m": 2.445,
+        "front_weight_pct": 62.0,
+        "width_m": 1.63,
+        "height_m": 1.33,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 71,
@@ -7021,14 +7882,14 @@
       "weight_kg": 920,
       "stock_engine_id": "eng_pinto20",
       "price": 16500,
-      "drag_cd": 0.36,
+      "drag_cd": 0.44,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        3.65,
+        1.97,
+        1.37,
         1.0
       ],
-      "final_drive": 4.01,
+      "final_drive": 3.54,
       "default_color": [
         238,
         132,
@@ -7037,10 +7898,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.59,
-        "height_m": 1.714,
-        "front_axle_x": 0.8382,
-        "rear_axle_x": 0.2365,
-        "wheel_radius_m": 0.3523,
+        "height_m": 1.6165,
+        "front_axle_x": 0.8427,
+        "rear_axle_x": 0.2305,
+        "wheel_radius_m": 0.2804,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7112,7 +7973,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/70R13",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2804,
+        "wheelbase_m": 2.4,
+        "front_weight_pct": 54.0,
+        "width_m": 1.62,
+        "height_m": 1.41,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 72,
@@ -7125,13 +7998,13 @@
       "price": 10500,
       "drag_cd": 0.3,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        4.2,
+        2.49,
+        1.66,
+        1.24,
+        1.0
       ],
-      "final_drive": 4.08,
+      "final_drive": 3.15,
       "default_color": [
         48,
         52,
@@ -7140,10 +8013,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.47,
-        "height_m": 1.85,
-        "front_axle_x": 0.8434,
-        "rear_axle_x": 0.2129,
-        "wheel_radius_m": 0.3501,
+        "height_m": 1.4771,
+        "front_axle_x": 0.8425,
+        "rear_axle_x": 0.211,
+        "wheel_radius_m": 0.3057,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7215,7 +8088,19 @@
             0.4
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/60R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3057,
+        "wheelbase_m": 2.7,
+        "front_weight_pct": 50.0,
+        "width_m": 1.7,
+        "height_m": 1.39,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 73,
@@ -7226,7 +8111,7 @@
       "weight_kg": 1090,
       "stock_engine_id": "eng_abf20",
       "price": 9200,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
         3.35,
         2.08,
@@ -7234,7 +8119,7 @@
         1.08,
         0.84
       ],
-      "final_drive": 4.61,
+      "final_drive": 3.491,
       "default_color": [
         158,
         218,
@@ -7243,10 +8128,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.16,
-        "height_m": 1.85,
-        "front_axle_x": 0.8097,
-        "rear_axle_x": 0.1416,
-        "wheel_radius_m": 0.3773,
+        "height_m": 1.5678,
+        "front_axle_x": 0.7998,
+        "rear_axle_x": 0.1481,
+        "wheel_radius_m": 0.2857,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7314,7 +8199,19 @@
             0.511
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/50R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.2857,
+        "wheelbase_m": 2.44,
+        "front_weight_pct": 62.0,
+        "width_m": 1.64,
+        "height_m": 1.42,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 74,
@@ -7325,14 +8222,14 @@
       "weight_kg": 650,
       "stock_engine_id": "eng_aseries13",
       "price": 7500,
-      "drag_cd": 0.36,
+      "drag_cd": 0.46,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        3.33,
+        2.09,
+        1.35,
         1.0
       ],
-      "final_drive": 4.67,
+      "final_drive": 3.65,
       "default_color": [
         26,
         98,
@@ -7341,10 +8238,10 @@
       "visual_profile": {
         "archetype": "mini_classic",
         "length_m": 3.18,
-        "height_m": 1.383,
-        "front_axle_x": 0.8425,
-        "rear_axle_x": 0.1575,
-        "wheel_radius_m": 0.294,
+        "height_m": 1.381,
+        "front_axle_x": 0.839,
+        "rear_axle_x": 0.161,
+        "wheel_radius_m": 0.2532,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7408,7 +8305,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "145/70R12",
+        "tire_width_mm": 145,
+        "tire_radius_m": 0.2476,
+        "wheelbase_m": 2.04,
+        "front_weight_pct": 62.0,
+        "width_m": 1.41,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 75,
@@ -7419,14 +8328,14 @@
       "weight_kg": 1350,
       "stock_engine_id": "eng_b21ft",
       "price": 9800,
-      "drag_cd": 0.36,
+      "drag_cd": 0.41,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        4.03,
+        2.16,
+        1.37,
         1.0
       ],
-      "final_drive": 3.6,
+      "final_drive": 3.54,
       "default_color": [
         155,
         162,
@@ -7435,10 +8344,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.69,
-        "height_m": 1.498,
-        "front_axle_x": 0.8144,
-        "rear_axle_x": 0.2426,
-        "wheel_radius_m": 0.3309,
+        "height_m": 1.5248,
+        "front_axle_x": 0.8066,
+        "rear_axle_x": 0.2448,
+        "wheel_radius_m": 0.3051,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7510,7 +8419,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "195/60R15",
+        "tire_width_mm": 195,
+        "tire_radius_m": 0.2998,
+        "wheelbase_m": 2.65,
+        "front_weight_pct": 54.0,
+        "width_m": 1.71,
+        "height_m": 1.43,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 76,
@@ -7523,13 +8444,13 @@
       "price": 14200,
       "drag_cd": 0.3,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.25,
+        2.052,
+        1.416,
+        1.103,
+        0.906
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.266,
       "default_color": [
         32,
         34,
@@ -7538,10 +8459,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.54,
-        "height_m": 1.586,
-        "front_axle_x": 0.8079,
-        "rear_axle_x": 0.1834,
-        "wheel_radius_m": 0.3866,
+        "height_m": 1.4573,
+        "front_axle_x": 0.7987,
+        "rear_axle_x": 0.175,
+        "wheel_radius_m": 0.3017,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7609,7 +8530,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/60R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2816,
+        "wheelbase_m": 2.3,
+        "front_weight_pct": 62.0,
+        "width_m": 1.675,
+        "height_m": 1.27,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 77,
@@ -7620,15 +8553,15 @@
       "weight_kg": 1050,
       "stock_engine_id": "eng_d16z6",
       "price": 7200,
-      "drag_cd": 0.3,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.25,
+        1.9,
+        1.25,
+        0.909,
+        0.702
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.25,
       "default_color": [
         28,
         30,
@@ -7637,10 +8570,10 @@
       "visual_profile": {
         "archetype": "jdm_coupe",
         "length_m": 4.55,
-        "height_m": 1.51,
-        "front_axle_x": 0.8115,
-        "rear_axle_x": 0.1967,
-        "wheel_radius_m": 0.3543,
+        "height_m": 1.3873,
+        "front_axle_x": 0.8142,
+        "rear_axle_x": 0.2057,
+        "wheel_radius_m": 0.2804,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7712,7 +8645,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/70R13",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2804,
+        "wheelbase_m": 2.62,
+        "front_weight_pct": 61.0,
+        "width_m": 1.7,
+        "height_m": 1.36,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 78,
@@ -7723,15 +8668,15 @@
       "weight_kg": 1045,
       "stock_engine_id": "eng_l24",
       "price": 26000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.42,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        2.957,
+        1.857,
+        1.311,
+        1.0,
+        0.852
       ],
-      "final_drive": 4.49,
+      "final_drive": 3.9,
       "default_color": [
         224,
         98,
@@ -7740,10 +8685,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.5,
-        "height_m": 1.475,
-        "front_axle_x": 0.7941,
-        "rear_axle_x": 0.2227,
-        "wheel_radius_m": 0.3876,
+        "height_m": 1.386,
+        "front_axle_x": 0.7989,
+        "rear_axle_x": 0.2237,
+        "wheel_radius_m": 0.3064,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7811,7 +8756,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "195/70R14",
+        "tire_width_mm": 195,
+        "tire_radius_m": 0.3064,
+        "wheelbase_m": 2.305,
+        "front_weight_pct": 51.0,
+        "width_m": 1.63,
+        "height_m": 1.285,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 79,
@@ -7822,14 +8779,14 @@
       "weight_kg": 965,
       "stock_engine_id": "eng_l16",
       "price": 12500,
-      "drag_cd": 0.36,
+      "drag_cd": 0.44,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        3.382,
+        2.013,
+        1.312,
         1.0
       ],
-      "final_drive": 4.38,
+      "final_drive": 3.9,
       "default_color": [
         215,
         208,
@@ -7838,10 +8795,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.61,
-        "height_m": 1.68,
-        "front_axle_x": 0.8305,
-        "rear_axle_x": 0.2288,
-        "wheel_radius_m": 0.3711,
+        "height_m": 1.5168,
+        "front_axle_x": 0.8342,
+        "rear_axle_x": 0.2272,
+        "wheel_radius_m": 0.2897,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -7913,7 +8870,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "165/80R13",
+        "tire_width_mm": 165,
+        "tire_radius_m": 0.2897,
+        "wheelbase_m": 2.42,
+        "front_weight_pct": 55.0,
+        "width_m": 1.56,
+        "height_m": 1.4,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 80,
@@ -7924,14 +8893,14 @@
       "weight_kg": 730,
       "stock_engine_id": "eng_a12",
       "price": 5500,
-      "drag_cd": 0.36,
+      "drag_cd": 0.42,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        3.757,
+        2.169,
+        1.404,
         1.0
       ],
-      "final_drive": 4.61,
+      "final_drive": 3.9,
       "default_color": [
         235,
         186,
@@ -7940,10 +8909,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.59,
-        "height_m": 1.664,
-        "front_axle_x": 0.8341,
-        "rear_axle_x": 0.2314,
-        "wheel_radius_m": 0.3708,
+        "height_m": 1.5384,
+        "front_axle_x": 0.8465,
+        "rear_axle_x": 0.2327,
+        "wheel_radius_m": 0.2834,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8015,7 +8984,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "155/80R12",
+        "tire_width_mm": 155,
+        "tire_radius_m": 0.2695,
+        "wheelbase_m": 2.3,
+        "front_weight_pct": 54.0,
+        "width_m": 1.495,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 81,
@@ -8026,15 +9007,15 @@
       "weight_kg": 920,
       "stock_engine_id": "eng_4efte",
       "price": 9600,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.166,
+        1.904,
+        1.31,
+        0.969,
+        0.815
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.058,
       "default_color": [
         236,
         238,
@@ -8043,10 +9024,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.0,
-        "height_m": 1.717,
-        "front_axle_x": 0.7945,
-        "rear_axle_x": 0.1644,
-        "wheel_radius_m": 0.347,
+        "height_m": 1.4582,
+        "front_axle_x": 0.796,
+        "rear_axle_x": 0.1707,
+        "wheel_radius_m": 0.2757,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8114,7 +9095,19 @@
             0.583
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/60R14",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2757,
+        "wheelbase_m": 2.3,
+        "front_weight_pct": 63.0,
+        "width_m": 1.625,
+        "height_m": 1.4,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 82,
@@ -8125,15 +9118,15 @@
       "weight_kg": 1420,
       "stock_engine_id": "eng_3sgte",
       "price": 22500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.23,
+        1.913,
+        1.258,
+        0.918,
+        0.731
       ],
-      "final_drive": 4.34,
+      "final_drive": 4.285,
       "default_color": [
         212,
         34,
@@ -8142,10 +9135,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.6,
-        "height_m": 1.521,
-        "front_axle_x": 0.7975,
-        "rear_axle_x": 0.2025,
-        "wheel_radius_m": 0.3802,
+        "height_m": 1.3916,
+        "front_axle_x": 0.7847,
+        "rear_axle_x": 0.1908,
+        "wheel_radius_m": 0.2905,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": true,
@@ -8213,7 +9206,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "215/50R15",
+        "tire_width_mm": 215,
+        "tire_radius_m": 0.2905,
+        "wheelbase_m": 2.525,
+        "front_weight_pct": 60.0,
+        "width_m": 1.705,
+        "height_m": 1.3,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 83,
@@ -8224,15 +9229,15 @@
       "weight_kg": 980,
       "stock_engine_id": "eng_4age",
       "price": 13800,
-      "drag_cd": 0.28,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.166,
+        1.904,
+        1.31,
+        0.969,
+        0.815
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.312,
       "default_color": [
         212,
         36,
@@ -8241,10 +9246,10 @@
       "visual_profile": {
         "archetype": "mid_engine_wedge",
         "length_m": 4.44,
-        "height_m": 1.48,
-        "front_axle_x": 0.7975,
-        "rear_axle_x": 0.1899,
-        "wheel_radius_m": 0.3559,
+        "height_m": 1.375,
+        "front_axle_x": 0.7951,
+        "rear_axle_x": 0.189,
+        "wheel_radius_m": 0.2816,
         "default_spoiler_style": 2,
         "has_side_scoop": true,
         "has_popup_headlights": true,
@@ -8312,7 +9317,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "185/60R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2816,
+        "wheelbase_m": 2.32,
+        "front_weight_pct": 44.0,
+        "width_m": 1.665,
+        "height_m": 1.25,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 84,
@@ -8323,15 +9340,15 @@
       "weight_kg": 790,
       "stock_engine_id": "eng_g13b",
       "price": 5900,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.416,
+        1.894,
+        1.28,
+        0.914,
+        0.757
       ],
-      "final_drive": 4.85,
+      "final_drive": 4.105,
       "default_color": [
         238,
         240,
@@ -8340,10 +9357,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.12,
-        "height_m": 1.575,
-        "front_axle_x": 0.8,
-        "rear_axle_x": 0.1735,
-        "wheel_radius_m": 0.3514,
+        "height_m": 1.5643,
+        "front_axle_x": 0.8054,
+        "rear_axle_x": 0.1755,
+        "wheel_radius_m": 0.3151,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8411,7 +9428,19 @@
             0.724
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/60R14",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2757,
+        "wheelbase_m": 2.265,
+        "front_weight_pct": 63.0,
+        "width_m": 1.585,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 85,
@@ -8422,15 +9451,15 @@
       "weight_kg": 1430,
       "stock_engine_id": "eng_4g63t_2g",
       "price": 19500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.29,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.083,
+        1.684,
+        1.115,
+        0.833,
+        0.666
       ],
-      "final_drive": 4.42,
+      "final_drive": 4.929,
       "default_color": [
         64,
         218,
@@ -8439,10 +9468,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.54,
-        "height_m": 1.489,
-        "front_axle_x": 0.8011,
-        "rear_axle_x": 0.1989,
-        "wheel_radius_m": 0.4088,
+        "height_m": 1.4329,
+        "front_axle_x": 0.7861,
+        "rear_axle_x": 0.1967,
+        "wheel_radius_m": 0.3284,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8510,7 +9539,19 @@
             0.625
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "215/50R17",
+        "tire_width_mm": 215,
+        "tire_radius_m": 0.3153,
+        "wheelbase_m": 2.51,
+        "front_weight_pct": 60.0,
+        "width_m": 1.735,
+        "height_m": 1.31,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 86,
@@ -8521,7 +9562,7 @@
       "weight_kg": 895,
       "stock_engine_id": "eng_12a",
       "price": 19800,
-      "drag_cd": 0.36,
+      "drag_cd": 0.42,
       "gear_ratios": [
         3.35,
         2.08,
@@ -8529,7 +9570,7 @@
         1.08,
         0.84
       ],
-      "final_drive": 4.85,
+      "final_drive": 3.636,
       "default_color": [
         86,
         152,
@@ -8538,10 +9579,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.65,
-        "height_m": 1.621,
-        "front_axle_x": 0.8204,
-        "rear_axle_x": 0.2359,
-        "wheel_radius_m": 0.374,
+        "height_m": 1.5483,
+        "front_axle_x": 0.8138,
+        "rear_axle_x": 0.2305,
+        "wheel_radius_m": 0.3178,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8613,7 +9654,19 @@
             0.7
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "175/70R13",
+        "tire_width_mm": 175,
+        "tire_radius_m": 0.2804,
+        "wheelbase_m": 2.31,
+        "front_weight_pct": 55.0,
+        "width_m": 1.595,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 87,
@@ -8624,14 +9677,14 @@
       "weight_kg": 780,
       "stock_engine_id": "eng_vw16_boxer",
       "price": 5200,
-      "drag_cd": 0.36,
+      "drag_cd": 0.48,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
-        1.0
+        3.8,
+        2.06,
+        1.26,
+        0.89
       ],
-      "final_drive": 3.74,
+      "final_drive": 4.125,
       "default_color": [
         168,
         192,
@@ -8640,10 +9693,10 @@
       "visual_profile": {
         "archetype": "beetle_classic",
         "length_m": 4.05,
-        "height_m": 1.577,
-        "front_axle_x": 0.8319,
-        "rear_axle_x": 0.2124,
-        "wheel_radius_m": 0.3584,
+        "height_m": 1.4861,
+        "front_axle_x": 0.8255,
+        "rear_axle_x": 0.2102,
+        "wheel_radius_m": 0.2881,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8715,7 +9768,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "165/80R15",
+        "tire_width_mm": 165,
+        "tire_radius_m": 0.3144,
+        "wheelbase_m": 2.4,
+        "front_weight_pct": 41.0,
+        "width_m": 1.54,
+        "height_m": 1.5,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 88,
@@ -8726,14 +9791,14 @@
       "weight_kg": 1540,
       "stock_engine_id": "eng_sbc350",
       "price": 34000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.45,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        2.52,
+        1.88,
+        1.46,
         1.0
       ],
-      "final_drive": 3.39,
+      "final_drive": 3.31,
       "default_color": [
         52,
         82,
@@ -8742,10 +9807,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.88,
-        "height_m": 1.515,
-        "front_axle_x": 0.8387,
-        "rear_axle_x": 0.246,
-        "wheel_radius_m": 0.3542,
+        "height_m": 1.4549,
+        "front_axle_x": 0.8418,
+        "rear_axle_x": 0.2452,
+        "wheel_radius_m": 0.3269,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8813,7 +9878,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/70R14",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3269,
+        "wheelbase_m": 2.82,
+        "front_weight_pct": 56.0,
+        "width_m": 1.84,
+        "height_m": 1.33,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 89,
@@ -8824,15 +9901,15 @@
       "weight_kg": 1315,
       "stock_engine_id": "eng_srt4_24",
       "price": 13500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.36,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.54,
+        2.13,
+        1.36,
+        1.03,
+        0.81
       ],
-      "final_drive": 3.81,
+      "final_drive": 3.53,
       "default_color": [
         232,
         196,
@@ -8841,10 +9918,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.5,
-        "height_m": 1.578,
-        "front_axle_x": 0.8182,
-        "rear_axle_x": 0.1905,
-        "wheel_radius_m": 0.3701,
+        "height_m": 1.484,
+        "front_axle_x": 0.8146,
+        "rear_axle_x": 0.1931,
+        "wheel_radius_m": 0.3104,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -8916,7 +9993,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/50R17",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3104,
+        "wheelbase_m": 2.667,
+        "front_weight_pct": 64.0,
+        "width_m": 1.71,
+        "height_m": 1.42,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 90,
@@ -8927,14 +10016,14 @@
       "weight_kg": 1340,
       "stock_engine_id": "eng_maverick302",
       "price": 16000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.44,
       "gear_ratios": [
         2.95,
         2.05,
         1.42,
         1.0
       ],
-      "final_drive": 3.33,
+      "final_drive": 2.791,
       "default_color": [
         224,
         68,
@@ -8943,10 +10032,10 @@
       "visual_profile": {
         "archetype": "muscle_classic",
         "length_m": 4.84,
-        "height_m": 1.535,
-        "front_axle_x": 0.813,
-        "rear_axle_x": 0.2317,
-        "wheel_radius_m": 0.3738,
+        "height_m": 1.4682,
+        "front_axle_x": 0.8144,
+        "rear_axle_x": 0.2303,
+        "wheel_radius_m": 0.3133,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9014,7 +10103,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/70R14",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3133,
+        "wheelbase_m": 2.62,
+        "front_weight_pct": 57.0,
+        "width_m": 1.79,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 91,
@@ -9025,16 +10126,16 @@
       "weight_kg": 1595,
       "stock_engine_id": "eng_audi22t_rs2",
       "price": 54000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.35,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        3.5,
+        1.889,
+        1.32,
+        1.034,
+        0.857,
+        0.73
       ],
-      "final_drive": 4.16,
+      "final_drive": 4.111,
       "default_color": [
         28,
         78,
@@ -9043,10 +10144,10 @@
       "visual_profile": {
         "archetype": "wagon_sleeper",
         "length_m": 4.82,
-        "height_m": 1.85,
-        "front_axle_x": 0.7975,
-        "rear_axle_x": 0.2025,
-        "wheel_radius_m": 0.3685,
+        "height_m": 1.5484,
+        "front_axle_x": 0.8003,
+        "rear_axle_x": 0.2024,
+        "wheel_radius_m": 0.3061,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9114,7 +10215,19 @@
             0.554
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "245/40R17",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3061,
+        "wheelbase_m": 2.597,
+        "front_weight_pct": 60.0,
+        "width_m": 1.695,
+        "height_m": 1.386,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 92,
@@ -9125,15 +10238,15 @@
       "weight_kg": 1510,
       "stock_engine_id": "eng_b5234t5",
       "price": 22000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.32,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.39,
+        1.9,
+        1.19,
+        0.87,
+        0.7
       ],
-      "final_drive": 3.88,
+      "final_drive": 4.0,
       "default_color": [
         236,
         216,
@@ -9142,10 +10255,10 @@
       "visual_profile": {
         "archetype": "wagon_sleeper",
         "length_m": 4.8,
-        "height_m": 1.615,
-        "front_axle_x": 0.8051,
+        "height_m": 1.5133,
+        "front_axle_x": 0.8012,
         "rear_axle_x": 0.2181,
-        "wheel_radius_m": 0.3508,
+        "wheel_radius_m": 0.2981,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9213,7 +10326,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/50R16",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.2981,
+        "wheelbase_m": 2.665,
+        "front_weight_pct": 62.0,
+        "width_m": 1.76,
+        "height_m": 1.415,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 93,
@@ -9224,7 +10349,7 @@
       "weight_kg": 1680,
       "stock_engine_id": "eng_b5254t4",
       "price": 26500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
         3.28,
         2.16,
@@ -9233,7 +10358,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 4.08,
+      "final_drive": 3.504,
       "default_color": [
         58,
         128,
@@ -9242,10 +10367,10 @@
       "visual_profile": {
         "archetype": "wagon_sleeper",
         "length_m": 4.78,
-        "height_m": 1.638,
-        "front_axle_x": 0.8105,
-        "rear_axle_x": 0.2056,
-        "wheel_radius_m": 0.3662,
+        "height_m": 1.5907,
+        "front_axle_x": 0.8074,
+        "rear_axle_x": 0.2124,
+        "wheel_radius_m": 0.3145,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9313,7 +10438,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/40R18",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3145,
+        "wheelbase_m": 2.755,
+        "front_weight_pct": 59.0,
+        "width_m": 1.86,
+        "height_m": 1.525,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 94,
@@ -9324,15 +10461,15 @@
       "weight_kg": 1410,
       "stock_engine_id": "eng_b235r",
       "price": 17500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.38,
+        1.76,
+        1.12,
+        0.89,
+        0.7
       ],
-      "final_drive": 3.63,
+      "final_drive": 3.82,
       "default_color": [
         34,
         88,
@@ -9341,10 +10478,10 @@
       "visual_profile": {
         "archetype": "fastback_coupe",
         "length_m": 4.54,
-        "height_m": 1.765,
-        "front_axle_x": 0.7935,
-        "rear_axle_x": 0.2065,
-        "wheel_radius_m": 0.34,
+        "height_m": 1.4753,
+        "front_axle_x": 0.7896,
+        "rear_axle_x": 0.2118,
+        "wheel_radius_m": 0.3048,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9412,7 +10549,19 @@
             0.531
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "215/45R17",
+        "tire_width_mm": 215,
+        "tire_radius_m": 0.3048,
+        "wheelbase_m": 2.605,
+        "front_weight_pct": 62.0,
+        "width_m": 1.71,
+        "height_m": 1.425,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 95,
@@ -9423,14 +10572,14 @@
       "weight_kg": 1710,
       "stock_engine_id": "eng_m119",
       "price": 44000,
-      "drag_cd": 0.36,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
+        3.87,
+        2.25,
+        1.44,
         1.0
       ],
-      "final_drive": 2.93,
+      "final_drive": 2.82,
       "default_color": [
         68,
         72,
@@ -9439,10 +10588,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.65,
-        "height_m": 1.519,
-        "front_axle_x": 0.8347,
-        "rear_axle_x": 0.2298,
-        "wheel_radius_m": 0.3563,
+        "height_m": 1.4761,
+        "front_axle_x": 0.832,
+        "rear_axle_x": 0.2291,
+        "wheel_radius_m": 0.3168,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9514,7 +10663,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/55R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3188,
+        "wheelbase_m": 2.8,
+        "front_weight_pct": 54.0,
+        "width_m": 1.795,
+        "height_m": 1.41,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.35
+      },
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.2
     },
     {
       "number": 96,
@@ -9525,16 +10687,16 @@
       "weight_kg": 1655,
       "stock_engine_id": "eng_c36get",
       "price": 59000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        2.66,
+        1.78,
+        1.3,
+        1.0,
+        0.75,
+        0.5
       ],
-      "final_drive": 3.39,
+      "final_drive": 3.45,
       "default_color": [
         18,
         48,
@@ -9543,10 +10705,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.54,
-        "height_m": 1.673,
-        "front_axle_x": 0.8016,
-        "rear_axle_x": 0.2227,
-        "wheel_radius_m": 0.34,
+        "height_m": 1.4606,
+        "front_axle_x": 0.8138,
+        "rear_axle_x": 0.2206,
+        "wheel_radius_m": 0.311,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9618,7 +10780,19 @@
             0.556
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "265/40R17",
+        "tire_width_mm": 265,
+        "tire_radius_m": 0.3139,
+        "wheelbase_m": 2.73,
+        "front_weight_pct": 54.0,
+        "width_m": 1.93,
+        "height_m": 1.435,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 97,
@@ -9629,7 +10803,7 @@
       "weight_kg": 1720,
       "stock_engine_id": "eng_bdn_w8",
       "price": 18500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.29,
       "gear_ratios": [
         3.28,
         2.16,
@@ -9638,7 +10812,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 4.05,
+      "final_drive": 3.558,
       "default_color": [
         74,
         88,
@@ -9647,10 +10821,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.52,
-        "height_m": 1.741,
-        "front_axle_x": 0.8074,
-        "rear_axle_x": 0.2049,
-        "wheel_radius_m": 0.352,
+        "height_m": 1.4765,
+        "front_axle_x": 0.8047,
+        "rear_axle_x": 0.2056,
+        "wheel_radius_m": 0.3092,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9722,7 +10896,19 @@
             0.538
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/45R17",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3092,
+        "wheelbase_m": 2.7,
+        "front_weight_pct": 58.0,
+        "width_m": 1.745,
+        "height_m": 1.46,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 98,
@@ -9733,7 +10919,7 @@
       "weight_kg": 2310,
       "stock_engine_id": "eng_bap_w12",
       "price": 29500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.32,
       "gear_ratios": [
         3.28,
         2.16,
@@ -9742,7 +10928,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 3.41,
+      "final_drive": 3.184,
       "default_color": [
         34,
         36,
@@ -9751,10 +10937,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.5,
-        "height_m": 1.452,
-        "front_axle_x": 0.8088,
-        "rear_axle_x": 0.2072,
-        "wheel_radius_m": 0.3586,
+        "height_m": 1.4021,
+        "front_axle_x": 0.8067,
+        "rear_axle_x": 0.2123,
+        "wheel_radius_m": 0.3077,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9826,7 +11012,20 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "255/45R18",
+        "tire_width_mm": 255,
+        "tire_radius_m": 0.3348,
+        "wheelbase_m": 2.88,
+        "front_weight_pct": 57.0,
+        "width_m": 1.905,
+        "height_m": 1.45,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.5
     },
     {
       "number": 99,
@@ -9845,7 +11044,7 @@
         1.08,
         0.84
       ],
-      "final_drive": 4.05,
+      "final_drive": 3.505,
       "default_color": [
         52,
         168,
@@ -9854,10 +11053,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.48,
-        "height_m": 1.506,
-        "front_axle_x": 0.8216,
-        "rear_axle_x": 0.2199,
-        "wheel_radius_m": 0.3532,
+        "height_m": 1.4562,
+        "front_axle_x": 0.8038,
+        "rear_axle_x": 0.2238,
+        "wheel_radius_m": 0.3057,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -9929,7 +11128,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/60R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3057,
+        "wheelbase_m": 2.512,
+        "front_weight_pct": 62.0,
+        "width_m": 1.73,
+        "height_m": 1.43,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 100,
@@ -9940,7 +11151,7 @@
       "weight_kg": 1365,
       "stock_engine_id": "eng_18t_bam",
       "price": 15800,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
         3.28,
         2.16,
@@ -9949,7 +11160,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 4.31,
+      "final_drive": 3.861,
       "default_color": [
         234,
         188,
@@ -9958,10 +11169,10 @@
       "visual_profile": {
         "archetype": "hatchback_90s",
         "length_m": 4.16,
-        "height_m": 1.697,
-        "front_axle_x": 0.807,
-        "rear_axle_x": 0.1754,
-        "wheel_radius_m": 0.3467,
+        "height_m": 1.4687,
+        "front_axle_x": 0.8,
+        "rear_axle_x": 0.1734,
+        "wheel_radius_m": 0.3106,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10029,7 +11240,19 @@
             0.547
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/40R18",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3106,
+        "wheelbase_m": 2.513,
+        "front_weight_pct": 62.0,
+        "width_m": 1.742,
+        "height_m": 1.44,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 101,
@@ -10040,15 +11263,15 @@
       "weight_kg": 1490,
       "stock_engine_id": "eng_1jzgte",
       "price": 31000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.31,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.251,
+        1.955,
+        1.31,
+        1.0,
+        0.753
       ],
-      "final_drive": 4.18,
+      "final_drive": 3.73,
       "default_color": [
         238,
         240,
@@ -10057,10 +11280,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.62,
-        "height_m": 1.459,
-        "front_axle_x": 0.8259,
-        "rear_axle_x": 0.2308,
-        "wheel_radius_m": 0.3367,
+        "height_m": 1.3826,
+        "front_axle_x": 0.8215,
+        "rear_axle_x": 0.2278,
+        "wheel_radius_m": 0.2862,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10132,7 +11355,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/50R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3078,
+        "wheelbase_m": 2.73,
+        "front_weight_pct": 55.0,
+        "width_m": 1.755,
+        "height_m": 1.4,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 102,
@@ -10143,15 +11378,15 @@
       "weight_kg": 1720,
       "stock_engine_id": "eng_rb26dett",
       "price": 46000,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        3.35,
-        2.08,
-        1.44,
-        1.08,
-        0.84
+        3.214,
+        1.925,
+        1.302,
+        1.0,
+        0.752
       ],
-      "final_drive": 4.59,
+      "final_drive": 4.111,
       "default_color": [
         235,
         238,
@@ -10160,10 +11395,10 @@
       "visual_profile": {
         "archetype": "wagon_sleeper",
         "length_m": 4.78,
-        "height_m": 1.613,
-        "front_axle_x": 0.8112,
-        "rear_axle_x": 0.2289,
-        "wheel_radius_m": 0.3743,
+        "height_m": 1.5033,
+        "front_axle_x": 0.8108,
+        "rear_axle_x": 0.2302,
+        "wheel_radius_m": 0.2937,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10231,7 +11466,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/50R17",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3202,
+        "wheelbase_m": 2.72,
+        "front_weight_pct": 57.0,
+        "width_m": 1.755,
+        "height_m": 1.51,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 103,
@@ -10242,16 +11489,16 @@
       "weight_kg": 1500,
       "stock_engine_id": "eng_ej255",
       "price": 28500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.36,
       "gear_ratios": [
-        3.28,
-        2.16,
-        1.56,
-        1.21,
-        0.97,
-        0.79
+        3.636,
+        2.375,
+        1.761,
+        1.346,
+        1.062,
+        0.842
       ],
-      "final_drive": 4.5,
+      "final_drive": 3.9,
       "default_color": [
         28,
         86,
@@ -10260,10 +11507,10 @@
       "visual_profile": {
         "archetype": "wagon_sleeper",
         "length_m": 4.76,
-        "height_m": 1.733,
-        "front_axle_x": 0.7992,
-        "rear_axle_x": 0.205,
-        "wheel_radius_m": 0.4083,
+        "height_m": 1.6386,
+        "front_axle_x": 0.7996,
+        "rear_axle_x": 0.2123,
+        "wheel_radius_m": 0.3158,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10331,7 +11578,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "225/45R18",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3216,
+        "wheelbase_m": 2.525,
+        "front_weight_pct": 57.0,
+        "width_m": 1.735,
+        "height_m": 1.55,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 104,
@@ -10350,7 +11609,7 @@
         1.08,
         0.84
       ],
-      "final_drive": 4.13,
+      "final_drive": 3.682,
       "default_color": [
         196,
         200,
@@ -10359,10 +11618,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.56,
-        "height_m": 1.52,
-        "front_axle_x": 0.8049,
-        "rear_axle_x": 0.2195,
-        "wheel_radius_m": 0.3429,
+        "height_m": 1.4279,
+        "front_axle_x": 0.8039,
+        "rear_axle_x": 0.2196,
+        "wheel_radius_m": 0.2885,
         "default_spoiler_style": 3,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10434,7 +11693,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "205/60R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3057,
+        "wheelbase_m": 2.635,
+        "front_weight_pct": 62.0,
+        "width_m": 1.74,
+        "height_m": 1.42,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 105,
@@ -10453,7 +11724,7 @@
         1.08,
         0.84
       ],
-      "final_drive": 4.54,
+      "final_drive": 3.942,
       "default_color": [
         215,
         36,
@@ -10462,10 +11733,10 @@
       "visual_profile": {
         "archetype": "boxy_hatch",
         "length_m": 3.83,
-        "height_m": 1.396,
-        "front_axle_x": 0.7911,
-        "rear_axle_x": 0.1644,
-        "wheel_radius_m": 0.3234,
+        "height_m": 1.3297,
+        "front_axle_x": 0.7966,
+        "rear_axle_x": 0.1768,
+        "wheel_radius_m": 0.2716,
         "default_spoiler_style": 8,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10529,7 +11800,19 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "195/50R15",
+        "tire_width_mm": 195,
+        "tire_radius_m": 0.2808,
+        "wheelbase_m": 2.45,
+        "front_weight_pct": 62.0,
+        "width_m": 1.69,
+        "height_m": 1.355,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 106,
@@ -10540,14 +11823,14 @@
       "weight_kg": 1630,
       "stock_engine_id": "eng_syclone43",
       "price": 38000,
-      "drag_cd": 0.36,
+      "drag_cd": 0.45,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
-        1.0
+        3.06,
+        1.63,
+        1.0,
+        0.7
       ],
-      "final_drive": 2.97,
+      "final_drive": 3.42,
       "default_color": [
         22,
         24,
@@ -10556,10 +11839,10 @@
       "visual_profile": {
         "archetype": "pickup_sleeper",
         "length_m": 4.58,
-        "height_m": 1.85,
-        "front_axle_x": 0.8326,
-        "rear_axle_x": 0.2218,
-        "wheel_radius_m": 0.4024,
+        "height_m": 1.5652,
+        "front_axle_x": 0.8315,
+        "rear_axle_x": 0.2196,
+        "wheel_radius_m": 0.3176,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10627,7 +11910,19 @@
             0.656
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "245/50R16",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3176,
+        "wheelbase_m": 2.746,
+        "front_weight_pct": 58.0,
+        "width_m": 1.73,
+        "height_m": 1.52,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 107,
@@ -10638,14 +11933,14 @@
       "weight_kg": 1830,
       "stock_engine_id": "eng_lt1_96",
       "price": 22500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.34,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
-        1.0
+        3.06,
+        1.63,
+        1.0,
+        0.7
       ],
-      "final_drive": 2.99,
+      "final_drive": 3.08,
       "default_color": [
         24,
         26,
@@ -10654,10 +11949,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.5,
-        "height_m": 1.398,
-        "front_axle_x": 0.8327,
-        "rear_axle_x": 0.247,
-        "wheel_radius_m": 0.3496,
+        "height_m": 1.3297,
+        "front_axle_x": 0.8137,
+        "rear_axle_x": 0.2435,
+        "wheel_radius_m": 0.3009,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10729,7 +12024,19 @@
             0.76
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "255/50R17",
+        "tire_width_mm": 255,
+        "tire_radius_m": 0.3348,
+        "wheelbase_m": 2.944,
+        "front_weight_pct": 55.0,
+        "width_m": 1.97,
+        "height_m": 1.39,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 108,
@@ -10740,7 +12047,7 @@
       "weight_kg": 1490,
       "stock_engine_id": "eng_sho30",
       "price": 11800,
-      "drag_cd": 0.36,
+      "drag_cd": 0.32,
       "gear_ratios": [
         3.35,
         2.08,
@@ -10748,7 +12055,7 @@
         1.08,
         0.84
       ],
-      "final_drive": 4.46,
+      "final_drive": 4.137,
       "default_color": [
         175,
         180,
@@ -10757,10 +12064,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.57,
-        "height_m": 1.492,
-        "front_axle_x": 0.8245,
-        "rear_axle_x": 0.2286,
-        "wheel_radius_m": 0.3358,
+        "height_m": 1.3786,
+        "front_axle_x": 0.795,
+        "rear_axle_x": 0.2198,
+        "wheel_radius_m": 0.3115,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10832,7 +12139,19 @@
             0.698
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "215/60R15",
+        "tire_width_mm": 215,
+        "tire_radius_m": 0.3115,
+        "wheelbase_m": 2.692,
+        "front_weight_pct": 64.0,
+        "width_m": 1.8,
+        "height_m": 1.38,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
     },
     {
       "number": 109,
@@ -10843,7 +12162,7 @@
       "weight_kg": 1790,
       "stock_engine_id": "eng_ls3",
       "price": 34500,
-      "drag_cd": 0.3,
+      "drag_cd": 0.33,
       "gear_ratios": [
         3.28,
         2.16,
@@ -10852,7 +12171,7 @@
         0.97,
         0.79
       ],
-      "final_drive": 3.88,
+      "final_drive": 3.504,
       "default_color": [
         208,
         36,
@@ -10861,10 +12180,10 @@
       "visual_profile": {
         "archetype": "sport_sedan",
         "length_m": 4.64,
-        "height_m": 1.653,
-        "front_axle_x": 0.834,
-        "rear_axle_x": 0.2065,
-        "wheel_radius_m": 0.3663,
+        "height_m": 1.4356,
+        "front_axle_x": 0.8269,
+        "rear_axle_x": 0.2125,
+        "wheel_radius_m": 0.3308,
         "default_spoiler_style": 2,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -10936,7 +12255,20 @@
             0.552
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "245/40R19",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3308,
+        "wheelbase_m": 2.915,
+        "front_weight_pct": 51.0,
+        "width_m": 1.9,
+        "height_m": 1.465,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock",
+      "traction_control": 0.35
     },
     {
       "number": 110,
@@ -10949,12 +12281,12 @@
       "price": 9500,
       "drag_cd": 0.36,
       "gear_ratios": [
-        2.95,
-        2.05,
-        1.42,
-        1.0
+        2.84,
+        1.55,
+        1.0,
+        0.7
       ],
-      "final_drive": 3.17,
+      "final_drive": 3.27,
       "default_color": [
         238,
         240,
@@ -10963,10 +12295,10 @@
       "visual_profile": {
         "archetype": "boxy_sedan",
         "length_m": 4.71,
-        "height_m": 1.472,
-        "front_axle_x": 0.8047,
-        "rear_axle_x": 0.2422,
-        "wheel_radius_m": 0.3496,
+        "height_m": 1.3921,
+        "front_axle_x": 0.8086,
+        "rear_axle_x": 0.2477,
+        "wheel_radius_m": 0.3365,
         "default_spoiler_style": 1,
         "has_side_scoop": false,
         "has_popup_headlights": false,
@@ -11038,7 +12370,574 @@
             0.6
           ]
         ]
-      }
+      },
+      "chassis": {
+        "tire": "235/55R17",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3365,
+        "wheelbase_m": 2.91,
+        "front_weight_pct": 56.0,
+        "width_m": 1.99,
+        "height_m": 1.48,
+        "gearbox_type": "AUTO",
+        "shift_time_sec": 0.32
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 111,
+      "id": "car_111_corvette_c3",
+      "name": "Corvette C3 Stingray '73",
+      "category": "Muscle",
+      "drivetrain": "RWD",
+      "weight_kg": 1530,
+      "stock_engine_id": "eng_sbc350",
+      "price": 42000,
+      "drag_cd": 0.42,
+      "gear_ratios": [
+        2.52,
+        1.88,
+        1.46,
+        1.0
+      ],
+      "final_drive": 3.36,
+      "default_color": [
+        196,
+        32,
+        30
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 4.69,
+        "height_m": 1.2932,
+        "front_axle_x": 0.7875,
+        "rear_axle_x": 0.2351,
+        "wheel_radius_m": 0.341,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "215/70R15",
+        "tire_width_mm": 215,
+        "tire_radius_m": 0.341,
+        "wheelbase_m": 2.489,
+        "front_weight_pct": 50.0,
+        "width_m": 1.75,
+        "height_m": 1.22,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 112,
+      "id": "car_112_bel_air_57",
+      "name": "Bel Air '57",
+      "category": "ClassicSleeper",
+      "drivetrain": "RWD",
+      "weight_kg": 1540,
+      "stock_engine_id": "eng_sbc283",
+      "price": 58000,
+      "drag_cd": 0.52,
+      "gear_ratios": [
+        2.2,
+        1.66,
+        1.31,
+        1.0
+      ],
+      "final_drive": 3.7,
+      "default_color": [
+        96,
+        176,
+        186
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 5.08,
+        "height_m": 1.4871,
+        "front_axle_x": 0.8277,
+        "rear_axle_x": 0.2468,
+        "wheel_radius_m": 0.3316,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.372,
+            0.747
+          ],
+          [
+            0.419,
+            0.847
+          ],
+          [
+            0.534,
+            0.847
+          ],
+          [
+            0.585,
+            0.747
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "205/75R14",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3316,
+        "wheelbase_m": 2.921,
+        "front_weight_pct": 55.0,
+        "width_m": 1.88,
+        "height_m": 1.52,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 113,
+      "id": "car_113_cobra_427",
+      "name": "Cobra 427 S/C",
+      "category": "Muscle",
+      "drivetrain": "RWD",
+      "weight_kg": 1070,
+      "stock_engine_id": "eng_fe427",
+      "price": 125000,
+      "drag_cd": 0.55,
+      "gear_ratios": [
+        2.32,
+        1.69,
+        1.29,
+        1.0
+      ],
+      "final_drive": 3.54,
+      "default_color": [
+        24,
+        52,
+        128
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 3.96,
+        "height_m": 1.2065,
+        "front_axle_x": 0.8238,
+        "rear_axle_x": 0.2418,
+        "wheel_radius_m": 0.3435,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "255/60R15",
+        "tire_width_mm": 255,
+        "tire_radius_m": 0.3435,
+        "wheelbase_m": 2.286,
+        "front_weight_pct": 49.0,
+        "width_m": 1.73,
+        "height_m": 1.24,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.26
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 114,
+      "id": "car_114_thunderbird_87",
+      "name": "Thunderbird Turbo Coupé '87",
+      "category": "PureSleeper",
+      "drivetrain": "RWD",
+      "weight_kg": 1550,
+      "stock_engine_id": "eng_ford23t",
+      "price": 9800,
+      "drag_cd": 0.35,
+      "gear_ratios": [
+        4.03,
+        2.37,
+        1.49,
+        1.0,
+        0.81
+      ],
+      "final_drive": 3.55,
+      "default_color": [
+        70,
+        74,
+        84
+      ],
+      "visual_profile": {
+        "archetype": "boxy_sedan",
+        "length_m": 5.13,
+        "height_m": 1.4468,
+        "front_axle_x": 0.7821,
+        "rear_axle_x": 0.2411,
+        "wheel_radius_m": 0.3382,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.02,
+            0.59
+          ],
+          [
+            0.19,
+            0.61
+          ],
+          [
+            0.28,
+            0.97
+          ],
+          [
+            0.58,
+            0.98
+          ],
+          [
+            0.71,
+            0.6
+          ],
+          [
+            0.92,
+            0.56
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.21
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.15
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "225/60R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3382,
+        "wheelbase_m": 2.647,
+        "front_weight_pct": 58.0,
+        "width_m": 1.8,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 115,
+      "id": "car_115_el_camino_70",
+      "name": "El Camino SS 454 '70",
+      "category": "Muscle",
+      "drivetrain": "RWD",
+      "weight_kg": 1800,
+      "stock_engine_id": "eng_ls6_454",
+      "price": 48000,
+      "drag_cd": 0.47,
+      "gear_ratios": [
+        2.2,
+        1.64,
+        1.28,
+        1.0
+      ],
+      "final_drive": 3.31,
+      "default_color": [
+        30,
+        86,
+        58
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 5.25,
+        "height_m": 1.5064,
+        "front_axle_x": 0.8347,
+        "rear_axle_x": 0.2523,
+        "wheel_radius_m": 0.348,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.372,
+            0.747
+          ],
+          [
+            0.419,
+            0.847
+          ],
+          [
+            0.534,
+            0.847
+          ],
+          [
+            0.585,
+            0.747
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "225/70R15",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.348,
+        "wheelbase_m": 2.946,
+        "front_weight_pct": 57.0,
+        "width_m": 1.91,
+        "height_m": 1.37,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
     }
   ]
 }

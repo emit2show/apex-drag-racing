@@ -1,0 +1,178 @@
+{
+  "sections": [
+    {
+      "title": "Primeiros passos",
+      "topics": [
+        {
+          "title": "Uma corrida, passo a passo",
+          "text": "1. Aquece os pneus: travão (ZL) e acelerador (ZR) ao mesmo tempo, até a barra dos pneus ficar verde.\n2. Larga o travão: o carro avança sozinho até à linha.\n3. Segura a embraiagem (L) e o acelerador. O motor fica preso na rotação do launch control.\n4. Larga a embraiagem quando a última luz amarela está a apagar. Se largares cedo demais, é falsa partida.\n5. Sobe de mudança quando acender a luz verde por cima do velocímetro."
+        },
+        {
+          "title": "Os comandos",
+          "text": "ZR acelera e ZL trava. L é a embraiagem.\nA (ou R) sobe a mudança e B reduz. X abre uma garrafa de nitro.\nO manípulo esquerdo, empurrado para cima, também acelera, mas aos poucos: serve para dosear a força quando os pneus patinam.\n+ faz pausa. No menu de pausa podes mudar o velocímetro e a ajuda de tração."
+        },
+        {
+          "title": "Por onde começar a gastar",
+          "text": "A ordem que mais compensa num carro de série:\n1. Pneus: sem eles, mais cavalos só fazem fumo.\n2. Admissão, escape e ECU: baratos e dão força em todo o lado.\n3. Embraiagem: sem ela, o binário novo patina.\n4. Alívio de peso.\n5. Turbo ou compressor, já com internos reforçados e intercooler.\n6. Caixa e autoblocante."
+        },
+        {
+          "title": "Ganhar dinheiro",
+          "text": "Cada rival paga o prémio inteiro na primeira vitória e metade na desforra.\nAs corridas com handicap (em Pista Livre) pagam mais a cada vitória seguida, e o que conta é seres regular: dá para ganhar com qualquer carro.\nNo Concessionário podes testar um carro antes de o comprar."
+        },
+        {
+          "title": "As classes e o índice",
+          "text": "Cada carro tem um índice de 100 a 999 que diz o quanto ele pode andar, e a classe sai daí:\nD até 500, C até 600, B até 700, A até 800, S1 até 900, S2 até 998 e X no 999.\nContam as peças, o motor, a pressão do turbo, o mapa, o combustível, o peso, os pneus, a tração, a caixa e o nitro.\nNão contam a afinação da caixa, a suspensão, a pressão dos pneus nem o launch control: aí ganhas tempo sem subir de classe.\nNa Mecânica vês o índice antes e depois de cada peça."
+        }
+      ]
+    },
+    {
+      "title": "Caixa e arranque",
+      "topics": [
+        {
+          "title": "Afinar as relações",
+          "text": "Faz uma corrida na Pista Livre e repara na meta:\n- Chegas ao corte na última mudança: baixa o diferencial final.\n- Chegas sem usar a última mudança: sobe o diferencial final.\n- O carro patina em 1ª: baixa o número da 1ª.\n- O motor cai muito ao passar de uma para outra: aproxima as duas.\nMexe primeiro no diferencial final e só depois em cada mudança."
+        },
+        {
+          "title": "Launch control",
+          "text": "É a rotação a que o motor espera pelo verde.\nPneus de estrada e muita força: rotação baixa, senão ficas a patinar.\nPneus de drag ou tração total: rotação alta.\nMotor com turbo grande: alta, para o turbo já estar cheio.\nSobe 300 RPM de cada vez e compara o tempo aos 60 pés na folha final."
+        },
+        {
+          "title": "Quando passar de mudança",
+          "text": "A luz verde acende no ponto em que a mudança seguinte já puxa mais do que esta. Passar aí dá uma passagem perfeita, que é mais rápida.\nCedo demais, o motor cai fora da força. Tarde demais, bates no corte e gastas o motor.\nNunca reduzas com o motor alto: numa caixa manual ele passa das rotações e parte."
+        },
+        {
+          "title": "Caixas semiautomáticas",
+          "text": "O conversor deixa o motor subir antes de o carro andar e multiplica a força no arranque.\nAs de drag têm trava de transmissão: seguram o carro na linha com o motor a fundo e largam-no de uma vez. São as melhores para turbos grandes.\nAs mudanças são sempre tuas, em todas as caixas: carregas quando acende a verde e a caixa faz o resto.\nNa Afinação escolhes a rotação do conversor."
+        },
+        {
+          "title": "Embraiagem",
+          "text": "Aguenta um certo binário. Se o motor faz mais, patina, aquece e gasta-se.\nVê a barra Embr. na corrida: vermelha quer dizer quente. Deixa-a arrefecer entre arranques ou compra uma mais forte."
+        }
+      ]
+    },
+    {
+      "title": "Motor e ECU",
+      "topics": [
+        {
+          "title": "Afinar a ECU sem saberes nada",
+          "text": "1. Carrega em Afinação automática: fica um mapa seguro.\n2. Olha para a barra da detonação. O traço branco tem de ficar no verde.\n3. Se há folga, avança a ignição 1 grau e vê o tempo previsto.\n4. Pára nos +5 graus ou quando o traço chegar ao amarelo.\n5. Se quiseres mais, muda para um combustível com mais octanas e repete.\nMexe numa coisa de cada vez: assim sabes o que resultou."
+        },
+        {
+          "title": "O que é a detonação",
+          "text": "Com calor e pressão a mais, a gasolina explode antes do tempo e martela os pistões.\nPerdes cavalos, gastas o motor e, se for forte, ele parte.\nResolve-se com mais octanas, menos pressão, menos avanço de ignição, um intercooler melhor ou uma mistura um pouco mais rica.\nInternos forjados não a evitam, mas aguentam-na muito mais tempo."
+        },
+        {
+          "title": "Ignição",
+          "text": "É o momento em que a vela faz a faísca. Mais cedo (avanço) dá mais força, até um ponto.\nO melhor anda pelos +5 graus. Passar daí só traz detonação.\nPrecisas de uma ECU reprogramada para mexer até 4 graus e de uma programável para o resto."
+        },
+        {
+          "title": "Mistura (lambda)",
+          "text": "Diz quanta gasolina vai para o ar que entra.\n0.82 é o melhor com turbo, 0.88 sem turbo.\nMais baixo é rico: perde-se um pouco de força, mas o motor fica fresco. É bom para corridas de 1 milha.\nMais alto é pobre: aquece e aproxima-te da detonação."
+        },
+        {
+          "title": "Combustíveis",
+          "text": "Gasolina 95: a mais barata, para motores de série.\nGasolina 98: o normal.\nE85: aguenta muita pressão e arrefece, mas precisa de ECU programável.\nGasolina de corrida: quase não detona. É cara, por isso só compensa com muita pressão.\nO preço é cobrado em cada corrida."
+        },
+        {
+          "title": "VTEC",
+          "text": "Alguns motores Honda têm duas cames: uma mansa para baixas rotações e uma brava para as altas. A partir de certa rotação, com o acelerador a fundo e o motor quente, entra a brava: ouves o motor mudar de voz e acende VTEC por cima das luzes de mudança.\nPara andar depressa, a rotação não deve cair abaixo desse ponto quando passas de mudança: aproxima as relações da caixa se for preciso.\nCom uma ECU programável escolhes o ponto em Afinação, Motor. O melhor é onde as duas cames dão a mesma força: no banco de potência a curva deixa de ter degrau. Com cames e escape de corrida costuma compensar mexer-lhe."
+        },
+        {
+          "title": "Turbo e anti-lag",
+          "text": "Um turbo grande dá mais potência em cima, mas demora a acordar. Um pequeno responde logo e fica sem fôlego.\nO anti-lag mantém-no a girar na linha. O suave chega para quase tudo; o forte gasta o turbo e aquece o motor.\nSe o carro perde força entre mudanças, usa relações mais juntas ou uma caixa mais rápida."
+        },
+        {
+          "title": "Nitro",
+          "text": "Um toque abre uma garrafa e ela esvazia até ao fim, por isso não a gastes a patinar: espera pela 2ª ou 3ª.\nO nitro também pede octanas e aquece o motor. Vê a barra da detonação com ele montado."
+        }
+      ]
+    },
+    {
+      "title": "Chassis e pneus",
+      "topics": [
+        {
+          "title": "Porque é que o carro patina",
+          "text": "Os pneus só agarram uma certa força, que depende do peso em cima deles.\nAntes de gastares dinheiro: aquece-os até ficarem verdes, baixa um pouco a pressão, baixa a rotação de arranque e alonga a 1ª.\nSe não chegar: pneus mais macios, autoblocante, suspensão regulável e, por fim, tração total."
+        },
+        {
+          "title": "Diferencial autoblocante",
+          "text": "Num diferencial normal, a força foge para a roda que patina.\nO autoblocante prende as duas, e na Afinação escolhes quanto.\nTração atrás ou total: 90 a 100%.\nTração à frente: 50 a 60%, senão perdes tração.\nO bloqueio total de drag está sempre a 100%: ótimo atrás, mau à frente. Quanto mais aperto, mais se gasta a caixa."
+        },
+        {
+          "title": "Suspensão, tração atrás",
+          "text": "Queres o peso nas rodas de trás, depressa e sem saltos.\nMolas: 0.30 a 0.45.\nAmortecedor da frente: 0.10 a 0.30, para a frente subir.\nAmortecedor de trás: perto de 0.55.\nSe o carro salta, prende mais o de trás. Se demora a agarrar, solta o da frente."
+        },
+        {
+          "title": "Suspensão, tração à frente",
+          "text": "No arranque o peso foge das rodas que puxam. Tens de o segurar.\nMolas: 0.80 ou mais.\nAltura: o mais baixo possível.\nAmortecedor da frente: 0.80 ou mais.\nEm tração total fica a meio de tudo."
+        },
+        {
+          "title": "Pressão e temperatura dos pneus",
+          "text": "Cada pneu tem a sua pressão normal: a Afinação diz-te qual é.\nBaixar 2 a 4 PSI agarra mais no arranque. Baixar muito faz o pneu dobrar, aquecer e rebentar a alta velocidade.\nFrios escorregam, quentes demais também: o burnout é só até a barra ficar verde."
+        },
+        {
+          "title": "Cavalinhos",
+          "text": "Levantar um pouco a frente é bom sinal: o peso está todo atrás.\nSe ela sobe demais, parte da força perde-se a levantar o carro.\nMonta a barra anti-cavalinho e baixa-a, ou endurece as molas."
+        }
+      ]
+    },
+    {
+      "title": "Problemas",
+      "topics": [
+        {
+          "title": "O motor parte",
+          "text": "No corte: passa mais cedo, quando acende a verde.\nA detonar: mais octanas, menos pressão ou menos ignição.\nQuente demais: radiadores, intercooler e mistura mais rica.\nDepois de reduzir: a mudança de baixo era curta demais para aquela velocidade.\nGasto: repara-o na Garagem."
+        },
+        {
+          "title": "Os pneus rebentam",
+          "text": "Estão vazios demais para a velocidade ou patinam há muito tempo.\nSobe a pressão para perto da normal, faz um burnout mais curto e troca-os quando estiverem gastos."
+        },
+        {
+          "title": "Perco força entre mudanças",
+          "text": "O turbo esvazia ou o motor cai abaixo da rotação onde tem força.\nAproxima as relações, compra uma caixa mais rápida, usa um turbo mais pequeno ou o anti-lag forte."
+        },
+        {
+          "title": "Sou rápido, mas perco a corrida",
+          "text": "Vê a folha de tempos no fim.\nReação acima de 0.25 s: estás a largar tarde.\n60 pés acima de 2 s: o problema é tração.\nBom até aos 201 m e mau no fim: falta potência ou o diferencial final está curto."
+        },
+        {
+          "title": "A embraiagem patina",
+          "text": "O motor faz mais binário do que ela aguenta, ou está gasta ou quente.\nCompra uma mais forte na Mecânica, ou põe discos novos na Garagem, em Reparar."
+        },
+        {
+          "title": "A caixa falha mudanças",
+          "text": "Está gasta. Abaixo dos 40% as mudanças podem não entrar.\nRepara-a na Garagem. Passagens perfeitas gastam-na menos."
+        },
+        {
+          "title": "O mesmo carro faz tempos diferentes",
+          "text": "Cada corrida tem o seu dia. Ar frio e perto do mar dá mais cavalos; altitude tira-os, menos a quem tem turbo.\nAsfalto frio ou mal preparado agarra menos: baixa a rotação de arranque.\nAs condições aparecem antes de ires para a pista."
+        },
+        {
+          "title": "Chuva, nevoeiro e areia",
+          "text": "À chuva, quanto mais macio é o pneu, pior ele agarra: os slicks perdem mais de metade da aderência e os de origem quase nada.\nOs Pneus de Chuva estão na Mecânica, em Pneus. Depois de comprados, trocas de graça sempre que chover.\nSem eles, baixa a rotação de arranque e a pressão do turbo, e carrega no acelerador aos poucos.\nA areia também tira aderência a todos; o nevoeiro quase não conta."
+        }
+      ]
+    },
+    {
+      "title": "Corridas especiais",
+      "topics": [
+        {
+          "title": "Carreira por classes",
+          "text": "Na carreira por classes cada tier só aceita carros da sua classe. Se o teu passar o limite, não corre; se ficar abaixo da classe, também não.\nPassaste o limite por pouco? Baixa a pressão do turbo, tira o nitro ou volta a pôr uma peça mais fraca: as peças que já compraste continuam a ser tuas.\nO ideal é chegar perto do limite, com o carro bem afinado.\nCompensa ter um carro para cada classe. Na Garagem os que não servem aparecem apagados.\nNa carreira sem limite entras com o que quiseres, e os tiers vão do mais fácil ao mais difícil."
+        },
+        {
+          "title": "Handicap (bracket)",
+          "text": "Dizes antes o tempo que vais fazer. O carro mais lento sai primeiro, com a diferença entre os dois tempos.\nGanha quem chegar primeiro, mas quem andar mais depressa do que disse perde.\nEscolhe um tempo que consigas repetir: 0.05 s acima do teu normal é uma boa margem. Se vires que vais ganhar folgado, alivia antes da meta.\nCada vitória seguida paga mais; uma derrota volta ao início."
+        },
+        {
+          "title": "Pink slips",
+          "text": "Apostas o carro. Se ganhas, ficas com o do rival; se perdes, ficas sem o teu.\nNão apostes um carro em que gastaste muito contra um rival que ainda não estudaste."
+        },
+        {
+          "title": "1/2 milha e 1 milha",
+          "text": "Quanto mais longe, menos conta o arranque e mais contam a potência e o ar.\nDiferencial final mais baixo, pneus perto da pressão normal, mistura mais rica e bom arrefecimento.\nTração total ajuda no início, mas pesa no fim."
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 #include "car_renderer.h"
+#include "vinyl_art.h"
+#include "wheel_art.h"
+#include "fx_textures.h"
 
+#include <rlgl.h>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -61,7 +65,7 @@ void DrawConvexPolyFilled(const std::vector<Vector2>& pts, Color col) {
 
 void DrawWheelDetailed(Vector2 center,
                        float tire_r,
-                       float tire_profile,
+                       float rim_ratio,
                        int rim_style,
                        Color rim_col,
                        Color caliper_col,
@@ -80,7 +84,6 @@ void DrawWheelDetailed(Vector2 center,
         DrawRing(center, tire_r * 0.83f, tire_r * 0.89f, deg + 202.0f, deg + 258.0f, 12, Color{235, 238, 244, 205});
     }
 
-    float rim_ratio = std::clamp(0.75f - (tire_profile - 0.30f) * 0.54f, 0.52f, 0.78f);
     float rim_r = tire_r * rim_ratio;
 
     // 2. Deep inner wheel barrel
@@ -103,7 +106,14 @@ void DrawWheelDetailed(Vector2 center,
     DrawRing(center, rotor_r * 0.54f, rotor_r * 1.07f, 146.0f, 212.0f, 12, caliper_col);
     DrawRing(center, rotor_r * 0.62f, rotor_r * 0.98f, 152.0f, 206.0f, 10, ScaleBrightness(caliper_col, 1.22f));
 
-    // 4. Outer Machined / Polished Rim Barrel Lip
+    // 4a. Wheels with artwork: rim_col.a == 0 keeps the factory finish and rgb is then the ambient light
+    if (rim_style >= kFirstArtRim) {
+        const float ambient = rim_col.a == 0 ? rim_col.r / 255.0f : 1.0f;
+        if (DrawRimArt(rim_style, center, rim_r, wheel_rot_rad, rim_col, ambient)) return;
+        rim_col = Color{170, 174, 180, 255};
+    }
+
+    // 4b. Outer Machined / Polished Rim Barrel Lip
     bool polished_lip = (rim_style == 3 || rim_style == 5 || rim_style == 6 || rim_style == 8);
     Color lip_col = polished_lip ? Color{234, 238, 246, 255} : ScaleBrightness(rim_col, 1.16f);
     float lip_inner = (rim_style == 5) ? 0.80f : 0.88f; // Deep-dish stepped lip on style 5
@@ -201,18 +211,24 @@ void DrawWheelDetailed(Vector2 center,
 }  // namespace
 
 CarRenderer::~CarRenderer() {
-    UnloadCachedTextures();
+    if (IsWindowReady()) UnloadCachedTextures();
+}
+
+float CarRenderer::RimRatio(const ChassisDef& chassis, const OwnedCar& owned) {
+    const float rim = chassis.RimRadius(owned.rim_size_inch);
+    const float edge = 0.009f;  // the lip of the rim stands a little outside the bead
+    return std::clamp((rim + edge) / (rim + chassis.tire_width_mm * 0.001f * owned.tire_profile), 0.45f, 0.93f);
 }
 
 void CarRenderer::DrawWheelShowcase(Vector2 center,
                                     float tire_r,
-                                    float tire_profile,
+                                    float rim_ratio,
                                     int rim_style,
                                     Color rim_col,
                                     Color caliper_col,
                                     float wheel_rot_rad,
                                     bool is_slick) {
-    DrawWheelDetailed(center, tire_r, tire_profile, rim_style, rim_col, caliper_col, wheel_rot_rad, is_slick);
+    DrawWheelDetailed(center, tire_r, rim_ratio, rim_style, rim_col, caliper_col, wheel_rot_rad, is_slick);
 }
 
 void CarRenderer::UnloadCachedTextures() {
@@ -223,10 +239,53 @@ void CarRenderer::UnloadCachedTextures() {
     }
     sprite_cache_.clear();
     sprite_checked_.clear();
+    sprite_last_use_.clear();
+    if (shaders_ready_) {
+        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &trim_sh_, &glass_sh_}) UnloadShader(*sh);
+        shaders_ready_ = false;
+    }
+    UnloadFxTextures();
+    UnloadWheelArt();
+    UnloadVinylArt();
+    atlases_checked_ = false;
 }
 
-const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_path) {
+void CarRenderer::EnsureAtlases(const GameDatabase& db) {
+    if (atlases_checked_) return;
+    atlases_checked_ = true;
+    // These two textures live for the whole game, so they leave the cache of car sprites
+    auto take = [&](const std::string& path) {
+        const Texture2D* t = TryGetOptionalSprite(path);
+        const Texture2D out = t != nullptr ? *t : Texture2D{};
+        sprite_cache_.erase(path);
+        sprite_checked_.erase(path);
+        sprite_last_use_.erase(path);
+        return out;
+    };
+    if (const Texture2D wheels = take("assets/wheels.png"); wheels.id != 0) SetWheelAtlas(wheels, db.WheelArt());
+    if (const Texture2D vinyls = take("assets/vinyls.png"); vinyls.id != 0) SetVinylAtlas(vinyls, db.Vinyls());
+}
+
+void CarRenderer::BeginFrame() {
+    constexpr size_t kMaxSprites = 72;
+    ++frame_index_;
+    while (sprite_cache_.size() > kMaxSprites) {
+        auto oldest = sprite_cache_.begin();
+        for (auto it = sprite_cache_.begin(); it != sprite_cache_.end(); ++it) {
+            if (sprite_last_use_[it->first] < sprite_last_use_[oldest->first]) oldest = it;
+        }
+        const std::string key = oldest->first;
+        UnloadTexture(oldest->second);
+        sprite_cache_.erase(oldest);
+        sprite_checked_.erase(key);
+        sprite_last_use_.erase(key);
+    }
+}
+
+const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_path, bool may_load) {
     auto chk = sprite_checked_.find(relative_path);
+    if (chk == sprite_checked_.end() && !may_load) return nullptr;
+    sprite_last_use_[relative_path] = frame_index_;
     if (chk != sprite_checked_.end()) {
         if (!chk->second) return nullptr;
         return &sprite_cache_[relative_path];
@@ -239,7 +298,9 @@ const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_p
             Texture2D tex = LoadTextureFromImage(img);
             UnloadImage(img);
             if (tex.id != 0) {
-                SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+                GenTextureMipmaps(&tex);  // small cars (dealership, starter tiles, far lane) would shimmer without them
+                SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+                SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
                 sprite_cache_[relative_path] = tex;
                 sprite_checked_[relative_path] = true;
                 return &sprite_cache_[relative_path];
@@ -273,7 +334,9 @@ const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_p
         if (std::filesystem::exists(c)) {
             Texture2D tex = LoadTexture(c.c_str());
             if (tex.id != 0) {
-                SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+                GenTextureMipmaps(&tex);  // small cars (dealership, starter tiles, far lane) would shimmer without them
+                SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+                SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
                 sprite_cache_[relative_path] = tex;
                 sprite_checked_[relative_path] = true;
                 return &sprite_cache_[relative_path];
@@ -293,12 +356,17 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     const CarDef* cdef = db.FindCar(owned.car_id);
     if (cdef == nullptr) return anchors;
 
+    EnsureAtlases(db);
+    if (cdef->visual.anchors.Valid()) {
+        const MechPartDef* hd_brakes = db.FindMechPart(owned.brakes_id);
+        return DrawCarHd(*cdef, owned, pose, hd_brakes ? hd_brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255});
+    }
+
     const float scale = pose.px_per_meter;
     const float len_px = cdef->visual.length_m * scale;
     const float hgt_px = cdef->visual.height_m * scale;
 
-    float rim_scale = 1.0f + (owned.rim_size_inch - 17) * 0.018f;
-    float tire_r = cdef->visual.wheel_radius_m * scale * rim_scale;
+    float tire_r = cdef->visual.wheel_radius_m * scale * cdef->chassis.TireRadius(owned.rim_size_inch, owned.tire_profile) / cdef->chassis.tire_radius_m;
 
     // Ride height offset in pixels
     float ride_offset_px = (owned.tuning.ride_height_offset_mm / 1000.0f) * scale;
@@ -555,58 +623,11 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
         float rot = vl.rotation_deg - pose.chassis_pitch_deg;
         Color vc = vl.color.ToRaylib();
 
-        if (vl.shape == 0) {
-            Rectangle r{vcenter.x, vcenter.y, vw, vh * 0.42f};
-            DrawRectanglePro(r, Vector2{vw * 0.5f, vh * 0.21f}, rot, vc);
-        } else if (vl.shape == 1) {
-            Rectangle r1{vcenter.x, vcenter.y - vh * 0.22f, vw, vh * 0.22f};
-            Rectangle r2{vcenter.x, vcenter.y + vh * 0.22f, vw, vh * 0.22f};
-            DrawRectanglePro(r1, Vector2{vw * 0.5f, vh * 0.11f}, rot, vc);
-            DrawRectanglePro(r2, Vector2{vw * 0.5f, vh * 0.11f}, rot, vc);
-        } else if (vl.shape == 2) {
-            float rad = rot * 0.0174533f;
-            Vector2 d{std::cos(rad), std::sin(rad)};
-            Vector2 n{-d.y, d.x};
-            Vector2 p0{vcenter.x - d.x * vw * 0.5f, vcenter.y - d.y * vw * 0.5f};
-            Vector2 p1{vcenter.x + n.x * vh * 0.35f, vcenter.y + n.y * vh * 0.35f};
-            Vector2 p2{vcenter.x - n.x * vh * 0.25f, vcenter.y - n.y * vh * 0.25f};
-            Vector2 p3{vcenter.x + d.x * vw * 0.5f, vcenter.y + d.y * vw * 0.5f};
-            DrawLineEx(p0, p1, std::max(3.0f, vh * 0.28f), vc);
-            DrawLineEx(p1, p2, std::max(3.0f, vh * 0.28f), vc);
-            DrawLineEx(p2, p3, std::max(3.0f, vh * 0.28f), vc);
-        } else if (vl.shape == 3) {
-            float rad = rot * 0.0174533f;
-            Vector2 d{std::cos(rad), std::sin(rad)};
-            Vector2 n{-d.y, d.x};
-            Vector2 a{vcenter.x - d.x * vw * 0.5f, vcenter.y - d.y * vw * 0.5f};
-            Vector2 b{vcenter.x + d.x * vw * 0.5f - n.x * vh * 0.4f, vcenter.y + d.y * vw * 0.5f - n.y * vh * 0.4f};
-            Vector2 c{vcenter.x + d.x * vw * 0.35f + n.x * vh * 0.4f, vcenter.y + d.y * vw * 0.35f + n.y * vh * 0.4f};
-            DrawConvexPolyFilled({a, b, c}, vc);
-        } else if (vl.shape == 4) {
-            float rad_r = std::min(vw, vh) * 0.55f;
-            DrawCircleV(vcenter, rad_r, vc);
-            DrawCircleLines(static_cast<int>(vcenter.x), static_cast<int>(vcenter.y), rad_r, Color{20, 20, 25, vc.a});
-        } else if (vl.shape == 5) {
-            int cells = 6;
-            float cw = vw / cells;
-            float ch = vh * 0.28f;
-            for (int c = 0; c < cells; ++c) {
-                for (int r = 0; r < 2; ++r) {
-                    if ((c + r) % 2 == 0) {
-                        Rectangle cell{vcenter.x - vw * 0.5f + c * cw + cw * 0.5f, vcenter.y + (r - 0.5f) * ch, cw, ch};
-                        DrawRectanglePro(cell, Vector2{cw * 0.5f, ch * 0.5f}, rot, vc);
-                    }
-                }
-            }
-        } else if (vl.shape == 6) {
-            float r = std::min(vw, vh) * 0.48f;
-            DrawPoly(vcenter, 5, r, rot, vc);
-        } else {
-            for (int k = -1; k <= 1; ++k) {
-                Rectangle r1{vcenter.x + k * vw * 0.25f, vcenter.y, vw * 0.12f, vh * 0.65f};
-                DrawRectanglePro(r1, Vector2{vw * 0.06f, vh * 0.32f}, rot + 28.0f, vc);
-            }
-        }
+        rlPushMatrix();
+        rlTranslatef(vcenter.x, vcenter.y, 0.0f);
+        rlRotatef(rot, 0.0f, 0.0f, 1.0f);
+        DrawVinylFlat(vl.shape, vw, vh, vl.mirrored, vc);
+        rlPopMatrix();
     }
 
     // Overlay HD trim, dark rubber, grilles, chrome, translucent glass & clearcoat specular sheen!
@@ -992,13 +1013,13 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     Color caliper_col = brakes ? brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255};
     bool has_slicks = (owned.tires_id == "tires_s3" || owned.tires_id == "tires_s4");
 
-    DrawWheelDetailed(rear_wheel_base, tire_r, owned.tire_profile, owned.rims_style,
+    DrawWheelDetailed(rear_wheel_base, tire_r, RimRatio(cdef->chassis, owned), owned.rims_style,
                       owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks);
-    DrawWheelDetailed(front_wheel_pos, tire_r, owned.tire_profile, owned.rims_style,
+    DrawWheelDetailed(front_wheel_pos, tire_r, RimRatio(cdef->chassis, owned), owned.rims_style,
                       owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks);
 
     // Driven tire contact patch for smoke emission
-    if (cdef->drivetrain == "FWD") {
+    if (owned.Drive(*cdef) == "FWD") {
         anchors.driven_tire_contact = Vector2{front_wheel_pos.x, ground_y - 3.0f};
     } else {
         anchors.driven_tire_contact = Vector2{rear_wheel_base.x, ground_y - 3.0f};

@@ -1,0 +1,922 @@
+{
+ "cell": 160,
+ "columns": 12,
+ "rows": 10,
+ "margin": 9,
+ "categories": [
+  {
+   "id": "stripes",
+   "name": "Riscas"
+  },
+  {
+   "id": "race",
+   "name": "Corrida"
+  },
+  {
+   "id": "fire",
+   "name": "Fogo e tribal"
+  },
+  {
+   "id": "shapes",
+   "name": "Formas"
+  },
+  {
+   "id": "icons",
+   "name": "Ícones"
+  },
+  {
+   "id": "text",
+   "name": "Letras e números"
+  }
+ ],
+ "shapes": [
+  {
+   "id": "bar",
+   "name": "Faixa",
+   "category": "stripes",
+   "cell": 0,
+   "width_m": 4.4,
+   "height_m": 0.16
+  },
+  {
+   "id": "twin",
+   "name": "Faixa dupla",
+   "category": "stripes",
+   "cell": 1,
+   "width_m": 4.4,
+   "height_m": 0.3
+  },
+  {
+   "id": "triple",
+   "name": "Faixa tripla",
+   "category": "stripes",
+   "cell": 2,
+   "width_m": 4.4,
+   "height_m": 0.34
+  },
+  {
+   "id": "thinthick",
+   "name": "Grossa e fina",
+   "category": "stripes",
+   "cell": 3,
+   "width_m": 4.4,
+   "height_m": 0.28
+  },
+  {
+   "id": "taper",
+   "name": "Faixa afilada",
+   "category": "stripes",
+   "cell": 4,
+   "width_m": 3.4,
+   "height_m": 0.22
+  },
+  {
+   "id": "needle",
+   "name": "Agulha",
+   "category": "stripes",
+   "cell": 5,
+   "width_m": 3.6,
+   "height_m": 0.16
+  },
+  {
+   "id": "steps",
+   "name": "Degraus de rali",
+   "category": "stripes",
+   "cell": 6,
+   "width_m": 2.2,
+   "height_m": 0.42
+  },
+  {
+   "id": "hockey",
+   "name": "Stick",
+   "category": "stripes",
+   "cell": 7,
+   "width_m": 3.0,
+   "height_m": 0.52
+  },
+  {
+   "id": "wave",
+   "name": "Onda",
+   "category": "stripes",
+   "cell": 8,
+   "width_m": 3.4,
+   "height_m": 0.42
+  },
+  {
+   "id": "swoosh",
+   "name": "Curva rápida",
+   "category": "stripes",
+   "cell": 9,
+   "width_m": 3.0,
+   "height_m": 0.6
+  },
+  {
+   "id": "bolt",
+   "name": "Faixa relâmpago",
+   "category": "stripes",
+   "cell": 10,
+   "width_m": 3.2,
+   "height_m": 0.55
+  },
+  {
+   "id": "speed",
+   "name": "Linhas de velocidade",
+   "category": "stripes",
+   "cell": 11,
+   "width_m": 2.6,
+   "height_m": 0.52
+  },
+  {
+   "id": "slashes",
+   "name": "Diagonais",
+   "category": "stripes",
+   "cell": 12,
+   "width_m": 1.2,
+   "height_m": 0.5
+  },
+  {
+   "id": "dashes",
+   "name": "Tracejado",
+   "category": "stripes",
+   "cell": 13,
+   "width_m": 3.2,
+   "height_m": 0.1
+  },
+  {
+   "id": "halftone",
+   "name": "Pontos a desvanecer",
+   "category": "stripes",
+   "cell": 14,
+   "width_m": 1.8,
+   "height_m": 0.6
+  },
+  {
+   "id": "fadebars",
+   "name": "Barras a desvanecer",
+   "category": "stripes",
+   "cell": 15,
+   "width_m": 1.8,
+   "height_m": 0.45
+  },
+  {
+   "id": "numberdisc",
+   "name": "Disco de número",
+   "category": "race",
+   "cell": 16,
+   "width_m": 0.62,
+   "height_m": 0.62
+  },
+  {
+   "id": "ring",
+   "name": "Aro",
+   "category": "race",
+   "cell": 17,
+   "width_m": 0.66,
+   "height_m": 0.66
+  },
+  {
+   "id": "plate",
+   "name": "Placa",
+   "category": "race",
+   "cell": 18,
+   "width_m": 0.8,
+   "height_m": 0.5
+  },
+  {
+   "id": "checker",
+   "name": "Xadrez",
+   "category": "race",
+   "cell": 19,
+   "width_m": 1.3,
+   "height_m": 0.46
+  },
+  {
+   "id": "checkerfade",
+   "name": "Xadrez a desvanecer",
+   "category": "race",
+   "cell": 20,
+   "width_m": 1.7,
+   "height_m": 0.5
+  },
+  {
+   "id": "flag",
+   "name": "Bandeira de xadrez",
+   "category": "race",
+   "cell": 21,
+   "width_m": 0.7,
+   "height_m": 0.55
+  },
+  {
+   "id": "chevrons",
+   "name": "Setas",
+   "category": "race",
+   "cell": 22,
+   "width_m": 1.3,
+   "height_m": 0.4
+  },
+  {
+   "id": "arrow",
+   "name": "Seta",
+   "category": "race",
+   "cell": 23,
+   "width_m": 0.8,
+   "height_m": 0.36
+  },
+  {
+   "id": "laurel",
+   "name": "Louros",
+   "category": "race",
+   "cell": 24,
+   "width_m": 0.56,
+   "height_m": 0.56
+  },
+  {
+   "id": "crown",
+   "name": "Coroa",
+   "category": "race",
+   "cell": 25,
+   "width_m": 0.46,
+   "height_m": 0.36
+  },
+  {
+   "id": "gear",
+   "name": "Roda dentada",
+   "category": "race",
+   "cell": 26,
+   "width_m": 0.46,
+   "height_m": 0.46
+  },
+  {
+   "id": "piston",
+   "name": "Pistões",
+   "category": "race",
+   "cell": 27,
+   "width_m": 0.5,
+   "height_m": 0.5
+  },
+  {
+   "id": "turbo",
+   "name": "Turbo",
+   "category": "race",
+   "cell": 28,
+   "width_m": 0.48,
+   "height_m": 0.48
+  },
+  {
+   "id": "wrench",
+   "name": "Chaves cruzadas",
+   "category": "race",
+   "cell": 29,
+   "width_m": 0.5,
+   "height_m": 0.5
+  },
+  {
+   "id": "flames",
+   "name": "Chamas",
+   "category": "fire",
+   "cell": 30,
+   "width_m": 1.7,
+   "height_m": 0.52
+  },
+  {
+   "id": "flames_long",
+   "name": "Chamas longas",
+   "category": "fire",
+   "cell": 31,
+   "width_m": 2.6,
+   "height_m": 0.46
+  },
+  {
+   "id": "flames_wild",
+   "name": "Chamas bravas",
+   "category": "fire",
+   "cell": 32,
+   "width_m": 2.0,
+   "height_m": 0.62
+  },
+  {
+   "id": "flame",
+   "name": "Chama",
+   "category": "fire",
+   "cell": 33,
+   "width_m": 0.36,
+   "height_m": 0.46
+  },
+  {
+   "id": "tribal_a",
+   "name": "Tribal lâmina",
+   "category": "fire",
+   "cell": 34,
+   "width_m": 1.9,
+   "height_m": 0.52
+  },
+  {
+   "id": "tribal_b",
+   "name": "Tribal espinhos",
+   "category": "fire",
+   "cell": 35,
+   "width_m": 2.0,
+   "height_m": 0.46
+  },
+  {
+   "id": "tribal_c",
+   "name": "Tribal gancho",
+   "category": "fire",
+   "cell": 36,
+   "width_m": 1.3,
+   "height_m": 0.66
+  },
+  {
+   "id": "claws",
+   "name": "Garras",
+   "category": "fire",
+   "cell": 37,
+   "width_m": 1.0,
+   "height_m": 0.6
+  },
+  {
+   "id": "rip",
+   "name": "Rasgão",
+   "category": "fire",
+   "cell": 38,
+   "width_m": 1.5,
+   "height_m": 0.42
+  },
+  {
+   "id": "splat",
+   "name": "Salpico",
+   "category": "fire",
+   "cell": 39,
+   "width_m": 0.8,
+   "height_m": 0.8
+  },
+  {
+   "id": "spray",
+   "name": "Pingos",
+   "category": "fire",
+   "cell": 40,
+   "width_m": 1.3,
+   "height_m": 0.55
+  },
+  {
+   "id": "lightning",
+   "name": "Raio",
+   "category": "fire",
+   "cell": 41,
+   "width_m": 0.34,
+   "height_m": 0.6
+  },
+  {
+   "id": "smoke",
+   "name": "Fumo",
+   "category": "fire",
+   "cell": 42,
+   "width_m": 1.4,
+   "height_m": 0.55
+  },
+  {
+   "id": "square",
+   "name": "Quadrado",
+   "category": "shapes",
+   "cell": 43,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "rounded",
+   "name": "Quadrado redondo",
+   "category": "shapes",
+   "cell": 44,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "frame",
+   "name": "Moldura",
+   "category": "shapes",
+   "cell": 45,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "circle",
+   "name": "Círculo",
+   "category": "shapes",
+   "cell": 46,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "halfdisc",
+   "name": "Meio círculo",
+   "category": "shapes",
+   "cell": 47,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "quarter",
+   "name": "Quarto de círculo",
+   "category": "shapes",
+   "cell": 48,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "triangle",
+   "name": "Triângulo",
+   "category": "shapes",
+   "cell": 49,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "right",
+   "name": "Triângulo reto",
+   "category": "shapes",
+   "cell": 50,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "diamond",
+   "name": "Losango",
+   "category": "shapes",
+   "cell": 51,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "slant",
+   "name": "Paralelogramo",
+   "category": "shapes",
+   "cell": 52,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "trapeze",
+   "name": "Trapézio",
+   "category": "shapes",
+   "cell": 53,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "pentagon",
+   "name": "Pentágono",
+   "category": "shapes",
+   "cell": 54,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "hexagon",
+   "name": "Hexágono",
+   "category": "shapes",
+   "cell": 55,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "cross",
+   "name": "Cruz",
+   "category": "shapes",
+   "cell": 56,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "drop",
+   "name": "Gota",
+   "category": "shapes",
+   "cell": 57,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "moon",
+   "name": "Lua",
+   "category": "shapes",
+   "cell": 58,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "star5",
+   "name": "Estrela",
+   "category": "shapes",
+   "cell": 59,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "star4",
+   "name": "Brilho",
+   "category": "shapes",
+   "cell": 60,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "burst",
+   "name": "Explosão",
+   "category": "shapes",
+   "cell": 61,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "sun",
+   "name": "Raios de sol",
+   "category": "shapes",
+   "cell": 62,
+   "width_m": 1.2,
+   "height_m": 0.8
+  },
+  {
+   "id": "skull",
+   "name": "Caveira",
+   "category": "icons",
+   "cell": 63,
+   "width_m": 0.42,
+   "height_m": 0.42
+  },
+  {
+   "id": "wings",
+   "name": "Asas",
+   "category": "icons",
+   "cell": 64,
+   "width_m": 1.1,
+   "height_m": 0.42
+  },
+  {
+   "id": "sakura",
+   "name": "Flor de cerejeira",
+   "category": "icons",
+   "cell": 65,
+   "width_m": 0.34,
+   "height_m": 0.34
+  },
+  {
+   "id": "heart",
+   "name": "Coração",
+   "category": "icons",
+   "cell": 66,
+   "width_m": 0.34,
+   "height_m": 0.34
+  },
+  {
+   "id": "paw",
+   "name": "Pata",
+   "category": "icons",
+   "cell": 67,
+   "width_m": 0.36,
+   "height_m": 0.36
+  },
+  {
+   "id": "palm",
+   "name": "Palmeira",
+   "category": "icons",
+   "cell": 68,
+   "width_m": 0.44,
+   "height_m": 0.44
+  },
+  {
+   "id": "mountain",
+   "name": "Montanhas",
+   "category": "icons",
+   "cell": 69,
+   "width_m": 0.9,
+   "height_m": 0.42
+  },
+  {
+   "id": "ghost",
+   "name": "Fantasma",
+   "category": "icons",
+   "cell": 70,
+   "width_m": 0.34,
+   "height_m": 0.34
+  },
+  {
+   "id": "bolt_nut",
+   "name": "Parafuso",
+   "category": "icons",
+   "cell": 71,
+   "width_m": 0.32,
+   "height_m": 0.32
+  },
+  {
+   "id": "spade",
+   "name": "Espada de cartas",
+   "category": "icons",
+   "cell": 72,
+   "width_m": 0.34,
+   "height_m": 0.34
+  },
+  {
+   "id": "eye",
+   "name": "Olho",
+   "category": "icons",
+   "cell": 73,
+   "width_m": 0.6,
+   "height_m": 0.36
+  },
+  {
+   "id": "target",
+   "name": "Alvo",
+   "category": "icons",
+   "cell": 74,
+   "width_m": 0.36,
+   "height_m": 0.36
+  },
+  {
+   "id": "char_0",
+   "name": "0",
+   "category": "text",
+   "cell": 75,
+   "width_m": 0.229,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_1",
+   "name": "1",
+   "category": "text",
+   "cell": 76,
+   "width_m": 0.13,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_2",
+   "name": "2",
+   "category": "text",
+   "cell": 77,
+   "width_m": 0.234,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_3",
+   "name": "3",
+   "category": "text",
+   "cell": 78,
+   "width_m": 0.224,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_4",
+   "name": "4",
+   "category": "text",
+   "cell": 79,
+   "width_m": 0.262,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_5",
+   "name": "5",
+   "category": "text",
+   "cell": 80,
+   "width_m": 0.225,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_6",
+   "name": "6",
+   "category": "text",
+   "cell": 81,
+   "width_m": 0.223,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_7",
+   "name": "7",
+   "category": "text",
+   "cell": 82,
+   "width_m": 0.229,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_8",
+   "name": "8",
+   "category": "text",
+   "cell": 83,
+   "width_m": 0.222,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_9",
+   "name": "9",
+   "category": "text",
+   "cell": 84,
+   "width_m": 0.222,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_A",
+   "name": "A",
+   "category": "text",
+   "cell": 85,
+   "width_m": 0.289,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_B",
+   "name": "B",
+   "category": "text",
+   "cell": 86,
+   "width_m": 0.248,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_C",
+   "name": "C",
+   "category": "text",
+   "cell": 87,
+   "width_m": 0.245,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_D",
+   "name": "D",
+   "category": "text",
+   "cell": 88,
+   "width_m": 0.246,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_E",
+   "name": "E",
+   "category": "text",
+   "cell": 89,
+   "width_m": 0.233,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_F",
+   "name": "F",
+   "category": "text",
+   "cell": 90,
+   "width_m": 0.233,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_G",
+   "name": "G",
+   "category": "text",
+   "cell": 91,
+   "width_m": 0.245,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_H",
+   "name": "H",
+   "category": "text",
+   "cell": 92,
+   "width_m": 0.246,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_I",
+   "name": "I",
+   "category": "text",
+   "cell": 93,
+   "width_m": 0.065,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_J",
+   "name": "J",
+   "category": "text",
+   "cell": 94,
+   "width_m": 0.241,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_K",
+   "name": "K",
+   "category": "text",
+   "cell": 95,
+   "width_m": 0.265,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_L",
+   "name": "L",
+   "category": "text",
+   "cell": 96,
+   "width_m": 0.231,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_M",
+   "name": "M",
+   "category": "text",
+   "cell": 97,
+   "width_m": 0.287,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_N",
+   "name": "N",
+   "category": "text",
+   "cell": 98,
+   "width_m": 0.263,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_O",
+   "name": "O",
+   "category": "text",
+   "cell": 99,
+   "width_m": 0.248,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_P",
+   "name": "P",
+   "category": "text",
+   "cell": 100,
+   "width_m": 0.25,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_Q",
+   "name": "Q",
+   "category": "text",
+   "cell": 101,
+   "width_m": 0.211,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_R",
+   "name": "R",
+   "category": "text",
+   "cell": 102,
+   "width_m": 0.25,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_S",
+   "name": "S",
+   "category": "text",
+   "cell": 103,
+   "width_m": 0.244,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_T",
+   "name": "T",
+   "category": "text",
+   "cell": 104,
+   "width_m": 0.258,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_U",
+   "name": "U",
+   "category": "text",
+   "cell": 105,
+   "width_m": 0.248,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_V",
+   "name": "V",
+   "category": "text",
+   "cell": 106,
+   "width_m": 0.275,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_W",
+   "name": "W",
+   "category": "text",
+   "cell": 107,
+   "width_m": 0.412,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_X",
+   "name": "X",
+   "category": "text",
+   "cell": 108,
+   "width_m": 0.271,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_Y",
+   "name": "Y",
+   "category": "text",
+   "cell": 109,
+   "width_m": 0.265,
+   "height_m": 0.4
+  },
+  {
+   "id": "char_Z",
+   "name": "Z",
+   "category": "text",
+   "cell": 110,
+   "width_m": 0.234,
+   "height_m": 0.4
+  }
+ ]
+}

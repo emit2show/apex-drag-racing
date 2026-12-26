@@ -25,3 +25,12 @@ android/*.keystore
 # Prebuilt platform static libs (keep headers & customized raylib src)
 /third_party/raylib_android/
 /third_party/raylib_switch/
+compilar.log
+publicar.log
+testar_apk.log
+
+# Folhas originais dos desenhos (ficam no PC; tools/build_sheet_art.py transforma-as em data/assets)
+/art/novos/
+/art/sheets/
+__pycache__/
+gerar_apk.log

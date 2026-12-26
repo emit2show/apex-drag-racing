@@ -17,7 +17,7 @@
       "thermal_capacity": 1.36,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 18500,
+      "swap_price": 34500,
       "torque_curve": [
         [
           1000,
@@ -59,10 +59,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -82,7 +79,7 @@
       "thermal_capacity": 1.53,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 29000,
+      "swap_price": 78000,
       "torque_curve": [
         [
           1500,
@@ -120,10 +117,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -143,7 +137,7 @@
       "thermal_capacity": 1.42,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 19500,
+      "swap_price": 38500,
       "torque_curve": [
         [
           1500,
@@ -181,10 +175,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -204,7 +195,7 @@
       "thermal_capacity": 1.35,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 11500,
+      "swap_price": 19000,
       "torque_curve": [
         [
           1500,
@@ -234,10 +225,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -257,7 +245,7 @@
       "thermal_capacity": 1.42,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 16500,
+      "swap_price": 33500,
       "torque_curve": [
         [
           800,
@@ -295,10 +283,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -318,7 +303,7 @@
       "thermal_capacity": 1.18,
       "max_temp_c": 124.0,
       "swappable": true,
-      "swap_price": 15500,
+      "swap_price": 26500,
       "torque_curve": [
         [
           1450,
@@ -356,10 +341,7 @@
       "sound_profile": {
         "cylinders": 3,
         "unevenness": 0.32,
-        "freq_mult": 1.55,
-        "rasp": 0.92,
-        "rumble": 0.18,
-        "whine": 0.24
+        "rasp": 0.92
       }
     },
     {
@@ -379,7 +361,7 @@
       "thermal_capacity": 1.18,
       "max_temp_c": 124.0,
       "swappable": false,
-      "swap_price": 9000,
+      "swap_price": 13500,
       "torque_curve": [
         [
           1000,
@@ -417,10 +399,7 @@
       "sound_profile": {
         "cylinders": 3,
         "unevenness": 0.32,
-        "freq_mult": 1.55,
-        "rasp": 0.92,
-        "rumble": 0.18,
-        "whine": 0.24
+        "rasp": 0.92
       }
     },
     {
@@ -440,7 +419,7 @@
       "thermal_capacity": 1.15,
       "max_temp_c": 124.0,
       "swappable": false,
-      "swap_price": 5500,
+      "swap_price": 8200,
       "torque_curve": [
         [
           1550,
@@ -478,10 +457,7 @@
       "sound_profile": {
         "cylinders": 3,
         "unevenness": 0.32,
-        "freq_mult": 1.55,
-        "rasp": 0.92,
-        "rumble": 0.18,
-        "whine": 0.24
+        "rasp": 0.92
       }
     },
     {
@@ -501,7 +477,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 124.0,
       "swappable": true,
-      "swap_price": 34000,
+      "swap_price": 54000,
       "torque_curve": [
         [
           1250,
@@ -543,10 +519,7 @@
       "sound_profile": {
         "cylinders": 3,
         "unevenness": 0.32,
-        "freq_mult": 1.55,
-        "rasp": 0.92,
-        "rumble": 0.18,
-        "whine": 0.24
+        "rasp": 0.92
       }
     },
     {
@@ -566,7 +539,7 @@
       "thermal_capacity": 1.25,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 3200,
+      "swap_price": 4800,
       "torque_curve": [
         [
           1500,
@@ -604,10 +577,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -627,7 +597,9 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 5800,
+      "swap_price": 7200,
+      "vtec_rpm": 5500,
+      "vtec_step": 0.13,
       "torque_curve": [
         [
           900,
@@ -669,10 +641,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -692,7 +661,9 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 7200,
+      "swap_price": 9500,
+      "vtec_rpm": 6100,
+      "vtec_step": 0.15,
       "torque_curve": [
         [
           1000,
@@ -734,10 +705,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -757,7 +725,9 @@
       "thermal_capacity": 1.25,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 8500,
+      "swap_price": 11500,
+      "vtec_rpm": 5700,
+      "vtec_step": 0.12,
       "torque_curve": [
         [
           1000,
@@ -799,10 +769,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -822,7 +789,9 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 11200,
+      "swap_price": 14800,
+      "vtec_rpm": 5800,
+      "vtec_step": 0.12,
       "torque_curve": [
         [
           1000,
@@ -864,10 +833,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -887,7 +853,9 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 2400,
+      "swap_price": 3600,
+      "vtec_rpm": 4800,
+      "vtec_step": 0.07,
       "torque_curve": [
         [
           800,
@@ -929,10 +897,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -952,7 +917,9 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 12500,
+      "swap_price": 17800,
+      "vtec_rpm": 5850,
+      "vtec_step": 0.14,
       "torque_curve": [
         [
           1000,
@@ -994,10 +961,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1017,7 +981,9 @@
       "thermal_capacity": 1.42,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 13000,
+      "swap_price": 19500,
+      "vtec_rpm": 5800,
+      "vtec_step": 0.09,
       "torque_curve": [
         [
           1500,
@@ -1055,10 +1021,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -1078,7 +1041,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 10500,
+      "swap_price": 18500,
       "torque_curve": [
         [
           900,
@@ -1112,10 +1075,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1135,7 +1095,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 12800,
+      "swap_price": 21500,
       "torque_curve": [
         [
           900,
@@ -1169,10 +1129,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1192,7 +1149,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 6500,
+      "swap_price": 9800,
       "torque_curve": [
         [
           1500,
@@ -1222,10 +1179,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1245,7 +1199,7 @@
       "thermal_capacity": 1.31,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 12200,
+      "swap_price": 24000,
       "torque_curve": [
         [
           1500,
@@ -1275,10 +1229,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.42,
-        "freq_mult": 0.92,
-        "rasp": 0.44,
-        "rumble": 0.65,
-        "whine": 0.1
+        "rasp": 0.44
       }
     },
     {
@@ -1298,7 +1249,7 @@
       "thermal_capacity": 1.35,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 8800,
+      "swap_price": 13200,
       "torque_curve": [
         [
           1500,
@@ -1336,10 +1287,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.42,
-        "freq_mult": 0.92,
-        "rasp": 0.44,
-        "rumble": 0.65,
-        "whine": 0.1
+        "rasp": 0.44
       }
     },
     {
@@ -1359,7 +1307,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 8900,
+      "swap_price": 13500,
       "torque_curve": [
         [
           1500,
@@ -1397,10 +1345,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1420,7 +1365,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 6200,
+      "swap_price": 9300,
       "torque_curve": [
         [
           1500,
@@ -1458,10 +1403,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1481,7 +1423,7 @@
       "thermal_capacity": 1.49,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 7800,
+      "swap_price": 12500,
       "torque_curve": [
         [
           800,
@@ -1523,10 +1465,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -1546,7 +1485,7 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 4500,
+      "swap_price": 4800,
       "torque_curve": [
         [
           900,
@@ -1588,10 +1527,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1611,7 +1547,7 @@
       "thermal_capacity": 1.34,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 4200,
+      "swap_price": 6300,
       "torque_curve": [
         [
           800,
@@ -1653,10 +1589,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -1676,7 +1609,7 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 1900,
+      "swap_price": 2800,
       "torque_curve": [
         [
           800,
@@ -1718,10 +1651,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1741,7 +1671,7 @@
       "thermal_capacity": 1.17,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 1200,
+      "swap_price": 1800,
       "torque_curve": [
         [
           800,
@@ -1779,10 +1709,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1802,7 +1729,7 @@
       "thermal_capacity": 1.18,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 4200,
+      "swap_price": 6300,
       "torque_curve": [
         [
           1500,
@@ -1840,10 +1767,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1863,7 +1787,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 7900,
+      "swap_price": 11500,
       "torque_curve": [
         [
           1500,
@@ -1901,10 +1825,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1924,7 +1845,7 @@
       "thermal_capacity": 1.18,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 2600,
+      "swap_price": 3900,
       "torque_curve": [
         [
           1500,
@@ -1962,10 +1883,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -1985,7 +1903,7 @@
       "thermal_capacity": 1.35,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 9200,
+      "swap_price": 13800,
       "torque_curve": [
         [
           1500,
@@ -2023,10 +1941,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -2046,7 +1961,7 @@
       "thermal_capacity": 1.25,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 6400,
+      "swap_price": 9600,
       "torque_curve": [
         [
           1500,
@@ -2084,10 +1999,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -2107,7 +2019,7 @@
       "thermal_capacity": 1.98,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 21000,
+      "swap_price": 52000,
       "torque_curve": [
         [
           1450,
@@ -2145,10 +2057,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2168,7 +2077,7 @@
       "thermal_capacity": 1.87,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 36000,
+      "swap_price": 112000,
       "torque_curve": [
         [
           800,
@@ -2210,10 +2119,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2233,7 +2139,7 @@
       "thermal_capacity": 1.98,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 19500,
+      "swap_price": 29200,
       "torque_curve": [
         [
           1500,
@@ -2267,10 +2173,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2290,7 +2193,7 @@
       "thermal_capacity": 1.73,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 32000,
+      "swap_price": 96000,
       "torque_curve": [
         [
           800,
@@ -2332,10 +2235,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2355,7 +2255,7 @@
       "thermal_capacity": 1.7,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 5200,
+      "swap_price": 7800,
       "torque_curve": [
         [
           800,
@@ -2389,10 +2289,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2412,7 +2309,7 @@
       "thermal_capacity": 1.7,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 3500,
+      "swap_price": 5200,
       "torque_curve": [
         [
           800,
@@ -2450,10 +2347,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2473,7 +2367,7 @@
       "thermal_capacity": 1.91,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 14500,
+      "swap_price": 21800,
       "torque_curve": [
         [
           800,
@@ -2515,10 +2409,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2538,7 +2429,7 @@
       "thermal_capacity": 1.87,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 25500,
+      "swap_price": 68000,
       "torque_curve": [
         [
           800,
@@ -2580,10 +2471,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2603,7 +2491,7 @@
       "thermal_capacity": 2.04,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 20500,
+      "swap_price": 42000,
       "torque_curve": [
         [
           1600,
@@ -2641,10 +2529,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2664,7 +2549,7 @@
       "thermal_capacity": 1.87,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 26000,
+      "swap_price": 71000,
       "torque_curve": [
         [
           800,
@@ -2706,10 +2591,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2729,7 +2611,7 @@
       "thermal_capacity": 1.87,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 14800,
+      "swap_price": 29500,
       "torque_curve": [
         [
           800,
@@ -2771,10 +2653,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2794,7 +2673,7 @@
       "thermal_capacity": 1.77,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 31000,
+      "swap_price": 79000,
       "torque_curve": [
         [
           1000,
@@ -2836,10 +2715,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.09,
-        "freq_mult": 1.38,
-        "rasp": 0.82,
-        "rumble": 0.32,
-        "whine": 0.2
+        "rasp": 0.82
       }
     },
     {
@@ -2859,7 +2735,7 @@
       "thermal_capacity": 1.92,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 13000,
+      "swap_price": 19500,
       "torque_curve": [
         [
           800,
@@ -2901,10 +2777,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2924,7 +2797,7 @@
       "thermal_capacity": 1.92,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 5800,
+      "swap_price": 8700,
       "torque_curve": [
         [
           750,
@@ -2962,10 +2835,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -2985,7 +2855,7 @@
       "thermal_capacity": 2.18,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 29500,
+      "swap_price": 74000,
       "torque_curve": [
         [
           800,
@@ -3023,10 +2893,7 @@
       "sound_profile": {
         "cylinders": 10,
         "unevenness": 0.14,
-        "freq_mult": 1.48,
-        "rasp": 0.84,
-        "rumble": 0.36,
-        "whine": 0.22
+        "rasp": 0.84
       }
     },
     {
@@ -3046,7 +2913,7 @@
       "thermal_capacity": 1.53,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 12000,
+      "swap_price": 20500,
       "torque_curve": [
         [
           800,
@@ -3080,10 +2947,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -3103,7 +2967,7 @@
       "thermal_capacity": 1.8,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 9500,
+      "swap_price": 14200,
       "torque_curve": [
         [
           800,
@@ -3141,10 +3005,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -3164,7 +3025,7 @@
       "thermal_capacity": 1.34,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 6500,
+      "swap_price": 9800,
       "torque_curve": [
         [
           1500,
@@ -3194,10 +3055,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -3217,7 +3075,7 @@
       "thermal_capacity": 1.6,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 11000,
+      "swap_price": 16500,
       "torque_curve": [
         [
           800,
@@ -3259,10 +3117,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -3282,7 +3137,7 @@
       "thermal_capacity": 1.8,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 6800,
+      "swap_price": 10200,
       "torque_curve": [
         [
           700,
@@ -3316,10 +3171,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -3339,7 +3191,7 @@
       "thermal_capacity": 1.42,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 5900,
+      "swap_price": 8800,
       "torque_curve": [
         [
           1500,
@@ -3377,10 +3229,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -3400,7 +3249,7 @@
       "thermal_capacity": 1.64,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 4800,
+      "swap_price": 7200,
       "torque_curve": [
         [
           700,
@@ -3442,10 +3291,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -3465,7 +3311,7 @@
       "thermal_capacity": 1.76,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 24500,
+      "swap_price": 72000,
       "torque_curve": [
         [
           800,
@@ -3503,10 +3349,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -3526,7 +3369,7 @@
       "thermal_capacity": 1.32,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 11000,
+      "swap_price": 19500,
       "torque_curve": [
         [
           1000,
@@ -3568,10 +3411,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -3591,7 +3431,7 @@
       "thermal_capacity": 1.35,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 5200,
+      "swap_price": 7800,
       "torque_curve": [
         [
           800,
@@ -3633,10 +3473,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -3656,7 +3493,7 @@
       "thermal_capacity": 1.45,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 15500,
+      "swap_price": 27500,
       "torque_curve": [
         [
           1500,
@@ -3694,10 +3531,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -3717,7 +3551,7 @@
       "thermal_capacity": 1.56,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 18500,
+      "swap_price": 39500,
       "torque_curve": [
         [
           900,
@@ -3759,10 +3593,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -3782,7 +3613,7 @@
       "thermal_capacity": 1.42,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 23500,
+      "swap_price": 54000,
       "torque_curve": [
         [
           800,
@@ -3820,10 +3651,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -3843,7 +3671,7 @@
       "thermal_capacity": 1.25,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 2400,
+      "swap_price": 3600,
       "torque_curve": [
         [
           1500,
@@ -3877,10 +3705,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -3900,7 +3725,7 @@
       "thermal_capacity": 1.25,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 3600,
+      "swap_price": 5400,
       "torque_curve": [
         [
           900,
@@ -3942,10 +3767,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -3965,7 +3787,7 @@
       "thermal_capacity": 1.45,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 8500,
+      "swap_price": 10800,
       "torque_curve": [
         [
           800,
@@ -3999,10 +3821,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.16,
-        "freq_mult": 1.18,
-        "rasp": 0.56,
-        "rumble": 0.34,
-        "whine": 0.14
+        "rasp": 0.56
       }
     },
     {
@@ -4022,7 +3841,7 @@
       "thermal_capacity": 1.29,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 26000,
+      "swap_price": 82000,
       "torque_curve": [
         [
           1000,
@@ -4064,10 +3883,7 @@
       "sound_profile": {
         "cylinders": 5,
         "unevenness": 0.26,
-        "freq_mult": 1.12,
-        "rasp": 0.58,
-        "rumble": 0.36,
-        "whine": 0.15
+        "rasp": 0.58
       }
     },
     {
@@ -4087,7 +3903,7 @@
       "thermal_capacity": 1.31,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 14800,
+      "swap_price": 28500,
       "torque_curve": [
         [
           1500,
@@ -4117,10 +3933,7 @@
       "sound_profile": {
         "cylinders": 5,
         "unevenness": 0.26,
-        "freq_mult": 1.12,
-        "rasp": 0.58,
-        "rumble": 0.36,
-        "whine": 0.15
+        "rasp": 0.58
       }
     },
     {
@@ -4140,7 +3953,7 @@
       "thermal_capacity": 1.56,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 27000,
+      "swap_price": 76000,
       "torque_curve": [
         [
           800,
@@ -4178,10 +3991,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -4201,7 +4011,7 @@
       "thermal_capacity": 1.35,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 13500,
+      "swap_price": 24500,
       "torque_curve": [
         [
           1000,
@@ -4243,10 +4053,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4266,7 +4073,7 @@
       "thermal_capacity": 1.87,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 19800,
+      "swap_price": 46000,
       "torque_curve": [
         [
           800,
@@ -4308,10 +4115,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -4331,7 +4135,7 @@
       "thermal_capacity": 1.7,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 11500,
+      "swap_price": 17200,
       "torque_curve": [
         [
           800,
@@ -4373,10 +4177,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.48,
-        "freq_mult": 0.88,
-        "rasp": 0.34,
-        "rumble": 0.88,
-        "whine": 0.14
+        "rasp": 0.34
       }
     },
     {
@@ -4396,7 +4197,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 11800,
+      "swap_price": 21000,
       "torque_curve": [
         [
           900,
@@ -4434,10 +4235,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4457,7 +4255,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 9800,
+      "swap_price": 14700,
       "torque_curve": [
         [
           900,
@@ -4495,10 +4293,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4518,7 +4313,7 @@
       "thermal_capacity": 1.27,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 3400,
+      "swap_price": 5100,
       "torque_curve": [
         [
           1500,
@@ -4556,10 +4351,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4579,7 +4371,7 @@
       "thermal_capacity": 1.2,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 6500,
+      "swap_price": 9800,
       "torque_curve": [
         [
           900,
@@ -4617,10 +4409,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4640,7 +4429,7 @@
       "thermal_capacity": 1.46,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 17500,
+      "swap_price": 36000,
       "torque_curve": [
         [
           1500,
@@ -4678,10 +4467,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.12,
-        "freq_mult": 1.32,
-        "rasp": 0.78,
-        "rumble": 0.3,
-        "whine": 0.22
+        "rasp": 0.78
       }
     },
     {
@@ -4701,7 +4487,7 @@
       "thermal_capacity": 1.53,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 35000,
+      "swap_price": 145000,
       "torque_curve": [
         [
           1500,
@@ -4731,10 +4517,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.12,
-        "freq_mult": 1.32,
-        "rasp": 0.78,
-        "rumble": 0.3,
-        "whine": 0.22
+        "rasp": 0.78
       }
     },
     {
@@ -4754,7 +4537,7 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 3100,
+      "swap_price": 4600,
       "torque_curve": [
         [
           900,
@@ -4796,10 +4579,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4819,7 +4599,7 @@
       "thermal_capacity": 1.2,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 3900,
+      "swap_price": 5800,
       "torque_curve": [
         [
           1500,
@@ -4849,10 +4629,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4872,7 +4649,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 4900,
+      "swap_price": 7400,
       "torque_curve": [
         [
           1500,
@@ -4910,10 +4687,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4933,7 +4707,7 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 2100,
+      "swap_price": 3200,
       "torque_curve": [
         [
           1500,
@@ -4967,10 +4741,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -4990,7 +4761,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 5600,
+      "swap_price": 6500,
       "torque_curve": [
         [
           1500,
@@ -5028,10 +4799,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5051,7 +4819,7 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 2200,
+      "swap_price": 3300,
       "torque_curve": [
         [
           1500,
@@ -5089,10 +4857,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5112,7 +4877,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 2900,
+      "swap_price": 4400,
       "torque_curve": [
         [
           1500,
@@ -5150,10 +4915,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5173,7 +4935,7 @@
       "thermal_capacity": 1.28,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 4200,
+      "swap_price": 6300,
       "torque_curve": [
         [
           1500,
@@ -5211,10 +4973,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5234,7 +4993,7 @@
       "thermal_capacity": 1.18,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 1600,
+      "swap_price": 2400,
       "torque_curve": [
         [
           1500,
@@ -5264,10 +5023,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5287,7 +5043,7 @@
       "thermal_capacity": 1.29,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 4800,
+      "swap_price": 5800,
       "torque_curve": [
         [
           800,
@@ -5329,10 +5085,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5352,7 +5105,7 @@
       "thermal_capacity": 1.22,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 1500,
+      "swap_price": 2200,
       "torque_curve": [
         [
           800,
@@ -5386,10 +5139,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.42,
-        "freq_mult": 0.92,
-        "rasp": 0.44,
-        "rumble": 0.65,
-        "whine": 0.1
+        "rasp": 0.44
       }
     },
     {
@@ -5409,7 +5159,7 @@
       "thermal_capacity": 1.32,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 7900,
+      "swap_price": 12800,
       "torque_curve": [
         [
           800,
@@ -5447,10 +5197,7 @@
       "sound_profile": {
         "cylinders": 5,
         "unevenness": 0.26,
-        "freq_mult": 1.12,
-        "rasp": 0.58,
-        "rumble": 0.36,
-        "whine": 0.15
+        "rasp": 0.58
       }
     },
     {
@@ -5470,7 +5217,7 @@
       "thermal_capacity": 1.35,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 9800,
+      "swap_price": 17500,
       "torque_curve": [
         [
           800,
@@ -5508,10 +5255,7 @@
       "sound_profile": {
         "cylinders": 5,
         "unevenness": 0.26,
-        "freq_mult": 1.12,
-        "rasp": 0.58,
-        "rumble": 0.36,
-        "whine": 0.15
+        "rasp": 0.58
       }
     },
     {
@@ -5531,7 +5275,7 @@
       "thermal_capacity": 1.32,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 6500,
+      "swap_price": 9800,
       "torque_curve": [
         [
           800,
@@ -5569,10 +5313,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5592,7 +5333,7 @@
       "thermal_capacity": 1.5,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 17800,
+      "swap_price": 34000,
       "torque_curve": [
         [
           800,
@@ -5634,10 +5375,7 @@
       "sound_profile": {
         "cylinders": 6,
         "unevenness": 0.05,
-        "freq_mult": 1.25,
-        "rasp": 0.68,
-        "rumble": 0.28,
-        "whine": 0.16
+        "rasp": 0.68
       }
     },
     {
@@ -5657,7 +5395,7 @@
       "thermal_capacity": 1.56,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 8500,
+      "swap_price": 12800,
       "torque_curve": [
         [
           800,
@@ -5695,10 +5433,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.18,
-        "freq_mult": 1.2,
-        "rasp": 0.55,
-        "rumble": 0.48,
-        "whine": 0.15
+        "rasp": 0.55
       }
     },
     {
@@ -5718,7 +5453,7 @@
       "thermal_capacity": 1.84,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 18000,
+      "swap_price": 38000,
       "torque_curve": [
         [
           700,
@@ -5756,10 +5491,7 @@
       "sound_profile": {
         "cylinders": 12,
         "unevenness": 0.1,
-        "freq_mult": 1.42,
-        "rasp": 0.65,
-        "rumble": 0.42,
-        "whine": 0.2
+        "rasp": 0.65
       }
     },
     {
@@ -5779,7 +5511,7 @@
       "thermal_capacity": 1.25,
       "max_temp_c": 130.0,
       "swappable": false,
-      "swap_price": 4800,
+      "swap_price": 7200,
       "torque_curve": [
         [
           800,
@@ -5817,10 +5549,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5840,7 +5569,7 @@
       "thermal_capacity": 1.25,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 6900,
+      "swap_price": 9800,
       "torque_curve": [
         [
           800,
@@ -5878,10 +5607,7 @@
       "sound_profile": {
         "cylinders": 4,
         "unevenness": 0.08,
-        "freq_mult": 1.0,
-        "rasp": 0.62,
-        "rumble": 0.2,
-        "whine": 0.12
+        "rasp": 0.62
       }
     },
     {
@@ -5901,7 +5627,7 @@
       "thermal_capacity": 1.41,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 33000,
+      "swap_price": 260000,
       "torque_curve": [
         [
           1000,
@@ -5943,10 +5669,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.09,
-        "freq_mult": 1.38,
-        "rasp": 0.82,
-        "rumble": 0.32,
-        "whine": 0.2
+        "rasp": 0.82
       }
     },
     {
@@ -5966,7 +5689,7 @@
       "thermal_capacity": 1.63,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 31500,
+      "swap_price": 92000,
       "torque_curve": [
         [
           1000,
@@ -6004,10 +5727,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.09,
-        "freq_mult": 1.38,
-        "rasp": 0.82,
-        "rumble": 0.32,
-        "whine": 0.2
+        "rasp": 0.82
       }
     },
     {
@@ -6027,7 +5747,7 @@
       "thermal_capacity": 1.73,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 27500,
+      "swap_price": 135000,
       "torque_curve": [
         [
           1000,
@@ -6069,10 +5789,7 @@
       "sound_profile": {
         "cylinders": 12,
         "unevenness": 0.04,
-        "freq_mult": 1.62,
-        "rasp": 0.88,
-        "rumble": 0.26,
-        "whine": 0.25
+        "rasp": 0.88
       }
     },
     {
@@ -6092,7 +5809,7 @@
       "thermal_capacity": 1.73,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 33500,
+      "swap_price": 118000,
       "torque_curve": [
         [
           1000,
@@ -6134,10 +5851,7 @@
       "sound_profile": {
         "cylinders": 10,
         "unevenness": 0.14,
-        "freq_mult": 1.48,
-        "rasp": 0.84,
-        "rumble": 0.36,
-        "whine": 0.22
+        "rasp": 0.84
       }
     },
     {
@@ -6157,7 +5871,7 @@
       "thermal_capacity": 1.85,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 44000,
+      "swap_price": 950000,
       "torque_curve": [
         [
           1000,
@@ -6199,10 +5913,7 @@
       "sound_profile": {
         "cylinders": 12,
         "unevenness": 0.04,
-        "freq_mult": 1.62,
-        "rasp": 0.88,
-        "rumble": 0.26,
-        "whine": 0.25
+        "rasp": 0.88
       }
     },
     {
@@ -6222,7 +5933,7 @@
       "thermal_capacity": 1.56,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 38000,
+      "swap_price": 128000,
       "torque_curve": [
         [
           900,
@@ -6264,10 +5975,7 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.09,
-        "freq_mult": 1.38,
-        "rasp": 0.82,
-        "rumble": 0.32,
-        "whine": 0.2
+        "rasp": 0.82
       }
     },
     {
@@ -6287,7 +5995,7 @@
       "thermal_capacity": 2.12,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 68000,
+      "swap_price": 620000,
       "torque_curve": [
         [
           800,
@@ -6321,10 +6029,7 @@
       "sound_profile": {
         "cylinders": 16,
         "unevenness": 0.14,
-        "freq_mult": 1.35,
-        "rasp": 0.6,
-        "rumble": 0.72,
-        "whine": 0.35
+        "rasp": 0.6
       }
     },
     {
@@ -6344,7 +6049,7 @@
       "thermal_capacity": 1.7,
       "max_temp_c": 130.0,
       "swappable": true,
-      "swap_price": 75000,
+      "swap_price": 690000,
       "torque_curve": [
         [
           1000,
@@ -6386,10 +6091,181 @@
       "sound_profile": {
         "cylinders": 8,
         "unevenness": 0.09,
-        "freq_mult": 1.38,
-        "rasp": 0.82,
-        "rumble": 0.32,
-        "whine": 0.2
+        "rasp": 0.82
+      }
+    },
+    {
+      "id": "eng_sbc283",
+      "code": "283-FI",
+      "name": "4.6L 283 Fuel-Injected V8",
+      "layout": "V8",
+      "displacement_l": 4.6,
+      "weight_kg": 250,
+      "idle_rpm": 800,
+      "redline_rpm": 6200,
+      "max_rpm": 6500,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 393,
+      "peak_hp": 283,
+      "thermal_capacity": 1.68,
+      "max_temp_c": 130.0,
+      "swappable": false,
+      "swap_price": 14200,
+      "torque_curve": [
+        [
+          800,
+          262.0
+        ],
+        [
+          1500,
+          305.0
+        ],
+        [
+          2400,
+          350.0
+        ],
+        [
+          3400,
+          380.0
+        ],
+        [
+          4400,
+          393.0
+        ],
+        [
+          5400,
+          364.0
+        ],
+        [
+          6200,
+          325.0
+        ],
+        [
+          6500,
+          250.0
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.48,
+        "rasp": 0.34
+      }
+    },
+    {
+      "id": "eng_fe427",
+      "code": "427-FE",
+      "name": "7.0L 427 FE Side-Oiler V8",
+      "layout": "V8",
+      "displacement_l": 7.0,
+      "weight_kg": 295,
+      "idle_rpm": 850,
+      "redline_rpm": 6200,
+      "max_rpm": 6600,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 651,
+      "peak_hp": 425,
+      "thermal_capacity": 1.94,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 56000,
+      "torque_curve": [
+        [
+          850,
+          452.0
+        ],
+        [
+          1500,
+          530.0
+        ],
+        [
+          2300,
+          596.0
+        ],
+        [
+          3000,
+          637.0
+        ],
+        [
+          3700,
+          651.0
+        ],
+        [
+          4800,
+          612.0
+        ],
+        [
+          6000,
+          504.0
+        ],
+        [
+          6200,
+          482.0
+        ],
+        [
+          6600,
+          350.0
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.48,
+        "rasp": 0.34
+      }
+    },
+    {
+      "id": "eng_ford23t",
+      "code": "2.3-TC",
+      "name": "2.3L Turbo Coupe Inline-4",
+      "layout": "I4",
+      "displacement_l": 2.3,
+      "weight_kg": 170,
+      "idle_rpm": 850,
+      "redline_rpm": 5600,
+      "max_rpm": 6000,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 0.95,
+      "peak_torque_nm": 325,
+      "peak_hp": 190,
+      "thermal_capacity": 1.44,
+      "max_temp_c": 130.0,
+      "swappable": false,
+      "swap_price": 14200,
+      "torque_curve": [
+        [
+          850,
+          142.0
+        ],
+        [
+          1600,
+          205.0
+        ],
+        [
+          2400,
+          290.0
+        ],
+        [
+          3400,
+          325.0
+        ],
+        [
+          4600,
+          294.0
+        ],
+        [
+          5600,
+          226.0
+        ],
+        [
+          6000,
+          165.0
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.08,
+        "rasp": 0.55
       }
     }
   ]

@@ -483,6 +483,22 @@ void InitAudioDevice(void)
     config.pUserData = NULL;
 
     result = ma_device_init(&AUDIO.System.context, &config, &AUDIO.System.device);
+#if defined(PLATFORM_ANDROID)
+    if (result != MA_SUCCESS)
+    {
+        // Some phones do not open AAudio: try the older OpenSL ES
+        ma_backend older = ma_backend_opensl;
+        TRACELOG(LOG_WARNING, "AUDIO: Default backend refused (%s), trying OpenSL ES", ma_result_description(result));
+        ma_context_uninit(&AUDIO.System.context);
+        result = ma_context_init(&older, 1, &ctxConfig, &AUDIO.System.context);
+        if (result != MA_SUCCESS)
+        {
+            TRACELOG(LOG_WARNING, "AUDIO: Failed to initialize context");
+            return;
+        }
+        result = ma_device_init(&AUDIO.System.context, &config, &AUDIO.System.device);
+    }
+#endif
     if (result != MA_SUCCESS)
     {
         TRACELOG(LOG_WARNING, "AUDIO: Failed to initialize playback device");
@@ -526,9 +542,9 @@ void CloseAudioDevice(void)
 {
     if (AUDIO.System.isReady)
     {
-        ma_mutex_uninit(&AUDIO.System.lock);
         ma_device_uninit(&AUDIO.System.device);
         ma_context_uninit(&AUDIO.System.context);
+        ma_mutex_uninit(&AUDIO.System.lock);        // After the device: its thread still uses the lock (Android aborts)
 
         AUDIO.System.isReady = false;
         RL_FREE(AUDIO.System.pcmBuffer);

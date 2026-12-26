@@ -53,17 +53,34 @@ set(DRAG_SOURCES
     core/app.cpp
     core/screenshot_tour.cpp
     core/game_db.cpp
+    core/car_care.cpp
+    core/crash_log.cpp
     core/save_manager.cpp
     core/ota_updater.cpp
     core/input_manager.cpp
+    physics/vehicle_setup.cpp
+    physics/car_class.cpp
     physics/drag_physics.cpp
+    physics/auto_tune.cpp
     physics/dyno_sim.cpp
     audio/engine_synth.cpp
+    audio/engine_state.cpp
+    audio/engine_voice.cpp
     render/particle_system.cpp
+    render/fx_textures.cpp
+    render/vinyl_art.cpp
+    render/wheel_art.cpp
     render/car_renderer.cpp
+    render/car_renderer_hd.cpp
     render/track_renderer.cpp
     ui/hud_renderer.cpp
     ui/ui_screens.cpp
+    ui/ui_setup_screens.cpp
+    ui/ui_tuning.cpp
+    ui/ui_help.cpp
+    ui/ui_widgets.cpp
+    ui/color_picker.cpp
+    ui/vinyl_editor.cpp
 )
 
 add_executable(drag_racing ${DRAG_SOURCES})
@@ -96,6 +113,9 @@ if(WIN32)
     if(MINGW)
         # Bundle MinGW runtime statically so drag_racing.exe runs standalone on Windows
         target_link_options(drag_racing PRIVATE -static -static-libgcc -static-libstdc++)
+        # The game icon, and no console window behind the game
+        target_sources(drag_racing PRIVATE windows/drag_racing.rc)
+        set_target_properties(drag_racing PROPERTIES WIN32_EXECUTABLE ON)
     endif()
 endif()
 

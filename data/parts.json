@@ -20,7 +20,7 @@
       "name": "Filtro Cónico Desportivo",
       "stage": 1,
       "price": 650,
-      "torque_mult": 1.03,
+      "torque_mult": 1.014,
       "weight_delta_kg": -2,
       "rpm_bonus": 0,
       "heat_mult": 0.99,
@@ -34,7 +34,7 @@
       "name": "Cold Air Intake Carbono",
       "stage": 2,
       "price": 1800,
-      "torque_mult": 1.06,
+      "torque_mult": 1.029,
       "weight_delta_kg": -4,
       "rpm_bonus": 100,
       "heat_mult": 0.97,
@@ -48,7 +48,7 @@
       "name": "ITBs / Coletor Billet Race",
       "stage": 3,
       "price": 4200,
-      "torque_mult": 1.11,
+      "torque_mult": 1.053,
       "weight_delta_kg": -6,
       "rpm_bonus": 200,
       "heat_mult": 0.95,
@@ -76,7 +76,7 @@
       "name": "Cat-Back Inox Desportivo",
       "stage": 1,
       "price": 1100,
-      "torque_mult": 1.04,
+      "torque_mult": 1.019,
       "weight_delta_kg": -6,
       "rpm_bonus": 0,
       "heat_mult": 0.98,
@@ -90,7 +90,7 @@
       "name": "Linha Completa + Coletor Inox",
       "stage": 2,
       "price": 2700,
-      "torque_mult": 1.08,
+      "torque_mult": 1.038,
       "weight_delta_kg": -13,
       "rpm_bonus": 100,
       "heat_mult": 0.96,
@@ -104,7 +104,7 @@
       "name": "Linha Direta Titânio Drag Spec",
       "stage": 3,
       "price": 5600,
-      "torque_mult": 1.14,
+      "torque_mult": 1.067,
       "weight_delta_kg": -22,
       "rpm_bonus": 200,
       "heat_mult": 0.94,
@@ -132,7 +132,7 @@
       "name": "Cames Street Fast-Road 264°",
       "stage": 1,
       "price": 1500,
-      "torque_mult": 1.05,
+      "torque_mult": 1.024,
       "weight_delta_kg": -1,
       "rpm_bonus": 200,
       "heat_mult": 1.02,
@@ -146,7 +146,7 @@
       "name": "Cames Track 272° + Molas Titânio",
       "stage": 2,
       "price": 3400,
-      "torque_mult": 1.1,
+      "torque_mult": 1.048,
       "weight_delta_kg": -2,
       "rpm_bonus": 450,
       "heat_mult": 1.04,
@@ -159,8 +159,8 @@
       "category": "camshaft",
       "name": "Cames Drag Pro 304° Solid Lifter",
       "stage": 3,
-      "price": 6800,
-      "torque_mult": 1.17,
+      "price": 8400,
+      "torque_mult": 1.082,
       "weight_delta_kg": -3,
       "rpm_bonus": 800,
       "heat_mult": 1.06,
@@ -189,7 +189,7 @@
       "name": "Bielas Reforçadas + Parafusos ARP",
       "stage": 1,
       "price": 2400,
-      "torque_mult": 1.04,
+      "torque_mult": 1.019,
       "weight_delta_kg": -2,
       "rpm_bonus": 150,
       "heat_mult": 0.92,
@@ -204,7 +204,7 @@
       "name": "Pistões Forjados & Bielas H-Beam",
       "stage": 2,
       "price": 5800,
-      "torque_mult": 1.09,
+      "torque_mult": 1.043,
       "weight_delta_kg": -4,
       "rpm_bonus": 350,
       "heat_mult": 0.84,
@@ -218,8 +218,8 @@
       "category": "internals",
       "name": "Bloco Billet + Cambota Forjada Drag",
       "stage": 3,
-      "price": 12500,
-      "torque_mult": 1.16,
+      "price": 18500,
+      "torque_mult": 1.077,
       "weight_delta_kg": -8,
       "rpm_bonus": 600,
       "heat_mult": 0.74,
@@ -240,7 +240,8 @@
       "heat_mult": 1.0,
       "shift_time_mult": 1.0,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "traction_control": 0.0
     },
     {
       "id": "ecu_s1",
@@ -248,41 +249,44 @@
       "name": "Reprogramação Stage 1",
       "stage": 1,
       "price": 950,
-      "torque_mult": 1.06,
+      "torque_mult": 1.029,
       "weight_delta_kg": 0,
       "rpm_bonus": 150,
       "heat_mult": 1.02,
       "shift_time_mult": 1.0,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "traction_control": 0.15
     },
     {
       "id": "ecu_s2",
       "category": "ecu",
-      "name": "ECU Piggyback + Anti-Lag",
+      "name": "ECU Programável + Anti-Lag",
       "stage": 2,
       "price": 2600,
-      "torque_mult": 1.11,
+      "torque_mult": 1.053,
       "weight_delta_kg": 0,
       "rpm_bonus": 300,
       "heat_mult": 1.03,
       "shift_time_mult": 0.95,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.05
+      "exhaust_bass": 0.05,
+      "traction_control": 0.35
     },
     {
       "id": "ecu_s3",
       "category": "ecu",
-      "name": "ECU Standalone Motorsport + E85",
+      "name": "ECU Standalone Motorsport",
       "stage": 3,
-      "price": 5900,
-      "torque_mult": 1.18,
+      "price": 7900,
+      "torque_mult": 1.086,
       "weight_delta_kg": -1,
       "rpm_bonus": 500,
       "heat_mult": 0.96,
       "shift_time_mult": 0.9,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.1
+      "exhaust_bass": 0.1,
+      "traction_control": 0.6
     },
     {
       "id": "weight_stock",
@@ -436,7 +440,9 @@
       "heat_mult": 1.0,
       "shift_time_mult": 1.0,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "clutch_capacity_mult": 1.0,
+      "flywheel_mult": 1.0
     },
     {
       "id": "clutch_s1",
@@ -444,13 +450,15 @@
       "name": "Embraiagem Reforçada + Volante Leve",
       "stage": 1,
       "price": 1350,
-      "torque_mult": 1.01,
+      "torque_mult": 1.0,
       "weight_delta_kg": -5,
       "rpm_bonus": 50,
       "heat_mult": 1.0,
       "shift_time_mult": 0.8,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "clutch_capacity_mult": 1.45,
+      "flywheel_mult": 0.86
     },
     {
       "id": "clutch_s2",
@@ -458,13 +466,15 @@
       "name": "Embraiagem Bi-Disco Cerâmica",
       "stage": 2,
       "price": 3200,
-      "torque_mult": 1.02,
+      "torque_mult": 1.0,
       "weight_delta_kg": -8,
       "rpm_bonus": 100,
       "heat_mult": 1.0,
       "shift_time_mult": 0.6,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "clutch_capacity_mult": 2.3,
+      "flywheel_mult": 0.78
     },
     {
       "id": "clutch_s3",
@@ -472,13 +482,15 @@
       "name": "Tri-Disco Carbono + Caixa Dog-Box",
       "stage": 3,
       "price": 7800,
-      "torque_mult": 1.03,
+      "torque_mult": 1.0,
       "weight_delta_kg": -12,
       "rpm_bonus": 150,
       "heat_mult": 1.0,
       "shift_time_mult": 0.38,
       "grip_bonus": 0.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "clutch_capacity_mult": 3.8,
+      "flywheel_mult": 0.7
     },
     {
       "id": "tires_stock",
@@ -493,7 +505,30 @@
       "shift_time_mult": 1.0,
       "grip_bonus": 0.0,
       "opt_temp_c": 65.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.1,
+      "slide_ratio": 0.78,
+      "width_mult": 1.0,
+      "wet_grip": 0.86
+    },
+    {
+      "id": "tires_wet",
+      "category": "tires",
+      "name": "Pneus de Chuva",
+      "stage": 1,
+      "price": 1600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -2,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 0.05,
+      "opt_temp_c": 52.0,
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.11,
+      "slide_ratio": 0.82,
+      "width_mult": 1.0,
+      "wet_grip": 0.97
     },
     {
       "id": "tires_s1",
@@ -508,7 +543,11 @@
       "shift_time_mult": 1.0,
       "grip_bonus": 0.16,
       "opt_temp_c": 75.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.1,
+      "slide_ratio": 0.8,
+      "width_mult": 1.05,
+      "wet_grip": 0.82
     },
     {
       "id": "tires_s2",
@@ -523,7 +562,11 @@
       "shift_time_mult": 1.0,
       "grip_bonus": 0.34,
       "opt_temp_c": 85.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.11,
+      "slide_ratio": 0.82,
+      "width_mult": 1.1,
+      "wet_grip": 0.68
     },
     {
       "id": "tires_s3",
@@ -538,7 +581,11 @@
       "shift_time_mult": 1.0,
       "grip_bonus": 0.56,
       "opt_temp_c": 92.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.14,
+      "slide_ratio": 0.86,
+      "width_mult": 1.22,
+      "wet_grip": 0.52
     },
     {
       "id": "tires_s4",
@@ -553,7 +600,220 @@
       "shift_time_mult": 1.0,
       "grip_bonus": 0.82,
       "opt_temp_c": 98.0,
-      "exhaust_bass": 0.0
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.18,
+      "slide_ratio": 0.9,
+      "width_mult": 1.38,
+      "wet_grip": 0.4
+    },
+    {
+      "id": "intercooler_stock",
+      "category": "intercooler",
+      "name": "Permutador de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "intercooler_s1",
+      "category": "intercooler",
+      "name": "Intercooler Frontal Desportivo",
+      "stage": 1,
+      "price": 1400,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 6,
+      "boost_heat_mult": 0.8,
+      "boost_torque": 0.02
+    },
+    {
+      "id": "intercooler_s2",
+      "category": "intercooler",
+      "name": "Intercooler Barra e Placa 600x300",
+      "stage": 2,
+      "price": 3600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 10,
+      "boost_heat_mult": 0.62,
+      "boost_torque": 0.04
+    },
+    {
+      "id": "intercooler_s3",
+      "category": "intercooler",
+      "name": "Intercooler Água-Ar com Gelo",
+      "stage": 3,
+      "price": 8200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 16,
+      "boost_heat_mult": 0.42,
+      "boost_torque": 0.06
+    },
+    {
+      "id": "oil_cooler_stock",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "oil_cooler_s1",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo de 13 Filas",
+      "stage": 1,
+      "price": 750,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 3,
+      "airflow_mult": 1.3
+    },
+    {
+      "id": "oil_cooler_s2",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo de 19 Filas + Termóstato",
+      "stage": 2,
+      "price": 1900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 5,
+      "airflow_mult": 1.65
+    },
+    {
+      "id": "oil_cooler_s3",
+      "category": "oil_cooler",
+      "name": "Radiador de Óleo Duplo com Cárter Seco",
+      "stage": 3,
+      "price": 5600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 9,
+      "airflow_mult": 2.15
+    },
+    {
+      "id": "fuel_cooler_stock",
+      "category": "fuel_cooler",
+      "name": "Linha de Combustível de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "fuel_cooler_s1",
+      "category": "fuel_cooler",
+      "name": "Radiador de Combustível em Alumínio",
+      "stage": 1,
+      "price": 600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 2,
+      "heat_mult": 0.93,
+      "max_temp_bonus_c": 1
+    },
+    {
+      "id": "fuel_cooler_s2",
+      "category": "fuel_cooler",
+      "name": "Radiador de Combustível + Bomba Reforçada",
+      "stage": 2,
+      "price": 1700,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 3,
+      "heat_mult": 0.86,
+      "max_temp_bonus_c": 2
+    },
+    {
+      "id": "fuel_cooler_s3",
+      "category": "fuel_cooler",
+      "name": "Cool Can com Gelo + Injetores Drag",
+      "stage": 3,
+      "price": 4300,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 5,
+      "heat_mult": 0.77,
+      "max_temp_bonus_c": 4
+    },
+    {
+      "id": "diff_stock",
+      "category": "differential",
+      "name": "Diferencial de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "diff_lock": 0.0
+    },
+    {
+      "id": "diff_s1",
+      "category": "differential",
+      "name": "Autoblocante de Discos 1.5 Vias",
+      "stage": 1,
+      "price": 1900,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 3,
+      "diff_lock": 0.6
+    },
+    {
+      "id": "diff_s2",
+      "category": "differential",
+      "name": "Autoblocante de Competição 2 Vias",
+      "stage": 2,
+      "price": 4200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 4,
+      "diff_lock": 0.85
+    },
+    {
+      "id": "diff_s3",
+      "category": "differential",
+      "name": "Bloqueio Total (Spool) de Drag",
+      "stage": 3,
+      "price": 3600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -3,
+      "diff_lock": 1.0
+    },
+    {
+      "id": "susp_stock",
+      "category": "suspension",
+      "name": "Suspensão de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "susp_s1",
+      "category": "suspension",
+      "name": "Coilovers Reguláveis",
+      "stage": 1,
+      "price": 2200,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -6
+    },
+    {
+      "id": "susp_s2",
+      "category": "suspension",
+      "name": "Amortecedores de Drag Reguláveis",
+      "stage": 2,
+      "price": 5800,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -9,
+      "shock_control": 1.0
+    },
+    {
+      "id": "wheelie_none",
+      "category": "wheelie_bar",
+      "name": "Sem Barra Anti-Cavalinho",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0
+    },
+    {
+      "id": "wheelie_s1",
+      "category": "wheelie_bar",
+      "name": "Barra Anti-Cavalinho Regulável",
+      "stage": 1,
+      "price": 2600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 14
     }
   ],
   "forced_induction": [
@@ -568,85 +828,92 @@
       "efficiency": 1.0,
       "weight_kg": 0,
       "heat_factor": 1.0,
-      "whistle_gain": 0.35
+      "whistle_gain": 0.35,
+      "max_hp": 0
     },
     {
       "id": "fi_single_street",
       "name": "Kit Single Turbo Street Garrett",
       "type": "SINGLE_TURBO",
-      "price": 4800,
+      "price": 7800,
       "max_boost_bar": 1.25,
       "spool_rate": 3.4,
       "min_spool_rpm_ratio": 0.36,
       "efficiency": 0.54,
       "weight_kg": 18,
       "heat_factor": 1.14,
-      "whistle_gain": 0.65
+      "whistle_gain": 0.65,
+      "max_hp": 480
     },
     {
       "id": "fi_single_pro",
       "name": "Big Single Turbo Precision 88mm",
       "type": "SINGLE_TURBO",
-      "price": 11500,
+      "price": 24500,
       "max_boost_bar": 2.4,
       "spool_rate": 2.1,
       "min_spool_rpm_ratio": 0.48,
       "efficiency": 0.62,
       "weight_kg": 24,
       "heat_factor": 1.32,
-      "whistle_gain": 0.95
+      "whistle_gain": 0.95,
+      "max_hp": 1250
     },
     {
       "id": "fi_twin_street",
       "name": "Kit Twin-Turbo Sequencial",
       "type": "TWIN_TURBO",
-      "price": 6900,
+      "price": 12500,
       "max_boost_bar": 1.45,
       "spool_rate": 4.5,
       "min_spool_rpm_ratio": 0.28,
       "efficiency": 0.56,
       "weight_kg": 22,
       "heat_factor": 1.16,
-      "whistle_gain": 0.72
+      "whistle_gain": 0.72,
+      "max_hp": 680
     },
     {
       "id": "fi_twin_pro",
       "name": "Twin-Turbo Billet Ball-Bearing Pro",
       "type": "TWIN_TURBO",
-      "price": 14800,
+      "price": 36000,
       "max_boost_bar": 2.6,
       "spool_rate": 3.8,
       "min_spool_rpm_ratio": 0.33,
       "efficiency": 0.64,
       "weight_kg": 26,
       "heat_factor": 1.34,
-      "whistle_gain": 1.0
+      "whistle_gain": 1.0,
+      "max_hp": 1700
     },
     {
       "id": "fi_sc_roots",
       "name": "Supercharger Roots Blower",
       "type": "SUPERCHARGER",
-      "price": 5900,
+      "price": 9800,
       "max_boost_bar": 1.15,
       "spool_rate": 14.0,
       "min_spool_rpm_ratio": 0.14,
       "efficiency": 0.48,
       "weight_kg": 28,
       "heat_factor": 1.15,
-      "whistle_gain": 0.75
+      "whistle_gain": 0.75,
+      "max_hp": 780
     },
     {
       "id": "fi_sc_pro",
       "name": "Twin-Screw Whipple 3.8L Pro",
       "type": "SUPERCHARGER",
-      "price": 12900,
+      "price": 23500,
       "max_boost_bar": 1.95,
       "spool_rate": 16.0,
       "min_spool_rpm_ratio": 0.12,
       "efficiency": 0.55,
       "weight_kg": 32,
       "heat_factor": 1.26,
-      "whistle_gain": 0.92
+      "whistle_gain": 0.92,
+      "max_hp": 1150
     }
   ],
   "nitrous": [
@@ -1322,5 +1589,346 @@
         "price": 3600
       }
     ]
-  }
+  },
+  "gearboxes": [
+    {
+      "id": "gearbox_stock",
+      "name": "Caixa de Origem",
+      "type": "STOCK",
+      "gears": 0,
+      "price": 0,
+      "shift_time_sec": 0.28,
+      "power_cut": 1.0,
+      "efficiency": 0.91,
+      "weight_kg": 0,
+      "top_speed_gear": 0,
+      "ratios": [],
+      "description": "A caixa com que o carro saiu da fábrica, com as relações e o tempo de passagem de origem."
+    },
+    {
+      "id": "gearbox_h4_dog",
+      "name": "4 Vel. Dog-Box Drag",
+      "type": "DOG",
+      "gears": 4,
+      "price": 5200,
+      "shift_time_sec": 0.1,
+      "power_cut": 0.85,
+      "efficiency": 0.95,
+      "weight_kg": -14,
+      "top_speed_gear": 4,
+      "ratios": [
+        2.66,
+        1.78,
+        1.3,
+        1.0
+      ],
+      "description": "Clássica das arrancadas: leve, forte e só com 3 passagens. Precisa de um motor com muito binário."
+    },
+    {
+      "id": "gearbox_h5_close",
+      "name": "5 Vel. Curta em H",
+      "type": "H",
+      "gears": 5,
+      "price": 2400,
+      "shift_time_sec": 0.22,
+      "power_cut": 1.0,
+      "efficiency": 0.93,
+      "weight_kg": -4,
+      "top_speed_gear": 5,
+      "ratios": [
+        2.92,
+        1.94,
+        1.44,
+        1.15,
+        0.94
+      ],
+      "description": "Relações chegadas para motores atmosféricos que vivem lá em cima nas rotações."
+    },
+    {
+      "id": "gearbox_h6_sport",
+      "name": "6 Vel. Desportiva em H",
+      "type": "H",
+      "gears": 6,
+      "price": 3900,
+      "shift_time_sec": 0.2,
+      "power_cut": 1.0,
+      "efficiency": 0.92,
+      "weight_kg": 6,
+      "top_speed_gear": 6,
+      "ratios": [
+        3.36,
+        2.18,
+        1.6,
+        1.25,
+        1.0,
+        0.82
+      ],
+      "description": "O melhor compromisso para estrada: boa primeira para arrancar e sexta comprida."
+    },
+    {
+      "id": "gearbox_s6_seq",
+      "name": "6 Vel. Sequencial Competição",
+      "type": "SEQ",
+      "gears": 6,
+      "price": 11800,
+      "shift_time_sec": 0.05,
+      "power_cut": 0.8,
+      "efficiency": 0.95,
+      "weight_kg": -8,
+      "top_speed_gear": 6,
+      "ratios": [
+        2.9,
+        2.05,
+        1.58,
+        1.27,
+        1.05,
+        0.89
+      ],
+      "description": "Carretos direitos e passagens em 50 ms com corte de ignição."
+    },
+    {
+      "id": "gearbox_d7_dct",
+      "name": "7 Vel. Dupla Embraiagem",
+      "type": "DCT",
+      "gears": 7,
+      "price": 9600,
+      "shift_time_sec": 0.06,
+      "power_cut": 0.3,
+      "efficiency": 0.9,
+      "weight_kg": 28,
+      "top_speed_gear": 6,
+      "ratios": [
+        3.9,
+        2.55,
+        1.84,
+        1.4,
+        1.12,
+        0.92,
+        0.75
+      ],
+      "description": "Passa sem cortar a força às rodas. Mais pesada, mas muito consistente."
+    },
+    {
+      "id": "gearbox_d8_dct",
+      "name": "8 Vel. Dupla Embraiagem",
+      "type": "DCT",
+      "gears": 8,
+      "price": 13400,
+      "shift_time_sec": 0.05,
+      "power_cut": 0.25,
+      "efficiency": 0.9,
+      "weight_kg": 34,
+      "top_speed_gear": 7,
+      "ratios": [
+        4.1,
+        2.72,
+        1.98,
+        1.53,
+        1.24,
+        1.02,
+        0.86,
+        0.7
+      ],
+      "description": "Degraus curtos que seguram o turbo sempre em pressão."
+    },
+    {
+      "id": "gearbox_a2_drag",
+      "name": "2 Vel. Semiautomática de Drag",
+      "type": "AUTO",
+      "gears": 2,
+      "price": 7400,
+      "shift_time_sec": 0.06,
+      "power_cut": 0.15,
+      "efficiency": 0.92,
+      "weight_kg": -18,
+      "top_speed_gear": 2,
+      "ratios": [
+        1.8,
+        1.0
+      ],
+      "stall_max": 6500,
+      "transbrake": true,
+      "description": "Só uma passagem e trava de transmissão: arranca no instante em que largas o botão. Quer muito binário."
+    },
+    {
+      "id": "gearbox_a3_drag",
+      "name": "3 Vel. Semiautomática de Drag",
+      "type": "AUTO",
+      "gears": 3,
+      "price": 8600,
+      "shift_time_sec": 0.07,
+      "power_cut": 0.18,
+      "efficiency": 0.9,
+      "weight_kg": 4,
+      "top_speed_gear": 3,
+      "ratios": [
+        2.48,
+        1.48,
+        1.0
+      ],
+      "stall_max": 6000,
+      "transbrake": true,
+      "description": "A preferida dos turbos grandes: trava de transmissão para encher o turbo na linha e conversor regulável."
+    },
+    {
+      "id": "gearbox_a8_auto",
+      "name": "8 Vel. Semiautomática Reforçada",
+      "type": "AUTO",
+      "gears": 8,
+      "price": 8200,
+      "shift_time_sec": 0.12,
+      "power_cut": 0.35,
+      "efficiency": 0.87,
+      "weight_kg": 30,
+      "top_speed_gear": 6,
+      "ratios": [
+        4.71,
+        3.14,
+        2.1,
+        1.67,
+        1.29,
+        1.0,
+        0.84,
+        0.67
+      ],
+      "description": "Primeira muito curta e conversor de binário: arranca forte com motores grandes.",
+      "stall_max": 4200
+    },
+    {
+      "id": "gearbox_a9_auto",
+      "name": "9 Vel. Semiautomática",
+      "type": "AUTO",
+      "gears": 9,
+      "price": 9800,
+      "shift_time_sec": 0.11,
+      "power_cut": 0.33,
+      "efficiency": 0.87,
+      "weight_kg": 33,
+      "top_speed_gear": 7,
+      "ratios": [
+        5.35,
+        3.24,
+        2.25,
+        1.64,
+        1.21,
+        1.0,
+        0.865,
+        0.72,
+        0.6
+      ],
+      "description": "Muita desmultiplicação em baixo. As últimas duas são para a autoestrada.",
+      "stall_max": 4200
+    },
+    {
+      "id": "gearbox_a10_auto",
+      "name": "10 Vel. Semiautomática",
+      "type": "AUTO",
+      "gears": 10,
+      "price": 12600,
+      "shift_time_sec": 0.09,
+      "power_cut": 0.3,
+      "efficiency": 0.88,
+      "weight_kg": 36,
+      "top_speed_gear": 8,
+      "ratios": [
+        4.7,
+        2.99,
+        2.15,
+        1.77,
+        1.52,
+        1.28,
+        1.0,
+        0.85,
+        0.69,
+        0.64
+      ],
+      "description": "Dez degraus muito juntos: o motor quase não sai da rotação de potência máxima.",
+      "stall_max": 4200
+    }
+  ],
+  "drivetrains": [
+    {
+      "type": "FWD",
+      "name": "Tração à frente (FWD)",
+      "price": 4800,
+      "weight_kg": 0,
+      "front_pct": 2.5,
+      "efficiency": 1.02,
+      "description": "O mais leve e o que menos potência perde. No arranque a frente alivia e as rodas patinam: bom com pouca potência."
+    },
+    {
+      "type": "RWD",
+      "name": "Tração atrás (RWD)",
+      "price": 9500,
+      "weight_kg": 28,
+      "front_pct": 0,
+      "efficiency": 1.0,
+      "description": "No arranque o peso vai para trás e carrega as rodas motrizes. Com muita potência exige pneus largos e macios."
+    },
+    {
+      "type": "AWD",
+      "name": "Tração total (AWD)",
+      "price": 21000,
+      "weight_kg": 92,
+      "front_pct": 1.0,
+      "efficiency": 0.945,
+      "description": "Agarra com as quatro rodas e arranca muito melhor. Pesa mais e perde potência: em 1/2 e 1 milha nota-se."
+    }
+  ],
+  "nitrous_bottles": [
+    {
+      "count": 2,
+      "price": 6500
+    },
+    {
+      "count": 3,
+      "price": 17500
+    },
+    {
+      "count": 4,
+      "price": 42000
+    }
+  ],
+  "fuels": [
+    {
+      "id": "gas95",
+      "name": "Gasolina 95",
+      "octane": 95,
+      "power": 0.985,
+      "heat": 1.03,
+      "run_price": 12,
+      "min_ecu": 0,
+      "description": "A mais barata. Chega para motores de série; com mais pressão ou ignição, o motor detona."
+    },
+    {
+      "id": "gas98",
+      "name": "Gasolina 98",
+      "octane": 98,
+      "power": 1.0,
+      "heat": 1.0,
+      "run_price": 18,
+      "min_ecu": 0,
+      "description": "O ponto de partida: aguenta afinações leves e turbos de origem."
+    },
+    {
+      "id": "e85",
+      "name": "Etanol E85",
+      "octane": 107,
+      "power": 1.03,
+      "heat": 0.88,
+      "run_price": 30,
+      "min_ecu": 2,
+      "description": "Arrefece a combustão e aguenta muita pressão. Gasta mais e precisa de uma ECU programável."
+    },
+    {
+      "id": "race",
+      "name": "Gasolina de corrida 116",
+      "octane": 116,
+      "power": 1.012,
+      "heat": 0.95,
+      "run_price": 140,
+      "min_ecu": 0,
+      "description": "Quase impossível de detonar. É cara: guarda-a para pressões acima dos 2 bar."
+    }
+  ]
 }

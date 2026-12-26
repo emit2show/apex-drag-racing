@@ -1,0 +1,34 @@
+{
+  "kits": [
+    {
+      "style": 1,
+      "name": "Street Tuner",
+      "price": 2400
+    },
+    {
+      "style": 2,
+      "name": "Time Attack",
+      "price": 8500
+    },
+    {
+      "style": 3,
+      "name": "Pro Drag",
+      "price": 11500
+    },
+    {
+      "style": 4,
+      "name": "Widebody",
+      "price": 5800
+    },
+    {
+      "style": 5,
+      "name": "Lenda do Cinema",
+      "price": 14500
+    },
+    {
+      "style": 6,
+      "name": "Lenda dos Jogos",
+      "price": 14500
+    }
+  ]
+}
