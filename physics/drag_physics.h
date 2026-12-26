@@ -67,12 +67,17 @@ struct VehicleSimState {
     bool engine_blown = false;
     bool just_blew_engine = false;
     float engine_risk = 0.0f;       // chance per second of the engine letting go at this temperature
+    float rev_stress = 0.0f;        // seconds spent on the rev limiter, forgotten slowly
+    float rev_warning = 0.0f;       // share of what the engine can take, 1 = it may break any moment
     float tire_risk = 0.0f;         // the same for the driven tyres
     bool tire_blown = false;
     bool just_blew_tire = false;
     uint32_t luck = 0;              // random state for failures; 0 = only fails past the hard limits (rivals)
 
-    float nos_remaining_sec = 0.0f;
+    float nos_remaining_sec = 0.0f;  // of the bottle in use
+    int nos_bottles = 0;             // full ones left
+    bool nos_shot = false;           // the solenoid is open: the bottle empties to the end
+    bool nos_button = false;
     float nos_capacity_sec = 0.0f;
     bool nitro_firing = false;
 

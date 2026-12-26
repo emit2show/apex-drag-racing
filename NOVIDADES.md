@@ -8,7 +8,8 @@ Primeira versão pública para Nintendo Switch (homebrew).
 - Som próprio para cada motor, que muda com o escape, e som de pneus novo
 - Troca de motor e de tração (FWD, RWD, AWD)
 - Pneus que rebentam, embraiagens que se gastam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
-- Rateres no escape dos carros modificados
+- Rateres no escape dos carros modificados e até 4 garrafas de nitro
+- Garagem para escolheres o carro
 - Cinco jogos guardados e setups de carros para repetir noutro igual
 - Luzes de mudança por cima do velocímetro, automáticas ou à tua medida
 - Física de arranque refeita e caixas de 4 a 10 velocidades

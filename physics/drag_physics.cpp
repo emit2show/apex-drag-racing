@@ -35,6 +35,7 @@ void DragRaceSession::InitVehicleState(const GameDatabase& db,
     if (nos != nullptr) {
         st.nos_capacity_sec = nos->capacity_sec;
         st.nos_remaining_sec = nos->capacity_sec;
+        st.nos_bottles = nos->capacity_sec > 0.01f ? std::clamp(car.nos_bottles, 1, GameDatabase::kMaxBottles) : 0;
     }
 }
 
@@ -300,11 +301,26 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
 
     // Nitrous oxide activation
     st.nitro_firing = false;
-    if (!st.engine_blown && !in_burnout_phase && !hold_at_line &&
-        in.nitro && in.throttle > 0.65f && st.gear >= 1 &&
-        st.nos_remaining_sec > 0.0f && st.shift_timer <= 0.0f) {
-        st.nitro_firing = true;
-        st.nos_remaining_sec = std::max(0.0f, st.nos_remaining_sec - dt);
+    const bool nos_ready = !st.engine_blown && !in_burnout_phase && !hold_at_line && in.throttle > 0.65f && st.gear >= 1;
+    if (st.luck == 0) {
+        // Rivals ration a single bottle
+        if (nos_ready && in.nitro && st.nos_remaining_sec > 0.0f && st.shift_timer <= 0.0f) {
+            st.nitro_firing = true;
+            st.nos_remaining_sec = std::max(0.0f, st.nos_remaining_sec - dt);
+        }
+    } else {
+        // One press opens one bottle and it runs until it is empty. Lifting off only wastes it
+        if (in.nitro && !st.nos_button && nos_ready && !st.nos_shot && st.nos_bottles > 0) {
+            st.nos_shot = true;
+            --st.nos_bottles;
+            st.nos_remaining_sec = st.nos_capacity_sec;
+        }
+        st.nos_button = in.nitro;
+        if (st.nos_shot && st.shift_timer <= 0.0f) {
+            st.nitro_firing = nos_ready;
+            st.nos_remaining_sec = std::max(0.0f, st.nos_remaining_sec - dt);
+            if (st.nos_remaining_sec <= 0.0f || st.engine_blown) st.nos_shot = false;
+        }
     }
 
     // Engine torque
@@ -518,7 +534,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             heat_gen += (rpm_ratio - 0.85f) * 16.0f * in.throttle;
         }
         if (st.rev_limiter_timer > 0.0f || st.rpm > stats.redline_rpm) {
-            heat_gen += 4.5f;
+            heat_gen += 7.5f;
         }
         if (st.current_boost_bar > 0.8f) {
             float fi_heat = (fi != nullptr) ? fi->heat_factor : 1.1f;
@@ -534,7 +550,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         const float int_heat_mult = (internals ? internals->heat_mult : 1.0f) * (fuel ? fuel->heat_mult : 1.0f);
         heat_gen = (heat_gen * int_heat_mult) / std::max(0.8f, edef->thermal_capacity);
 
-        float airflow_cool = (1.6f + st.speed_mps * 0.065f) * stats.airflow_mult * std::max(0.0f, (st.engine_temp_c - 88.0f) / 22.0f);
+        // Radiators only help with air going through them
+        float airflow_cool = (1.6f + st.speed_mps * 0.065f * stats.airflow_mult) * std::max(0.0f, (st.engine_temp_c - 88.0f) / 22.0f);
         st.engine_temp_c = std::clamp(st.engine_temp_c + (heat_gen - airflow_cool) * dt, 75.0f, 165.0f);
 
         if (st.engine_temp_c >= stats.max_safe_temp_c) {
@@ -546,6 +563,13 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         // It can let go before the limit too, and the odds climb with every degree
         const float margin = stats.max_safe_temp_c - st.engine_temp_c;
         st.engine_risk = margin < 14.0f ? std::min(3.0f, 0.30f * std::exp(-margin / 4.0f) * (0.35f + 0.65f * in.throttle)) : 0.0f;
+        // Bouncing off the limiter breaks valves and rods however cold the engine is; forged internals only buy time
+        const int forged = internals ? internals->stage : 0;
+        const float endure = 1.5f * (1.0f + 0.35f * static_cast<float>(forged) + 0.10f * static_cast<float>(forged * forged));
+        if (st.rpm > stats.max_rpm * 0.985f) st.rev_stress += dt * (in_burnout_phase ? 0.30f : 1.0f);
+        else st.rev_stress = std::max(0.0f, st.rev_stress - dt * 0.22f);
+        st.rev_warning = st.rev_stress / endure;
+        if (st.rev_stress > endure) st.engine_risk = std::min(5.0f, st.engine_risk + 0.22f * std::exp((st.rev_stress - endure) * 1.3f));
         if (st.overload_timer >= 1.35f || FailsNow(st, st.engine_risk, dt)) {
             st.engine_blown = true;
             st.just_blew_engine = true;

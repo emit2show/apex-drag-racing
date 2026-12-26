@@ -50,6 +50,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         for (const auto& [id, h] : jc["clutch_health"].items()) oc.clutch_health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
     }
     oc.nos_id = jc.value("nos_id", oc.nos_id);
+    oc.nos_bottles = std::clamp(jc.value("nos_bottles", 1), 1, GameDatabase::kMaxBottles);
     const bool has_gearbox = jc.contains("gearbox_id");
     oc.gearbox_id = jc.value("gearbox_id", oc.gearbox_id);
     oc.drive = jc.value("drive", oc.drive);
@@ -182,6 +183,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["fuel_cooler_id"] = oc.fuel_cooler_id;
     jc["clutch_health"] = oc.clutch_health;
     jc["nos_id"] = oc.nos_id;
+    jc["nos_bottles"] = oc.nos_bottles;
     jc["gearbox_id"] = oc.gearbox_id;
     jc["drive"] = oc.drive;
 

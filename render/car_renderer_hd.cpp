@@ -466,8 +466,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     glass_pass(0.0f);
 
-    // Cabin: the painted body drawn next hides everything outside the windows
-    {
+    // Cabin: the painted body drawn next hides everything outside the windows. An open car has only a windscreen
+    if (an.glass[1] - an.glass[0] > 0.15f) {
         const float g0 = an.glass[0];
         const float g1 = an.glass[1];
         const float gb = an.glass[2];

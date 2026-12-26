@@ -41,6 +41,7 @@ OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
     out.gearbox_id = setup.gearbox_id;
     out.drive = setup.drive;
     out.nos_id = setup.nos_id;
+    out.nos_bottles = setup.nos_bottles;
     out.tuning = setup.tuning;
     // The gearing was made for these wheels
     out.rim_size_inch = setup.rim_size_inch;
@@ -337,6 +338,91 @@ void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, Playe
         show_hud_picker_ = false;
         save_mgr.Save(save);
         audio.TriggerUiClick();
+    }
+}
+
+void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, int sw, int sh) {
+    const int count = static_cast<int>(save.garage.size());
+    if (count == 0) {
+        screen_ = AppScreen::DEALERSHIP;
+        return;
+    }
+    track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+    DrawRectangle(0, 54, sw, sh - 54, Color{6, 9, 15, 120});
+    DrawTopHeader(db, save, "GARAGEM", in.using_gamepad, sw);
+    if (in.cancel || header_back_clicked_) {
+        header_back_clicked_ = false;
+        screen_ = AppScreen::GARAGE_HUB;
+        audio.TriggerUiClick();
+        return;
+    }
+
+    constexpr int kCols = 4;
+    constexpr int kRows = 3;
+    constexpr int kPage = kCols * kRows;
+    const int pages = (count + kPage - 1) / kPage;
+    const int before = garage_cursor_;
+    garage_cursor_ = std::clamp(garage_cursor_, 0, count - 1);
+    if (in.nav_left) garage_cursor_ = std::max(0, garage_cursor_ - 1);
+    if (in.nav_right) garage_cursor_ = std::min(count - 1, garage_cursor_ + 1);
+    if (in.nav_up && garage_cursor_ >= kCols) garage_cursor_ -= kCols;
+    if (in.nav_down) garage_cursor_ = garage_cursor_ + kCols < count ? garage_cursor_ + kCols : (garage_cursor_ / kCols < (count - 1) / kCols ? count - 1 : garage_cursor_);
+    int page = garage_cursor_ / kPage;
+    int turn = 0;
+    if (in.tab_prev) turn = -1;
+    if (in.tab_next) turn = 1;
+    if (pages > 1) {
+        if (DrawInteractiveButton(Rectangle{20.0f, 660.0f, 180.0f, 46.0f}, in.using_gamepad ? "[L] Anteriores" : "Anteriores", false)) turn = -1;
+        if (DrawInteractiveButton(Rectangle{210.0f, 660.0f, 180.0f, 46.0f}, in.using_gamepad ? "[R] Seguintes" : "Seguintes", false)) turn = 1;
+    }
+    if (turn != 0 && page + turn >= 0 && page + turn < pages) {
+        page += turn;
+        garage_cursor_ = page * kPage;
+    }
+    if (garage_cursor_ != before) audio.TriggerUiClick();
+
+    bool chosen = false;
+    const float cw = 310.0f;
+    const float ch = 194.0f;
+    for (int i = 0; i < kPage && page * kPage + i < count; ++i) {
+        const int at = page * kPage + i;
+        const OwnedCar& car = save.garage[static_cast<size_t>(at)];
+        const CarDef* cd = db.FindCar(car.car_id);
+        if (cd == nullptr) continue;
+        const Rectangle r{20.0f + static_cast<float>(i % kCols) * cw, 66.0f + static_cast<float>(i / kCols) * ch, cw - 10.0f, ch - 9.0f};
+        const bool sel = at == garage_cursor_;
+        const bool in_use = car.uid == save.active_car_uid;
+        const bool hover = CheckCollisionPointRec(GetMousePosition(), r);
+        DrawRectangleRounded(r, 0.09f, 6, sel ? Color{30, 62, 112, 250} : (hover ? Color{26, 34, 52, 248} : Color{14, 18, 28, 244}));
+        DrawRectangleRoundedLinesEx(r, 0.09f, 6, sel ? 2.6f : 1.2f, sel ? RAYWHITE : Color{66, 78, 106, 220});
+        CarRenderPose mini;
+        mini.px_per_meter = std::min(54.0f, 262.0f / cd->visual.length_m);
+        mini.rear_bumper_screen_x = r.x + r.width * 0.5f - cd->visual.length_m * mini.px_per_meter * 0.5f;
+        mini.ground_screen_y = r.y + 114.0f;
+        mini.headlights_on = false;
+        car_renderer.DrawCar(db, car, mini);
+        const ComputedCarStats st = db.ComputeCarStats(car);
+        DrawTextFit(cd->name, r.x + 14.0f, r.y + 126.0f, 19, r.width - 28.0f, RAYWHITE);
+        DrawTextFit(TextFormat("%.0f CV  |  %.0f kg  |  %s", st.peak_hp, st.total_weight_kg, car.Drive(*cd).c_str()), r.x + 14.0f, r.y + 153.0f, 15, r.width - 110.0f, Color{180, 196, 222, 255});
+        const std::string best = in_use ? std::string("EM USO") : (car.best_quarter_sec > 0.0f ? std::string(TextFormat("%.2f s", car.best_quarter_sec)) : std::string());
+        DrawText(best.c_str(), static_cast<int>(r.x + r.width - 14.0f - MeasureText(best.c_str(), 15)), static_cast<int>(r.y + 153.0f), 15, in_use ? Color{250, 208, 84, 255} : Color{96, 240, 134, 255});
+        if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            if (sel) chosen = true;
+            garage_cursor_ = at;
+            audio.TriggerUiClick();
+        }
+    }
+
+    const bool use = DrawInteractiveButton(Rectangle{sw * 0.5f - 190.0f, 660.0f, 380.0f, 46.0f}, in.using_gamepad ? "[A] Usar este carro" : "Usar este carro", true, Color{38, 155, 85, 255});
+    const std::string info = pages > 1 ? std::string(TextFormat("Página %d de %d  |  %d carros", page + 1, pages, count)) : std::string(TextFormat(count == 1 ? "%d carro" : "%d carros", count));
+    DrawText(info.c_str(), sw - 24 - MeasureText(info.c_str(), 17), 674, 17, Color{180, 196, 222, 255});
+    if (use || chosen || in.confirm) {
+        save.active_car_uid = save.garage[static_cast<size_t>(garage_cursor_)].uid;
+        draft_car_uid_ = -1;
+        save_mgr.Save(save);
+        screen_ = AppScreen::GARAGE_HUB;
+        audio.TriggerBackfire(0.4f);
     }
 }
 

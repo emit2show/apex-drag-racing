@@ -36,6 +36,13 @@ public:
         }
         return nullptr;
     }
+    static constexpr int kMaxBottles = 4;
+    // Cost of going from the bottles a car has to this number of them; each extra one costs a lot more
+    int BottlePrice(int owned, int wanted) const {
+        int total = 0;
+        for (const auto& [count, price] : bottle_prices_) total += (count > owned && count <= wanted) ? price : 0;
+        return total;
+    }
     const VinylCatalog& Vinyls() const { return vinyls_; }
     const std::vector<NamedColor>& Palette() const { return palette_; }
     const VisualPartDef* FindVisualPart(const std::string& category, int style_index) const;
@@ -64,6 +71,7 @@ private:
     std::vector<StarterDef> starters_;
     std::vector<BodyKitDef> body_kits_;
     std::vector<DrivetrainDef> drivetrains_;
+    std::vector<std::pair<int, int>> bottle_prices_;
     VinylCatalog vinyls_;
     std::vector<NamedColor> palette_;
     WheelArtSheet wheel_art_;

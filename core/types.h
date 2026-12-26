@@ -370,6 +370,7 @@ struct OwnedCar {
     // Forced induction & nitrous
     std::string fi_id = "fi_stock";
     std::string nos_id = "nos_none";
+    int nos_bottles = 1;          // each one is a single shot
 
     // Visual part style indices (0..9) & full Body Kit preset (0..4)
     int bodykit_preset = 0;       // 0 = stock body, otherwise a BodyKitDef style
@@ -407,6 +408,15 @@ struct OwnedCar {
     std::map<std::string, EngineKit> engine_kits;
     // What is left of each clutch this car has used, 1 = new. Ones never fitted are not here
     std::map<std::string, float> clutch_health;
+
+    // Bottles paid for so far
+    int OwnedBottles() const {
+        int n = 1;
+        for (int k = 2; k <= 4; ++k) {
+            if (unlocked_items.count("nos_bottles_" + std::to_string(k)) > 0) n = k;
+        }
+        return n;
+    }
 
     float ClutchHealth() const {
         const auto it = clutch_health.find(clutch_id);

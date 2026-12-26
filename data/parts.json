@@ -1722,5 +1722,10 @@
           "efficiency": 0.945,
           "description": "Agarra com as quatro rodas e arranca muito melhor. Pesa mais e perde potência: em 1/2 e 1 milha nota-se."
       }
+  ],
+  "nitrous_bottles": [
+    {"count": 2, "price": 6500},
+    {"count": 3, "price": 17500},
+    {"count": 4, "price": 42000}
   ]
 }

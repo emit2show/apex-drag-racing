@@ -86,6 +86,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
     vinyls_ = VinylCatalog{};
     palette_.clear();
     drivetrains_.clear();
+    bottle_prices_.clear();
     careers_.clear();
     starters_.clear();
     wheel_art_ = WheelArtSheet{};
@@ -245,6 +246,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                                                      jd.at("price").get<int>(), jd.at("weight_kg").get<float>(), jd.at("front_pct").get<float>(),
                                                      jd.at("efficiency").get<float>()});
             }
+            for (const auto& jb : j.at("nitrous_bottles")) bottle_prices_.emplace_back(jb.at("count").get<int>(), jb.at("price").get<int>());
             for (const auto& jn : j.at("nitrous")) {
                 NitrousDef n;
                 n.id = jn.at("id").get<std::string>();
@@ -785,7 +787,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     const ForcedInductionDef* fi = FindForcedInduction(owned.fi_id);
     const NitrousDef* nos = FindNitrous(owned.nos_id);
     if (fi != nullptr) weight += fi->weight_kg;
-    if (nos != nullptr) weight += nos->weight_kg;
+    if (nos != nullptr) weight += nos->weight_kg * (1.0f + 0.75f * static_cast<float>(std::max(1, owned.nos_bottles) - 1));
     float shift_time = car->chassis.shift_time_sec;
     float power_cut = (car->chassis.gearbox_type == "DCT") ? 0.30f : ((car->chassis.gearbox_type == "AUTO") ? 0.35f : 1.0f);
     float box_eff = (car->chassis.gearbox_type == "AUTO") ? 0.87f : 0.91f;

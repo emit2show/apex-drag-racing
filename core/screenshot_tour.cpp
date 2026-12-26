@@ -94,7 +94,7 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
 constexpr const char* kScript[] = {
     ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "B",
     // Test drive from the dealership, and another gauge from the pause menu
-    "D", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
+    "D", "D", "A", ".", "01b_garagem.png", "B", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
     "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "A", ".", "B",
     // Engine swap: the parts of the old engine must not follow
     "U", "U", "U", "U", "A", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", "D", "D", "D", "D", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
@@ -105,7 +105,7 @@ constexpr const char* kScript[] = {
     // Keep the setup of this car and look at its price again
     "X", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
     // Saved games, and out through the menu
-    "D", "D", "D", "D", "D", "A", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "D", "D", "D", "D", "D", "D", "D", "D", "D", ".", "A", "."};
+    "D", "D", "D", "D", "D", "A", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "U", ".", "A", "."};
 
 const char* PressScripted(InputState& in, const char* step) {
     if (step[1] != '\0') return step;
@@ -226,7 +226,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 72) next_stage(TourStage::GOTO_DEALER);
                 break;
             case TourStage::GOTO_DEALER:
-                goto_hub_item(in, 6, TourStage::DEALER, AppScreen::DEALERSHIP);
+                goto_hub_item(in, 7, TourStage::DEALER, AppScreen::DEALERSHIP);
                 break;
             case TourStage::DEALER:
                 if (stage_frames == 6 || stage_frames == 10 || stage_frames == 14) in.nav_down = true;
@@ -234,7 +234,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 52) next_stage(TourStage::GOTO_MECH);
                 break;
             case TourStage::GOTO_MECH:
-                goto_hub_item(in, 2, TourStage::MECH, AppScreen::MECH_UPGRADES);
+                goto_hub_item(in, 3, TourStage::MECH, AppScreen::MECH_UPGRADES);
                 break;
             case TourStage::MECH:
                 if (stage_frames == 40) shot_name = "03_upgrades_mecanicos.png";
@@ -244,7 +244,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 82) next_stage(TourStage::GOTO_VISUAL);
                 break;
             case TourStage::GOTO_VISUAL:
-                goto_hub_item(in, 3, TourStage::VISUAL, AppScreen::VISUAL_SHOP);
+                goto_hub_item(in, 4, TourStage::VISUAL, AppScreen::VISUAL_SHOP);
                 break;
             case TourStage::VISUAL:
                 if (stage_frames == 40) shot_name = "04_oficina_visual.png";
@@ -265,7 +265,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 240) next_stage(TourStage::GOTO_TUNING);
                 break;
             case TourStage::GOTO_TUNING:
-                goto_hub_item(in, 4, TourStage::TUNING, AppScreen::TUNING_MENU);
+                goto_hub_item(in, 5, TourStage::TUNING, AppScreen::TUNING_MENU);
                 break;
             case TourStage::TUNING:
                 if (stage_frames == 40) shot_name = "06_tuning.png";
@@ -276,7 +276,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 78) next_stage(TourStage::GOTO_DYNO);
                 break;
             case TourStage::GOTO_DYNO:
-                goto_hub_item(in, 5, TourStage::DYNO, AppScreen::DYNO_ROOM);
+                goto_hub_item(in, 6, TourStage::DYNO, AppScreen::DYNO_ROOM);
                 break;
             case TourStage::DYNO:
                 if (stage_frames == 10) in.confirm = true;

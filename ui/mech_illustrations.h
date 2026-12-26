@@ -78,6 +78,7 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
             return "Aspiração / sobrealimentação original de fábrica do motor instalado.";
         }
         case 10: {
+            if (item_id.rfind("bottles_", 0) == 0) return "Cada garrafa é um jato: um toque no nitro abre uma e ela esvazia até ao fim. As outras esperam pelo toque seguinte.";
             const NitrousDef* nos = db.FindNitrous(item_id);
             if (nos && nos->power_kw_bonus > 0.0f) {
                 return TextFormat("Sistema de Óxido Nitroso (N2O): injeta oxigénio líquido a pedido p/ +%.0f CV instantâneos durante %.1fs (aquece o motor).",
@@ -339,6 +340,17 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
             break;
         }
         case 10: { // Garrafa de Nitro N2O
+            if (item_id.rfind("bottles_", 0) == 0) {
+                const int n = item_id.back() - '0';
+                for (int i = 0; i < n; ++i) {
+                    const float x = cx + (static_cast<float>(i) - static_cast<float>(n - 1) * 0.5f) * 44.0f;
+                    DrawCircleV(Vector2{x, cy - 26.0f}, 17.0f, Color{24, 132, 235, 255});
+                    DrawRectangleRounded(Rectangle{x - 17.0f, cy - 28.0f, 34.0f, 76.0f}, 0.3f, 6, Color{24, 132, 235, 255});
+                    DrawRectangleRec(Rectangle{x - 5.0f, cy - 52.0f, 10.0f, 11.0f}, Color{225, 185, 55, 255});
+                    DrawTextCentered("N2O", x, cy + 2.0f, 13, 32.0f, RAYWHITE);
+                }
+                break;
+            }
             Rectangle bot{cx - 24.0f, cy - 34.0f, 48.0f, 82.0f};
             Color bc = (item_id == "nos_none") ? Color{70, 78, 92, 255} : Color{24, 132, 235, 255};
             DrawCircleV(Vector2{cx, cy - 30.0f}, 24.0f, bc);
@@ -604,6 +616,10 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
             items.push_back(CartLineItem{"Turbo / SC", fi->name, OwnedCar::EnginePartKey(draft.engine_id, fi->id), fi->price, 9});
         }
     }
+    if (draft.nos_id != "nos_none" && draft.nos_bottles > orig.OwnedBottles()) {
+        items.push_back(CartLineItem{"Nitro N2O", TextFormat("%d garrafas", draft.nos_bottles), "nos_bottles_" + std::to_string(draft.nos_bottles),
+                                     db.BottlePrice(orig.OwnedBottles(), draft.nos_bottles), 18});
+    }
     if (draft.nos_id != orig.nos_id && orig.unlocked_items.count(draft.nos_id) == 0) {
         const NitrousDef* nos = db.FindNitrous(draft.nos_id);
         if (nos && nos->price > 0) {
@@ -709,6 +725,7 @@ inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCa
             break;
         }
         case 10: draft.nos_id = orig.nos_id; break;
+        case 18: draft.nos_bottles = orig.OwnedBottles(); break;
         case 11:
             if (const EngineDef* eng = db.FindEngine(orig.engine_id)) draft = WithEngine(db, orig, draft, *eng);
             break;
@@ -752,6 +769,7 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
     }
     if (const ForcedInductionDef* fi = db.FindForcedInduction(oc.fi_id)) upg_sum += fi->price;
     if (const NitrousDef* nos = db.FindNitrous(oc.nos_id)) upg_sum += nos->price;
+    upg_sum += db.BottlePrice(1, oc.OwnedBottles());
     if (const GearboxDef* gb = db.FindGearbox(oc.gearbox_id)) upg_sum += gb->price;
     if (const DrivetrainDef* d = db.FindDrivetrain(oc.drive)) upg_sum += d->price;
     if (cdef && oc.engine_id != cdef->stock_engine_id) {

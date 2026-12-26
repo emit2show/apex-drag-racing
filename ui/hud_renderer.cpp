@@ -259,7 +259,12 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     const bool clutch_hot = st.clutch_temp_c > 200.0f;
     const Color clutch_c = st.clutch_health < 0.25f || clutch_hot ? Color{255, 70, 52, 255} : (st.clutch_health < 0.5f ? Color{255, 186, 40, 255} : Color{96, 200, 255, 255});
     gauge(3, "Embr.", st.clutch_health, clutch_c, st.clutch_health <= 0.01f ? "queimada" : (clutch_hot ? "quente" : TextFormat("%.0f%%", st.clutch_health * 100.0f)));
-    if (has_nos) gauge(4, using_gamepad ? "Nitro [X]" : "Nitro", st.nos_remaining_sec / st.nos_capacity_sec, Color{64, 208, 255, 255}, TextFormat("%.1f s", st.nos_remaining_sec));
+    if (has_nos) {
+        // Bar: the bottle in use. Number: the full ones waiting
+        const float left = st.nos_shot ? st.nos_remaining_sec / st.nos_capacity_sec : (st.nos_bottles > 0 ? 1.0f : 0.0f);
+        gauge(4, using_gamepad ? "Nitro [X]" : "Nitro", left, st.nos_shot ? Color{255, 120, 220, 255} : Color{64, 208, 255, 255},
+              st.nos_shot ? TextFormat("%.1f s", st.nos_remaining_sec) : (st.nos_bottles > 0 ? TextFormat("%dx", st.nos_bottles) : "vazio"));
+    }
 
     // Shift feedback right after each gear change
     if (st.shift_grade_timer > 0.0f && session.Phase() == RacePhase::RACING) {
@@ -325,7 +330,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     if (st.engine_blown) {
         Rectangle blow_box{static_cast<float>(sw / 2 - 190), 172.0f, 380.0f, 54.0f};
         DrawRectangleRounded(blow_box, 0.2f, 6, Color{185, 22, 24, 240});
-        DrawText("MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
+        DrawText(st.rev_warning > 0.95f ? "O MOTOR PARTIU NO CORTE!" : "MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
     } else {
         float y = 172.0f;
         auto warn = [&](const char* text, bool serious) {
@@ -338,7 +343,9 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         if (st.tire_blown) warn("REBENTOU UM PNEU!", true);
         else if (st.tire_risk > 0.12f) warn("PNEUS A ARDER: PODEM REBENTAR", true);
         else if (st.tire_risk > 0.004f) warn("Pneus demasiado quentes", false);
-        if (st.engine_risk > 0.08f) warn("MOTOR NO LIMITE: PODE ESTOURAR", true);
+        if (st.rev_warning > 0.95f) warn("NO CORTE: O MOTOR PODE PARTIR", true);
+        else if (st.rev_warning > 0.45f) warn("Larga o corte: sobe a mudança", false);
+        else if (st.engine_risk > 0.08f) warn("MOTOR NO LIMITE: PODE ESTOURAR", true);
         else if (st.engine_risk > 0.012f) warn("Motor a aquecer demais", false);
     }
 }

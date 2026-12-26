@@ -272,7 +272,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         return;
     }
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawTopHeader(db, save, "GARAGEM", in.using_gamepad, sw);
+    DrawTopHeader(db, save, "MENU PRINCIPAL", in.using_gamepad, sw);
 
     OwnedCar* active = GetActiveCar(save);
     if (active == nullptr) return;
@@ -363,11 +363,13 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     struct HubItem { const char* title; const char* hint; Color accent; };
     const std::string dealer_line = std::to_string(db.Cars().size()) + " carros à venda, com teste antes de comprar";
     const std::string hud_line = HudRenderer::GetHudStyleName(save.hud_style);
+    const std::string garage_line = save.garage.size() == 1 ? std::string("O teu carro") : TextFormat("Escolhe entre os teus %zu carros", save.garage.size());
     const std::string slot_line = TextFormat("Gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots);
-    constexpr int kHubItems = 10;
+    constexpr int kHubItems = 11;
     const HubItem kHub[kHubItems] = {
         {"MODO CARREIRA", "1/4, 1/2 e 1 milha: 300 rivais, bosses e apostas", Color{226, 46, 78, 255}},
         {"PISTA LIVRE", "Treina sozinho em 1/4, 1/2 ou 1 milha", Color{36, 138, 235, 255}},
+        {"GARAGEM", garage_line.c_str(), Color{64, 196, 168, 255}},
         {"MECÂNICA", "Peças, turbo, nitro, caixa e troca de motor", Color{232, 128, 32, 255}},
         {"OFICINA VISUAL", "Pintura, vinis, kits, jantes e néon", Color{176, 70, 226, 255}},
         {"AFINAÇÃO", "Relações de caixa, suspensão, pneus e turbo", Color{40, 178, 120, 255}},
@@ -402,15 +404,15 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     if (!modal_open) {
         if (in.nav_up) { hub_cursor_ = (hub_cursor_ + kHubItems - 1) % kHubItems; audio.TriggerUiClick(); }
         if (in.nav_down) { hub_cursor_ = (hub_cursor_ + 1) % kHubItems; audio.TriggerUiClick(); }
-        if (in.nav_left && hub_cursor_ > 7) { --hub_cursor_; audio.TriggerUiClick(); }
-        if (in.nav_right && hub_cursor_ >= 7 && hub_cursor_ < kHubItems - 1) { ++hub_cursor_; audio.TriggerUiClick(); }
+        if (in.nav_left && hub_cursor_ > 8) { --hub_cursor_; audio.TriggerUiClick(); }
+        if (in.nav_right && hub_cursor_ >= 8 && hub_cursor_ < kHubItems - 1) { ++hub_cursor_; audio.TriggerUiClick(); }
     }
 
     int triggered = -1;
     for (int i = 0; i < kHubItems; ++i) {
-        const bool small = i >= 7;
-        const Rectangle btn = small ? Rectangle{745.0f + (i - 7) * 170.0f, 76.0f + 7 * 80.0f, 165.0f, 62.0f}
-                                    : Rectangle{745.0f, 76.0f + i * 80.0f, 505.0f, 70.0f};
+        const bool small = i >= 8;
+        const Rectangle btn = small ? Rectangle{745.0f + (i - 8) * 170.0f, 648.0f, 165.0f, 60.0f}
+                                    : Rectangle{745.0f, 66.0f + i * 72.5f, 505.0f, 65.0f};
         const bool hover = !modal_open && CheckCollisionPointRec(GetMousePosition(), btn);
         const bool sel = hub_cursor_ == i;
         const Color ac = kHub[i].accent;
@@ -425,8 +427,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             DrawTextFit(kHub[i].title, btn.x + 18.0f, btn.y + 11.0f, 18, btn.width - 28.0f, RAYWHITE);
             DrawTextFit(kHub[i].hint, btn.x + 18.0f, btn.y + 36.0f, 13, btn.width - 28.0f, sel ? Color{255, 255, 255, 225} : Color{150, 164, 190, 255});
         } else {
-            DrawTextFit(kHub[i].title, btn.x + 26.0f, btn.y + 11.0f, 25, btn.width - 60.0f, RAYWHITE);
-            DrawTextFit(kHub[i].hint, btn.x + 26.0f, btn.y + 42.0f, 16, btn.width - 60.0f, sel ? Color{255, 255, 255, 225} : Color{150, 164, 190, 255});
+            DrawTextFit(kHub[i].title, btn.x + 26.0f, btn.y + 9.0f, 24, btn.width - 60.0f, RAYWHITE);
+            DrawTextFit(kHub[i].hint, btn.x + 26.0f, btn.y + 39.0f, 16, btn.width - 60.0f, sel ? Color{255, 255, 255, 225} : Color{150, 164, 190, 255});
         }
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             hub_cursor_ = i;
@@ -501,6 +503,10 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 screen_ = AppScreen::FREE_RUN_SETUP;
                 break;
             case 2:
+                garage_cursor_ = active_idx;
+                screen_ = AppScreen::MY_CARS;
+                break;
+            case 3:
                 mech_tab_idx_ = 0;
                 mech_item_idx_ = 0;
                 draft_car_ = *active;
@@ -509,7 +515,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 header_back_clicked_ = false;
                 screen_ = AppScreen::MECH_UPGRADES;
                 break;
-            case 3:
+            case 4:
                 vis_tab_idx_ = 0;
                 vis_row_idx_ = 0;
                 draft_car_ = *active;
@@ -518,25 +524,25 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 header_back_clicked_ = false;
                 screen_ = AppScreen::VISUAL_SHOP;
                 break;
-            case 4:
+            case 5:
                 tune_row_idx_ = 0;
                 screen_ = AppScreen::TUNING_MENU;
                 break;
-            case 5:
+            case 6:
                 dyno_sim.Configure(db, *active, false);
                 dyno_sim.StartPull();
                 screen_ = AppScreen::DYNO_ROOM;
                 break;
-            case 6:
+            case 7:
                 screen_ = AppScreen::DEALERSHIP;
                 break;
-            case 7:
+            case 8:
                 show_hud_picker_ = true;
                 break;
-            case 8:
+            case 9:
                 OpenSaves(db, save, save_mgr);
                 break;
-            case 9:
+            case 10:
                 save_mgr.Save(save);
                 quit_req = true;
                 break;
@@ -1156,6 +1162,15 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             bool eq = (draft_car_.nos_id == nos.id);
             bool unl = car->unlocked_items.count(nos.id) > 0 || nos.price == 0 || (car->nos_id == nos.id);
             entries.push_back(UpgradeEntry{nos.id, nos.name, nos.price, eq, unl, pv});
+        }
+        if (draft_car_.nos_id != "nos_none") {
+            const int have = car->OwnedBottles();
+            for (int n = 1; n <= GameDatabase::kMaxBottles; ++n) {
+                OwnedCar pv = draft_car_;
+                pv.nos_bottles = n;
+                entries.push_back(UpgradeEntry{"bottles_" + std::to_string(n), n == 1 ? std::string("1 garrafa (1 jato)") : std::string(TextFormat("%d garrafas (%d jatos)", n, n)),
+                                               db.BottlePrice(have, n), draft_car_.nos_bottles == n, n <= have, pv});
+            }
         }
     } else if (mech_tab_idx_ == 14) {
         struct Cooler { const char* category; const char* label; std::string OwnedCar::*slot; };
@@ -2379,6 +2394,9 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
         case AppScreen::GARAGE_HUB:
             HandleGarageHub(db, save, save_mgr, input, audio, car_renderer, track_renderer, dyno_sim, hud_renderer, dt, screen_w, screen_h, out_quit_requested);
             break;
+        case AppScreen::MY_CARS:
+            HandleMyCars(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
+            break;
         case AppScreen::DEALERSHIP:
             HandleDealership(db, save, save_mgr, input, audio, car_renderer, track_renderer, race_session, particles, dt, screen_w, screen_h);
             break;
@@ -2407,7 +2425,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
 
     if (toast_timer_ > 0.0f && !toast_text_.empty()) {
         int tw = MeasureText(toast_text_.c_str(), 17);
-        Rectangle tr{screen_w * 0.5f - (tw + 36) * 0.5f, 64.0f, static_cast<float>(tw + 36), 36.0f};
+        Rectangle tr{screen_w * 0.5f - (tw + 36) * 0.5f, screen_ == AppScreen::RACE_ACTIVE ? 70.0f : 9.0f, static_cast<float>(tw + 36), 36.0f};
         DrawRectangleRounded(tr, 0.35f, 6, Color{10, 14, 22, 240});
         DrawRectangleRoundedLinesEx(tr, 0.35f, 6, 2.0f, toast_color_);
         DrawText(toast_text_.c_str(), static_cast<int>(tr.x + 18), static_cast<int>(tr.y + 10), 17, toast_color_);
