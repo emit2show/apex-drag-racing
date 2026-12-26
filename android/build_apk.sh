@@ -87,17 +87,19 @@ finish_jobs
 
 echo "[3/5] Dados e ícone..."
 cp "$ROOT_DIR/icon.jpg" "$WORK_DIR/res/drawable/icon.jpg"
+rm -rf "$WORK_DIR/assets/data"
 cp -r "$ROOT_DIR/data" "$WORK_DIR/assets/"
 "$BUILD_TOOLS/aapt2$EXE" compile --dir "$WORK_DIR/res" -o "$WORK_DIR/compiled_res/res.zip"
 "$BUILD_TOOLS/aapt2$EXE" link \
     -I "$PLATFORM_JAR" \
     --manifest "$ROOT_DIR/android/AndroidManifest.xml" \
-    -A "$WORK_DIR/assets" \
-    -0 json -0 png \
     -o "$WORK_DIR/unaligned.apk" \
     "$WORK_DIR/compiled_res/res.zip"
-# Relative path: it becomes the name of the entry inside the apk
+# Added by relative path, which becomes the name inside the apk: aapt2 on Windows names the data files with backslashes
+# and Android does not find them. Some hundreds at a time, because Windows limits the length of a command
+(cd "$WORK_DIR" && find assets -type f -print0 | xargs -0 -n 250 "$BUILD_TOOLS/aapt$EXE" add -0 json -0 png -0 ttf unaligned.apk >/dev/null)
 (cd "$WORK_DIR" && "$BUILD_TOOLS/aapt$EXE" add -0 so unaligned.apk lib/arm64-v8a/libmain.so >/dev/null)
+"$BUILD_TOOLS/aapt$EXE" list "$WORK_DIR/unaligned.apk" | grep -c '^assets/data/cars.json' >/dev/null || fail "os dados não entraram no apk"
 
 echo "[4/5] Alinhar..."
 "$BUILD_TOOLS/zipalign$EXE" -f -P 16 4 "$WORK_DIR/unaligned.apk" "$WORK_DIR/aligned.apk"
