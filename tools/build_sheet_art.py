@@ -278,8 +278,9 @@ class Car:
         tone = self.lum / np.median(self.lum[self.sil & (self.lum > 90)])
         shaded = self.sil & (tone > .27) & (tone < .80) & (self.sat < 34) & ~self.well
         self.frame = np.zeros_like(self.sil)
+        self.pillars, self.dark_pillars = self._pillars(lab, holes, tone)
         for i, box in enumerate(nd.find_objects(lab), 1):
-            box = tuple(slice(max(0, b.start - 26), b.stop + 26) for b in box)
+            box = tuple(slice(max(0, b.start - 44), b.stop + 44) for b in box)
             pane = lab[box] == i
             if (holes[box] & pane).sum() < 60:
                 continue
@@ -300,6 +301,10 @@ class Car:
             tint = nd.binary_propagation(pane, mask=pane | (soft & nd.binary_dilation(pane, iterations=26)))
             glass[box] = np.maximum(glass[box], (tint & hull).astype(np.float32))
             grown |= tint
+            cell = self._window_cell(box, pane, hull, tone[box])
+            if cell is not None:
+                glass[box] = np.maximum(glass[box], cell.astype(np.float32))
+                grown |= cell
             self.frame[box] |= grown & ~hull
             dark = hull & ~pane & ~grown & (along < .74) & ((self.lum[box] < 118) | (self.sat[box] > 40)) & self.sil[box]
             dl, _ = nd.label(dark)
@@ -312,6 +317,47 @@ class Car:
                 glass[box] = np.maximum(glass[box], (nd.binary_dilation(t, iterations=2) & hull).astype(np.float32))
         self.glass = glass * ~self.well
         self.alpha = opacity * ~self.well
+
+    def _window_cell(self, box, pane, hull, tone):
+        """O vidro inteiro: tudo o que esta dentro da linha preta que contorna a janela, incluindo o sombreado dos cantos."""
+        line = nd.binary_dilation(tone < .25) & ~pane
+        inside = self.sil[box] & ~self.well[box] & ~line & (tone < .76) & (self.sat[box] < 40) & ~self.pillars[box]
+        cell = nd.binary_propagation(pane, mask=pane | (inside & nd.binary_dilation(pane, iterations=42)))
+        cell = nd.binary_opening(cell, iterations=2) | pane
+        cell = nd.binary_propagation(pane, mask=cell)
+        if cell.sum() > (hull | pane).sum() * 1.75 + 250:
+            return None  # saiu da janela por uma falha da linha
+        cell = cv2.medianBlur(nd.binary_dilation(cell).astype(np.uint8), 9) > 0
+        return (cell & ~self.pillars[box]) | pane
+
+    @staticmethod
+    def _pillars(lab, holes, tone):
+        """Pilares entre janelas vizinhas: uma faixa ao meio do intervalo, linha a linha, para o vidro nao os tapar."""
+        out, black = np.zeros(lab.shape, bool), np.zeros(lab.shape, bool)
+        panes = [(b, i) for i, b in enumerate(nd.find_objects(lab), 1) if (holes[b] & (lab[b] == i)).sum() >= 60]
+        panes.sort(key=lambda p: p[0][1].start)
+        for (ba, ia), (bb, ib) in zip(panes, panes[1:]):
+            top, bottom = max(ba[0].start, bb[0].start), min(ba[0].stop, bb[0].stop)
+            rows, mids, gaps = [], [], []
+            for y in range(top, bottom):
+                left, right = np.where(lab[y] == ia)[0], np.where(lab[y] == ib)[0]
+                if len(left) and len(right) and right[0] > left[-1]:
+                    rows.append(y), mids.append((left[-1] + right[0]) / 2), gaps.append(right[0] - left[-1])
+            if len(rows) < 12 or not 5 < np.median(gaps) < 90:
+                continue
+            half = max(4.5, .17 * float(np.median(gaps)))
+            slope, start = np.polyfit(rows, mids, 1)
+            ys = np.arange(max(0, top - 30), min(lab.shape[0], bottom + 30))
+            xs = np.arange(lab.shape[1])[None, :]
+            out[ys] |= np.abs(xs - (start + slope * ys)[:, None]) < half
+            # Pilar pintado ou preto? Decide-se pelo tom do meio; um preto e preto de cima a baixo
+            between = np.zeros(lab.shape, bool)
+            for y in rows:
+                left, right = np.where(lab[y] == ia)[0][-1], np.where(lab[y] == ib)[0][0]
+                between[y, left + 1:right] = True
+            if np.median(tone[between]) < .66:
+                black |= nd.binary_dilation(between, structure=np.array([[0, 1, 0]] * 3, bool), iterations=12)
+        return out, black
 
     def _enclosed(self, view, boxes):
         """Peca delimitada por linhas escuras dentro de cada caixa."""
@@ -373,6 +419,38 @@ class Car:
             parts[box] |= hull[1:-1, 1:-1] > 0
         self.parts = parts
         self.trim = np.maximum(trim, cv2.GaussianBlur(parts.astype(np.float32), (0, 0), .8))
+        self._clean_window_frames(tone)
+
+    def _clean_window_frames(self, tone):
+        """A volta dos vidros so leva tinta o que pertence mesmo a chapa: restos presos entre a borracha e o vidro ficam pretos."""
+        zone = cv2.dilate((self.glass > .5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (75, 75))) > 0
+        paint = self.sil & (self.trim < .75) & (self.glass < .5) & ~self.well
+        solid = nd.binary_opening(paint, iterations=2)
+        lab, n = nd.label(solid)
+        index = range(1, n + 1)
+        area = nd.sum(solid, lab, index)
+        bright = nd.median(tone, lab, index) if n else []
+        # Os espelhos ficam a frente das janelas e tambem levam tinta
+        xs = np.where((self.glass > .5).any(0))[0]
+        front = xs[0] + (xs[-1] - xs[0]) * .56 if len(xs) else 0
+        where = [c[1] for c in nd.center_of_mass(solid, lab, index)] if n else []
+        keep = [i for i, a, b, x in zip(index, area, bright, where) if a > area.max() * .03 or (a > 70 and b > .95) or (a > 90 and x > front and b > .55)]
+        kept = nd.binary_dilation(np.isin(lab, keep), iterations=2)
+        far = cv2.dilate((self.glass > .5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (131, 131))) > 0
+        stray = paint & ~kept & ((zone & (tone < .90)) | (far & (tone < .70)))
+        stray |= self.dark_pillars & paint & (tone < .93)
+        self.trim = np.maximum(self.trim, cv2.GaussianBlur(stray.astype(np.float32), (0, 0), .6) * 1.25).clip(0, 1)
+        self.trim[stray] = 1
+        # Os restos encostados ao vidro, dentro da borracha, sao vidro mais claro
+        lab, n = nd.label(nd.binary_opening(stray & ~self.pillars & ~self.dark_pillars))
+        touch = nd.binary_dilation(self.glass > .5, iterations=5)
+        for i, box in enumerate(nd.find_objects(lab), 1):
+            m = lab[box] == i
+            if m.sum() > 40 and touch[box][m].any():
+                self.glass[box] = np.where(nd.binary_dilation(m, iterations=2) & stray[box] | m, 1, self.glass[box])
+        # Borrachas e pilares sem tinta: pretos, como num carro, em vez do cinzento do desenho
+        black = cv2.GaussianBlur((zone & (self.trim > .8) & (self.glass < .5) & (self.sat < 40) & (tone < .9)).astype(np.float32), (0, 0), .7)
+        self.rgb = self.rgb * (1 - .62 * black[..., None])
 
 
 class Kit(Car):
