@@ -285,7 +285,9 @@ const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_p
             Texture2D tex = LoadTextureFromImage(img);
             UnloadImage(img);
             if (tex.id != 0) {
-                SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+                GenTextureMipmaps(&tex);  // small cars (dealership, starter tiles, far lane) would shimmer without them
+                SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+                SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
                 sprite_cache_[relative_path] = tex;
                 sprite_checked_[relative_path] = true;
                 return &sprite_cache_[relative_path];
@@ -319,7 +321,9 @@ const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_p
         if (std::filesystem::exists(c)) {
             Texture2D tex = LoadTexture(c.c_str());
             if (tex.id != 0) {
-                SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+                GenTextureMipmaps(&tex);  // small cars (dealership, starter tiles, far lane) would shimmer without them
+                SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+                SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
                 sprite_cache_[relative_path] = tex;
                 sprite_checked_[relative_path] = true;
                 return &sprite_cache_[relative_path];
