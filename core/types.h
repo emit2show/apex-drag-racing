@@ -424,7 +424,7 @@ struct EngineKit {
     std::string fuel_cooler_id = "fuel_cooler_stock";
 };
 
-// Parts that wear out with every run and are repaired in the workshop
+// Parts that wear out with every run and are repaired in the garage
 enum class WearPart : int { ENGINE = 0, TURBO = 1, GEARBOX = 2, TIRES = 3 };
 inline constexpr WearPart kWearParts[4] = {WearPart::ENGINE, WearPart::TURBO, WearPart::GEARBOX, WearPart::TIRES};
 

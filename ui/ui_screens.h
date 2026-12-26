@@ -154,9 +154,10 @@ private:
 
     // Choices over the list of engines. Returns where the list starts
     float DrawEngineFilters(const GameDatabase& db, const std::string& stock_id, const InputState& in, EngineAudioSynth& audio, Rectangle list);
+    void DrawRepairWindow(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     void DrawSellWindow(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     // State of the parts that wear, over the car in the main menu
-    void DrawConditionPanel(const OwnedCar& car, const ComputedCarStats& stats, Rectangle box) const;
+    void DrawConditionPanel(const GameDatabase& db, const OwnedCar& car, Rectangle box) const;
     // Asks before a race with a part that is about to break
     void DrawWearWarning(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     // True when the race has to wait for the answer of the player
@@ -186,6 +187,7 @@ private:
     AppScreen screen_ = AppScreen::GARAGE_HUB;
     int hub_cursor_ = 0;
     int garage_cursor_ = 0;
+    AppScreen garage_from_ = AppScreen::GARAGE_HUB;  // the warning before a race sends the player to the repairs and back
     std::string garage_class_;   // the career sent the player here for a car of this class, empty = came from the menu
     int starter_idx_ = 0;
     bool show_saves_ = false;
@@ -282,6 +284,7 @@ private:
     int draft_car_uid_ = -1;
     bool show_cart_modal_ = false;
     bool show_sell_modal_ = false;
+    bool show_repair_modal_ = false;
     bool show_wear_warning_ = false;
     bool wear_accepted_ = false; // "race anyway": the page behind starts the race by itself
     bool show_ota_modal_ = false;

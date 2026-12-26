@@ -298,7 +298,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         if (save.garage[i].uid == active->uid) { active_idx = static_cast<int>(i); break; }
     }
 
-    DrawConditionPanel(*active, stats, Rectangle{45.0f, 112.0f, 675.0f, 78.0f});
+    DrawConditionPanel(db, *active, Rectangle{45.0f, 112.0f, 675.0f, 78.0f});
 
     // Which car it is and its class. Another one is chosen, and sold, in the garage
     const Rectangle plate{45.0f, sh * 0.68f, 675.0f, 42.0f};
@@ -336,7 +336,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     struct HubItem { const char* title; const char* hint; Color accent; };
     const std::string dealer_line = std::to_string(db.Cars().size()) + " carros à venda, com teste antes de comprar";
     const std::string hud_line = HudRenderer::GetHudStyleName(save.hud_style);
-    const std::string garage_line = save.garage.size() == 1 ? std::string("O carro que vais usar, e onde o vendes") : TextFormat("Escolher e vender: tens %zu carros", save.garage.size());
+    const std::string garage_line = save.garage.size() == 1 ? std::string("Reparar, vender e ver os teus carros") : TextFormat("Escolher, reparar e vender: tens %zu carros", save.garage.size());
     const std::string slot_line = TextFormat("Gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots);
     constexpr int kHubItems = 12;
     const HubItem kHub[kHubItems] = {
@@ -1009,10 +1009,10 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     }
 
     // Component tabs in 2 rows
-    constexpr int kMechTabs = 17;
+    constexpr int kMechTabs = 16;
     const char* tab_names[kMechTabs] = {
         "1. Admissão", "2. Escape", "3. Cames", "4. Pistões", "5. ECU", "6. Alívio Peso",
-        "7. Travões", "8. Embraiagem", "9. Pneus", "10. Turbo / SC", "11. Nitro N2O", "12. Troca de Motor", "13. Caixa", "14. Tração", "15. Arrefecimento", "16. Chassis", "17. Reparações"
+        "7. Travões", "8. Embraiagem", "9. Pneus", "10. Turbo / SC", "11. Nitro N2O", "12. Troca de Motor", "13. Caixa", "14. Tração", "15. Arrefecimento", "16. Chassis"
     };
     const char* mech_cats[9] = {
         "intake", "exhaust", "camshaft", "internals", "ecu",
@@ -1027,7 +1027,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     for (int t = 0; t < kMechTabs; ++t) {
         const int row = (t < 9) ? 0 : 1;
         const int col = (t < 9) ? t : t - 9;
-        const float w = (row == 0) ? 1242.0f / 9.0f : 1242.0f / 8.0f;
+        const float w = (row == 0) ? 1242.0f / 9.0f : 1242.0f / 7.0f;
         Rectangle tr{20.0f + col * w, 58.0f + row * 36.0f, w - 6.0f, 32.0f};
         if (DrawInteractiveButton(tr, tab_names[t], mech_tab_idx_ == t) && !show_cart_modal_) {
             mech_tab_idx_ = t;
@@ -1075,14 +1075,6 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             const bool unl = mp->price == 0 || fitted || (engine_part ? car->OwnsEnginePart(draft_car_.engine_id, mp->id) : car->unlocked_items.count(mp->id) > 0);
             entries.push_back(UpgradeEntry{mp->id, mp->name, mp->price, eq, unl, pv});
         }
-        if (mech_tab_idx_ == 7) {
-            const float left = car->clutch_id == draft_car_.clutch_id ? car->ClutchHealth() : draft_car_.ClutchHealth();
-            OwnedCar pv = draft_car_;
-            pv.clutch_health[pv.clutch_id] = 1.0f;
-            const bool worn = car->clutch_health.count(draft_car_.clutch_id) > 0 && left < 0.995f;
-            entries.push_back(UpgradeEntry{"clutch_discs", worn ? TextFormat("Discos novos (estes estão a %.0f%%)", left * 100.0f) : "Discos novos (não precisas)",
-                                           worn ? ClutchDiscPrice(db, draft_car_.clutch_id) : 0, !worn || draft_car_.ClutchHealth() > 0.995f, !worn, pv});
-        }
     } else if (mech_tab_idx_ == 9) {
         for (const auto& fi : db.ForcedInductions()) {
             OwnedCar pv = draft_car_;
@@ -1127,20 +1119,6 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 const bool unl = mp->price == 0 || car->*c.slot == mp->id || car->unlocked_items.count(mp->id) > 0;
                 entries.push_back(UpgradeEntry{mp->id, mp->name, mp->price, draft_car_.*c.slot == mp->id, unl, pv});
             }
-        }
-    } else if (mech_tab_idx_ == 16) {
-        const char* const ids[4] = {"wear_engine", "wear_turbo", "wear_gearbox", "wear_tires"};
-        const bool turbo = db.ComputeCarStats(draft_car_).has_turbo;
-        for (int k = 0; k < 4; ++k) {
-            const WearPart part = kWearParts[k];
-            if (part == WearPart::TURBO && !turbo) continue;
-            OwnedCar now = draft_car_;
-            now.health = car->health;
-            const float left = now.Health(part);
-            const int price = db.RepairPrice(now, part);
-            OwnedCar pv = draft_car_;
-            pv.health[pv.WearKey(part)] = 1.0f;
-            entries.push_back(UpgradeEntry{ids[k], TextFormat("%s: %.0f%%", WearName(part), left * 100.0f), price, price == 0 || draft_car_.Health(part) > 0.995f, price == 0, pv});
         }
     } else if (mech_tab_idx_ == 14) {
         struct Cooler { const char* category; const char* label; std::string OwnedCar::*slot; };
@@ -1270,10 +1248,6 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         const float after = (new_stats.diff_gain) * 100.0f;
         DrawStatDeltaWithArrow(34.0f, cmp.y + 176.0f, 672.0f, "Autoblocante", TextFormat("+%.1f -> +%.1f %%", before, after), after - before,
                                (std::abs(after - before) < 0.05f) ? "Mesma tração" : TextFormat("%+.1f %% de Tração", after - before));
-    } else if (mech_tab_idx_ == 16) {
-        const float before = car->Health(sel.id == "wear_engine" ? WearPart::ENGINE : sel.id == "wear_turbo" ? WearPart::TURBO : sel.id == "wear_gearbox" ? WearPart::GEARBOX : WearPart::TIRES) * 100.0f;
-        DrawStatDeltaWithArrow(34.0f, cmp.y + 176.0f, 672.0f, "Estado da peça", TextFormat("%.0f -> 100 %%", before), 100.0f - before,
-                               before > 99.5f ? "Como nova" : TextFormat("%+.0f %% de Vida", 100.0f - before));
     } else if (mech_tab_idx_ == 14) {
         // Heat that stays in the engine at full boost and speed, against what leaves with the air
         auto heat = [&](const OwnedCar& c, const ComputedCarStats& st) {
@@ -1360,7 +1334,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         int idx = start + i;
         const auto& e = entries[idx];
         Rectangle r{list_box.x + 10.0f, list_top + i * row_h, list_box.width - 20.0f, row_h - 6.0f};
-        std::string tag = mech_tab_idx_ == 16 && e.price == 0 ? "[COMO NOVO]" : e.in_draft ? (mech_tab_idx_ == 16 ? "[A REPARAR]" : "[EM TESTE]") : (e.owned_already ? "[JÁ TUA]" : TextFormat("$%d", e.price));
+        std::string tag = e.in_draft ? "[EM TESTE]" : (e.owned_already ? "[JÁ TUA]" : TextFormat("$%d", e.price));
         const std::string txt = engines ? std::string() : e.label + "   " + tag;
         const bool pressed = DrawInteractiveButton(r, txt.c_str(), idx == mech_item_idx_, e.in_draft ? Color{42, 155, 98, 255} : Color{44, 112, 210, 255});
         if (const EngineDef* eng = engines ? db.FindEngine(e.id) : nullptr) {

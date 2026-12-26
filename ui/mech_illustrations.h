@@ -56,7 +56,6 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
             return "Discos e pinças de travão originais de estrada.";
         }
         case 7: {
-            if (item_id == "clutch_discs") return "Discos novos para a embraiagem montada. Gasta, patina com menos binário; queimada, já não passa força às rodas.";
             const MechPartDef* mp = db.FindMechPart(item_id);
             if (mp && mp->stage >= 2) return "Embraiagem multidisco cerâmica/carbono: corta drasticamente o tempo de passagem de caixa sem patinar com alto binário.";
             if (mp && mp->stage == 1) return "Prensa reforçada e volante de motor leve: engates de mudanças mais rápidos e subida de RPM mais viva.";
@@ -116,12 +115,6 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
                 return mp->stage == 0 ? "Amortecedores de estrada, sem regulação." : "Regulas os amortecedores da frente e de trás na Afinação, para mandares o peso para onde faz falta no arranque.";
             }
             return mp->stage == 0 ? "Sem barra: com muita tração, a frente pode levantar demais e perdes tempo." : "Rodinhas atrás que seguram a frente quando ela levanta. A altura regula-se na Afinação.";
-        }
-        case 16: {
-            if (item_id == "wear_engine") return "Gasta-se com rotações altas, pressão, nitro, calor e detonação. Gasto, perde cavalos e parte com mais facilidade.";
-            if (item_id == "wear_turbo") return "Gasta-se com pressão no máximo e com o anti-lag. Gasto, já não chega à pressão toda.";
-            if (item_id == "wear_gearbox") return "Gasta-se em cada passagem com carga. Gasta, passa mais devagar e abaixo dos 40% pode falhar mudanças.";
-            return "Gastam-se a patinar e no burnout, mais depressa os macios. Gastos, agarram menos.";
         }
         case 13: {
             const DrivetrainDef* d = db.FindDrivetrain(item_id);
@@ -214,17 +207,6 @@ inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameData
         if (plates == 0) DrawRing(Vector2{cx, cy}, 9.0f, 15.0f, 0.0f, 360.0f, 24, Color{170, 180, 200, 255});
         return;
     }
-    if (tab_idx == 16) {
-        // Spanner
-        const Color steel{196, 206, 224, 255};
-        DrawLineEx(Vector2{cx - 40.0f, cy + 40.0f}, Vector2{cx + 26.0f, cy - 26.0f}, 17.0f, steel);
-        DrawCircleV(Vector2{cx + 36.0f, cy - 36.0f}, 25.0f, steel);
-        DrawLineEx(Vector2{cx + 36.0f, cy - 36.0f}, Vector2{cx + 66.0f, cy - 66.0f}, 19.0f, Color{11, 15, 24, 255});
-        DrawCircleV(Vector2{cx - 44.0f, cy + 44.0f}, 19.0f, steel);
-        DrawCircleV(Vector2{cx - 44.0f, cy + 44.0f}, 8.0f, Color{11, 15, 24, 255});
-        return;
-    }
-
     if (tab_idx == 13) {
         // Car seen from above: engine, shafts and the wheels that push, in colour
         const bool front = item_id != "RWD";
@@ -534,11 +516,6 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
             targets.push_back(fw);
             zone_label = "LOCAL: EIXOS E SUSPENSÃO";
             break;
-        case 16:  // Reparações
-            targets.push_back(eng_pos);
-            targets.push_back(drive == "FWD" ? fw : rw);
-            zone_label = "LOCAL: PEÇAS DE DESGASTE";
-            break;
         case 14:  // Arrefecimento
             targets.push_back(Vector2{fw.x + wb * 0.24f, body_y + 8.0f});
             zone_label = "LOCAL: FRENTE DO CARRO, NO CAMINHO DO AR";
@@ -660,23 +637,30 @@ inline constexpr float kWornOut = 0.10f;
 
 struct PartCondition {
     const char* name = "";
+    const char* why = "";
     float health = 1.0f;
-    int shop_tab = 0;     // where it is repaired in the workshop, and which line
-    int shop_item = 0;
+    int price = 0;
+    int part = -1;        // place in kWearParts, -1 for the discs of the clutch
 };
 
-// Everything that wears on a car, the turbo only if it has one
-inline std::vector<PartCondition> CarCondition(const OwnedCar& car, bool has_turbo) {
-    constexpr int kRepairs = 16;
-    constexpr int kClutch = 7;
-    constexpr int kLast = 99;  // the list stops at its last line, the new discs
+// Everything that wears on a car and what it costs to make it new, the turbo only if it has one
+inline std::vector<PartCondition> CarCondition(const GameDatabase& db, const OwnedCar& car) {
+    const char* const why[4] = {"Gasto, perde cavalos e parte com mais facilidade.", "Gasto, já não chega à pressão toda.", "Gasta, passa mais devagar e pode falhar mudanças.", "Gastos, agarram menos e rebentam mais cedo."};
+    const char* const names[4] = {"Motor", "Turbo", "Caixa", "Pneus"};
+    const bool turbo = db.ComputeCarStats(car).has_turbo;
     std::vector<PartCondition> out;
-    out.push_back({"Motor", car.Health(WearPart::ENGINE), kRepairs, 0});
-    if (has_turbo) out.push_back({"Turbo", car.Health(WearPart::TURBO), kRepairs, 1});
-    out.push_back({"Caixa", car.Health(WearPart::GEARBOX), kRepairs, has_turbo ? 2 : 1});
-    out.push_back({"Pneus", car.Health(WearPart::TIRES), kRepairs, has_turbo ? 3 : 2});
-    out.push_back({"Embraiagem", car.ClutchHealth(), kClutch, kLast});
+    for (int k = 0; k < 4; ++k) {
+        if (kWearParts[k] == WearPart::TURBO && !turbo) continue;
+        out.push_back({names[k], why[k], car.Health(kWearParts[k]), db.RepairPrice(car, kWearParts[k]), k});
+    }
+    const float clutch = car.ClutchHealth();
+    out.push_back({"Embraiagem", "Discos gastos patinam com menos binário.", clutch, clutch < 0.995f ? ClutchDiscPrice(db, car.clutch_id) : 0, -1});
     return out;
+}
+
+inline void Repair(OwnedCar& car, const PartCondition& p) {
+    if (p.part >= 0) car.health[car.WearKey(kWearParts[p.part])] = 1.0f;
+    else car.clutch_health[car.clutch_id] = 1.0f;
 }
 
 inline bool IsWornOut(const std::vector<PartCondition>& parts) {
@@ -687,16 +671,6 @@ inline Color ConditionColor(float health) {
     if (health < kWornOut) return Color{255, 62, 54, 255};
     if (health < 0.35f) return Color{255, 138, 58, 255};
     return health < 0.65f ? Color{250, 208, 84, 255} : Color{92, 226, 134, 255};
-}
-
-inline const char* WearName(WearPart part) {
-    switch (part) {
-        case WearPart::ENGINE: return "Motor";
-        case WearPart::TURBO: return "Turbo";
-        case WearPart::GEARBOX: return "Caixa de velocidades";
-        case WearPart::TIRES: return "Pneus motrizes";
-    }
-    return "";
 }
 
 inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const OwnedCar& orig, const OwnedCar& draft) {
@@ -730,21 +704,6 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
                 items.push_back(CartLineItem{ms.cat, mp->name, key, mp->price, ms.kind});
             }
         }
-    }
-    if (const auto now = draft.clutch_health.find(draft.clutch_id); now != draft.clutch_health.end()) {
-        const auto before = orig.clutch_health.find(draft.clutch_id);
-        if (before != orig.clutch_health.end() && now->second > before->second + 0.001f) {
-            items.push_back(CartLineItem{"Embraiagem", "Discos novos", "", ClutchDiscPrice(db, draft.clutch_id), 14});
-        }
-    }
-    for (int k = 0; k < 4; ++k) {
-        const std::string key = draft.WearKey(kWearParts[k]);
-        const auto now = draft.health.find(key);
-        const auto before = orig.health.find(key);
-        if (now == draft.health.end() || before == orig.health.end() || now->second <= before->second + 0.001f) continue;
-        OwnedCar worn = draft;
-        worn.health = orig.health;
-        items.push_back(CartLineItem{"Reparação", WearName(kWearParts[k]), "", db.RepairPrice(worn, kWearParts[k]), 43 + k});
     }
     if ((draft.fi_id != orig.fi_id || new_engine) && !orig.OwnsEnginePart(draft.engine_id, draft.fi_id)) {
         const ForcedInductionDef* fi = db.FindForcedInduction(draft.fi_id);
@@ -915,20 +874,12 @@ inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCa
             draft.tuning.final_drive = orig.tuning.final_drive;
             break;
         case 13: draft.drive = orig.drive; break;
-        case 14: draft.clutch_health = orig.clutch_health; break;
         case 15: draft.intercooler_id = kit.intercooler_id; break;
         case 16: draft.oil_cooler_id = kit.oil_cooler_id; break;
         case 17: draft.fuel_cooler_id = kit.fuel_cooler_id; break;
         case 40: draft.diff_id = orig.diff_id; break;
         case 41: draft.suspension_id = orig.suspension_id; break;
         case 42: draft.wheelie_id = orig.wheelie_id; break;
-        case 43: case 44: case 45: case 46: {
-            const std::string key = draft.WearKey(kWearParts[slot_kind - 43]);
-            const auto before = orig.health.find(key);
-            if (before != orig.health.end()) draft.health[key] = before->second;
-            else draft.health.erase(key);
-            break;
-        }
         case 20: draft.bodykit_preset = orig.bodykit_preset; break;
         case 21: draft.front_bumper_style = orig.front_bumper_style; break;
         case 22: draft.rear_bumper_style = orig.rear_bumper_style; break;

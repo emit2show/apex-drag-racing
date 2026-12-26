@@ -175,11 +175,11 @@ std::vector<Advice> AdviseCar(const GameDatabase& db, const OwnedCar& car) {
     const std::string& drive = car.Drive(*def);
 
     // Worn parts
-    if (car.Health(WearPart::ENGINE) < 0.45f) out.push_back({Level::DANGER, "O motor está muito gasto: perde cavalos e parte com facilidade. Repara-o na Mecânica, em Reparações."});
-    if (car.Health(WearPart::TIRES) < 0.35f) out.push_back({Level::DANGER, "Os pneus estão no fim: agarram menos e rebentam mais cedo. Troca-os em Reparações."});
-    if (car.Health(WearPart::GEARBOX) < 0.40f) out.push_back({Level::DANGER, "A caixa está gasta e pode falhar mudanças a meio da corrida. Repara-a em Reparações."});
-    if (st.has_turbo && car.Health(WearPart::TURBO) < 0.45f) out.push_back({Level::IMPROVE, "O turbo está gasto e já não faz a pressão toda. Repara-o em Reparações."});
-    if (car.ClutchHealth() < 0.35f) out.push_back({Level::DANGER, "A embraiagem está quase queimada. Põe discos novos na Mecânica, em Embraiagem."});
+    if (car.Health(WearPart::ENGINE) < 0.45f) out.push_back({Level::DANGER, "O motor está muito gasto: perde cavalos e parte com facilidade. Repara-o na Garagem."});
+    if (car.Health(WearPart::TIRES) < 0.35f) out.push_back({Level::DANGER, "Os pneus estão no fim: agarram menos e rebentam mais cedo. Troca-os na Garagem, em Reparar."});
+    if (car.Health(WearPart::GEARBOX) < 0.40f) out.push_back({Level::DANGER, "A caixa está gasta e pode falhar mudanças a meio da corrida. Repara-a na Garagem."});
+    if (st.has_turbo && car.Health(WearPart::TURBO) < 0.45f) out.push_back({Level::IMPROVE, "O turbo está gasto e já não faz a pressão toda. Repara-o na Garagem."});
+    if (car.ClutchHealth() < 0.35f) out.push_back({Level::DANGER, "A embraiagem está quase queimada. Põe discos novos na Garagem, em Reparar."});
 
     // Engine map
     const float boost = std::min(t.boost_target_bar, st.max_boost_bar);

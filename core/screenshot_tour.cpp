@@ -97,7 +97,7 @@ constexpr const char* kScript[] = {
     "D", "D", "A", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
     "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
     // Engine swap: the parts of the old engine must not follow
-    "U", "U", "U", "U", "A", "l", ".", "03i_reparacoes.png", "l", "D", ".", "03h_chassis.png", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", ".", "03j_motores.png", "R", "R", "R", "R", "R", ".", "03k_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03l_motores_vtec.png", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
+    "U", "U", "U", "U", "A", "l", "D", ".", "03h_chassis.png", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", ".", "03j_motores.png", "R", "R", "R", "R", "R", ".", "03k_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03l_motores_vtec.png", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
     // Paint, vinyls and wheels
     "D", "A", "r", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
@@ -108,7 +108,8 @@ constexpr const char* kScript[] = {
     "D", "A", "r", ".", "D", "D", ".", ".", ".", "06c_motor.png", "r", "D", "D", "D", "D", "D", ".", "06d_chassis.png", "r", ".", "06b_luzes.png", "r", "Y", ".", ".", ".", ".", ".", "06e_automatica.png", "B",
     // Worn tyres: the menu shows it, and the race asks first
     "!", ".", "21_estado.png", "U", "U", "U", "U", "A", ".", "A", ".", "21b_aviso_desgaste.png", "D", "A", ".", ".", ".", "21c_corre_assim.png", "P", ".", "D", "D", "D", "D", "A", ".", ".", "21d_depois.png",
-    "A", ".", "A", ".", "A", ".", ".", "21e_reparar.png", "A", ".", "+", ".", "21f_reparado.png", "B", ".",
+    "A", ".", "A", ".", "A", ".", ".", "21e_reparar.png", "A", ".", ".", "21f_reparado.png", "B", ".", ".", "B", ".",
+    "D", "A", "X", ".", "01e_reparar.png", "B", ".", "01f_garagem.png", "B", "U",
     // Handicap race
     "A", ".", "07b_treino.png", "r", ".", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".",
     // Help

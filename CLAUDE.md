@@ -53,7 +53,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - Classes: `physics/car_class.cpp` dá o índice (100 a 999) por uma corrida ideal. Conta peças, pressão, mapa e combustível; não conta afinação de caixa, suspensão, pneus nem desgaste. Os menus usam `IndexOf()`, que guarda os resultados. Se mudar, refazer a tabela e a carreira.
 - VTEC: `vtec_rpm` e `vtec_step` em `data/engines.json`. A curva de binário do ficheiro é a da came certa em cada rotação; `CamFactor` tira a força da came errada.
 - Nenhuma caixa passa mudanças sozinha: é sempre o jogador (as de conversor são semiautomáticas).
-- O carro só se escolhe e só se vende na Garagem (`HandleMyCars`).
+- O carro só se escolhe, só se repara e só se vende na Garagem (`HandleMyCars`).
 - Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
 - Som: `audio/engine_state.cpp` traduz o carro para `EngineSoundState`; a síntese está em `audio/engine_voice.cpp`.
 - `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder.

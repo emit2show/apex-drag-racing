@@ -621,12 +621,12 @@ bool UiScreens::HoldForWear(const GameDatabase& db, const OwnedCar& car) {
         wear_accepted_ = false;
         return false;
     }
-    show_wear_warning_ = IsWornOut(CarCondition(car, db.ComputeCarStats(car).has_turbo));
+    show_wear_warning_ = IsWornOut(CarCondition(db, car));
     return show_wear_warning_;
 }
 
-void UiScreens::DrawConditionPanel(const OwnedCar& car, const ComputedCarStats& stats, Rectangle box) const {
-    const std::vector<PartCondition> parts = CarCondition(car, stats.has_turbo);
+void UiScreens::DrawConditionPanel(const GameDatabase& db, const OwnedCar& car, Rectangle box) const {
+    const std::vector<PartCondition> parts = CarCondition(db, car);
     const auto worst = std::min_element(parts.begin(), parts.end(), [](const PartCondition& a, const PartCondition& b) { return a.health < b.health; });
     const bool alarm = worst->health < kWornOut;
     const bool blink = alarm && std::fmod(GetTime(), 0.9) < 0.55;
@@ -659,8 +659,7 @@ void UiScreens::DrawWearWarning(const GameDatabase& db, const PlayerSaveData& sa
         show_wear_warning_ = false;
         return;
     }
-    const std::vector<PartCondition> parts = CarCondition(*car, db.ComputeCarStats(*car).has_turbo);
-    const auto worst = std::min_element(parts.begin(), parts.end(), [](const PartCondition& a, const PartCondition& b) { return a.health < b.health; });
+    const std::vector<PartCondition> parts = CarCondition(db, *car);
     DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 300.0f, sh * 0.5f - 190.0f, 600.0f, 380.0f};
     DrawRectangleRounded(md, 0.07f, 6, Color{18, 18, 28, 253});
@@ -688,13 +687,11 @@ void UiScreens::DrawWearWarning(const GameDatabase& db, const PlayerSaveData& sa
     if (race) {
         wear_accepted_ = true;
     } else if (repair) {
-        mech_tab_idx_ = worst->shop_tab;
-        mech_item_idx_ = worst->shop_item;
-        draft_car_ = *car;
-        draft_car_uid_ = car->uid;
-        show_cart_modal_ = false;
-        header_back_clicked_ = false;
-        screen_ = AppScreen::MECH_UPGRADES;
+        garage_cursor_ = static_cast<int>(car - save.garage.data());
+        garage_from_ = screen_;
+        garage_class_.clear();
+        show_repair_modal_ = true;
+        screen_ = AppScreen::MY_CARS;
     }
 }
 
@@ -723,6 +720,73 @@ void UiScreens::AskForClassCar(const GameDatabase& db, const PlayerSaveData& sav
     else ShowToast("Nenhum dos teus carros está na classe " + class_name + ". Tira ou põe peças na Mecânica, ou compra um.", Color{255, 190, 90, 255});
     garage_class_ = class_name;
     screen_ = AppScreen::MY_CARS;
+}
+
+void UiScreens::DrawRepairWindow(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, int sw, int sh) {
+    OwnedCar& car = save.garage[static_cast<size_t>(garage_cursor_)];
+    const CarDef* cdef = db.FindCar(car.car_id);
+    const std::vector<PartCondition> parts = CarCondition(db, car);
+    int total = 0;
+    int worn = 0;
+    for (const PartCondition& p : parts) {
+        total += p.price;
+        worn += p.price > 0 ? 1 : 0;
+    }
+
+    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 185});
+    const float h = 206.0f + 62.0f * static_cast<float>(parts.size());
+    const Rectangle md{sw * 0.5f - 350.0f, sh * 0.5f - h * 0.5f, 700.0f, h};
+    DrawRectangleRounded(md, 0.05f, 6, Color{15, 20, 30, 252});
+    DrawRectangleRoundedLinesEx(md, 0.05f, 6, 2.0f, Color{64, 196, 168, 245});
+    DrawTextFit("REPARAR: " + (cdef != nullptr ? cdef->name : std::string()), md.x + 24.0f, md.y + 16.0f, 22, 450.0f, Color{250, 205, 55, 255});
+    const std::string cash = "Tens " + FormatMoney(save.money);
+    DrawText(cash.c_str(), static_cast<int>(md.x + md.width - 24.0f - static_cast<float>(MeasureText(cash.c_str(), 18))), static_cast<int>(md.y + 18.0f), 18, Color{96, 240, 134, 255});
+
+    // The focus starts on "repair everything", or on the way out when there is nothing to do
+    g_pad_menu.Begin(in, 9, static_cast<int>(parts.size()) + (total > 0 ? 0 : 1));
+    int picked = -1;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        const PartCondition& p = parts[i];
+        const Rectangle r{md.x + 20.0f, md.y + 56.0f + 62.0f * static_cast<float>(i), md.width - 40.0f, 54.0f};
+        if (DrawInteractiveButton(r, "", false, Color{34, 92, 84, 255})) picked = static_cast<int>(i);
+        const Color c = ConditionColor(p.health);
+        DrawTextFit(p.name, r.x + 16.0f, r.y + 7.0f, 19, 140.0f, RAYWHITE);
+        DrawTextFit(p.why, r.x + 16.0f, r.y + 32.0f, 14, 420.0f, Color{178, 192, 218, 255});
+        DrawRectangleRounded(Rectangle{r.x + 170.0f, r.y + 12.0f, 210.0f, 10.0f}, 1.0f, 5, Color{38, 45, 62, 255});
+        if (p.health > 0.005f) DrawRectangleRounded(Rectangle{r.x + 170.0f, r.y + 12.0f, std::max(10.0f, 210.0f * std::min(1.0f, p.health)), 10.0f}, 1.0f, 5, c);
+        DrawText(TextFormat("%.0f%%", p.health * 100.0f), static_cast<int>(r.x + 394.0f), static_cast<int>(r.y + 8.0f), 18, c);
+        const std::string cost = p.price > 0 ? "Reparar  " + FormatMoney(p.price) : std::string("Em ordem");
+        DrawText(cost.c_str(), static_cast<int>(r.x + r.width - 16.0f - static_cast<float>(MeasureText(cost.c_str(), 18))), static_cast<int>(r.y + 18.0f), 18,
+                 p.price == 0 ? Color{140, 154, 182, 255} : (save.money >= p.price ? Color{116, 246, 150, 255} : Color{255, 150, 138, 255}));
+    }
+    const float by = md.y + md.height - 138.0f;
+    const bool all = DrawInteractiveButton(Rectangle{md.x + 20.0f, by, md.width - 40.0f, 54.0f}, total > 0 ? ("Reparar tudo por " + FormatMoney(total)).c_str() : "Não há nada para reparar", total > 0, total > 0 ? Color{38, 155, 85, 255} : Color{60, 66, 80, 255});
+    const bool back = DrawInteractiveButton(Rectangle{md.x + 20.0f, by + 62.0f, md.width - 40.0f, 46.0f}, in.using_gamepad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
+    g_pad_menu.End();
+
+    if (back || in.cancel) {
+        show_repair_modal_ = false;
+        audio.TriggerUiClick();
+        if (garage_from_ != AppScreen::GARAGE_HUB) {
+            screen_ = garage_from_;
+            garage_from_ = AppScreen::GARAGE_HUB;
+        }
+        return;
+    }
+    const int cost = all ? total : (picked >= 0 ? parts[static_cast<size_t>(picked)].price : 0);
+    if (cost <= 0) return;
+    if (save.money < cost) {
+        ShowToast(worn > 1 && all ? "O dinheiro não chega para tudo. Começa pela peça pior." : "Não tens dinheiro para esta reparação.", Color{255, 80, 80, 255});
+        return;
+    }
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (parts[i].price > 0 && (all || static_cast<int>(i) == picked)) Repair(car, parts[i]);
+    }
+    save.money -= cost;
+    draft_car_uid_ = -1;
+    save_mgr.Save(save);
+    audio.TriggerBackfire(0.4f);
+    ShowToast((all ? std::string("Carro como novo") : std::string(parts[static_cast<size_t>(picked)].name) + ": reparação feita") + ". Pagaste " + FormatMoney(cost) + ".", Color{80, 245, 130, 255});
 }
 
 void UiScreens::DrawSellWindow(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, int sw, int sh) {
@@ -830,11 +894,11 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
                              EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, int sw, int sh) {
     const int count = static_cast<int>(save.garage.size());
     if (count == 0) {
-        show_sell_modal_ = false;
+        show_sell_modal_ = show_repair_modal_ = false;
         screen_ = AppScreen::DEALERSHIP;
         return;
     }
-    const bool selling = show_sell_modal_;
+    const bool selling = show_sell_modal_ || show_repair_modal_;
     const InputState in = selling ? raw_in.WithoutMenu() : raw_in;
     g_pointer_blocked = selling;
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
@@ -901,6 +965,12 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         DrawText(best.c_str(), static_cast<int>(r.x + r.width - 14.0f - MeasureText(best.c_str(), 15)), static_cast<int>(r.y + 153.0f), 15, in_use ? Color{250, 208, 84, 255} : Color{96, 240, 134, 255});
         if (!fits) DrawRectangleRounded(r, 0.09f, 6, Color{8, 10, 16, 150});
         DrawClassBadge(index, r.x + 10.0f, r.y + 9.0f, 24.0f);
+        float worst = 1.0f;
+        for (const PartCondition& p : CarCondition(db, car)) worst = std::min(worst, p.health);
+        if (worst < 0.65f) {
+            const std::string state = TextFormat("pior peça: %.0f%%", worst * 100.0f);
+            DrawText(state.c_str(), static_cast<int>(r.x + r.width - 14.0f - static_cast<float>(MeasureText(state.c_str(), 15))), static_cast<int>(r.y + 13.0f), 15, ConditionColor(worst));
+        }
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             if (sel) chosen = true;
             garage_cursor_ = at;
@@ -908,20 +978,29 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         }
     }
 
-    const bool use = DrawInteractiveButton(Rectangle{sw * 0.5f - 190.0f, 660.0f, 380.0f, 46.0f}, in.using_gamepad ? "[A] Usar este carro" : "Usar este carro", true, Color{38, 155, 85, 255});
+    const bool use = DrawInteractiveButton(Rectangle{400.0f, 660.0f, 280.0f, 46.0f}, in.using_gamepad ? "[A] Usar este carro" : "Usar este carro", true, Color{38, 155, 85, 255});
+    int repairs = 0;
+    for (const PartCondition& p : CarCondition(db, save.garage[static_cast<size_t>(garage_cursor_)])) repairs += p.price;
+    if (DrawInteractiveButton(Rectangle{690.0f, 660.0f, 230.0f, 46.0f}, (std::string(in.using_gamepad ? "[X] " : "") + "Reparar" + (repairs > 0 ? " (" + FormatMoney(repairs) + ")" : std::string())).c_str(), false, Color{40, 142, 122, 255}) || in.x_pressed) {
+        show_repair_modal_ = true;
+        audio.TriggerUiClick();
+        g_pointer_blocked = false;
+        return;
+    }
     int base = 0, parts = 0;
     const int worth = ComputeCarResaleValue(db, save.garage[static_cast<size_t>(garage_cursor_)], base, parts);
-    if (DrawInteractiveButton(Rectangle{846.0f, 660.0f, 224.0f, 46.0f}, ((in.using_gamepad ? "[+] Vender por " : "Vender por ") + FormatMoney(worth)).c_str(), false, Color{168, 56, 46, 255}) || in.plus_pressed) {
+    if (DrawInteractiveButton(Rectangle{930.0f, 660.0f, 230.0f, 46.0f}, ((in.using_gamepad ? "[+] Vender por " : "Vender por ") + FormatMoney(worth)).c_str(), false, Color{168, 56, 46, 255}) || in.plus_pressed) {
         show_sell_modal_ = true;
         audio.TriggerUiClick();
         g_pointer_blocked = false;
         return;
     }
-    const std::string info = pages > 1 ? std::string(TextFormat("%d/%d  |  %d carros", page + 1, pages, count)) : std::string(TextFormat(count == 1 ? "%d carro" : "%d carros", count));
+    const std::string info = pages > 1 ? TextFormat("%d/%d", page + 1, pages) : (count == 1 ? "1 carro" : TextFormat("%d carros", count));
     DrawText(info.c_str(), sw - 24 - MeasureText(info.c_str(), 17), 674, 17, Color{180, 196, 222, 255});
     if (selling) {
         g_pointer_blocked = false;
-        DrawSellWindow(db, save, save_mgr, raw_in, audio, sw, sh);
+        if (show_repair_modal_) DrawRepairWindow(db, save, save_mgr, raw_in, audio, sw, sh);
+        else DrawSellWindow(db, save, save_mgr, raw_in, audio, sw, sh);
         return;
     }
     if (use || chosen || in.confirm) {

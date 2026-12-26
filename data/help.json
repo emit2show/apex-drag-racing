@@ -121,7 +121,7 @@
       "topics": [
         {
           "title": "O motor parte",
-          "text": "No corte: passa mais cedo, quando acende a verde.\nA detonar: mais octanas, menos pressão ou menos ignição.\nQuente demais: radiadores, intercooler e mistura mais rica.\nDepois de reduzir: a mudança de baixo era curta demais para aquela velocidade.\nGasto: repara-o na Mecânica, em Reparações."
+          "text": "No corte: passa mais cedo, quando acende a verde.\nA detonar: mais octanas, menos pressão ou menos ignição.\nQuente demais: radiadores, intercooler e mistura mais rica.\nDepois de reduzir: a mudança de baixo era curta demais para aquela velocidade.\nGasto: repara-o na Garagem."
         },
         {
           "title": "Os pneus rebentam",
@@ -137,11 +137,11 @@
         },
         {
           "title": "A embraiagem patina",
-          "text": "O motor faz mais binário do que ela aguenta, ou está gasta ou quente.\nCompra uma mais forte ou põe discos novos na Mecânica, em Embraiagem."
+          "text": "O motor faz mais binário do que ela aguenta, ou está gasta ou quente.\nCompra uma mais forte na Mecânica, ou põe discos novos na Garagem, em Reparar."
         },
         {
           "title": "A caixa falha mudanças",
-          "text": "Está gasta. Abaixo dos 40% as mudanças podem não entrar.\nRepara-a na Mecânica, em Reparações. Passagens perfeitas gastam-na menos."
+          "text": "Está gasta. Abaixo dos 40% as mudanças podem não entrar.\nRepara-a na Garagem. Passagens perfeitas gastam-na menos."
         },
         {
           "title": "O mesmo carro faz tempos diferentes",
