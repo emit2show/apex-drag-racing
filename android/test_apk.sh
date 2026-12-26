@@ -18,8 +18,9 @@ shot() { SHOT=$((SHOT + 1)); adb exec-out screencap -p > "$OUT/$(printf '%02d' $
 # Positions in the 1280x720 of the game, on a 2400x1080 screen
 px() { echo $((240 + $1 * 3 / 2)); }
 py() { echo $(($2 * 3 / 2)); }
-tap() { adb shell input tap "$(px "$1" 0)" "$(py 0 "$2")"; }
 hold() { adb shell input swipe "$(px "$1" 0)" "$(py 0 "$2")" "$(px "$1" 0)" "$(py 0 "$2")" "$3"; }
+# As long as a finger: a tap without duration can fall between two pictures of a slow emulator
+tap() { hold "$1" "$2" 130; }
 alive() { echo "$1: pid $(adb shell pidof $APP | tr -d '\r')"; }
 open_game() { adb shell am start -W -n $APP/android.app.NativeActivity | grep -E 'Status|LaunchState|TotalTime'; }
 
@@ -38,7 +39,7 @@ adb install -r drag_racing.apk
 adb logcat -c
 
 open_game
-sleep 12; shot carro_inicial; alive arranque
+sleep 20; shot carro_inicial; alive arranque
 tap 640 683; sleep 4; shot garagem
 tap 997 99; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista
