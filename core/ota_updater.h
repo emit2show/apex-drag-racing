@@ -74,6 +74,7 @@ private:
     static void CheckThread(void* silent);
     static void DownloadThread(void* self);
     void Launch(void (*entry)(void*), void* arg);
+    bool relaunch_ = false;
 #endif
 #ifdef __ANDROID__
     int64_t download_id_ = -1;
@@ -89,7 +90,6 @@ private:
     std::string repo_ = kDefaultRepo;
     std::string github_token_;
     std::atomic<bool> cancel_{false};
-    bool relaunch_ = false;
 };
 
 }  // namespace drag

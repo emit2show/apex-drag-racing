@@ -34,12 +34,12 @@ std::array<int, 3> ParseVersion(const std::string& tag) {
     return v;
 }
 
-// First lines of the release description, without Markdown marks
+// What is new in the first version of the release description, without Markdown marks: as much as fits in the window
 std::string SummarizeNotes(const std::string& body) {
     std::string out;
-    int lines = 0;
+    constexpr size_t kMaxLength = 420;
     size_t pos = 0;
-    while (pos < body.size() && lines < 5) {
+    while (pos < body.size()) {
         size_t end = body.find('\n', pos);
         if (end == std::string::npos) end = body.size();
         std::string line = body.substr(pos, end - pos);
@@ -48,9 +48,13 @@ std::string SummarizeNotes(const std::string& body) {
         const size_t first = line.find_first_not_of(' ');
         if (first == std::string::npos) continue;
         line.erase(0, first);
+        if (line[0] != '-') {
+            if (out.empty()) continue;
+            break;  // the title of an older version
+        }
+        if (!out.empty() && out.size() + line.size() > kMaxLength) break;
         if (!out.empty()) out += '\n';
         out += line;
-        ++lines;
     }
     return out;
 }
