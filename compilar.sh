@@ -27,6 +27,7 @@ if [ ! -f $O/lib/libraylib.a ]; then
 else
   echo "== 2/3 raylib ja estava feito"
 fi
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/vinis_customizados.ps1 || echo "AVISO: os vinis customizados nao foram preparados"
 echo "== 3/3 drag_racing.nro"
 rm -f drag_racing.nro drag_racing.nacp   # a versao e os dados vao dentro do .nro
 make -j4

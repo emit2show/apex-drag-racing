@@ -75,6 +75,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 
 ## Próximos passos aprovados pelo dono do jogo (27/12)
 - Feito na V0.7: bosses do arranque lançado com pinturas para ganhar, 21 velocímetros com cores, e editor de posições do velocímetro, das luzes e do VTEC.
+- Vinis customizados: `tools/VinisCustomizados.cs` (compilado pelo PowerShell antes de cada build no Windows) passa `vinis_customizados/*.png` para `data/vinyls_custom.json` e `data/assets/vinyls_custom.png`, que não vão para o git; o jogo junta-os à categoria Customizados.
 - Vinis: cada camada pode ter um grupo (`group`) e ser borracha (`erase`) de tudo o que está por baixo ou só de um grupo (`erase_group`, recortado no shader dos vinis).
 - Feito na V0.4: fantasma, corrida guiada e repetição.
 - Depois: animações entre páginas, música nos menus, conquistas e objetivos por carro, rivais com personalidade, torneios de 8, vibração do comando, mais supercarros, elétricos, carrinhas, pickups e dragsters, carros raros ganhos aos bosses.

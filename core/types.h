@@ -407,6 +407,7 @@ struct VinylCatalog {
     int cell = 160;
     int columns = 12;
     int margin = 9;             // empty pixels around each shape
+    bool has_custom = false;    // the shapes of the player (tools/VinisCustomizados.cs) come in a second picture, below the first
     std::vector<std::pair<std::string, std::string>> categories;  // id, name
     std::vector<VinylShapeDef> shapes;
 

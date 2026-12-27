@@ -490,6 +490,62 @@ def _(p):
     for k in range(13): y = .20 + .52 * k / 12; p.blade([(.88, .36 + .20 * k / 12), (.60, y), (r.uniform(.0, .30), y + r.uniform(-.10, .10))], .06, .0)
     for _i in range(12): p.disc(r.uniform(.06, .66), r.uniform(.06, .94), r.uniform(.006, .017))
 
+# ---- Linhas da pista: coisas de uma prova de arranques, ao comprido ----------------------------------------------------------
+def ring(p, x, y, r, k, fill, on=1):
+    """Circulo redondo no carro: k = comprimento / altura do vinil; fill = parte cheia do meio, o resto e um aro"""
+    e = lambda q: [(x + q / k * math.cos(t / 24), y + q * math.sin(t / 24)) for t in range(151)]
+    p.poly(e(r), on)
+    if fill < 1: p.poly(e(r * .84), 1 - on); p.poly(e(r * fill), on)
+@shape("side", "partida", "Semáforo de partida", 2.8, .46)
+def _(p):
+    k = 2.8 / .46
+    p.rect(0, .47, .97, .53); p.rect(.30, .30, .80, .335); p.rect(.30, .665, .80, .70)
+    for i, r in enumerate((.13, .17, .22, .28, .35)): x = .10 + .125 * i + .011 * i * i; ring(p, x, .5, r + .06, k, 1, 0); ring(p, x, .5, r, k, 1 if i < 3 else .62)
+    ring(p, .915, .5, .49, k, 1, 0); ring(p, .915, .5, .47, k, .66)
+@shape("side", "borracha", "Borracha no asfalto", 3.0, .52)
+def _(p):
+    r = random.Random(12); mid = lambda x, o: o + .13 * math.sin(x * 11.5) * (1 - x) ** 1.3
+    for o in (.27, .73):
+        up, dn = [], []
+        for i in range(121):
+            x = i / 120; w = .115 * min(1, .35 + x * 1.5) * (1 if x < .9 else max(.0, (1 - x) / .1) ** .5); up.append((x, mid(x, o) - w - r.uniform(0, .012))); dn.append((x, mid(x, o) + w + r.uniform(0, .012)))
+        p.poly(up + dn[::-1])
+        for g in (-.055, 0, .055): p.poly([(i / 60, mid(i / 60, o) + g - .008) for i in range(61)] + [(i / 60, mid(i / 60, o) + g + .008) for i in range(60, -1, -1)], 0)
+        for _k in range(150):
+            x = r.random() ** 1.7 * .8; y = mid(x, o) + r.uniform(-.11, .11); l = r.uniform(.006, .035) * (1.2 - x); p.poly([(x, y), (x + l, y - .009), (x + l * 1.5, y), (x + l, y + .009)], 0)
+@shape("side", "rotacoes", "Conta-rotações", 2.8, .56)
+def _(p):
+    arc = lambda x, d=0: .80 - .55 * math.sin(x * math.pi / 2) ** 1.2 + d
+    for i in range(21):
+        x = .02 + .73 * i / 20; big = i % 4 == 0; h = (.25 if big else .13) * (.6 + .6 * x); w = .010 if big else .0062
+        p.poly([(x - w, arc(x) - h), (x + w, arc(x) - h), (x + w, arc(x)), (x - w, arc(x))])
+    p.poly([(i / 60 * .78, arc(i / 60 * .78, .035)) for i in range(61)] + [(i / 60 * .78, arc(i / 60 * .78, .075)) for i in range(60, -1, -1)])
+    q = [.80 + .20 * i / 20 for i in range(21)]; p.poly([(x, arc(x) - .20) for x in q] + [(x, arc(x, .075)) for x in q[::-1]])
+    p.poly([(.30, .985), (.31, .93), (.905, .16), (.915, .20), (.33, .995)]); ring(p, .315, .945, .055, 5, 1)
+@shape("side", "potencia", "Banco de potência", 2.8, .60)
+def _(p):
+    hp = spline([(0, .93), (.18, .84), (.36, .66), (.55, .38), (.74, .12), (.86, .06), (1, .17)]); nm = spline([(0, .80), (.16, .56), (.34, .40), (.52, .37), (.74, .47), (.88, .62), (1, .80)])
+    at = lambda c, x: min(c, key=lambda q: abs(q[0] - x))[1]
+    for i in range(19): x = .03 + .94 * i / 18; p.rect(x - .0075, at(hp, x) + .02, x + .0075, .97)
+    p.rect(0, .955, 1, 1)
+    for c, w in ((nm, .022), (hp, .050)): p.poly([(x, y - w - .035) for x, y in c] + [(x, y + w + .035) for x, y in c[::-1]], 0); p.poly([(x, y - w) for x, y in c] + [(x, y + w) for x, y in c[::-1]])
+    ring(p, .86, .085, .085, 2.8 / .60, 1, 0); ring(p, .86, .085, .072, 2.8 / .60, 1)
+@shape("side", "metros", "402 metros", 3.2, .34)
+def _(p):
+    p.rect(0, .56, 1, .68)
+    for i in range(41): x = .008 + .984 * i / 40; h = .30 if i % 10 == 0 else (.20 if i % 5 == 0 else .11); p.rect(x - .0055, .74, x + .0055, .74 + h * .86)
+    for x, s, w in ((.045, "18", .045), (.50, "201", .068), (.860, "402", .085)): p.rect(x - w * .5 - .012, .0, x + w * .5 + .012, .46, r=.012); p.poly([(x - .014, .45), (x + .014, .45), (x, .56)]); words(p, s, (x - w * .5, .09, x + w * .5, .37), "speed", 0)
+    for i in range(12): c, y = i // 3, i % 3; (c + y) % 2 == 0 and p.rect(.928 + .018 * c, .01 + .155 * y, .946 + .018 * c, .165 + .155 * y)
+@shape("side", "passagens", "Passagens de caixa", 3.0, .50)
+def _(p):
+    x, top = 0.0, []
+    for i, l in enumerate((.10, .145, .19, .245, .32)):
+        lo = .92 - .115 * i; top += [(x + l * t / 14, lo - (lo - .10) * (t / 14) ** .62) for t in range(15)]; x += l
+    p.poly([(a, b - .055) for a, b in top] + [(a, b + .055) for a, b in top[::-1]])
+    for i in range(len(top) - 1):
+        if top[i + 1][1] - top[i][1] > .1: a = top[i][0]; p.rect(a - .006, top[i][1] - .055, a + .006, top[i + 1][1] + .055); ring(p, a, .10, .10, 6, 1, 0); ring(p, a, .10, .078, 6, 1)
+    p.rect(0, .975, 1, 1)
+
 # ---- Autocolantes de marcas inventadas ------------------------------------------------------------------------------------------
 def words(p, s, box, font, on=1):
     """Letras esticadas para encher uma caixa da celula"""

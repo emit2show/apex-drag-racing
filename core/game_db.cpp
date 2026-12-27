@@ -417,6 +417,19 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 vinyls_.shapes.push_back(VinylShapeDef{js.at("id").get<std::string>(), js.at("name").get<std::string>(), js.at("category").get<std::string>(),
                                                        js.at("cell").get<int>(), js.at("width_m").get<float>(), js.at("height_m").get<float>()});
             }
+            // The shapes made by the player, only in games compiled with some
+            const std::string error_before = out_error;
+            nlohmann::json jo;
+            if (load_json_doc("vinyls_custom.json", jo)) {
+                const int first = j.at("rows").get<int>() * vinyls_.columns;
+                for (const auto& js : jo.at("shapes")) {
+                    vinyls_.shapes.push_back(VinylShapeDef{js.at("id").get<std::string>(), js.at("name").get<std::string>(), "custom",
+                                                           first + js.at("cell").get<int>(), js.at("width_m").get<float>(), js.at("height_m").get<float>()});
+                }
+                vinyls_.categories.emplace_back("custom", "Customizados");
+                vinyls_.has_custom = true;
+            }
+            out_error = error_before;
             nlohmann::json jl;
             if (!load_json_doc("liveries.json", jl)) return false;
             for (const auto& jp : jl.at("liveries")) {

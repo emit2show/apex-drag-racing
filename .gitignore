@@ -34,3 +34,9 @@ testar_apk.log
 /art/sheets/
 __pycache__/
 gerar_apk.log
+
+# Vinis do proprio jogador: ficam no computador dele (tools/VinisCustomizados.cs)
+/vinis_customizados/*
+!/vinis_customizados/LEIA-ME.txt
+/data/vinyls_custom.json
+/data/assets/vinyls_custom.png

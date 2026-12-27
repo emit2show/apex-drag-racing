@@ -1,0 +1,15 @@
+VINIS CUSTOMIZADOS
+
+Poe aqui as tuas imagens e corre o GERAR_TUDO.bat. Aparecem no jogo em
+Pintura e Design > Vinis > Novo vinil > Customizados.
+
+- PNG, uma forma por imagem
+- 1024 px no lado maior (compridos: 1024 x 256; redondos: 1024 x 1024)
+- Fundo transparente, ou fundo liso de uma so cor (por exemplo preto sobre branco)
+- A cor da imagem nao conta: a cor escolhe-se no jogo. Um desenho de 2 cores sao 2 imagens
+- Linhas finas com pelo menos 15 px de largura
+- Virado para a direita, que e a frente do carro
+- O nome do ficheiro e o nome no jogo. Se mudares o nome, os carros que o usavam ficam sem ele
+- Cabem 96
+
+As imagens ficam so neste computador e no jogo que compilas aqui: nao vao para o GitHub.

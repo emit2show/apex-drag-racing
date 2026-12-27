@@ -1,3 +1,8 @@
+**Novo na V0.7.3**
+
+- 6 vinis novos da pista, em Laterais: semáforo de partida, borracha no asfalto, conta-rotações, banco de potência, 402 metros e passagens de caixa
+- Quem compila o jogo pode juntar os seus próprios vinis, a partir de imagens na pasta vinis_customizados
+
 **Novo na V0.7.2**
 
 - Grupos de vinis: junta várias camadas e mexe, roda, copia, sobe ou apaga todas de uma vez

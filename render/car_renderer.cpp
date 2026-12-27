@@ -8,6 +8,7 @@
 #include <rlgl.h>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <filesystem>
 
 namespace drag {
@@ -263,6 +264,48 @@ void CarRenderer::UnloadCachedTextures() {
     atlases_checked_ = false;
 }
 
+namespace {
+
+Image FindSpriteImage(const std::string& relative_path) {
+#ifdef __ANDROID__
+    for (const auto& c : {std::string("data/") + relative_path, relative_path}) {
+        const Image img = LoadImage(c.c_str());
+        if (img.data != nullptr) return img;
+    }
+#else
+    std::vector<std::string> candidates = {
+#ifdef __SWITCH__
+        "sdmc:/switch/drag_racing/" + relative_path,
+        "sdmc:/switch/drag_racing/data/" + relative_path,
+        "romfs:/" + relative_path,
+        "romfs:/data/" + relative_path,
+#endif
+        relative_path,
+        "data/" + relative_path,
+        "../" + relative_path,
+        "../data/" + relative_path,
+        "../../data/" + relative_path
+    };
+
+    const char* app_dir = GetApplicationDirectory();
+    if (app_dir != nullptr && app_dir[0] != '\0') {
+        std::string base(app_dir);
+        candidates.push_back(base + relative_path);
+        candidates.push_back(base + "data/" + relative_path);
+        candidates.push_back(base + "../data/" + relative_path);
+    }
+
+    for (const auto& c : candidates) {
+        if (!std::filesystem::exists(c)) continue;
+        const Image img = LoadImage(c.c_str());
+        if (img.data != nullptr) return img;
+    }
+#endif
+    return Image{};
+}
+
+}  // namespace
+
 void CarRenderer::EnsureAtlases(const GameDatabase& db) {
     if (atlases_checked_) return;
     atlases_checked_ = true;
@@ -276,7 +319,23 @@ void CarRenderer::EnsureAtlases(const GameDatabase& db) {
         return out;
     };
     if (const Texture2D wheels = take("assets/wheels.png"); wheels.id != 0) SetWheelAtlas(wheels, db.WheelArt());
-    if (const Texture2D vinyls = take("assets/vinyls.png"); vinyls.id != 0) SetVinylAtlas(vinyls, db.Vinyls());
+    if (Image vinyls = FindSpriteImage("assets/vinyls.png"); vinyls.data != nullptr) {
+        // The shapes of the player go below the others, in the same texture
+        Image own = db.Vinyls().has_custom ? FindSpriteImage("assets/vinyls_custom.png") : Image{};
+        if (own.data != nullptr && own.width == vinyls.width) {
+            ImageFormat(&vinyls, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE);
+            ImageFormat(&own, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE);
+            const size_t size = static_cast<size_t>(vinyls.width) * static_cast<size_t>(vinyls.height);
+            const size_t more = static_cast<size_t>(own.width) * static_cast<size_t>(own.height);
+            vinyls.data = MemRealloc(vinyls.data, static_cast<unsigned int>(size + more));
+            std::memcpy(static_cast<unsigned char*>(vinyls.data) + size, own.data, more);
+            vinyls.height += own.height;
+        }
+        if (own.data != nullptr) UnloadImage(own);
+        const Texture2D atlas = LoadTextureFromImage(vinyls);
+        UnloadImage(vinyls);
+        if (atlas.id != 0) SetVinylAtlas(atlas, db.Vinyls());
+    }
     if (const Texture2D icons = take("assets/icons.png"); icons.id != 0) SetIconAtlas(icons, db.Icons());
     const Texture2D cases = take("assets/hud_cases.png");
     if (const Texture2D parts = take("assets/hud_parts.png"); cases.id != 0 && parts.id != 0) SetHudArt(cases, parts, take("assets/hud_cases_2.png"), db.Hud());
@@ -307,62 +366,18 @@ const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_p
         return &sprite_cache_[relative_path];
     }
 
-#ifdef __ANDROID__
-    for (const auto& ac : {std::string("data/") + relative_path, relative_path}) {
-        Image img = LoadImage(ac.c_str());
-        if (img.data != nullptr) {
-            Texture2D tex = LoadTextureFromImage(img);
-            UnloadImage(img);
-            if (tex.id != 0) {
-                GenTextureMipmaps(&tex);  // small cars (dealership, starter tiles, far lane) would shimmer without them
-                SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
-                SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
-                sprite_cache_[relative_path] = tex;
-                sprite_checked_[relative_path] = true;
-                return &sprite_cache_[relative_path];
-            }
-        }
-    }
-#else
-    std::vector<std::string> candidates = {
-#ifdef __SWITCH__
-        "sdmc:/switch/drag_racing/" + relative_path,
-        "sdmc:/switch/drag_racing/data/" + relative_path,
-        "romfs:/" + relative_path,
-        "romfs:/data/" + relative_path,
-#endif
-        relative_path,
-        "data/" + relative_path,
-        "../" + relative_path,
-        "../data/" + relative_path,
-        "../../data/" + relative_path
-    };
-
-    const char* app_dir = GetApplicationDirectory();
-    if (app_dir != nullptr && app_dir[0] != '\0') {
-        std::string base(app_dir);
-        candidates.push_back(base + relative_path);
-        candidates.push_back(base + "data/" + relative_path);
-        candidates.push_back(base + "../data/" + relative_path);
-    }
-
-    for (const auto& c : candidates) {
-        if (std::filesystem::exists(c)) {
-            Texture2D tex = LoadTexture(c.c_str());
-            if (tex.id != 0) {
-                GenTextureMipmaps(&tex);  // small cars (dealership, starter tiles, far lane) would shimmer without them
-                SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
-                SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
-                sprite_cache_[relative_path] = tex;
-                sprite_checked_[relative_path] = true;
-                return &sprite_cache_[relative_path];
-            }
-        }
-    }
-#endif
-
     sprite_checked_[relative_path] = false;
-    return nullptr;
+    const Image img = FindSpriteImage(relative_path);
+    if (img.data == nullptr) return nullptr;
+    Texture2D tex = LoadTextureFromImage(img);
+    UnloadImage(img);
+    if (tex.id == 0) return nullptr;
+    GenTextureMipmaps(&tex);  // small cars (dealership, starter tiles, far lane) would shimmer without them
+    SetTextureFilter(tex, TEXTURE_FILTER_TRILINEAR);
+    SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
+    sprite_cache_[relative_path] = tex;
+    sprite_checked_[relative_path] = true;
+    return &sprite_cache_[relative_path];
 }
 
 CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
