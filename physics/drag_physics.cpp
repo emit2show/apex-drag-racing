@@ -792,7 +792,8 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
         else if (lane_time < kGreenSec) tree_step_ = 4;
         else tree_step_ = 5;
     };
-    const bool player_holding = !player_state_.telemetry.reaction_recorded && (player_input.brake > 0.25f || player_input.clutch > 0.50f || player_input.throttle < 0.10f);
+    const bool waiting = rules_.coached && phase_ == RacePhase::TREE_COUNTDOWN && tree_timer_sec_ <= 0.3f;  // the lesson has not lit the tree yet
+    const bool player_holding = !player_state_.telemetry.reaction_recorded && (waiting || player_input.brake > 0.25f || player_input.clutch > 0.50f || player_input.throttle < 0.10f);
 
     if (phase_ == RacePhase::TREE_COUNTDOWN) {
         // In the guided race the lights wait for the clutch and the throttle

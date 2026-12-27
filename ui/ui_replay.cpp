@@ -174,6 +174,10 @@ void UiScreens::DrawCoach(const DragRaceSession& session, const InputState& in, 
             text = touch ? "Toca em ALINHAR para ires até à linha." : "Larga " + brake + " e o carro vai até à linha.";
             accent = kAhead;
         }
+    } else if (p.telemetry.false_start_red_light) {
+        title = "FALSA PARTIDA";
+        text = "Largaste antes do verde. Não faz mal, é um treino: continua até à meta, ou recomeça no menu de pausa.";
+        accent = kBehind;
     } else if (session.Phase() == RacePhase::TREE_COUNTDOWN) {
         if (session.TreeLightStep() <= 1) {
             title = "2 DE 4: PREPARA O ARRANQUE";
@@ -187,10 +191,6 @@ void UiScreens::DrawCoach(const DragRaceSession& session, const InputState& in, 
         text = "Verde! Larga a embraiagem e mantém o acelerador.";
         accent = kAhead;
         want_speed = 0.35f;
-    } else if (p.telemetry.false_start_red_light) {
-        title = "FALSA PARTIDA";
-        text = "Largaste antes do verde. Não faz mal, é um treino: continua até ao fim.";
-        accent = kBehind;
     } else if (p.gear <= 3 && p.gear < static_cast<int>(race_car_.tuning.gear_ratios.size())) {
         if (p.rpm >= p.lights.green && p.shift_timer <= 0.0f) {
             title = "MUDA AGORA: " + up;
