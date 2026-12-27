@@ -35,6 +35,8 @@ for _ in $(seq 1 60); do
 done
 sleep 8
 adb shell wm size
+# The Chrome of the emulator crashes by itself on some computers and its warning covers the game
+adb shell pm disable-user --user 0 com.android.chrome
 adb install -r drag_racing.apk
 adb logcat -c
 
