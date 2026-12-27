@@ -174,13 +174,6 @@ std::vector<Advice> AdviseCar(const GameDatabase& db, const OwnedCar& car) {
     const CarTuning& t = car.tuning;
     const std::string& drive = car.Drive(*def);
 
-    // Worn parts
-    if (car.Health(WearPart::ENGINE) < 0.45f) out.push_back({Level::DANGER, "O motor está muito gasto: perde cavalos e parte com facilidade. Repara-o na Garagem."});
-    if (car.Health(WearPart::TIRES) < 0.35f) out.push_back({Level::DANGER, "Os pneus estão no fim: agarram menos e rebentam mais cedo. Troca-os na Garagem, em Reparar."});
-    if (car.Health(WearPart::GEARBOX) < 0.40f) out.push_back({Level::DANGER, "A caixa está gasta e pode falhar mudanças a meio da corrida. Repara-a na Garagem."});
-    if (st.has_turbo && car.Health(WearPart::TURBO) < 0.45f) out.push_back({Level::IMPROVE, "O turbo está gasto e já não faz a pressão toda. Repara-o na Garagem."});
-    if (car.ClutchHealth() < 0.35f) out.push_back({Level::DANGER, "A embraiagem está quase queimada. Põe discos novos na Garagem, em Reparar."});
-
     // Engine map
     const float boost = std::min(t.boost_target_bar, st.max_boost_bar);
     const float knock = db.KnockExcess(car, boost, car.nos_id != "nos_none", 22.0f, 100.0f);
@@ -232,14 +225,14 @@ std::string AdviseRun(const DragRaceSession& session) {
     if (st.engine_blown && st.rev_warning > 0.95f) return "Ficaste demasiado tempo no corte. Sobe a mudança quando acender a luz verde.";
     if (st.engine_blown) return "O motor aqueceu demais. Melhora o arrefecimento ou baixa a pressão do turbo.";
     if (st.tire_blown) return "Os pneus aqueceram demais. Sobe a pressão, encurta o burnout ou patina menos.";
-    if (st.knock_seconds > 0.5f) return Format("O motor detonou durante %.1f s: perdeste cavalos e gastaste-o. Precisas de mais octanas ou menos ignição.", st.knock_seconds);
+    if (st.knock_seconds > 0.5f) return Format("O motor detonou durante %.1f s: perdeste cavalos e podia ter partido. Precisas de mais octanas ou menos ignição.", st.knock_seconds);
     if (st.spin_seconds > 1.2f && session.Rules().conditions.weather == Weather::RAIN && session.PlayerStats().wet_grip < 0.75f) {
         return Format("Patinaste durante %.1f s: chovia e os teus pneus não são para água. Monta os Pneus de Chuva.", st.spin_seconds);
     }
     if (st.spin_seconds > 1.2f) return Format("Patinaste durante %.1f s. Baixa a rotação do launch control ou a pressão dos pneus, ou alivia o acelerador.", st.spin_seconds);
     if (st.limiter_seconds > 0.35f) return Format("Bateste no corte durante %.1f s. Passa mais cedo, quando acende a luz verde.", st.limiter_seconds);
     if (t.reaction_time_sec > 0.35f) return Format("A reação foi de %.2f s: há tempo a ganhar aqui. Larga a embraiagem mal vejas a última amarela.", t.reaction_time_sec);
-    if (st.clutch_health < 0.35f) return "A embraiagem está quase no fim. Põe discos novos antes da próxima corrida.";
+    if (st.clutch_health < 0.35f) return "Queimaste a embraiagem de tanto a deixar patinar. Larga-a de uma vez ou monta uma mais forte.";
     return "Boa corrida. Para baixar mais o tempo, experimenta a afinação automática ou mexe no diferencial final.";
 }
 

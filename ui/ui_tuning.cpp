@@ -37,7 +37,7 @@ const Tip kTipSpark{"Avanço da ignição",
 const Tip kTipMixture{"Mistura (lambda)",
                       "Número mais baixo = mais gasolina, motor mais fresco. O melhor anda por 0.82 com turbo e 0.88 sem turbo. Acima de 0.92 aquece muito e pode partir."};
 const Tip kTipAntilag{"Anti-lag",
-                      "Mantém o turbo cheio na linha, com estouros no escape. Suave chega para quase tudo. Forte arranca com mais pressão, mas gasta o turbo e aquece o motor."};
+                      "Mantém o turbo cheio na linha, com estouros no escape. Suave chega para quase tudo. Forte arranca com mais pressão, mas aquece muito o motor."};
 const Tip kTipHelp{"Ajuda de tração",
                    "Ligada, alivia o acelerador por ti quando os pneus largam. Desligada é como na realidade: só a eletrónica do carro ajuda, e o resto é contigo."};
 const Tip kTipStiff{"Dureza das molas",
@@ -417,7 +417,7 @@ void UiScreens::DrawEngineMapCard(const GameDatabase& db, const OwnedCar& car, c
     DrawRectangleRec(Rectangle{mark - 3.0f, bar.y - 6.0f, 6.0f, bar.height + 12.0f}, RAYWHITE);
     DrawTextCentered(TextFormat("pede %.0f", octane + missing), std::clamp(mark, bar.x + 44.0f, bar.x + bar.width - 44.0f), bar.y + 32.0f, 16, 120.0f, RAYWHITE);
     const char* verdict = missing > 3.0f   ? "PERIGO: o motor vai detonar e pode partir em poucas corridas."
-                          : missing > 0.0f ? "A detonar ao de leve: perde cavalos e gasta-se mais depressa."
+                          : missing > 0.0f ? "A detonar ao de leve: perde cavalos e fica mais perto de partir."
                           : missing > -2.0f ? "No limite. Num dia de calor pode começar a detonar."
                                             : "Seguro: há folga para mais ignição ou mais pressão.";
     DrawTextFit(verdict, bar.x, bar.y + 58.0f, 17, bar.width, missing > 0.0f ? Color{255, 122, 96, 255} : (missing > -2.0f ? Color{255, 206, 84, 255} : Color{104, 240, 140, 255}));
@@ -427,8 +427,6 @@ void UiScreens::DrawEngineMapCard(const GameDatabase& db, const OwnedCar& car, c
     } else if (nitro) {
         DrawTextFit("Conta já com o nitro, que também pede octanas.", bar.x, bar.y + 84.0f, 16, bar.width, Color{186, 200, 226, 255});
     }
-    DrawTextFit(TextFormat("Estado do motor: %.0f%%%s", stats.engine_health * 100.0f, stats.has_turbo ? TextFormat("   |   Turbo: %.0f%%", stats.turbo_health * 100.0f) : ""), bar.x, bar.y + 116.0f, 16,
-                bar.width, stats.engine_health < 0.45f ? Color{255, 122, 96, 255} : Color{186, 200, 226, 255});
 }
 
 void UiScreens::DrawChassisCard(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, Rectangle card) const {
@@ -473,7 +471,7 @@ void UiScreens::DrawChassisCard(const GameDatabase& db, const OwnedCar& car, con
                           : when > 0.24f ? "O peso demora a chegar: solta os amortecedores ou endurece as molas."
                                          : "O peso muda depressa e sem saltos.";
     DrawTextFit(verdict, plot.x, plot.y + plot.height + 10.0f, 17, plot.width, (peak > 1.16f || when > 0.24f) && drive != "AWD" ? Color{255, 206, 84, 255} : Color{104, 240, 140, 255});
-    DrawTextFit(TextFormat("Aderência dos pneus: %.2f   |   autoblocante: +%.1f%%   |   estado dos pneus: %.0f%%", stats.base_tire_grip, stats.diff_gain * 100.0f, stats.tire_health * 100.0f), plot.x,
+    DrawTextFit(TextFormat("Aderência dos pneus: %.2f   |   autoblocante: +%.1f%%", stats.base_tire_grip, stats.diff_gain * 100.0f), plot.x,
                 plot.y + plot.height + 36.0f, 16, plot.width, Color{186, 200, 226, 255});
 }
 

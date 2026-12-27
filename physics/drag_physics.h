@@ -73,11 +73,7 @@ struct VehicleSimState {
     float knock_seconds = 0.0f;     // time spent detonating in this run
     float spin_seconds = 0.0f;      // time spent past the grip of the tyres
     float limiter_seconds = 0.0f;
-    float engine_health = 1.0f;     // what the run leaves of each part, 1 = new
-    float turbo_health = 1.0f;
-    float gearbox_health = 1.0f;
-    float tire_health = 1.0f;
-    float missed_shift_timer = 0.0f;  // the gear did not go in
+    float missed_shift_timer = 0.0f;  // the gear did not go in, a mistake only rivals make
     bool over_revved = false;       // a downshift threw the engine past what it can take
     float rev_stress = 0.0f;        // seconds spent on the rev limiter, forgotten slowly
     float rev_warning = 0.0f;       // share of what the engine can take, 1 = it may break any moment
@@ -97,7 +93,7 @@ struct VehicleSimState {
     float tire_slip = 0.0f;         // true slip ratio of the driven tyres
     float grip_use = 0.0f;          // 0..1+ share of the available grip in use
     float clutch_bite = 0.0f;       // 0 = open, 1 = fully clamped
-    float clutch_health = 1.0f;     // 1 = new, 0 = burnt
+    float clutch_health = 1.0f;     // 1 = new, 0 = burnt. Every run starts with new discs
     float clutch_temp_c = 60.0f;
     float overrun_timer = 0.0f;     // fuel still burning in the exhaust after lifting off
     float last_throttle = 0.0f;

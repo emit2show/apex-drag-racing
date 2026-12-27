@@ -21,7 +21,7 @@ CarClass ClassFromName(const std::string& name);
 
 // One number, 100 to 999, for how quick a car can be: a run down an ideal strip with a perfect driver. It counts what
 // is fitted (engine, boost, map, fuel, weight, tyres, driven wheels, gearbox, nitrous) and not how the car is set up
-// (gearing, suspension, pressures, launch), nor how worn it is
+// (gearing, suspension, pressures, launch)
 int PerformanceIndex(const GameDatabase& db, const OwnedCar& car);
 
 }  // namespace drag

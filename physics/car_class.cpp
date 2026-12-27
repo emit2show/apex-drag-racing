@@ -32,7 +32,6 @@ constexpr std::array<Mark, 18> kMarks = {{
 
 float IdealSeconds(const GameDatabase& db, const OwnedCar& owned) {
     OwnedCar car = owned;
-    car.health.clear();
     car.tuning.diff_lock = 1.0f;
     car.tuning.vtec_rpm = 0.0f;
     const CarDef* def = db.FindCar(car.car_id);

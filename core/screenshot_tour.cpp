@@ -106,10 +106,7 @@ constexpr const char* kScript[] = {
     "X", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
     // Tuning: every tab, then the automatic one
     "D", "A", "r", ".", "D", "D", ".", ".", ".", "06c_motor.png", "r", "D", "D", "D", "D", "D", ".", "06d_chassis.png", "r", ".", "06b_luzes.png", "r", "Y", ".", ".", ".", ".", ".", "06e_automatica.png", "B",
-    // Worn tyres: the menu shows it, and the race asks first
-    "!", ".", "21_estado.png", "U", "U", "U", "U", "A", ".", "A", ".", "21b_aviso_desgaste.png", "D", "A", ".", ".", ".", "21c_corre_assim.png", "P", ".", "D", "D", "D", "D", "A", ".", ".", "21d_depois.png",
-    "A", ".", "A", ".", "A", ".", ".", "21e_reparar.png", "A", ".", ".", "21f_reparado.png", "B", ".", ".", "B", ".",
-    "D", "A", "X", ".", "01e_reparar.png", "B", ".", "01f_garagem.png", "B", "U",
+    ".", "21_menu.png", "U", "U", "U", "U",
     // Handicap race
     "A", ".", "07b_treino.png", "r", ".", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".",
     // Help
@@ -442,8 +439,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                         TraceLog(LOG_ERROR, "FAILED: o menu nao deixou sair do jogo");
                         return 1;
                     }
-                    if (kScript[step][0] == '!') save_.garage.front().health[save_.garage.front().WearKey(WearPart::TIRES)] = 0.06f;
-                    else shot_name = PressScripted(in, kScript[step]);
+                    shot_name = PressScripted(in, kScript[step]);
                 }
                 if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
                     in.throttle = 1.0f;

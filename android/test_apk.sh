@@ -19,8 +19,8 @@ shot() { SHOT=$((SHOT + 1)); adb exec-out screencap -p > "$OUT/$(printf '%02d' $
 px() { echo $((240 + $1 * 3 / 2)); }
 py() { echo $(($2 * 3 / 2)); }
 hold() { adb shell input swipe "$(px "$1" 0)" "$(py 0 "$2")" "$(px "$1" 0)" "$(py 0 "$2")" "$3"; }
-# As long as a finger: a tap without duration can fall between two pictures of a slow emulator
-tap() { hold "$1" "$2" 130; }
+# Without duration on purpose: the game must also see the taps that fall between two pictures
+tap() { adb shell input tap "$(px "$1" 0)" "$(py 0 "$2")"; }
 alive() { echo "$1: pid $(adb shell pidof $APP | tr -d '\r')"; }
 open_game() { adb shell am start -W -n $APP/android.app.NativeActivity | grep -E 'Status|LaunchState|TotalTime'; }
 

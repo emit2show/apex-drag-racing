@@ -31,7 +31,7 @@ struct UpdateStatus {
 // - Android: opens the .apk of the new release in the browser
 class OtaUpdater {
 public:
-    static constexpr const char* kAppVersion = "V0.1";
+    static constexpr const char* kAppVersion = "V0.2";
     static constexpr const char* kDefaultRepo = "emit2show/apex-drag-racing";
 
     static OtaUpdater& Instance();

@@ -885,21 +885,16 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     const std::string& drive = owned.Drive(*car);
     if (drive == "FWD") st.diff_gain = 0.065f * std::max(0.0f, 1.0f - (diff_lock - 0.5f) * (diff_lock - 0.5f) * 4.0f);
     else st.diff_gain = (drive == "AWD" ? 0.050f : 0.075f) * diff_lock;
-    st.gearbox_abuse = 1.0f + 0.6f * diff_lock;
-    st.engine_health = owned.Health(WearPart::ENGINE);
-    st.turbo_health = owned.Health(WearPart::TURBO);
-    st.gearbox_health = owned.Health(WearPart::GEARBOX);
-    st.tire_health = owned.Health(WearPart::TIRES);
 
     st.total_weight_kg = std::max(520.0f, weight * weight_mult);
     st.idle_rpm = eng->idle_rpm;
     st.redline_rpm = eng->redline_rpm + rpm_bonus;
     st.max_rpm = eng->max_rpm + rpm_bonus;
     st.max_safe_temp_c = eng->max_temp_c + max_temp_bonus;
-    st.shift_duration_sec = std::max(0.03f, shift_time * shift_mult) * (1.6f - 0.6f * st.gearbox_health);
+    st.shift_duration_sec = std::max(0.03f, shift_time * shift_mult);
     st.shift_power_cut = power_cut;
     st.driveline_efficiency = box_eff;
-    st.base_tire_grip = (0.97f + grip_bonus) * (0.84f + 0.16f * st.tire_health);
+    st.base_tire_grip = 0.97f + grip_bonus;
 
     // A factory clutch carries the factory engine with a safety margin; big power needs a stronger one
     const float stock_tq = stock_eng ? stock_eng->peak_torque_nm : eng->peak_torque_nm;
@@ -920,8 +915,6 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         st.has_supercharger = (eng->stock_aspiration == "SUPERCHARGER");
         st.max_boost_bar = (st.has_turbo || st.has_supercharger) ? std::max(0.3f, eng->stock_boost_bar * 1.35f) : 0.0f;
     }
-
-    if (st.has_turbo) st.max_boost_bar *= 0.78f + 0.22f * st.turbo_health;
 
     float target_boost = std::clamp(owned.tuning.boost_target_bar, 0.0f, st.max_boost_bar);
 
@@ -1021,7 +1014,6 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
     // A turbo makes up for part of the air that is missing
     const bool boosted = current_boost_bar > 0.15f;
     final_tq *= boosted ? 1.0f + (air_density - 1.0f) * 0.55f : air_density;
-    final_tq *= 0.74f + 0.26f * owned.Health(WearPart::ENGINE);
 
     // A compressor can only move so much air: power flattens out as it nears its limit
     float hp_limit = 0.0f;

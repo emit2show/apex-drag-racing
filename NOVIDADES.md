@@ -1,4 +1,14 @@
-Primeira versão pública, para Nintendo Switch (homebrew), Android e Windows.
+**Novo na V0.2**
+
+- Os carros deixam de se gastar: cada corrida começa com tudo novo e já não há reparações para pagar
+- Se perderes uma corrida da carreira, podes tentar outra vez logo ali
+- O menu principal mostra o teu próximo rival, e a carreira abre logo nele
+- Quando vences um boss, a carreira segue para o tier que abriste
+- Android: toques muito rápidos já não se perdem
+
+**O jogo**
+
+Corridas de arranque para Nintendo Switch (homebrew), Android e Windows.
 
 - 115 carros com desenho novo e 471 kits de carroçaria: Street Tuner, Time Attack, Pro Drag, Widebody e, em alguns, Lenda do Cinema e Lenda dos Jogos
 - 115 jantes de origem, que também podes montar em qualquer outro carro
@@ -16,11 +26,9 @@ Primeira versão pública, para Nintendo Switch (homebrew), Android e Windows.
 - Céu limpo, nublado, chuva, nevoeiro e tempestade de areia, com efeito na aderência e pneus próprios para a chuva
 - Cada corrida tem o seu dia: temperatura, altitude e aderência
 - Menu da carreira novo: o teu carro e o do rival lado a lado, com o tempo previsto dos dois
-- Motor, turbo, caixa e pneus gastam-se e reparam-se na Garagem
-- Estado do carro no menu principal, e aviso antes da corrida quando uma peça está abaixo dos 10%
 - Corridas com handicap, em que ganha quem é mais regular
 - Página de Ajuda com guia de afinação, problemas e soluções, e conselhos para o teu carro
-- Pneus que rebentam, embraiagens que se gastam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
+- Pneus que rebentam, embraiagens que queimam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
 - Rateres no escape dos carros modificados e até 4 garrafas de nitro
 - Garagem para escolheres o carro que usas e venderes os outros
 - Cinco jogos guardados e setups de carros para repetir noutro igual

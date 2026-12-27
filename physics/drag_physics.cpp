@@ -31,11 +31,6 @@ void DragRaceSession::InitVehicleState(const GameDatabase& db,
     st.gear = 1;
     st.tire_temp_c = 30.0f;
     st.engine_temp_c = 86.0f;
-    st.clutch_health = car.ClutchHealth();
-    st.engine_health = car.Health(WearPart::ENGINE);
-    st.turbo_health = car.Health(WearPart::TURBO);
-    st.gearbox_health = car.Health(WearPart::GEARBOX);
-    st.tire_health = car.Health(WearPart::TIRES);
     st.tire_temp_c = std::min(30.0f, rules_.conditions.track_c + 2.0f);
     st.tire_core_c = st.tire_temp_c;
 
@@ -259,12 +254,6 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         }
         st.gear++;
         st.shift_timer = stats.shift_duration_sec * shift_mult;
-        if (st.luck != 0 && !in_burnout_phase) {
-            // Every change under load takes a little off the gears, more with torque the gearbox was not made for
-            const float load = db.SampleEngineTorqueNm(car, st.rpm, st.current_boost_bar, st.nitro_firing) / std::max(200.0f, stats.clutch_capacity_nm * 0.55f);
-            st.gearbox_health = std::max(0.0f, st.gearbox_health - 0.0022f * stats.gearbox_abuse * (0.4f + load) * (st.shift_grade == 3 ? 0.7f : 1.0f));
-            if (st.gearbox_health < 0.40f && FailsNow(st, (0.40f - st.gearbox_health) * 0.9f, 1.0f)) st.missed_shift_timer = 0.45f;
-        }
         if (st.current_boost_bar > 0.25f && stats.has_turbo) {
             st.bov_event_strength = std::clamp(st.current_boost_bar / 1.5f, 0.3f, 1.0f);
             // The wheel keeps turning by itself: only a slow change lets the pressure fall much
@@ -328,7 +317,6 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     if (anti_lag > 0 && launch_ctrl_active && stats.has_turbo && st.luck != 0) {
         // Those flames go through the turbine
         st.engine_temp_c += (anti_lag == 2 ? 3.2f : 1.1f) * dt;
-        st.turbo_health = std::max(0.0f, st.turbo_health - (anti_lag == 2 ? 0.0060f : 0.0014f) * dt);
         if (st.backfire_intensity < 0.15f && FailsNow(st, anti_lag == 2 ? 14.0f : 5.0f, dt)) {
             st.backfire_intensity = anti_lag == 2 ? 1.0f : 0.6f;
             st.just_backfired = true;
@@ -623,14 +611,10 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (FailsNow(st, st.tire_risk, dt)) {
             st.tire_blown = true;
             st.just_blew_tire = true;
-            if (st.luck != 0) st.tire_health = 0.0f;
         }
     }
 
     if (st.luck != 0) {
-        // Soft compounds leave more of themselves on the asphalt
-        const float soft = 0.7f + 1.1f * std::max(0.0f, stats.base_tire_grip - 0.90f);
-        st.tire_health = std::max(0.0f, st.tire_health - heat_w / static_cast<float>(kSub) * soft / 6.0e7f * (st.tire_temp_c > stats.optimal_tire_temp_c + 30.0f ? 2.2f : 1.0f) * dt);
         if (st.wheel_slip_ratio > 0.12f && !in_burnout_phase && !hold_at_line) st.spin_seconds += dt;
     }
 
@@ -693,7 +677,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         st.engine_risk = margin < 14.0f ? std::min(3.0f, 0.30f * std::exp(-margin / 4.0f) * (0.35f + 0.65f * in.throttle)) : 0.0f;
         // Bouncing off the limiter breaks valves and rods however cold the engine is; forged internals only buy time
         const int forged = internals ? internals->stage : 0;
-        const float endure = 1.5f * (1.0f + 0.35f * static_cast<float>(forged) + 0.10f * static_cast<float>(forged * forged)) * (0.45f + 0.55f * st.engine_health);
+        const float endure = 1.5f * (1.0f + 0.35f * static_cast<float>(forged) + 0.10f * static_cast<float>(forged * forged));
         if (st.rpm > stats.max_rpm * 0.985f) st.rev_stress += dt * (in_burnout_phase ? 0.30f : 1.0f);
         else st.rev_stress = std::max(0.0f, st.rev_stress - dt * 0.22f);
         st.rev_warning = st.rev_stress / endure;
@@ -703,22 +687,11 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (st.knock > 1.5f) st.engine_risk = std::min(5.0f, st.engine_risk + 0.012f * std::pow(st.knock - 1.5f, 1.6f) / toughness);
         if (over_rev > 0.0f) st.engine_risk = std::min(60.0f, st.engine_risk + 700.0f * over_rev * over_rev / (1.0f + 0.25f * static_cast<float>(forged)));
         if (st.luck != 0) {
-            st.engine_risk *= 1.0f + 2.0f * (1.0f - st.engine_health);
-            const float effort = std::max(0.0f, st.rpm / stats.redline_rpm - 0.45f) * in.throttle;
-            float wear = 0.00050f * effort + 0.00020f * std::max(0.0f, st.current_boost_bar - edef->stock_boost_bar) * in.throttle + 0.0016f * st.knock / toughness + 0.35f * over_rev;
-            if (st.nitro_firing) wear += 0.0007f;
-            if (st.rpm > stats.max_rpm * 0.985f) {
-                wear += 0.0040f;
-                st.limiter_seconds += dt;
-            }
-            wear += 0.0009f * std::max(0.0f, st.engine_temp_c - (stats.max_safe_temp_c - 12.0f));
-            st.engine_health = std::max(0.0f, st.engine_health - wear * dt);
-            if (stats.has_turbo) st.turbo_health = std::max(0.0f, st.turbo_health - 0.0007f * std::pow(std::clamp(st.current_boost_bar / std::max(0.3f, stats.max_boost_bar), 0.0f, 1.2f), 4.0f) * dt);
+            if (st.rpm > stats.max_rpm * 0.985f) st.limiter_seconds += dt;
         }
         if (st.overload_timer >= 1.35f || FailsNow(st, st.engine_risk, dt)) {
             st.engine_blown = true;
             st.just_blew_engine = true;
-            if (st.luck != 0) st.engine_health = std::min(st.engine_health, 0.05f);
             st.nitro_firing = false;
             st.current_boost_bar = 0.0f;
         }
