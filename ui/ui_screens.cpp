@@ -350,7 +350,8 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
         home_tab_ = 1;
         screen_ = AppScreen::GARAGE_HUB;
         audio.TriggerBackfire(0.9f);
-        ShowToast("Boa escolha! Começa pela Pista Livre para treinares o arranque.");
+        offer_guided_ = true;
+        ghosts_slot_ = -1;
     }
 }
 
@@ -1010,6 +1011,7 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     reward_summary_.player_won = race_session.PlayerWon();
 
     if (SettleChallenge(save, save_mgr, race_session)) return;
+    SettleGhost(save, save_mgr, race_session);
 
     OwnedCar* player_car = GetActiveCar(save);
     const TelemetryData& tel = race_session.Player().telemetry;
@@ -1127,10 +1129,49 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     save_mgr.Save(save);
 }
 
+void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent) const {
+    // Engines, tyres and wind follow the live physics of both cars
+    const VehicleSimState& pst = session.Player();
+    SynthControlParams sp;
+    sp.engine = MakeEngineSound(db, race_car_, session.PlayerStats(), pst.rpm, throttle, pst.current_boost_bar);
+    sp.engine.active = !pst.engine_blown && !silent;
+    sp.engine.ignition_cut = pst.rev_limiter_timer > 0.0f;
+    sp.engine.hot_cam = pst.vtec_on;
+    if (session.HasOpponent()) {
+        const VehicleSimState& ost = session.Opponent();
+        const bool pulling = session.Phase() == RacePhase::RACING && !ost.finished;
+        sp.rival = MakeEngineSound(db, active_rival_car_, session.OpponentStats(), ost.rpm, pulling ? 1.0f : 0.15f, ost.current_boost_bar);
+        sp.rival.active = !ost.engine_blown && !silent;
+        sp.rival.ignition_cut = ost.rev_limiter_timer > 0.0f;
+        sp.rival.hot_cam = ost.vtec_on;
+        sp.rival_distance_m = ost.position_m - pst.position_m;
+    }
+    if (!silent) {
+        sp.tire_slip = pst.wheel_slip_ratio;
+        sp.tire_slide_mps = pst.tread_slide_mps;
+        sp.speed_mps = pst.speed_mps;
+        sp.nitro_active = pst.nitro_firing;
+        sp.rain = session.Rules().conditions.weather == Weather::RAIN ? 1.0f : 0.0f;
+    }
+    audio.SetParams(sp);
+
+    if (pst.just_backfired) audio.TriggerBackfire(pst.backfire_intensity);
+    if (pst.bov_event_strength > 0.7f) audio.TriggerBOV(pst.bov_event_strength);
+    if (pst.just_blew_engine) audio.TriggerEngineExplosion();
+    if (pst.just_blew_tire) {
+        audio.TriggerBackfire(1.6f);
+        audio.TriggerEngineExplosion();
+    }
+}
+
 void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                                  EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                  ParticleSystem& particles, HudRenderer& hud_renderer,
                                  DragRaceSession& race_session, float dt, int sw, int sh) {
+    if (show_replay_) {
+        HandleReplay(db, in, audio, car_renderer, track_renderer, particles, dt, sw, sh);
+        return;
+    }
     if (show_hud_picker_) {
         DrawHudPicker(db, race_car_, save, save_mgr, in, audio, hud_renderer, sw, sh);
         return;
@@ -1154,54 +1195,32 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         race_paused_ = !race_paused_;
     }
 
-    // Engines, tyres and wind follow the live physics of both cars
-    const VehicleSimState& pst = race_session.Player();
-    SynthControlParams sp;
-    sp.engine = MakeEngineSound(db, race_car_, race_session.PlayerStats(), pst.rpm, in.throttle, pst.current_boost_bar);
-    sp.engine.active = !pst.engine_blown && !race_paused_;
-    sp.engine.ignition_cut = pst.rev_limiter_timer > 0.0f;
-    sp.engine.hot_cam = pst.vtec_on;
-    if (race_session.HasOpponent()) {
-        const VehicleSimState& ost = race_session.Opponent();
-        const bool pulling = race_session.Phase() == RacePhase::RACING && !ost.finished;
-        sp.rival = MakeEngineSound(db, active_rival_car_, race_session.OpponentStats(), ost.rpm, pulling ? 1.0f : 0.15f, ost.current_boost_bar);
-        sp.rival.active = !ost.engine_blown && !race_paused_;
-        sp.rival.ignition_cut = ost.rev_limiter_timer > 0.0f;
-        sp.rival.hot_cam = ost.vtec_on;
-        sp.rival_distance_m = ost.position_m - pst.position_m;
-    }
+    PlayRaceAudio(db, race_session, audio, in.throttle, race_paused_);
     if (!race_paused_) {
-        sp.tire_slip = pst.wheel_slip_ratio;
-        sp.tire_slide_mps = pst.tread_slide_mps;
-        sp.speed_mps = pst.speed_mps;
-        sp.nitro_active = pst.nitro_firing;
-        sp.rain = race_session.Rules().conditions.weather == Weather::RAIN ? 1.0f : 0.0f;
-    }
-    audio.SetParams(sp);
-
-    if (pst.just_backfired) audio.TriggerBackfire(pst.backfire_intensity);
-    if (pst.bov_event_strength > 0.7f) audio.TriggerBOV(pst.bov_event_strength);
-    if (pst.just_blew_engine) audio.TriggerEngineExplosion();
-    if (pst.just_blew_tire) {
-        audio.TriggerBackfire(1.6f);
-        audio.TriggerEngineExplosion();
+        recorder_.Add(race_session, dt);
+        TraceRun(race_session);
     }
 
     if (!race_paused_) {
-        particles.Update(dt);
+        particles.Update(dt * coach_speed_);
     }
 
     // Draw 2.5D Track, Opponent, Christmas Tree, Player Car & Particles
+    track_renderer.SetGhost(GhostNow(race_session));
     track_renderer.DrawDragStripScene(db, race_session, race_car_,
                                       race_session.HasOpponent() ? &active_rival_car_ : nullptr,
                                       car_renderer, particles, dt, sw, sh);
     race_session.ClearEvents();
+    track_renderer.SetGhost(GhostView{});
 
     std::string opp_lbl = race_session.HasOpponent() ? (active_rival_.name + " (" + active_rival_.title + ")") : (test_drive_ ? "TESTE DO CONCESSIONÁRIO" : "");
     hud_renderer.DrawRaceHud(race_session, race_car_,
                              opp_lbl, save.hud_style, in.using_gamepad, in.using_touch && !in.using_gamepad,
                              active_race_is_career_ && career_pink_slips_,
                              active_race_is_bracket_ ? BracketPrize(save) : active_race_is_challenge_ ? ChallengePrize(save) : active_rival_.cash_bet, sw, sh);
+
+    DrawGhostGap(race_session, sw);
+    if (!race_paused_) DrawCoach(race_session, in, dt, sw);
 
     if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) {
         auto draw_touch_pad = [](Rectangle r, const char* lbl, bool held, Color accent) {
@@ -1295,7 +1314,13 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         Color border_c = reward_summary_.player_won ? Color{65, 240, 120, 255} : Color{245, 65, 65, 255};
         DrawRectangleLinesEx(slip, 2.5f, border_c);
 
-        DrawText(reward_summary_.headline.c_str(), static_cast<int>(slip.x + 28), static_cast<int>(slip.y + 20), 22, border_c);
+        DrawTextFit(reward_summary_.headline, slip.x + 28.0f, slip.y + 22.0f, 22, slip.width - 236.0f, border_c);
+
+        if (!recorder_.Empty() && (DrawInteractiveButton(Rectangle{slip.x + slip.width - 194.0f, slip.y + 14.0f, 172.0f, 40.0f}, in.using_gamepad ? "[Y] Repetição" : "Repetição", false, Color{58, 92, 165, 255}) || in.y_pressed)) {
+            audio.TriggerUiClick();
+            OpenReplay(race_session, particles);
+            return;
+        }
 
         const TelemetryData& pt = race_session.Player().telemetry;
         const TelemetryData& ot = race_session.Opponent().telemetry;
@@ -1343,6 +1368,9 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         slip_row("Vel. Ponta / Força G", TextFormat("%.1f km/h  (%.2f G)", pt.peak_speed_kmh, pt.peak_accel_g),
                  TextFormat("%.1f km/h", ot.peak_speed_kmh));
 
+        if (ghost_beaten_ && ghost_gap_ < 0.0f) DrawText(TextFormat("Bateste o teu fantasma por %.3f s. O novo é este.", -ghost_gap_), static_cast<int>(slip.x + 28), ty + 6, 18, Color{96, 236, 136, 255});
+        else if (ghost_beaten_) DrawText("Fica guardado como o teu fantasma, para correres contra ele.", static_cast<int>(slip.x + 28), ty + 6, 18, Color{160, 206, 255, 255});
+        else if (ghost_gap_ > 0.0f) DrawText(TextFormat("O teu fantasma foi %.3f s mais rápido.", ghost_gap_), static_cast<int>(slip.x + 28), ty + 6, 18, Color{255, 170, 110, 255});
         if (active_race_is_challenge_ && reward_summary_.cash_delta > 0) DrawText(TextFormat("PRÉMIO: %s", FormatMoney(reward_summary_.cash_delta).c_str()), static_cast<int>(slip.x + 28), ty + 6, 18, border_c);
         if (active_race_is_challenge_) {
             const bool again = challenge_.daily || !reward_summary_.player_won;
@@ -1390,7 +1418,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         const float by = slip.y + slip.height - 64.0f;
         if (!race_session.HasOpponent()) {
             if (DrawInteractiveButton(Rectangle{slip.x + 30.0f, by, 300.0f, 48.0f}, in.using_gamepad ? "[X] Repetir" : "Repetir", false, Color{38, 138, 225, 255}) ||
-                in.special_action || IsKeyPressed(KEY_R)) {
+                in.x_pressed || IsKeyPressed(KEY_R)) {
                 RestartRun(db, save, race_session, particles);
                 return;
             }
@@ -1440,12 +1468,16 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
 
     audio.SetParams(SynthControlParams{});  // silence, unless the screen below has an engine running
 
+    LoadGhosts(db, save_mgr);
     switch (screen_) {
         case AppScreen::STARTER_SELECT:
             HandleStarterSelect(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
             break;
         case AppScreen::GARAGE_HUB:
-            HandleGarageHub(db, save, save_mgr, input, audio, car_renderer, track_renderer, dyno_sim, hud_renderer, dt, screen_w, screen_h, out_quit_requested);
+            g_pointer_blocked = offer_guided_;
+            HandleGarageHub(db, save, save_mgr, offer_guided_ ? input.WithoutMenu() : input, audio, car_renderer, track_renderer, dyno_sim, hud_renderer, dt, screen_w, screen_h, out_quit_requested);
+            g_pointer_blocked = false;
+            if (offer_guided_) DrawGuidedOffer(db, save, race_session, particles, input, audio, screen_w, screen_h);
             break;
         case AppScreen::MY_CARS:
             HandleMyCars(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);

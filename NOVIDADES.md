@@ -1,3 +1,9 @@
+**Novo na V0.4**
+
+- Fantasma: na Pista Livre, o teu melhor tempo de cada carro e distância fica guardado e corre ao teu lado, com a diferença ao centésimo
+- Primeira corrida guiada: diz-te o que fazer, dos pneus à meta, e abranda o tempo no arranque e nas mudanças. Está também na Pista Livre
+- Repetição no fim de qualquer corrida, com câmara lenta no arranque e na meta
+
 **Novo na V0.3.1**
 
 - Switch: os botões do ecrã tátil já não aparecem quando jogas com os comandos

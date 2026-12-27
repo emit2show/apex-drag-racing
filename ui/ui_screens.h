@@ -12,6 +12,7 @@
 #include "../render/track_renderer.h"
 #include "color_picker.h"
 #include "hud_renderer.h"
+#include "../physics/run_recorder.h"
 #include "ui_shop.h"
 #include "ui_tiles.h"
 #include "vinyl_editor.h"
@@ -98,6 +99,9 @@ public:
                        bool& out_quit_requested);
 
     AppScreen CurrentScreen() const { return screen_; }
+    // How fast the race runs: the lesson slows it down when there is something to do
+    float RaceSpeed() const;
+    bool ShowsReplay() const { return show_replay_; }
     // Presses the button that brings the gamepad closer to a tile, and A once it is there
     void SteerTo(MenuAction action, InputState& in) const;
     bool IsRacePaused() const { return race_paused_; }
@@ -119,6 +123,21 @@ private:
     // The shop, on its first page (-1, -1), on a category or on the parts of one place of the car
     void OpenShop(const OwnedCar& car, int category, int slot, AppScreen back);
     void DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
+
+    void LoadGhosts(const GameDatabase& db, const SaveManager& save_mgr);
+    const GhostRun* FindGhost(int car_uid, float distance_m) const;
+    bool GhostRace(const DragRaceSession& session) const { return !session.HasOpponent() && !test_drive_ && !session.Rules().coached; }
+    void ResetTrace();
+    void TraceRun(const DragRaceSession& session);
+    void SettleGhost(const PlayerSaveData& save, const SaveManager& save_mgr, const DragRaceSession& session);
+    GhostView GhostNow(const DragRaceSession& session) const;
+    void DrawGhostGap(const DragRaceSession& session, int sw) const;
+    void StartGuidedRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
+    void DrawCoach(const DragRaceSession& session, const InputState& in, float dt, int sw);
+    void DrawGuidedOffer(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
+    void OpenReplay(const DragRaceSession& session, ParticleSystem& particles);
+    void HandleReplay(const GameDatabase& db, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles, float dt, int sw, int sh);
+    void PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent) const;
 
     void OpenChallenge(const GameDatabase& db, bool daily);
     void RollChallenge(const GameDatabase& db);
@@ -245,6 +264,25 @@ private:
     };
     ChallengeSetup challenge_;
     bool active_race_is_challenge_ = false;
+
+    int ghosts_slot_ = -1;          // saved game the ghosts were read from
+    std::vector<GhostRun> ghosts_;
+    bool use_ghost_ = true;
+    bool race_ghost_on_ = false;
+    GhostRun race_ghost_;           // the one of this run, a copy: a better run replaces the original
+    GhostRun trace_;                // the run in progress
+    float trace_last_sec_ = 0.0f;
+    float trace_last_m_ = 0.0f;
+    float ghost_gap_ = 0.0f;
+    bool ghost_beaten_ = false;
+    bool offer_guided_ = false;
+    float coach_speed_ = 1.0f;
+    RunRecorder recorder_;
+    DragRaceSession replay_;
+    bool show_replay_ = false;
+    float replay_time_ = 0.0f;
+    float replay_speed_ = 1.0f;
+    size_t replay_index_ = 0;
     int garage_cursor_ = 0;
     std::string garage_class_;   // the career sent the player here for a car of this class, empty = came from the menu
     int starter_idx_ = 0;

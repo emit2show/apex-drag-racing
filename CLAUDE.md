@@ -38,6 +38,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - `ui/ui_shop.*` — Loja de peças em três níveis (categorias, sítios do carro, peças; os sítios são `ShopSlot`), orçamento, aviso de troca de motor e melhoria automática (`AutoBuild`).
 - `ui/hud_styles.cpp` — Os velocímetros 5 a 14; os 4 primeiros estão em `ui/hud_renderer.cpp`. Cada um cabe em `HudStyleBox`, para não tapar os botões do ecrã tátil.
 - `ui/ui_challenge.cpp` — Desafio aleatório e desafio do dia, com carros emprestados (builds das carreiras por classes). O prémio é pequeno de propósito.
+- `ui/ui_replay.cpp` — Fantasma da Pista Livre (guardado em `fantasmas_N.json` por `SaveManager`), corrida guiada (`RaceRules::coached`, com `RaceSpeed()` a abrandar a física) e repetição (`physics/run_recorder.*`).
 - `ui/ui_tuning.cpp`, `ui/ui_help.cpp` — Afinação por separadores e Ajuda (textos em `data/help.json`).
 - `audio/` — Sintetizador de áudio procedural em tempo real via `AudioStream` do Raylib (harmónicos de 4 cil, 5 cil, 6 em linha, Boxer, V6, V8, V10, V12, W16 e Rotativo, escape desportivo, turbo spool, blow-off valve, screech de pneus e estouros de backfire).
 - `render/` — Renderizador vetorial/procedural 2.5D por camadas (suportando sprites PNG opcionais em `assets/`), pintura (sólida, metálica, perolada, mate), vinis multi-camada, néons com reflexo no asfalto, travões, interior/bancos/roll cage, transferência de peso/wheelie, fumo volumétrico, chamas de backfire/nitro e pista de drag detalhada.
@@ -65,6 +66,6 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder. No guião, `@NOME` vai até um mosaico e abre-o; se mudares o menu, acerta também os toques de `android/test_apk.sh`.
 
 ## Próximos passos aprovados pelo dono do jogo (27/12)
-- V0.4: fantasma do melhor tempo na Pista Livre, primeira corrida guiada e repetição no fim da corrida.
+- Feito na V0.4: fantasma, corrida guiada e repetição.
 - Depois: animações entre páginas, música nos menus, conquistas e objetivos por carro, rivais com personalidade, torneios de 8, vibração do comando, mais supercarros, elétricos, carrinhas, pickups e dragsters, carros raros ganhos aos bosses.
 - A física fica como está: alinhamento à linha, pneus que esticam e direção não são para fazer.

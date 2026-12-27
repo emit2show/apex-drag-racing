@@ -61,6 +61,7 @@ set(DRAG_SOURCES
     physics/vehicle_setup.cpp
     physics/car_class.cpp
     physics/drag_physics.cpp
+    physics/run_recorder.cpp
     physics/auto_tune.cpp
     physics/dyno_sim.cpp
     audio/engine_synth.cpp
@@ -79,6 +80,7 @@ set(DRAG_SOURCES
     ui/ui_home.cpp
     ui/ui_shop.cpp
     ui/ui_challenge.cpp
+    ui/ui_replay.cpp
     ui/ui_tiles.cpp
     ui/hud_styles.cpp
     ui/ui_setup_screens.cpp

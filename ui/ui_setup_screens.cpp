@@ -143,6 +143,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     active_race_is_bracket_ = rules.Handicap();
     active_race_is_career_ = rival != nullptr && !active_race_is_bracket_;
     active_race_is_challenge_ = false;
+    if (rival != nullptr || test) race_ghost_on_ = false;
     if (const FuelDef* fuel = db.FindFuel(car.tuning.fuel_id); fuel != nullptr && !test) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
     if (rival != nullptr) {
         active_rival_ = *rival;
@@ -150,6 +151,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     }
     reward_summary_ = RaceRewardSummary{};
     race_paused_ = false;
+    ResetTrace();
     particles.Clear();
     race_session.Initialize(db, race_car_, rival != nullptr ? &active_rival_car_ : nullptr, rival != nullptr ? rival->ai_skill : 0.8f, distance_m, rules);
     screen_ = AppScreen::RACE_ACTIVE;
@@ -157,6 +159,11 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
 
 void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles) {
     particles.Clear();
+    ResetTrace();
+    if (const GhostRun* g = use_ghost_ && GhostRace(race_session) ? FindGhost(race_car_.uid, race_session.TargetDistanceM()) : nullptr) {
+        race_ghost_ = *g;
+        race_ghost_on_ = true;
+    }
     reward_summary_ = RaceRewardSummary{};
     if (const FuelDef* fuel = db.FindFuel(race_car_.tuning.fuel_id); fuel != nullptr && !test_drive_) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
     RaceRules rules = race_session.Rules();
@@ -526,11 +533,25 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const
             if (free_day_ == 0) free_day_ = 1;
             audio.TriggerUiClick();
         }
-        DrawTextWrapped("Sem rival nem apostas. No fim tens a folha de tempos completa e uma dica sobre o que mais te atrasou.\nBoa altura para experimentar a afinação: o carro volta sempre inteiro.",
+        DrawTextWrapped("Sem rival nem apostas. No fim tens a folha de tempos e uma dica sobre o que mais te atrasou.\nO teu melhor tempo fica guardado como fantasma: corre contra ele e vê se a afinação ajudou.",
                         Rectangle{panel.x + 24.0f, panel.y + 356.0f, 520.0f, 110.0f}, 17, Color{198, 212, 236, 255});
         DrawTextFit(fuel_line, panel.x + 24.0f, panel.y + 530.0f, 16, 520.0f, Color{250, 208, 84, 255});
+        const GhostRun* ghost = FindGhost(player_car->uid, kDistances[free_run_dist_idx_].meters);
+        const std::string ghost_line = ghost == nullptr ? std::string("Fantasma: ainda não há") : use_ghost_ ? std::string(TextFormat("Fantasma: %.3f s", ghost->et_sec)) : std::string("Fantasma: desligado");
+        if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 470.0f, 260.0f, 42.0f}, (std::string(in.using_gamepad ? "[X] " : "") + ghost_line).c_str(), ghost != nullptr && use_ghost_, Color{58, 116, 190, 255}) || in.x_pressed) {
+            use_ghost_ = !use_ghost_;
+            audio.TriggerUiClick();
+        }
+        if (DrawInteractiveButton(Rectangle{panel.x + 290.0f, panel.y + 470.0f, 260.0f, 42.0f}, in.using_gamepad ? "[+] Corrida guiada" : "Corrida guiada", false, Color{58, 92, 165, 255}) || in.plus_pressed) {
+            StartGuidedRun(db, save, race_session, particles);
+            return;
+        }
         const bool go = DrawInteractiveButton(go_box, in.using_gamepad ? "[A] Ir para a pista" : "Ir para a pista", true, Color{36, 180, 92, 255});
-        if (in.confirm || go) StartRun(db, save, race_session, particles, *player_car, nullptr, kDistances[free_run_dist_idx_].meters, false, rules);
+        if (in.confirm || go) {
+            race_ghost_on_ = ghost != nullptr && use_ghost_;
+            if (race_ghost_on_) race_ghost_ = *ghost;
+            StartRun(db, save, race_session, particles, *player_car, nullptr, kDistances[free_run_dist_idx_].meters, false, rules);
+        }
         return;
     }
 

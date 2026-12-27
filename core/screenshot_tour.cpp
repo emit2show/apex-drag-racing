@@ -92,9 +92,9 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
 
 // The rest of the tour is a list of presses on the gamepad and pictures to take. One letter is one press:
 // A B X Y, U D L R on the d-pad, l r shoulders, z Z triggers, P pause, + and -; "." waits, "~" waits for the end of the race, "@" goes to a tile of the
-// menus and opens it, and anything longer is a picture
+// menus and opens it, "w20" waits twenty presses, "%" waits for slow motion, "^" for its end, and anything longer is a picture
 constexpr const char* kScript[] = {
-    ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "Y", ".", "08e_carreira_classes.png", "r", "r", "r", ".", ".", ".", ".", "08f_classe_b.png", "l", "l", "l", "A", ".", "01c_garagem_classe.png", "B", "Y", "B",
+    ".", "Y", "%", "27a_repeticao_arranque.png", "^", "%", "w6", "27b_repeticao_meta.png", "B", ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "Y", ".", "08e_carreira_classes.png", "r", "r", "r", ".", ".", ".", ".", "08f_classe_b.png", "l", "l", "l", "A", ".", "01c_garagem_classe.png", "B", "Y", "B",
     // The four pages of the main menu
     ".", "01g_menu_corrida.png", "l", "l", ".", ".", "01h_menu_comprar.png", "l", ".", ".", "01i_menu_opcoes.png",
     // Test drive from the dealership, and another gauge from the pause menu
@@ -119,11 +119,14 @@ constexpr const char* kScript[] = {
     // Challenges: the class, other cars, a run given up, and the one of the day
     "@CHALLENGE", ".", "24_desafio.png", "R", "R", "R", "D", "Y", ".", "24b_desafio.png", "A", ".", ".", ".", ".", "24c_desafio_pista.png", "P", ".", "D", "D", "D", "A", ".", "B", "@DAILY", ".", "24d_desafio_dia.png", "A", "~", ".", ".", ".", ".", "24e_desafio_resultado.png", "A", ".", "B",
     // Handicap race
-    "@FREE_RUN", ".", "07b_treino.png", "B", "@HANDICAP", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".", "B",
+    "@FREE_RUN", ".", "07b_treino.png",
+    // The guided race, then a ghost to run against
+    "+", "w12", "28a_guiada_pneus.png", "^", "%", "28b_guiada_verde.png", "^", "%", "28c_guiada_mudar.png", "~", ".", "A", ".", "@FREE_RUN", "A", "~", ".", "26a_fantasma_novo.png", "X", "w110", "26b_fantasma.png", "~", ".", "26c_fantasma_fim.png",
+    "Y", "%", "26d_repeticao.png", "B", ".", "A", ".", "@HANDICAP", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".", "B",
     // Help
     "@ADVICE", ".", "07e_ajuda_carro.png", "r", ".", "07f_ajuda.png", "r", "r", ".", "07g_ajuda.png", "l", "l", "r", "r", "r", "r", ".", "07h_ajuda.png", "B",
     // Saved games, and out through the menu
-    "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "@QUIT", "."};
+    "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
 
 MenuAction TileNamed(const std::string& name) {
     static const std::pair<const char*, MenuAction> names[] = {
@@ -297,6 +300,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
         else in.cancel = true;
     };
     size_t script_step = 0;
+    int script_wait = 0;
     int tile_presses = 0;
 
     while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 240) {
@@ -470,17 +474,28 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                     } else {
                         // "~" waits for the end of the race
                         const bool racing = step[0] == '~' && (ui_.CurrentScreen() != AppScreen::RACE_ACTIVE || race_session_.Phase() != RacePhase::FINISHED);
-                        shot_name = PressScripted(in, step);
-                        if (!racing) ++script_step;
+                        const bool too_fast = (step[0] == '%' && ui_.RaceSpeed() > 0.6f) || (step[0] == '^' && ui_.RaceSpeed() < 0.9f);
+                        const bool counting = step[0] == 'w' && ++script_wait < std::atoi(step + 1);
+                        if (step[0] == 'w') {
+                            if (!counting) script_wait = 0;
+                        } else {
+                            shot_name = PressScripted(in, step);
+                        }
+                        if (!racing && !too_fast && !counting) ++script_step;
                     }
                 }
                 if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
                     const VehicleSimState& p = race_session_.Player();
                     in.throttle = 1.0f;
-                    if (race_session_.Phase() == RacePhase::BURNOUT) in.stage_pressed = true;
+                    if (race_session_.Phase() == RacePhase::BURNOUT) {
+                        // The lesson is followed to the letter: warm tyres first
+                        const bool cold = race_session_.Rules().coached && p.tire_temp_c < race_session_.PlayerStats().optimal_tire_temp_c * 0.90f;
+                        in.brake = cold ? 1.0f : 0.0f;
+                        in.stage_pressed = !cold;
+                    }
                     if (race_session_.Phase() == RacePhase::STAGING) in.throttle = p.position_m < -0.1f ? 0.25f : 0.0f;
                     if (race_session_.Phase() == RacePhase::TREE_COUNTDOWN) in.clutch = 1.0f;
-                    if (race_session_.Phase() == RacePhase::RACING && p.rpm > p.best_shift_rpm && p.shift_timer <= 0.0f && frame % 3 == 0) in.shift_up_pressed = true;
+                    if (race_session_.Phase() == RacePhase::RACING && p.rpm > p.best_shift_rpm + (race_session_.Rules().coached ? 120.0f : 0.0f) && p.shift_timer <= 0.0f && frame % 3 == 0) in.shift_up_pressed = true;
                 }
                 break;
             case TourStage::CATALOG:
@@ -492,7 +507,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
 
         if (in.shift_up_pressed) pending_shift_up_ = true;
 
-        physics_accumulator_ += static_cast<double>(frame_dt);
+        physics_accumulator_ += static_cast<double>(frame_dt * ui_.RaceSpeed());
         while (physics_accumulator_ >= static_cast<double>(DragRaceSession::kFixedDt)) {
             if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
                 VehicleControlInput v_in;

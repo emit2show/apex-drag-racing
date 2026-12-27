@@ -83,6 +83,10 @@ TrackRenderer::~TrackRenderer() {
 }
 
 void TrackRenderer::UnloadTextures() {
+    if (ghost_picture_.id != 0) {
+        UnloadRenderTexture(ghost_picture_);
+        ghost_picture_ = RenderTexture2D{};
+    }
     if (asphalt_.id != 0) UnloadTexture(asphalt_);
     if (asphalt_streak_.id != 0) UnloadTexture(asphalt_streak_);
     asphalt_ = Texture2D{};
@@ -522,6 +526,38 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     v.speed = p_st.speed_mps;
     v.ppm = 106.0f * zoom_;
     v.anchor_x = 190.0f + lead_;
+    if (held_) {
+        v.cam_m = held_m_;
+        v.speed = 0.0f;
+        v.ppm = 92.0f;
+        v.anchor_x = 190.0f;
+        shake_ = 0.0f;
+    }
+
+    // The ghost is painted apart and then laid over the track as one see-through picture
+    const float ghost_x = v.X(ghost_.position_m) + 0.35f * v.ppm;
+    const float ghost_ppm = v.ppm * 0.80f;
+    constexpr int kGhostW = 760;
+    constexpr int kGhostH = 330;
+    constexpr float kGhostGround = 290.0f;
+    constexpr float kGhostX = 100.0f;
+    const bool ghost_visible = ghost_.car != nullptr && ghost_x > -700.0f && ghost_x < screen_w + 200.0f;
+    if (ghost_visible) {
+        if (ghost_picture_.id == 0) ghost_picture_ = LoadRenderTexture(kGhostW, kGhostH);
+        CarRenderPose pose;
+        pose.px_per_meter = ghost_ppm;
+        pose.rear_bumper_screen_x = kGhostX;
+        pose.ground_screen_y = kGhostGround;
+        pose.chassis_pitch_deg = ghost_.pitch_deg;
+        const CarDef* def = db.FindCar(ghost_.car->car_id);
+        pose.wheel_rotation_rad = ghost_.position_m / std::max(0.2f, def != nullptr ? def->chassis.tire_radius_m : 0.31f);
+        pose.headlights_on = false;
+        pose.beam = false;
+        BeginTextureMode(ghost_picture_);
+        ClearBackground(BLANK);
+        car_renderer.DrawCar(db, *ghost_.car, pose);
+        EndTextureMode();
+    }
 
     Camera2D cam{};
     cam.zoom = 1.0f + 0.012f;
@@ -551,7 +587,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     };
 
     const bool has_opp = session.HasOpponent() && opponent_car != nullptr;
-    CarRenderPose player_pose = make_pose(p_st, v.ppm, v.anchor_x, kPlayerGround);
+    CarRenderPose player_pose = make_pose(p_st, v.ppm, v.X(p_st.position_m), kPlayerGround);
     CarRenderPose opp_pose;
     const float opp_scale = 0.80f;
     if (has_opp) {
@@ -597,6 +633,10 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         particles.Draw(v.cam_m, v.ppm, v.anchor_x, -1.0e6f, kOppGround + 40.0f);
     }
 
+    if (ghost_visible) {
+        DrawTextureRec(ghost_picture_.texture, Rectangle{0.0f, 0.0f, static_cast<float>(kGhostW), -static_cast<float>(kGhostH)}, Vector2{ghost_x - kGhostX, kOppGround - kGhostGround}, Color{150, 205, 255, 130});
+    }
+
     DrawChristmasTreeOnTrack(v.X(4.75f), kDividerY + 26.0f, session.TreeLightStep(), session.PlayerRedLight());
 
     CarRenderAnchors pa = car_renderer.DrawCar(db, player_car, player_pose);
@@ -607,7 +647,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     DrawWeather(v, day.weather, true);
 
     // Air streaks and a darkened rim of the frame at speed
-    const float kmh = p_st.speed_mps * 3.6f;
+    const float kmh = v.speed * 3.6f;
     const float rush = std::clamp((kmh - 140.0f) / 180.0f, 0.0f, 1.0f) + (p_st.nitro_firing ? 0.35f : 0.0f);
     if (rush > 0.01f) {
         for (int s = 0; s < 26; ++s) {

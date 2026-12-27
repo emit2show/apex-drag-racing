@@ -700,13 +700,21 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     }
 }
 
+void DragRaceSession::ShowFrame(const RaceFrame& f) {
+    player_state_ = f.player;
+    opponent_state_ = f.opponent;
+    phase_ = f.phase;
+    tree_step_ = f.tree_step;
+    race_clock_sec_ = f.clock_sec;
+}
+
 void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInput& player_input) {
     const float dt = kFixedDt;
     VehicleControlInput ai_input = ComputeOpponentAI(dt);
     if (rules_.rival_only && phase_ == RacePhase::STAGING) player_state_.staged = true;
 
     if (phase_ == RacePhase::BURNOUT) {
-        burnout_timer_sec_ -= dt;
+        if (!rules_.coached) burnout_timer_sec_ -= dt;
         if (!rules_.rival_only) StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, true, false, player_state_);
         if (has_opponent_) {
             StepVehicle(db, opponent_car_, opponent_stats_, opponent_setup_, ai_input, true, false, opponent_state_);
@@ -787,7 +795,8 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
     const bool player_holding = !player_state_.telemetry.reaction_recorded && (player_input.brake > 0.25f || player_input.clutch > 0.50f || player_input.throttle < 0.10f);
 
     if (phase_ == RacePhase::TREE_COUNTDOWN) {
-        tree_timer_sec_ += dt;
+        // In the guided race the lights wait for the clutch and the throttle
+        if (!rules_.coached || tree_timer_sec_ > 0.3f || (player_input.clutch > 0.5f && player_input.throttle > 0.5f)) tree_timer_sec_ += dt;
         if (!rules_.rival_only) StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, false, player_holding, player_state_);
         jumped(player_state_, kGreenSec + player_delay_ - tree_timer_sec_);
         if (has_opponent_) {
