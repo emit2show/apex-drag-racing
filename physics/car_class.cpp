@@ -43,7 +43,7 @@ float IdealSeconds(const GameDatabase& db, const OwnedCar& owned) {
     const float front_share = std::clamp((def->chassis.front_weight_pct + st.front_weight_shift) / 100.0f, 0.30f, 0.70f);
     const float cg_over_wb = def->chassis.height_m * 0.385f / std::max(1.8f, def->chassis.wheelbase_m);
     const float mass = st.total_weight_kg + 75.0f;
-    const float cda = def->drag_cd * 0.82f * def->chassis.width_m * def->chassis.height_m;
+    const float cda = def->drag_cd * st.drag_mult * 0.82f * def->chassis.width_m * def->chassis.height_m;
 
     // Power that is there on average between two well timed changes
     const float boost = std::clamp(car.tuning.boost_target_bar, 0.0f, st.max_boost_bar);
@@ -55,7 +55,7 @@ float IdealSeconds(const GameDatabase& db, const OwnedCar& owned) {
         power += db.SampleEngineTorqueNm(car, rpm, boost, false) * rpm * 0.104719755f / static_cast<float>(kPoints);
     }
     power *= st.driveline_efficiency;
-    if (st.has_turbo) power *= 0.97f;
+    if (st.has_turbo) power *= 1.0f - 0.03f / st.spool_mult;
 
     const NitrousDef* nos = db.FindNitrous(car.nos_id);
     const float shot = nos != nullptr ? nos->power_kw_bonus * 1000.0f * st.driveline_efficiency * 0.95f : 0.0f;

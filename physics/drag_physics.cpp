@@ -383,7 +383,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     float target_boost = std::clamp(car.tuning.boost_target_bar, 0.0f, stats.max_boost_bar);
     if (!st.engine_blown && target_boost > 0.01f) {
         float min_ratio = (fi != nullptr && fi->type != "STOCK") ? fi->min_spool_rpm_ratio : 0.14f;
-        float spool_rate = (fi != nullptr && fi->type != "STOCK") ? fi->spool_rate : 4.2f;
+        float spool_rate = ((fi != nullptr && fi->type != "STOCK") ? fi->spool_rate : 4.2f) * stats.spool_mult;
+        min_ratio *= stats.spool_lag;
         if (stats.has_supercharger) {
             float rpm_norm = std::clamp((st.rpm - stats.idle_rpm) / std::max(1000.0f, stats.redline_rpm - stats.idle_rpm), 0.0f, 1.0f);
             float desired = target_boost * (0.25f + 0.75f * rpm_norm) * (0.2f + 0.8f * in.throttle);
@@ -406,7 +407,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
                 if (st.current_boost_bar - desired > 0.45f && in.throttle < 0.2f && st.bov_event_strength < 0.2f) {
                     st.bov_event_strength = std::clamp(st.current_boost_bar / 1.4f, 0.25f, 1.0f);
                 }
-                st.current_boost_bar += (desired - st.current_boost_bar) * std::min(1.0f, dt * 8.5f);
+                st.current_boost_bar += (desired - st.current_boost_bar) * std::min(1.0f, dt * 8.5f / stats.spool_mult);
             }
         }
     } else {
@@ -718,7 +719,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         // Hot internals, cams and mapping change the heat; so does the cooler fuel
         const MechPartDef* internals = db.FindMechPart(car.internals_id);
         const MechPartDef* fuel = db.FindMechPart(car.fuel_cooler_id);
-        const float int_heat_mult = (internals ? internals->heat_mult : 1.0f) * (fuel ? fuel->heat_mult : 1.0f);
+        const MechPartDef* stroke = db.FindMechPart(car.stroke_id);
+        const float int_heat_mult = (internals ? internals->heat_mult : 1.0f) * (fuel ? fuel->heat_mult : 1.0f) * (stroke ? stroke->heat_mult : 1.0f);
         heat_gen = (heat_gen * int_heat_mult) / std::max(0.8f, edef->thermal_capacity);
 
         // Radiators only help with air going through them

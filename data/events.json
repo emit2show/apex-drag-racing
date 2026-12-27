@@ -193,6 +193,22 @@
    "prize": 300
   },
   {
+   "id": "restored1",
+   "name": "Segunda vida",
+   "text": "Leva um carro estragado até sair da oficina",
+   "counter": "restored",
+   "at_least": 1,
+   "prize": 800
+  },
+  {
+   "id": "restored5",
+   "name": "Mãos de ouro",
+   "text": "Recupera 5 carros estragados",
+   "counter": "restored",
+   "at_least": 5,
+   "prize": 5000
+  },
+  {
    "id": "photo1",
    "name": "Para emoldurar",
    "text": "Tira uma fotografia no modo fotografia",
@@ -529,6 +545,69 @@
    "cash_bet": 60000,
    "cash_reward": 120000,
    "ai_skill": 0.95
+  }
+ ],
+ "faults": [
+  {
+   "id": "lights",
+   "text": "Faróis e para-choques partidos",
+   "races": 1
+  },
+  {
+   "id": "brakes",
+   "text": "Travões agarrados",
+   "races": 1
+  },
+  {
+   "id": "clutch",
+   "text": "Embraiagem queimada",
+   "races": 2
+  },
+  {
+   "id": "wiring",
+   "text": "Instalação elétrica roída por ratos",
+   "races": 2
+  },
+  {
+   "id": "turbo",
+   "text": "Turbo partido",
+   "races": 2,
+   "needs": "boost"
+  },
+  {
+   "id": "gearbox",
+   "text": "Caixa sem duas mudanças",
+   "races": 3
+  },
+  {
+   "id": "gasket",
+   "text": "Junta da cabeça queimada",
+   "races": 3
+  },
+  {
+   "id": "rust",
+   "text": "Fundo podre de ferrugem",
+   "races": 4
+  },
+  {
+   "id": "side",
+   "text": "Batido de lado, com a porta para dentro",
+   "races": 4
+  },
+  {
+   "id": "seized",
+   "text": "Motor gripado",
+   "races": 5
+  },
+  {
+   "id": "rod",
+   "text": "Biela a sair pelo bloco",
+   "races": 6
+  },
+  {
+   "id": "frame",
+   "text": "Chassis torto de um acidente",
+   "races": 7
   }
  ]
 }

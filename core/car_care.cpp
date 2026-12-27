@@ -103,6 +103,9 @@ float GameDatabase::KnockExcess(const OwnedCar& owned, float boost_bar, bool nit
     if (nitro_active) {
         if (const NitrousDef* nos = FindNitrous(owned.nos_id)) need += nos->power_kw_bonus * 0.022f;
     }
+    if (const MechPartDef* spark = FindMechPart(owned.ignition_id)) need -= spark->octane_bonus;
+    // Water and methanol are only sprayed with the turbo working
+    if (const MechPartDef* water = FindMechPart(owned.water_id)) need -= water->octane_bonus * std::clamp(boost_bar / 0.6f, 0.0f, 1.0f);
     return need - fuel->octane;
 }
 

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <string>
 
 namespace drag {
@@ -14,16 +15,31 @@ namespace drag {
 // Places of the car where a part goes. Several of them share a picture and a description
 enum ShopSlot : int {
     kIntake = 0, kExhaust, kCams, kInternals, kEcu, kWeight, kBrakes, kClutch, kTires, kAspiration, kNitro, kEngine, kGearbox, kDrive,
-    kIntercooler, kOilCooler, kFuelCooler, kDifferential, kSuspension, kWheelieBar, kBooster
+    kIntercooler, kOilCooler, kFuelCooler, kDifferential, kSuspension, kWheelieBar, kBooster,
+    kHead, kStroke, kIgnition, kPulleys, kWastegate, kWaterMeth, kDriveshaft, kTractionBars, kUndertray, kShifter
 };
 
 inline int ArtOf(int slot) {
     if (slot >= kIntercooler && slot <= kFuelCooler) return 14;
     if (slot >= kDifferential && slot <= kWheelieBar) return 15;
-    return slot == kBooster ? static_cast<int>(kAspiration) : slot;
+    switch (slot) {
+        case kBooster:
+        case kWastegate: return kAspiration;
+        case kHead: return kCams;
+        case kStroke: return kInternals;
+        case kIgnition: return kEcu;
+        case kPulleys: return kIntake;
+        case kWaterMeth: return 14;
+        case kDriveshaft: return kDrive;
+        case kTractionBars: return 15;
+        case kUndertray: return kWeight;
+        case kShifter: return kGearbox;
+        default: return slot;
+    }
 }
 
 inline std::string GetComponentBriefDescription(int slot, const GameDatabase& db, const std::string& item_id) {
+    if (const MechPartDef* written = db.FindMechPart(item_id); written != nullptr && !written->text.empty()) return written->text;
     switch (ArtOf(slot)) {
         case 0: {
             const MechPartDef* mp = db.FindMechPart(item_id);
@@ -280,6 +296,9 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
 }
 
 
+// Lines of the bill for the parts of kMechSlots are numbered from here on
+inline constexpr int kMechCartKind = 100;
+
 struct CartLineItem {
     std::string category;
     std::string label;
@@ -290,33 +309,17 @@ struct CartLineItem {
 
 inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const OwnedCar& orig, const OwnedCar& draft) {
     std::vector<CartLineItem> items;
-    struct MechSlot { const char* cat; const std::string* o; const std::string* d; int kind; };
-    const MechSlot mslots[15] = {
-        {"Admissão",   &orig.intake_id,    &draft.intake_id,    0},
-        {"Escape",     &orig.exhaust_id,   &draft.exhaust_id,   1},
-        {"Cames",      &orig.camshaft_id,  &draft.camshaft_id,  2},
-        {"Pistões",    &orig.internals_id, &draft.internals_id, 3},
-        {"ECU",        &orig.ecu_id,       &draft.ecu_id,       4},
-        {"Peso",       &orig.weight_id,    &draft.weight_id,    5},
-        {"Travões",    &orig.brakes_id,    &draft.brakes_id,    6},
-        {"Embraiagem", &orig.clutch_id,    &draft.clutch_id,    7},
-        {"Pneus",      &orig.tires_id,     &draft.tires_id,     8},
-        {"Intercooler", &orig.intercooler_id, &draft.intercooler_id, 15},
-        {"Radiador óleo", &orig.oil_cooler_id, &draft.oil_cooler_id, 16},
-        {"Rad. combustível", &orig.fuel_cooler_id, &draft.fuel_cooler_id, 17},
-        {"Diferencial", &orig.diff_id, &draft.diff_id, 40},
-        {"Suspensão", &orig.suspension_id, &draft.suspension_id, 41},
-        {"Anti-cavalinho", &orig.wheelie_id, &draft.wheelie_id, 42},
-    };
-    // Slots 0 to 4, the coolers and the turbo belong to the engine: another engine needs its own
+    // The parts of the engine stay with it: another engine needs its own
     const bool new_engine = draft.engine_id != orig.engine_id;
-    for (const auto& ms : mslots) {
-        const bool engine_part = ms.kind <= 4 || (ms.kind >= 15 && ms.kind <= 17);
-        const std::string key = engine_part ? OwnedCar::EnginePartKey(draft.engine_id, *ms.d) : *ms.d;
-        if ((*ms.d != *ms.o || (engine_part && new_engine)) && orig.unlocked_items.count(key) == 0) {
-            const MechPartDef* mp = db.FindMechPart(*ms.d);
+    for (size_t i = 0; i < std::size(kMechSlots); ++i) {
+        const MechSlot& ms = kMechSlots[i];
+        const std::string& now = draft.*ms.car;
+        const bool engine_part = ms.kit != nullptr;
+        const std::string key = engine_part ? OwnedCar::EnginePartKey(draft.engine_id, now) : now;
+        if ((now != orig.*ms.car || (engine_part && new_engine)) && orig.unlocked_items.count(key) == 0) {
+            const MechPartDef* mp = db.FindMechPart(now);
             if (mp && mp->price > 0) {
-                items.push_back(CartLineItem{ms.cat, mp->name, key, mp->price, ms.kind});
+                items.push_back(CartLineItem{ms.label, mp->name, key, mp->price, kMechCartKind + static_cast<int>(i)});
             }
         }
     }
@@ -462,16 +465,15 @@ inline OwnedCar WithEngine(const GameDatabase& db, const OwnedCar& owned, const 
 
 inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCar& draft, int slot_kind) {
     const EngineKit kit = orig.KitOf(draft.engine_id);
+    if (slot_kind >= kMechCartKind) {
+        const MechSlot& ms = kMechSlots[static_cast<size_t>(slot_kind - kMechCartKind)];
+        const float before = db.ComputeCarStats(draft).redline_rpm;
+        draft.*ms.car = ms.kit != nullptr ? kit.*ms.kit : orig.*ms.car;
+        // The final drive had been changed along with the revs of the engine
+        if (ms.car == &OwnedCar::stroke_id) draft.tuning.final_drive = std::clamp(draft.tuning.final_drive * db.ComputeCarStats(draft).redline_rpm / std::max(1000.0f, before), 1.9f, 7.0f);
+        return;
+    }
     switch (slot_kind) {
-        case 0: draft.intake_id = kit.intake_id; break;
-        case 1: draft.exhaust_id = kit.exhaust_id; break;
-        case 2: draft.camshaft_id = kit.camshaft_id; break;
-        case 3: draft.internals_id = kit.internals_id; break;
-        case 4: draft.ecu_id = kit.ecu_id; break;
-        case 5: draft.weight_id = orig.weight_id; break;
-        case 6: draft.brakes_id = orig.brakes_id; break;
-        case 7: draft.clutch_id = orig.clutch_id; break;
-        case 8: draft.tires_id = orig.tires_id; break;
         case 9: {
             draft.fi_id = kit.fi_id;
             const EngineDef* eng = db.FindEngine(draft.engine_id);
@@ -489,12 +491,6 @@ inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCa
             draft.tuning.final_drive = orig.tuning.final_drive;
             break;
         case 13: draft.drive = orig.drive; break;
-        case 15: draft.intercooler_id = kit.intercooler_id; break;
-        case 16: draft.oil_cooler_id = kit.oil_cooler_id; break;
-        case 17: draft.fuel_cooler_id = kit.fuel_cooler_id; break;
-        case 40: draft.diff_id = orig.diff_id; break;
-        case 41: draft.suspension_id = orig.suspension_id; break;
-        case 42: draft.wheelie_id = orig.wheelie_id; break;
         case 20: draft.bodykit_preset = orig.bodykit_preset; break;
         case 21: draft.front_bumper_style = orig.front_bumper_style; break;
         case 22: draft.rear_bumper_style = orig.rear_bumper_style; break;
@@ -515,13 +511,8 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
     out_base_val = static_cast<int>(std::round((cdef ? cdef->price : 5000) * 0.70));
 
     int upg_sum = 0;
-    const std::string mids[15] = {
-        oc.intake_id, oc.exhaust_id, oc.camshaft_id, oc.internals_id,
-        oc.ecu_id, oc.weight_id, oc.brakes_id, oc.clutch_id, oc.tires_id,
-        oc.intercooler_id, oc.oil_cooler_id, oc.fuel_cooler_id, oc.diff_id, oc.suspension_id, oc.wheelie_id
-    };
-    for (const auto& pid : mids) {
-        if (const MechPartDef* mp = db.FindMechPart(pid)) upg_sum += mp->price;
+    for (const MechSlot& ms : kMechSlots) {
+        if (const MechPartDef* mp = db.FindMechPart(oc.*ms.car)) upg_sum += mp->price;
     }
     if (const ForcedInductionDef* fi = db.FindForcedInduction(oc.fi_id)) upg_sum += fi->price;
     if (const NitrousDef* nos = db.FindNitrous(oc.nos_id)) upg_sum += nos->price;
@@ -536,8 +527,9 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
         if (engine == oc.engine_id) continue;
         const EngineDef* eng = db.FindEngine(engine);
         if (eng != nullptr && cdef && engine != cdef->stock_engine_id) upg_sum += eng->swap_price;
-        for (const std::string* pid : {&k.intake_id, &k.exhaust_id, &k.camshaft_id, &k.internals_id, &k.ecu_id, &k.intercooler_id, &k.oil_cooler_id, &k.fuel_cooler_id}) {
-            if (const MechPartDef* mp = db.FindMechPart(*pid)) upg_sum += mp->price;
+        for (const MechSlot& ms : kMechSlots) {
+            const MechPartDef* mp = ms.kit != nullptr ? db.FindMechPart(k.*ms.kit) : nullptr;
+            if (mp != nullptr) upg_sum += mp->price;
         }
         if (const ForcedInductionDef* fi = db.FindForcedInduction(k.fi_id)) upg_sum += fi->price;
     }

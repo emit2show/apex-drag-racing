@@ -101,8 +101,9 @@ constexpr const char* kScript[] = {
     "@MY_CARS", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "@DEALER", "D", "D", "X", "X", "X", ".", "02d_classe.png", "X", "X", "X", "X", "D", "D", "Y", ".", "02b_testar.png", "D", "A",
     ".", ".", ".", ".", ".", ".", "02c_teste.png", "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
     // The shop: categories, places and parts
-    "@UPGRADES", ".", "03_melhorias.png", "@MECH", ".", "03a_loja.png", "A", ".", "03b_motor.png", "A", "L", ".", "03c_admissao.png", "l", ".", "03d_nitro.png", "l", "l", "l", "l", ".", "03e_turbos.png", "B", "r", ".", "03f_plataforma.png",
-    "r", ".", "03g_transmissao.png", "R", "A", "D", "D", ".", "03h_caixas.png", "B", "r", "A", "R", ".", "03i_pneus.png", "B", "r", ".", "03j_conversao.png", "R", "A", "R", ".", "03k_aspiracao.png", "r", "R", ".", "03l_tracao.png",
+    "@UPGRADES", ".", "03_melhorias.png", "@MECH", ".", "03a_loja.png", "A", ".", "03b_motor.png", "A", "L", ".", "03c_admissao.png", "l", ".", "03d_nitro.png", "l", "l", "l", "l", "l", ".", "03d_cilindrada.png", "l", "l", ".", "03d_agua.png", "l", "l", ".", "03d_coletor.png", "l", ".", "03e_turbos.png",
+    "B", "D", "D", "D", ".", "03e_motor_fim.png", "r", ".", "03f_plataforma.png", "R", "R", "A", "R", "R", ".", "03f_barras.png", "B",
+    "r", ".", "03g_transmissao.png", "R", "R", "A", "R", "R", ".", "03g_comando.png", "B", "L", "A", "D", "D", ".", "03h_caixas.png", "B", "r", "A", "R", ".", "03i_pneus.png", "B", "r", ".", "03j_conversao.png", "R", "A", "R", ".", "03k_aspiracao.png", "r", "R", ".", "03l_tracao.png",
     // Engine swap: the parts of the old engine must not follow
     "r", ".", "03m_motores.png", "R", "R", "R", "R", "R", ".", "03n_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03o_motores_vtec.png", "A", ".", "03p_aviso_motor.png", "A", ".", "03q_motor_novo.png", "-", ".", "03r_orcamento.png", "B", "+", "B", "B", "B",
     // The build made by the game, seen and thrown away
@@ -131,7 +132,7 @@ constexpr const char* kScript[] = {
     "@STREET", "w6", "31a_clandestinas.png", "D", "D", "D", "R", "R", "R", "R", ".", "31b_carro_contra_carro.png", "L", "L", "L", "U", "U", "U", "A", "~", ".", "31c_clandestinas_folha.png", "A", ".", "B", ".", ".",
     // From a rolling start
     "@ROLL", "w6", "32a_lancado.png", "R", ".", "A", "w22", "32b_buzinas.png", "w36", "32c_lancado.png", "&", "w9", "32d_paraquedas.png", "~", ".", "32e_lancado_folha.png", "A", ".", "B", ".", ".",
-    "@USED_CARS", "w6", "33a_usados.png", "D", ".", "A", ".", "33b_comprado.png", "B", ".", ".",
+    "@USED_CARS", "w6", "33a_usados.png", "D", ".", "A", ".", "33b_comprado.png", "U", "U", ".", "33c_estragado.png", "A", ".", ".", "33d_na_oficina.png", "B", ".", ".", "@MY_CARS", "D", "D", "D", ".", "33e_garagem_oficina.png", "B", ".", ".", "@CHALLENGE", "w5", "A", "~", ".", "33f_folha_oficina.png", "B", ".", "B", ".", ".",
     "@RECORDS", "w6", "34a_trofeus.png", "r", ".", "34b_recordes.png", "r", ".", "A", "R", "A", "D", "A", ".", "34c_codigos.png", "B", "B", "B", "B", ".", ".",
     "@PHOTO", "w9", "35a_foto_parado.png", "D", "D", "D", "R", "w9", "35b_foto_burnout.png", "R", "w9", "35c_foto_arranque.png", "R", "R", "w9", "35d_foto_nitro.png", "Y", ".", "35e_foto_sem_menus.png", "Y", ".", "A", ".", ".", "35f_foto_guardada.png", "B", ".", ".",
     // The options, the buttons of the touch screen, and into the beams by hand

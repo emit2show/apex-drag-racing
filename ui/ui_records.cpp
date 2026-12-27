@@ -52,6 +52,10 @@ void UiScreens::CountRun(const GameDatabase& db, PlayerSaveData& save, const Dra
     const TelemetryData& t = p.telemetry;
     if (test_drive_) return;
     std::map<std::string, int>& c = save.counters;
+    // The mechanics work while the player races
+    if (session.HasOpponent()) {
+        for (WorkshopCar& w : save.workshop) w.races_left = std::max(0, w.races_left - 1);
+    }
     const bool clean = p.finished && !t.false_start_red_light;
     const bool borrowed = active_race_is_challenge_;
     const bool roll = race_event_ == RaceEvent::ROLL;

@@ -166,8 +166,8 @@ void UiScreens::DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& ca
     }
     auto names = [&](const EngineKit& k) {
         std::vector<std::string> out;
-        for (const std::string* id : {&k.intake_id, &k.exhaust_id, &k.camshaft_id, &k.internals_id, &k.ecu_id, &k.intercooler_id, &k.oil_cooler_id, &k.fuel_cooler_id}) {
-            const MechPartDef* mp = db.FindMechPart(*id);
+        for (const MechSlot& slot : kMechSlots) {
+            const MechPartDef* mp = slot.kit != nullptr ? db.FindMechPart(k.*slot.kit) : nullptr;
             if (mp != nullptr && mp->stage > 0) out.push_back(mp->name);
         }
         const ForcedInductionDef* fi = db.FindForcedInduction(k.fi_id);
@@ -191,8 +191,10 @@ void UiScreens::DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& ca
         DrawText(title, static_cast<int>(r.x + 16), static_cast<int>(r.y + 14), 16, c);
         DrawTextFit(eng.code + "  " + TextFormat("%.0f CV", eng.peak_hp), r.x + 16.0f, r.y + 38.0f, 21, r.width - 32.0f, RAYWHITE);
         float y = r.y + 74.0f;
-        for (const auto& p : parts) {
-            DrawTextFit("• " + p, r.x + 16.0f, y, 16, r.width - 32.0f, Color{205, 218, 240, 255});
+        constexpr size_t kMost = 9;
+        for (size_t i = 0; i < std::min(parts.size(), kMost); ++i) {
+            const bool more = i + 1 == kMost && parts.size() > kMost;
+            DrawTextFit(more ? std::string(TextFormat("e mais %zu", parts.size() - i)) : "• " + parts[i], r.x + 16.0f, y, 16, r.width - 32.0f, Color{205, 218, 240, 255});
             y += parts.size() > 6 ? 20.0f : 29.0f;
         }
         if (parts.empty()) DrawTextFit(none, r.x + 16.0f, y, 16, r.width - 32.0f, Color{165, 180, 205, 255});
@@ -235,9 +237,9 @@ struct ShopPlace {
 };
 
 constexpr ShopPlace kCategories[6] = {
-    {"MOTOR", "Tudo o que faz o motor respirar e aguentar: admissão, escape, cames, internos, ECU, turbo e nitro."},
-    {"PLATAFORMA E CONDUÇÃO", "Travões, suspensão, barra anti-cavalinho e peso."},
-    {"TRANSMISSÃO", "Embraiagem, caixa e diferencial: como a força chega às rodas."},
+    {"MOTOR", "Tudo o que faz o motor respirar e aguentar: admissão, escape, cabeça, cilindrada, ECU, turbo e nitro."},
+    {"PLATAFORMA E CONDUÇÃO", "Travões, suspensão, barras de tração, fundo plano e peso."},
+    {"TRANSMISSÃO", "Embraiagem, caixa, comando, diferencial e veios: como a força chega às rodas."},
     {"PNEUS E JANTES", "O que toca no asfalto. Sem isto, mais cavalos só fazem fumo."},
     {"AERODINÂMICA E ASPETO", "Kits, para-choques, capô, aileron e interior."},
     {"CONVERSÃO", "Trocar de motor, dar-lhe turbo ou compressor, ou mudar as rodas que puxam."},
@@ -277,19 +279,29 @@ std::string PictureOf(const GameDatabase& db, const OwnedCar& car, int slot, con
     return from == "NA" ? "intake_stock" : from == "SUPERCHARGER" ? "fi_sc_sport" : from == "TURBO" ? "fi_single_street" : "fi_twin_street";
 }
 
+// Some places only make sense in some engines
+bool Offered(const GameDatabase& db, const OwnedCar& car, int slot) {
+    const std::string kind = BoostKind(db, car);
+    if (slot == kWastegate) return kind == "SINGLE_TURBO" || kind == "TWIN_TURBO";
+    if (slot == kBooster || slot == kIntercooler || slot == kWaterMeth) return kind != "STOCK";
+    if (slot == kHead || slot == kStroke) {
+        const EngineDef* e = db.FindEngine(car.engine_id);
+        return e == nullptr || e->layout != "ROTARY";
+    }
+    return true;
+}
+
 std::vector<int> PlacesOf(const GameDatabase& db, const OwnedCar& car, int category) {
     switch (category) {
         case 0: {
-            std::vector<int> out = {kIntake, kExhaust, kCams, kInternals, kEcu};
-            if (Boosted(db, car)) {
-                out.push_back(kBooster);
-                out.push_back(kIntercooler);
+            std::vector<int> out;
+            for (int slot : {kIntake, kExhaust, kCams, kInternals, kEcu, kBooster, kWastegate, kIntercooler, kWaterMeth, kHead, kStroke, kIgnition, kPulleys, kOilCooler, kFuelCooler, kNitro}) {
+                if (Offered(db, car, slot)) out.push_back(slot);
             }
-            out.insert(out.end(), {kOilCooler, kFuelCooler, kNitro});
             return out;
         }
-        case 1: return {kBrakes, kSuspension, kWheelieBar, kWeight};
-        case 2: return {kClutch, kGearbox, kDifferential};
+        case 1: return {kBrakes, kSuspension, kTractionBars, kWheelieBar, kUndertray, kWeight};
+        case 2: return {kClutch, kGearbox, kShifter, kDifferential, kDriveshaft};
         case 3: return {kTires, kRims};
         case UiScreens::kConversion: return {kEngine, kAspiration, kDrive};
         default: return {};
@@ -322,29 +334,33 @@ ShopPlace NameOf(const GameDatabase& db, const OwnedCar& car, int slot) {
             const std::string kind = BoostKind(db, car);
             return {kind == "SUPERCHARGER" ? "COMPRESSOR" : (kind == "TWIN_TURBO" ? "TURBOS" : "TURBO"), "O mesmo sistema, em tamanhos maiores."};
         }
+        case kHead: return {"CABEÇA DO MOTOR", "As condutas e as válvulas por onde o motor respira."};
+        case kStroke: return {"CILINDRADA", "Um motor maior no mesmo bloco: mais binário, menos rotação."};
+        case kIgnition: return {"IGNIÇÃO", "A faísca que queima a mistura toda e afasta a detonação."};
+        case kPulleys: return {"ACESSÓRIOS", "O que o motor arrasta sem precisar: polias, bomba e alternador."};
+        case kWastegate: return {"COLETOR DO TURBO", "Faz o turbo acordar mais cedo."};
+        case kWaterMeth: return {"ÁGUA-METANOL", "Arrefece a mistura e deixa subir a pressão."};
+        case kDriveshaft: return {"VEIOS", "Menos força perdida entre a caixa e as rodas."};
+        case kTractionBars: return {"BARRAS DE TRAÇÃO", "Não deixam as rodas saltar no arranque."};
+        case kUndertray: return {"FUNDO PLANO", "Menos ar a travar o carro. Rende na milha."};
+        case kShifter: return {"COMANDO DA CAIXA", "Passagens mais rápidas, seja qual for a caixa."};
         case kRims: return {"JANTES", "Estilo, tamanho e cor, na oficina visual."};
         default: return {"", ""};
     }
 }
 
-struct PartSlot {
-    const char* category;
-    std::string OwnedCar::*id;
-    bool of_engine;              // stays with the engine when it leaves the car
-};
-
-const PartSlot* SimpleSlot(int slot) {
-    static const std::map<int, PartSlot> slots = {
-        {kIntake, {"intake", &OwnedCar::intake_id, true}},           {kExhaust, {"exhaust", &OwnedCar::exhaust_id, true}},
-        {kCams, {"camshaft", &OwnedCar::camshaft_id, true}},         {kInternals, {"internals", &OwnedCar::internals_id, true}},
-        {kEcu, {"ecu", &OwnedCar::ecu_id, true}},                    {kWeight, {"weight_reduction", &OwnedCar::weight_id, false}},
-        {kBrakes, {"brakes", &OwnedCar::brakes_id, false}},          {kClutch, {"clutch", &OwnedCar::clutch_id, false}},
-        {kTires, {"tires", &OwnedCar::tires_id, false}},             {kIntercooler, {"intercooler", &OwnedCar::intercooler_id, true}},
-        {kOilCooler, {"oil_cooler", &OwnedCar::oil_cooler_id, true}}, {kFuelCooler, {"fuel_cooler", &OwnedCar::fuel_cooler_id, true}},
-        {kDifferential, {"differential", &OwnedCar::diff_id, false}}, {kSuspension, {"suspension", &OwnedCar::suspension_id, false}},
-        {kWheelieBar, {"wheelie_bar", &OwnedCar::wheelie_id, false}}};
-    const auto it = slots.find(slot);
-    return it == slots.end() ? nullptr : &it->second;
+const MechSlot* SimpleSlot(int slot) {
+    static const std::map<int, std::string> categories = {
+        {kIntake, "intake"}, {kExhaust, "exhaust"}, {kCams, "camshaft"}, {kInternals, "internals"}, {kEcu, "ecu"}, {kWeight, "weight_reduction"}, {kBrakes, "brakes"}, {kClutch, "clutch"}, {kTires, "tires"},
+        {kIntercooler, "intercooler"}, {kOilCooler, "oil_cooler"}, {kFuelCooler, "fuel_cooler"}, {kDifferential, "differential"}, {kSuspension, "suspension"}, {kWheelieBar, "wheelie_bar"},
+        {kHead, "head"}, {kStroke, "stroke"}, {kIgnition, "ignition"}, {kPulleys, "pulleys"}, {kWastegate, "wastegate"}, {kWaterMeth, "water_meth"}, {kDriveshaft, "driveshaft"},
+        {kTractionBars, "traction_bars"}, {kUndertray, "undertray"}, {kShifter, "shifter"}};
+    const auto it = categories.find(slot);
+    if (it == categories.end()) return nullptr;
+    for (const MechSlot& s : kMechSlots) {
+        if (it->second == s.category) return &s;
+    }
+    return nullptr;
 }
 
 OwnedCar WithBooster(const GameDatabase& db, const OwnedCar& draft, const ForcedInductionDef& fi) {
@@ -365,13 +381,21 @@ std::vector<ShopEntry> EntriesOf(const GameDatabase& db, const OwnedCar& saved, 
     std::vector<ShopEntry> out;
     const CarDef* cdef = db.FindCar(draft.car_id);
     const bool same_engine = saved.engine_id == draft.engine_id;
-    if (const PartSlot* s = SimpleSlot(slot)) {
+    if (const MechSlot* s = SimpleSlot(slot)) {
+        const bool of_engine = s->kit != nullptr;
         for (const MechPartDef* mp : db.GetMechPartsByCategory(s->category)) {
             OwnedCar pv = draft;
-            pv.*(s->id) = mp->id;
-            const bool fitted = saved.*(s->id) == mp->id && (!s->of_engine || same_engine);
-            const bool owned = mp->price == 0 || fitted || (s->of_engine ? saved.OwnsEnginePart(draft.engine_id, mp->id) : saved.unlocked_items.count(mp->id) > 0);
-            out.push_back({mp->id, mp->name, mp->price, draft.*(s->id) == mp->id, owned, pv});
+            pv.*(s->car) = mp->id;
+            if (slot == kStroke && draft.*(s->car) != mp->id) {
+                // An engine that revs less has to be launched lower, and needs a longer final drive for the same speeds
+                const float before = db.ComputeCarStats(draft).redline_rpm;
+                const float after = db.ComputeCarStats(pv).redline_rpm;
+                pv.tuning.launch_control_rpm = std::min(pv.tuning.launch_control_rpm, std::floor((after - 300.0f) / 100.0f) * 100.0f);
+                pv.tuning.final_drive = std::clamp(draft.tuning.final_drive * after / std::max(1000.0f, before), 1.9f, 7.0f);
+            }
+            const bool fitted = saved.*(s->car) == mp->id && (!of_engine || same_engine);
+            const bool owned = mp->price == 0 || fitted || (of_engine ? saved.OwnsEnginePart(draft.engine_id, mp->id) : saved.unlocked_items.count(mp->id) > 0);
+            out.push_back({mp->id, mp->name, mp->price, draft.*(s->car) == mp->id, owned, pv});
         }
         return out;
     }
@@ -481,12 +505,23 @@ Gain GainOf(const GameDatabase& db, int slot, const std::string& id, const Owned
         case kBrakes: return tell((sb.brake_force_n / std::max(1000.0f, sa.brake_force_n) - 1.0f) * 100.0f, 0.5f, "%+.0f%% travagem", false);
         case kTires: return tell((sb.base_tire_grip / std::max(0.5f, sa.base_tire_grip) - 1.0f) * 100.0f, 0.5f, "%+.0f%% aderência", false);
         case kClutch:
+        case kShifter:
         case kGearbox: return tell((sb.shift_duration_sec - sa.shift_duration_sec) * 1000.0f, 0.9f, "%+.0f ms", true);
         case kDifferential: return tell((sb.diff_gain - sa.diff_gain) * 100.0f, 0.05f, "%+.1f%% tração", false);
+        case kTractionBars: return tell((sb.base_tire_grip / std::max(0.5f, sa.base_tire_grip) - 1.0f) * 100.0f, 0.05f, "%+.1f%% aderência", false);
+        case kUndertray: return tell((sb.drag_mult / std::max(0.1f, sa.drag_mult) - 1.0f) * 100.0f, 0.05f, "%+.1f%% de ar", true);
+        case kWastegate: return tell((sb.spool_mult / std::max(0.1f, sa.spool_mult) - 1.0f) * 100.0f, 0.5f, "%+.0f%% resposta", false);
+        case kIgnition:
+        case kWaterMeth: {
+            const MechPartDef* from = db.FindMechPart(slot == kIgnition ? a.ignition_id : a.water_id);
+            const MechPartDef* to = db.FindMechPart(slot == kIgnition ? b.ignition_id : b.water_id);
+            return tell((to != nullptr ? to->octane_bonus : 0.0f) - (from != nullptr ? from->octane_bonus : 0.0f), 0.05f, "%+.1f octanas", false);
+        }
         case kIntercooler:
         case kOilCooler:
         case kFuelCooler: return tell(HeatOf(db, b, sb) - HeatOf(db, a, sa), 0.5f, "%+.0f%% calor", true);
         case kInternals: return tell(sb.max_safe_temp_c - sa.max_safe_temp_c, 0.5f, "%+.0f°C de limite", false);
+        case kDriveshaft:
         case kDrive: return tell((1.0f - sb.driveline_efficiency - (1.0f - sa.driveline_efficiency)) * 100.0f, 0.05f, "%+.1f%% perdas", true);
         case kNitro: {
             if (id.rfind("bottles_", 0) == 0) return tell(static_cast<float>(b.nos_bottles - a.nos_bottles), 0.5f, "%+.0f jatos", false);
@@ -510,7 +545,7 @@ std::array<Rating, 6> RatingsOf(const GameDatabase& db, const OwnedCar& car, con
     auto ten = [](float v) { return std::clamp(v, 0.0f, 1.0f) * 10.0f; };
     const float push = drive == "AWD" ? 1.0f : (drive == "RWD" ? 0.88f : 0.74f);
     const float ton = st.peak_hp / std::max(400.0f, st.total_weight_kg) * 1000.0f;
-    return {{{"Velocidade", ten((std::cbrt(st.peak_hp * st.driveline_efficiency) - 3.4f) / 9.6f)},
+    return {{{"Velocidade", ten((std::cbrt(st.peak_hp * st.driveline_efficiency / st.drag_mult) - 3.4f) / 9.6f)},
              {"Aceleração", ten(std::log(std::max(1.0f, ton / 55.0f)) / 3.7f)},
              {"Arranque", ten((st.base_tire_grip * (1.0f + st.diff_gain) * push - 0.62f) / 1.35f)},
              {"Passagens", ten(1.0f - (st.shift_duration_sec - 0.03f) / 0.40f)},
@@ -777,6 +812,16 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     const float tw = (grid.width - gap * 2.0f) / 3.0f;
     auto cell = [&](int i, float h) { return Rectangle{grid.x + static_cast<float>(i % kCols) * (tw + gap), grid.y + static_cast<float>(i / kCols) * (h + gap), tw, h}; };
 
+    // More rows than fit: a mark on the side, and buttons for the finger
+    auto scroll_bar = [&](int rows, int visible, int first, int& at) {
+        if (rows <= visible) return;
+        const float track = grid.height * static_cast<float>(visible) / static_cast<float>(rows);
+        DrawRectangleRec(Rectangle{grid.x + grid.width + 4.0f, grid.y, 4.0f, grid.height}, Color{255, 255, 255, 30});
+        DrawRectangleRec(Rectangle{grid.x + grid.width + 4.0f, grid.y + (grid.height - track) * static_cast<float>(first) / static_cast<float>(rows - visible), 4.0f, track}, tile::kAmber);
+        if (raw_in.using_gamepad) return;
+        if (DrawInteractiveButton(Rectangle{grid.x + grid.width - 108.0f, 64.0f, 50.0f, 34.0f}, "▲", false)) at = std::max(0, at - kCols * (visible - 1));
+        if (DrawInteractiveButton(Rectangle{grid.x + grid.width - 52.0f, 64.0f, 50.0f, 34.0f}, "▼", false)) at = std::min(count - 1, at + kCols * (visible - 1));
+    };
     if (!engines) DrawRectangleRec(Rectangle{grid.x - 8.0f, 58.0f, grid.width + 18.0f, grid.y + grid.height + 6.0f - 58.0f}, Color{9, 11, 17, 226});
     DrawRibbon(path, grid.x, 64.0f, 32.0f);
     if (shop_level_ > 0 && raw_in.using_gamepad) DrawText("[L] [R]", static_cast<int>(grid.x + grid.width) - MeasureText("[L] [R]", 16), 72, 16, kSoft);
@@ -809,12 +854,15 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             shop_cursor_ = 0;
         }
     } else if (shop_level_ == 1) {
-        const int rows = std::max(2, (count + kCols - 1) / kCols);
-        const float h = std::min(170.0f, (grid.height - gap * static_cast<float>(rows - 1)) / static_cast<float>(rows));
+        constexpr int kPlaceRows = 4;
+        const int rows = (count + kCols - 1) / kCols;
+        const int seen = std::clamp(rows, 2, kPlaceRows);
+        const float h = std::min(170.0f, (grid.height - gap * static_cast<float>(seen - 1)) / static_cast<float>(seen));
+        const int first = std::clamp(shop_cursor_ / kCols - kPlaceRows / 2, 0, std::max(0, rows - kPlaceRows));
         int open = in.confirm ? shop_cursor_ : -1;
-        for (int i = 0; i < count; ++i) {
+        for (int i = first * kCols; i < std::min(count, (first + kPlaceRows) * kCols); ++i) {
             const int slot = places[static_cast<size_t>(i)];
-            const Rectangle r = cell(i, h);
+            const Rectangle r = cell(i - first * kCols, h);
             if (over(r) && tapped) shop_cursor_ = open = i;
             const bool sel = shop_cursor_ == i;
             // What is fitted now, and how far it is from the best one
@@ -836,6 +884,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             DrawTextCentered(NameOf(db, draft_car_, slot).name, r.x + r.width * 0.5f, r.y + h - 25.0f, 16, r.width - 14.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
             DrawShopFrame(r, sel);
         }
+        scroll_bar(rows, kPlaceRows, first, shop_cursor_);
         const ShopPlace p = NameOf(db, draft_car_, places[static_cast<size_t>(shop_cursor_)]);
         DrawDetails(db, details, p.name, p.hint, "", kSoft, *car, draft_car_);
         DrawCurves(db, curves, *car, draft_car_);
@@ -903,16 +952,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 else if (!gain.text.empty()) DrawChip(gain.text, r.x + r.width - 5.0f, r.y + 5.0f, gain.good ? Color{40, 150, 84, 255} : Color{176, 52, 48, 255}, RAYWHITE);
                 DrawShopFrame(r, sel);
             }
-            // More rows than fit: a mark on the side, and buttons for the finger
-            if (rows > kRows) {
-                const float track = grid.height * static_cast<float>(kRows) / static_cast<float>(rows);
-                DrawRectangleRec(Rectangle{grid.x + grid.width + 4.0f, grid.y, 4.0f, grid.height}, Color{255, 255, 255, 30});
-                DrawRectangleRec(Rectangle{grid.x + grid.width + 4.0f, grid.y + (grid.height - track) * static_cast<float>(first) / static_cast<float>(rows - kRows), 4.0f, track}, tile::kAmber);
-                if (!raw_in.using_gamepad) {
-                    if (DrawInteractiveButton(Rectangle{grid.x + grid.width - 108.0f, 64.0f, 50.0f, 34.0f}, "▲", false)) mech_item_idx_ = std::max(0, mech_item_idx_ - kCols);
-                    if (DrawInteractiveButton(Rectangle{grid.x + grid.width - 52.0f, 64.0f, 50.0f, 34.0f}, "▼", false)) mech_item_idx_ = std::min(count - 1, mech_item_idx_ + kCols);
-                }
-            }
+            scroll_bar(rows, kRows, first, mech_item_idx_);
         }
         const ShopEntry& sel = entries[static_cast<size_t>(mech_item_idx_)];
         const std::string price = sel.in_draft ? "MONTADA" : (sel.owned ? "JÁ É TUA" : FormatMoney(sel.price));
@@ -987,14 +1027,14 @@ void AutoBuild::StepDown(const GameDatabase& db) {
     };
     auto look_at = [&](std::initializer_list<int> slots) {
         for (int slot : slots) {
-            if (slot == kBooster && !Boosted(db, draft)) continue;
+            if (!Offered(db, draft, slot)) continue;
             for (const ShopEntry& e : EntriesOf(db, saved, draft, slot, 0, 0, 0)) {
                 if (!e.in_draft && (e.owned || e.price == 0)) consider(e.car);
             }
         }
     };
-    look_at({kIntake, kExhaust, kCams, kInternals, kEcu, kBooster, kAspiration, kNitro, kGearbox, kWeight});
-    if (best_index < 0) look_at({kClutch, kDifferential, kTires});
+    look_at({kIntake, kExhaust, kCams, kInternals, kEcu, kHead, kStroke, kIgnition, kPulleys, kWastegate, kWaterMeth, kBooster, kAspiration, kNitro, kGearbox, kShifter, kDriveshaft, kUndertray, kWeight});
+    if (best_index < 0) look_at({kClutch, kDifferential, kTractionBars, kTires});
     if (best_index < 0) {
         // Nothing left to take off but the engine itself
         const CarDef* def = db.FindCar(draft.car_id);
@@ -1035,8 +1075,9 @@ void AutoBuild::Step(const GameDatabase& db) {
             best = c;
         }
     };
-    for (int slot : {kIntake, kExhaust, kCams, kInternals, kEcu, kWeight, kClutch, kTires, kIntercooler, kOilCooler, kFuelCooler, kDifferential, kGearbox, kBooster, kAspiration}) {
-        if ((slot == kIntercooler || slot == kBooster) && !Boosted(db, draft)) continue;
+    for (int slot : {kIntake, kExhaust, kCams, kInternals, kEcu, kHead, kStroke, kIgnition, kPulleys, kWeight, kClutch, kTires, kIntercooler, kWaterMeth, kWastegate, kOilCooler, kFuelCooler, kDifferential,
+                     kTractionBars, kDriveshaft, kShifter, kUndertray, kGearbox, kBooster, kAspiration}) {
+        if (!Offered(db, draft, slot)) continue;
         if (slot == kAspiration && Boosted(db, draft)) continue;
         for (const ShopEntry& e : EntriesOf(db, saved, draft, slot, 0, 0, 0)) {
             if (!e.in_draft) consider(e.car);

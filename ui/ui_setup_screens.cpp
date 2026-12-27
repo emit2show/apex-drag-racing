@@ -33,14 +33,8 @@ OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
 
     out.engine_id = setup.engine_id;
     out.SetKit(setup.Kit());
-    out.weight_id = setup.weight_id;
-    out.brakes_id = setup.brakes_id;
-    out.clutch_id = setup.clutch_id;
-    out.tires_id = setup.tires_id;
+    for (const MechSlot& slot : kMechSlots) out.*slot.car = setup.*slot.car;
     out.gearbox_id = setup.gearbox_id;
-    out.diff_id = setup.diff_id;
-    out.suspension_id = setup.suspension_id;
-    out.wheelie_id = setup.wheelie_id;
     out.drive = setup.drive;
     out.nos_id = setup.nos_id;
     out.nos_bottles = setup.nos_bottles;
@@ -781,8 +775,10 @@ float UiScreens::DrawEngineFilters(const GameDatabase& db, const std::string& st
 
 void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& raw_in,
                              EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, int sw, int sh) {
-    const int count = static_cast<int>(save.garage.size());
-    if (count == 0) {
+    // The wrecks that are being repaired come after the cars that can be used
+    const int cars = static_cast<int>(save.garage.size());
+    const int count = cars + static_cast<int>(save.workshop.size());
+    if (cars == 0) {
         show_sell_modal_ = false;
         screen_ = AppScreen::DEALERSHIP;
         return;
@@ -830,7 +826,8 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
     const float ch = 194.0f;
     for (int i = 0; i < kPage && page * kPage + i < count; ++i) {
         const int at = page * kPage + i;
-        const OwnedCar& car = save.garage[static_cast<size_t>(at)];
+        const WorkshopCar* repair = at >= cars ? &save.workshop[static_cast<size_t>(at - cars)] : nullptr;
+        const OwnedCar& car = repair != nullptr ? repair->car : save.garage[static_cast<size_t>(at)];
         const CarDef* cd = db.FindCar(car.car_id);
         if (cd == nullptr) continue;
         const Rectangle r{20.0f + static_cast<float>(i % kCols) * cw, 66.0f + static_cast<float>(i / kCols) * ch, cw - 10.0f, ch - 9.0f};
@@ -846,11 +843,18 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         mini.rear_bumper_screen_x = r.x + r.width * 0.5f - cd->visual.length_m * mini.px_per_meter * 0.5f;
         mini.ground_screen_y = r.y + 114.0f;
         mini.headlights_on = false;
-        car_renderer.DrawCar(db, car, mini);
+        car_renderer.DrawCar(db, repair != nullptr ? WornCar(car, static_cast<float>(repair->races_left) / static_cast<float>(repair->races_total)) : car, mini);
         const ComputedCarStats st = db.ComputeCarStats(car);
+        if (repair != nullptr) {
+            const int done = repair->races_total - repair->races_left;
+            const float cell = (r.width - 28.0f) / static_cast<float>(repair->races_total);
+            for (int k = 0; k < repair->races_total; ++k) DrawRectangleRec(Rectangle{r.x + 14.0f + cell * static_cast<float>(k), r.y + 174.0f, cell - 3.0f, 5.0f}, k < done ? Color{92, 226, 134, 255} : Color{255, 255, 255, 60});
+            const char* const tag = "NA OFICINA";
+            DrawText(tag, static_cast<int>(r.x + r.width - 14.0f) - MeasureText(tag, 16), static_cast<int>(r.y + 14.0f), 16, Color{250, 176, 84, 255});
+        }
         DrawTextFit(car.nickname.empty() ? cd->name : car.nickname + ", " + cd->name, r.x + 14.0f, r.y + 126.0f, 19, r.width - 28.0f, RAYWHITE);
-        DrawTextFit(TextFormat("%.0f CV  |  %.0f kg  |  %s", st.peak_hp, st.total_weight_kg, car.Drive(*cd).c_str()), r.x + 14.0f, r.y + 153.0f, 15, r.width - 110.0f, Color{180, 196, 222, 255});
-        const std::string best = in_use ? std::string("EM USO") : (car.best_quarter_sec > 0.0f ? std::string(TextFormat("%.2f s", car.best_quarter_sec)) : std::string());
+        DrawTextFit(repair != nullptr ? TextFormat("Pronto daqui a %d corrida%s", repair->races_left, repair->races_left == 1 ? "" : "s") : TextFormat("%.0f CV  |  %.0f kg  |  %s", st.peak_hp, st.total_weight_kg, car.Drive(*cd).c_str()), r.x + 14.0f, r.y + (repair != nullptr ? 150.0f : 153.0f), 15, r.width - (repair != nullptr ? 28.0f : 110.0f), Color{180, 196, 222, 255});
+        const std::string best = repair != nullptr ? std::string() : in_use ? std::string("EM USO") : (car.best_quarter_sec > 0.0f ? std::string(TextFormat("%.2f s", car.best_quarter_sec)) : std::string());
         DrawText(best.c_str(), static_cast<int>(r.x + r.width - 14.0f - MeasureText(best.c_str(), 15)), static_cast<int>(r.y + 153.0f), 15, in_use ? Color{250, 208, 84, 255} : Color{96, 240, 134, 255});
         if (!fits) DrawRectangleRec(r, Color{8, 10, 16, 150});
         DrawClassBadge(index, r.x + 10.0f, r.y + 9.0f, 24.0f);
@@ -861,6 +865,19 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         }
     }
 
+    const std::string info = pages > 1 ? TextFormat("%d/%d", page + 1, pages) : (cars == 1 ? "1 carro" : TextFormat("%d carros", cars));
+    DrawText(info.c_str(), sw - 24 - MeasureText(info.c_str(), 17), 674, 17, Color{180, 196, 222, 255});
+    if (garage_cursor_ >= cars) {
+        // Nothing to do with it but wait: what it still needs
+        const WorkshopCar& w = save.workshop[static_cast<size_t>(garage_cursor_ - cars)];
+        std::string faults;
+        for (const FaultDef& f : db.Faults()) {
+            if (std::find(w.faults.begin(), w.faults.end(), f.id) != w.faults.end()) faults += (faults.empty() ? "" : "  |  ") + f.text;
+        }
+        DrawTextFit("Na oficina  |  " + faults, 450.0f, 663.0f, 17, 690.0f, Color{250, 176, 84, 255});
+        DrawTextFit("Faz corridas com outro carro, de qualquer tipo, e ele vem ter à garagem.", 450.0f, 687.0f, 15, 690.0f, Color{190, 204, 228, 255});
+        return;
+    }
     const bool use = DrawInteractiveButton(Rectangle{450.0f, 660.0f, 380.0f, 46.0f}, in.using_gamepad ? "[A] Usar este carro" : "Usar este carro", true, Color{38, 155, 85, 255});
     int base = 0, parts = 0;
     const int worth = ComputeCarResaleValue(db, save.garage[static_cast<size_t>(garage_cursor_)], base, parts);
@@ -870,8 +887,6 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         g_pointer_blocked = false;
         return;
     }
-    const std::string info = pages > 1 ? TextFormat("%d/%d", page + 1, pages) : (count == 1 ? "1 carro" : TextFormat("%d carros", count));
-    DrawText(info.c_str(), sw - 24 - MeasureText(info.c_str(), 17), 674, 17, Color{180, 196, 222, 255});
     if (selling) {
         g_pointer_blocked = false;
         DrawSellWindow(db, save, save_mgr, raw_in, audio, sw, sh);

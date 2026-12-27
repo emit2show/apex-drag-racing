@@ -248,6 +248,31 @@ int DragRacingApp::RunHeadlessValidation() {
         }
         std::printf("[OK] %s: indice %d, %.2f s\n", car.nickname.c_str(), PerformanceIndex(db_, car), et);
     }
+    // Every place of a car has something to start from, better parts after it, and a picture for each
+    for (const MechSlot& slot : kMechSlots) {
+        const std::vector<const MechPartDef*> parts = db_.GetMechPartsByCategory(slot.category);
+        const MechPartDef* stock = db_.FindMechPart(OwnedCar{}.*slot.car);
+        bool good = parts.size() >= 2 && stock != nullptr && stock == parts.front() && stock->stage == 0 && stock->price == 0;
+        for (const MechPartDef* part : parts) good = good && db_.Icons().index.count(part->id) > 0;
+        if (!good) {
+            std::fprintf(stderr, "[FAIL] Parts of %s\n", slot.category);
+            return 10;
+        }
+    }
+
+    // Wrecks: every fault takes some time, and there are enough of them for any car
+    int plain = 0;
+    for (const FaultDef& f : db_.Faults()) {
+        if (f.races < 1 || f.text.empty()) {
+            std::fprintf(stderr, "[FAIL] Fault %s\n", f.id.c_str());
+            return 9;
+        }
+        plain += f.needs_boost ? 0 : 1;
+    }
+    if (plain < 3) {
+        std::fprintf(stderr, "[FAIL] Only %d faults for a car without a turbo\n", plain);
+        return 9;
+    }
     // A shared setup has to come back as the car it was made from
     size_t codes = 0;
     size_t longest = 0;

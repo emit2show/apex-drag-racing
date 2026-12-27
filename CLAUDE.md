@@ -67,6 +67,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - O carro só se escolhe e só se vende na Garagem (`HandleMyCars`).
 - Não há desgaste entre corridas, por decisão do dono do jogo: o que parte ou aquece só conta até ao fim da corrida.
 - Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
+- Sítios do carro com peças de `data/parts.json`: a lista é `kMechSlots` em `core/types.h` e dela saem a gravação, o orçamento, o valor de revenda, os setups e os códigos. Um sítio novo entra no fim da lista, com um `ShopSlot` em `ui/mech_illustrations.h`, o nome em `NameOf` e as imagens em `tools/icons/parts.py`.
 - Som: `audio/engine_state.cpp` traduz o carro para `EngineSoundState`; a síntese está em `audio/engine_voice.cpp`.
 - `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder. No guião, `@NOME` vai até um mosaico e abre-o; se mudares o menu, acerta também os toques de `android/test_apk.sh`.
 

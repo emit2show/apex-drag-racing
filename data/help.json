@@ -33,7 +33,7 @@
         },
         {
           "title": "Carros usados, fotografias e códigos",
-          "text": "Carros usados: em Comprar e Vender. Trazem peças montadas e custam menos do que novos. A montra muda a cada quatro corridas.\nFotografia: na Garagem. Escolhes a pista, a hora, o tempo e o que o carro está a fazer.\nCódigos: em Troféus e Partilha. O código leva as peças e a afinação do teu carro. Quem o escrever fica com o setup guardado e só paga as peças que lhe faltarem."
+          "text": "Carros usados: em Comprar e Vender. Trazem peças montadas e custam menos do que novos. A montra muda a cada quatro corridas.\nCarros estragados: são os últimos da lista. Custam muito menos, mas passam primeiro pela oficina. Cada avaria demora um certo número de corridas, feitas com outro carro e de qualquer tipo com rival. A oficina leva dois de cada vez, e o arranjo já está no preço.\nFotografia: na Garagem. Escolhes a pista, a hora, o tempo e o que o carro está a fazer.\nCódigos: em Troféus e Partilha. O código leva as peças e a afinação do teu carro. Quem o escrever fica com o setup guardado e só paga as peças que lhe faltarem."
         }
       ]
     },
@@ -100,6 +100,14 @@
         {
           "title": "Nitro",
           "text": "Um toque abre uma garrafa e ela esvazia até ao fim, por isso não a gastes a patinar: espera pela 2ª ou 3ª.\nO nitro também pede octanas e aquece o motor. Vê a barra da detonação com ele montado."
+        },
+        {
+          "title": "Cabeça, cilindrada e acessórios",
+          "text": "Num motor sem turbo é daqui que vêm os cavalos.\nCabeça: melhores condutas e válvulas deixam passar mais ar em todas as rotações.\nCilindrada: dá muito binário, mas o motor sobe menos e aquece mais. A redução final acerta-se sozinha quando a montas, mas as passagens passam a fazer-se mais cedo.\nIgnição: dá pouca força, mas cada octana que poupa serve para mais pressão ou mais avanço.\nAcessórios: tudo o que o motor deixa de arrastar vai para as rodas.\nOs motores rotativos não têm cabeça nem curso, por isso esses dois sítios não aparecem neles."
+        },
+        {
+          "title": "Coletor do turbo e água-metanol",
+          "text": "Coletor e wastegate: dão pouca potência máxima, mas fazem o turbo carregar mais cedo e perder menos pressão entre mudanças. Quanto maior o turbo, mais se nota, sobretudo depois do arranque e a cada passagem.\nÁgua-metanol: arrefece a mistura quando há pressão e vale por várias octanas. Monta-a, sobe a pressão na Afinação e vê na barra das octanas quanto ainda tens de folga."
         }
       ]
     },
@@ -129,6 +137,10 @@
         {
           "title": "Cavalinhos",
           "text": "Levantar um pouco a frente é bom sinal: o peso está todo atrás.\nSe ela sobe demais, parte da força perde-se a levantar o carro.\nMonta a barra anti-cavalinho e baixa-a, ou endurece as molas."
+        },
+        {
+          "title": "Barras de tração, veios e fundo plano",
+          "text": "Barras de tração: o eixo deixa de saltar no arranque e o pneu recupera melhor quando patina.\nVeios: perde-se menos força entre a caixa e as rodas.\nComando da caixa: encurta todas as passagens, seja qual for a caixa.\nFundo plano: só se sente a alta velocidade. Vale muito na milha e quase nada no quarto de milha."
         }
       ]
     },
