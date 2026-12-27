@@ -81,6 +81,7 @@ private:
     bool shaders_ready_ = false;
     Shader paint_sh_{};
     Shader vinyl_sh_{};
+    Shader rub_sh_{};
     Shader trim_sh_{};
     Shader glass_sh_{};
 };

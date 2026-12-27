@@ -1,3 +1,12 @@
+**Novo na V0.7.1**
+
+- 20 pinturas completas livres, sem teres de ganhar a ninguém: Pintura e Design, Vinis, Pinturas completas
+- 24 vinis novos: 10 laterais, da roda de trás à da frente, e 14 autocolantes de marcas inventadas
+- Borracha: qualquer vinil pode apagar os que estão por baixo e deixar ver a pintura do carro
+- Minhas pinturas: guarda até 20 e põe-nas noutros carros
+- As categorias do catálogo de vinis voltam a caber todas no ecrã
+- No editor de posições, o painel já não tapa o velocímetro
+
 **Novo na V0.7**
 
 - Velocímetros refeitos: 21 com aspeto a sério, com aros de metal, vidro, carbono, ponteiros com sombra e números iluminados. De ponteiro, digitais, projetados no vidro, de supercarro, o fluorescente dos anos 80 e quatro experimentais: fogo, onda, plasma e fita panorâmica

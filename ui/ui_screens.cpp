@@ -796,7 +796,8 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         DrawTextFit("O reflexo só aparece no acabamento PEROLADA.", x + 4.0f, panel.y + 280.0f, 15, w, Color{165, 180, 205, 255});
     } else if (vis_tab_idx_ == 2) {
-        vinyl_editor_.DrawPanel(db, *car, save.liveries, in, audio, car_renderer, panel);
+        vinyl_editor_.DrawPanel(db, *car, save.liveries, save.own_liveries, in, audio, car_renderer, panel);
+        if (vinyl_editor_.TakeChanged()) save_mgr.Save(save);
     } else {
         constexpr int kRows = 7;
         if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + kRows - 1) % kRows; audio.TriggerUiClick(); }

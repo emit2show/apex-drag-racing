@@ -441,8 +441,107 @@ def _(p):
 def _(p):
     for k in range(8): a, b = math.radians(-90 + 12 * k), math.radians(-90 + 12 * k + 6.5); p.poly([(0, 1), (1.5 * math.cos(a), 1 + 1.5 * math.sin(a)), (1.5 * math.cos(b), 1 + 1.5 * math.sin(b))])
 
+# ---- Laterais: um grafico grande, da roda de tras a da frente ----------------------------------------------------------------
+@shape("side", "sabres", "Sabres", 2.8, .62)
+def _(p):
+    for k in range(6): p.blade([(1 - .07 * k, .16 + .13 * k), (.66 - .06 * k, .10 + .14 * k), (.30 - .03 * k, .26 + .13 * k), (.02 + .05 * k, .20 + .15 * k)], .085, .0)
+@shape("side", "chicote", "Chicote", 2.9, .60)
+def _(p):
+    p.blade([(1, .22), (.78, .58), (.52, .62), (.30, .30), (.06, .30)], .19, .01)
+    p.blade([(.90, .46), (.70, .84), (.44, .80), (.22, .54), (0, .62)], .10, .0); p.blade([(.58, .56), (.42, .36), (.28, .10), (.10, .06)], .09, .0)
+    p.blade([(.36, .44), (.22, .74), (.08, .92)], .08, .0); p.blade([(.98, .16), (.84, .06), (.66, .20)], .05, .0)
+@shape("side", "dentada", "Dentada", 2.8, .60)
+def _(p):
+    r = random.Random(9); up = [(0, .34), (.30, .24), (.62, .30), (1, .06)]; dn = []; x = 1.0
+    while x > .03: q = r.uniform(.045, .075); dn += [(x, .30 + .34 * (1 - x) ** .6), (x - q * .35, .30 + .34 * (1 - x) ** .6 + r.uniform(.16, .34)), (x - q, .30 + .34 * (1 - x) ** .6)]; x -= q
+    p.poly(up + dn); p.blade([(.96, .02), (.60, .16), (.28, .12), (.02, .18)], .05, .0)
+@shape("side", "foice", "Foice", 2.6, .66)
+def _(p):
+    p.blade([(1, .30), (.80, .78), (.46, .90), (.16, .66), (.04, .20)], .24, .01); p.blade([(.84, .26), (.70, .56), (.48, .62), (.30, .44), (.24, .12)], .13, .0)
+    p.blade([(.66, .22), (.58, .38), (.47, .38), (.42, .20)], .07, .0); p.blade([(.40, .90), (.20, .98), (0, .86)], .07, .0)
+@shape("side", "plumas", "Plumas", 2.8, .66)
+def _(p):
+    for k in range(9): t = k / 8; p.blade([(.98 - .10 * t, .50 + .04 * t), (.74 - .14 * t, .30 + .42 * t), (.42 - .16 * t, .06 + .86 * t), (.10 + .20 * abs(t - .4) , .02 + .94 * t)], .055 + .03 * math.sin(t * 3.14), .0)
+@shape("side", "farpas", "Farpas", 2.8, .62)
+def _(p):
+    p.blade([(1, .50), (.74, .36), (.46, .56), (.20, .42), (0, .52)], .11, .0)
+    for x, y, s in ((.88, .42, -1), (.76, .40, 1), (.60, .48, -1), (.48, .54, 1), (.34, .48, -1), (.22, .44, 1)):
+        p.blade([(x, y), (x - .05, y + s * .20), (x - .15, y + s * .30), (x - .24, y + s * .26)], .085, .0); p.blade([(x - .03, y + s * .06), (x - .01, y + s * .20), (x + .05, y + s * .30)], .045, .0)
+@shape("side", "remoinho", "Remoinho", 2.6, .66)
+def _(p):
+    def curl(cx, cy, q, a0, turn, w):
+        pts = [(cx + q * (1 - t) * math.cos(a0 + turn * t) * .52, cy + q * (1 - t) * math.sin(a0 + turn * t)) for t in (i / 26 * .86 for i in range(27))]
+        for i in range(26): p.line([pts[i], pts[i + 1]], w * (1 - i / 32))
+    curl(.72, .48, .46, -.3, 7.0, .085); curl(.40, .60, .34, .4, -6.6, .07); curl(.16, .36, .24, -.2, 6.4, .055)
+    p.blade([(1, .30), (.90, .10), (.60, .06), (.30, .20), (.02, .04)], .09, .0); p.blade([(.96, .62), (.80, .94), (.46, .98), (.10, .84)], .08, .0)
+@shape("side", "enxame", "Enxame", 2.8, .62)
+def _(p):
+    r = random.Random(23)
+    for _i in range(46):
+        t = r.random() ** .8; x, y = .02 + .94 * t, .5 + (r.random() - .5) * (1.0 - .62 * t); q = .016 + .055 * t
+        p.poly([(x + q, y), (x - q * .8, y - q * 1.5), (x - q * .25, y), (x - q * .8, y + q * 1.5)])
+@shape("side", "dobras", "Dobras de papel", 2.8, .66)
+def _(p):
+    for q in ([(0, .50), (.24, .16), (.34, .52)], [(.26, .12), (.52, .30), (.37, .50)], [(.55, .28), (.70, .04), (.78, .40)], [(.73, .02), (1, .20), (.81, .38)], [(.03, .56), (.34, .58), (.20, .92)], [(.38, .56), (.56, .92), (.24, .94)],
+              [(.40, .52), (.54, .34), (.60, .84)], [(.57, .34), (.76, .44), (.63, .80)], [(.79, .46), (.98, .26), (.90, .70)], [(.76, .50), (.86, .74), (.66, .84)]): p.poly(q)
+@shape("side", "cometa", "Cometa", 2.9, .56)
+def _(p):
+    r = random.Random(31); p.disc(.86, .46, .13)
+    for k in range(13): y = .20 + .52 * k / 12; p.blade([(.88, .36 + .20 * k / 12), (.60, y), (r.uniform(.0, .30), y + r.uniform(-.10, .10))], .06, .0)
+    for _i in range(12): p.disc(r.uniform(.06, .66), r.uniform(.06, .94), r.uniform(.006, .017))
+
+# ---- Autocolantes de marcas inventadas ------------------------------------------------------------------------------------------
+def words(p, s, box, font, on=1):
+    """Letras esticadas para encher uma caixa da celula"""
+    f = ImageFont.truetype(os.path.join(ROOT, "tools/hud/fonts", font + ".ttf"), 260); b = f.getbbox(s)
+    g = Image.new("L", (b[2] - b[0] + 8, b[3] - b[1] + 8), 0); ImageDraw.Draw(g).text((4 - b[0], 4 - b[1]), s, fill=255, font=f)
+    (x0, y0), (x1, y1) = p.at(box[:2]), p.at(box[2:])
+    g = g.resize((int(x1 - x0), int(y1 - y0)), Image.LANCZOS); p.im.paste(255 * on, (int(x0), int(y0)), g)
+@shape("stickers", "st_octana", "Octana Cem", .95, .26)
+def _(p): p.rect(0, 0, 1, 1, r=.12); words(p, "OCTANA", (.06, .14, .68, .86), "italic", 0); p.rect(.73, .10, .96, .90, 0, r=.08); words(p, "100", (.755, .24, .935, .76), "speed")
+@shape("stickers", "st_mola", "Mola Baixa", .90, .24)
+def _(p):
+    words(p, "MOLA BAIXA", (.20, .10, 1, .74), "wide"); p.rect(.20, .86, 1, .96)
+    for k in range(5): p.poly([(.0, .06 + .18 * k), (.15, .0 + .18 * k), (.15, .08 + .18 * k), (.0, .14 + .18 * k)])
+@shape("stickers", "st_faisca", "Faísca", .70, .28)
+def _(p): p.poly([(0, .5), (.12, 0), (1, 0), (.88, .5), (1, 1), (.12, 1)]); words(p, "FAÍSCA", (.16, .12, .82, .84), "muscle", 0)
+@shape("stickers", "st_raposa", "Raposa Pneus", .90, .30)
+def _(p):
+    p.poly([(.02, .06), (.10, .30), (.17, .30), (.25, .06), (.25, .58), (.135, .96), (.02, .58)]); p.poly([(.065, .46), (.115, .54), (.075, .56)], 0); p.poly([(.205, .46), (.155, .54), (.195, .56)], 0)
+    words(p, "RAPOSA", (.31, .06, 1, .60), "speed"); words(p, "PNEUS", (.31, .70, .72, .94), "wide"); p.rect(.76, .78, 1, .86)
+@shape("stickers", "st_norte", "Turbo Norte", .60, .44)
+def _(p):
+    p.disc(.5, .5, .5); p.disc(.5, .5, .455, 0); p.disc(.5, .5, .43); p.poly([(.5, .13), (.56, .36), (.44, .36)], 0); p.rect(.0, .40, 1, .68, 0); p.rect(.0, .425, 1, .655)
+    words(p, "TURBO NORTE", (.04, .46, .96, .62), "wide", 0); words(p, "402", (.40, .73, .60, .85), "speed", 0)
+@shape("stickers", "st_oficina", "Oficina 9", .62, .34)
+def _(p): p.rect(0, 0, 1, 1, r=.10); p.rect(.03, .05, .97, .95, 0, r=.08); p.rect(.06, .10, .94, .90, r=.06); words(p, "OFICINA", (.11, .20, .62, .52), "muscle", 0); words(p, "ABERTA DE NOITE", (.11, .64, .62, .80), "text", 0); words(p, "9", (.68, .16, .88, .84), "speed", 0)
+@shape("stickers", "st_barras", "Código de barras", .46, .28)
+def _(p):
+    r = random.Random(5); x = .02
+    while x < .97: w = r.choice((.012, .02, .034)); p.rect(x, 0, min(.985, x + w), .74); x += w + r.choice((.012, .02, .03))
+    words(p, "4 0 2 1 2 7 2 0 2 6", (.06, .82, .94, 1), "text")
+@shape("stickers", "st_aviso", "Aviso", .34, .40)
+def _(p): p.poly([(.5, .02), (.98, .94), (.02, .94)]); p.poly([(.5, .16), (.87, .88), (.13, .88)], 0); p.poly([(.5, .20), (.84, .86), (.16, .86)]); p.poly([(.45, .40), (.55, .40), (.53, .68), (.47, .68)], 0); p.disc(.5, .77, .038, 0)
+@shape("stickers", "st_reboque", "Gancho de reboque", .30, .26)
+def _(p): p.poly([(0, .34), (.52, .34), (.52, .06), (1, .5), (.52, .94), (.52, .66), (0, .66)]); words(p, "TOW", (.08, .41, .50, .59), "speed", 0)
+@shape("stickers", "st_corte", "Corta-corrente", .30, .36)
+def _(p): p.poly([(.5, 0), (1, 1), (0, 1)]); p.poly([(.5, .12), (.91, .94), (.09, .94)], 0); p.poly([(.58, .30), (.34, .64), (.49, .64), (.42, .88), (.68, .54), (.53, .54)])
+@shape("stickers", "st_devagar", "Baixo e Devagar", .85, .22)
+def _(p): words(p, "BAIXO", (0, 0, .45, .72), "italic"); words(p, "DEVAGAR", (.48, .28, 1, 1), "italic"); p.rect(0, .84, .44, .92); p.rect(.50, .06, 1, .14)
+@shape("stickers", "st_clube", "Clube da Reta", .56, .42)
+def _(p):
+    p.poly([(.5, 0), (.94, .14), (.94, .56), (.5, 1), (.06, .56), (.06, .14)]); p.poly([(.5, .06), (.89, .18), (.89, .54), (.5, .93), (.11, .54), (.11, .18)], 0); p.poly([(.5, .10), (.86, .21), (.86, .53), (.5, .88), (.14, .53), (.14, .21)])
+    words(p, "CLUBE DA", (.27, .24, .73, .34), "text", 0); words(p, "RETA", (.20, .39, .80, .58), "wide", 0)
+    for k in range(6): p.rect(.32 + .06 * k, .64 + .05 * (k % 2), .38 + .06 * k, .69 + .05 * (k % 2), 0)
+@shape("stickers", "st_fita", "Fita de ferramenta", .50, .30)
+def _(p):
+    r = random.Random(3); e = lambda x0: [(x0 + r.uniform(-.018, .018), k / 9) for k in range(10)]; p.poly(e(.03) + e(.97)[::-1])
+    for k in range(4): p.rect(.10, .18 + .2 * k, .90, .20 + .2 * k, 0)
+@shape("stickers", "st_equipa", "Equipa Madrugada", 1.0, .24)
+def _(p): p.poly([(.05, 0), (1, 0), (.95, 1), (0, 1)]); words(p, "MADRUGADA", (.24, .16, .93, .84), "italic", 0); p.poly([(.135 + .072 * math.cos(t / 8), .5 + .30 * math.sin(t / 8)) for t in range(51)], 0); p.poly([(.165 + .064 * math.cos(t / 8), .43 + .267 * math.sin(t / 8)) for t in range(51)])
+
 FONT = os.path.join(ROOT, "data/assets/fonts")
-CATEGORIES = [("stripes", "Riscas"), ("race", "Corrida"), ("fire", "Fogo e tribal"), ("wrap", "Padrões"), ("shapes", "Formas"), ("icons", "Ícones"), ("text", "Letras e números")]
+CATEGORIES = [("stripes", "Riscas"), ("race", "Corrida"), ("fire", "Fogo e tribal"), ("side", "Laterais"), ("wrap", "Padrões"), ("shapes", "Formas"), ("icons", "Ícones"), ("stickers", "Autocolantes"), ("text", "Letras e números")]
 
 
 def main():

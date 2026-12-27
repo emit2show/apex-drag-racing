@@ -52,17 +52,14 @@ const char* kFsHead100 =
     "#define OUT gl_FragColor\n";
 
 // Bodywork: the artwork carries its own light (tone 1.0 = flat panel); the paint takes that tone and its highlights.
-const char* kPaintFs =
-    "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
+// The colour is worked out in one place, because the vinyls that rub out others have to bring back exactly the same.
+const char* kPaintColour =
     "uniform vec4 uColor; uniform vec4 uPearl; uniform vec4 uNeon;\n"
-    "uniform float uFinish; uniform float uHideWing; uniform float uAmbient; uniform float uSweep;\n"
+    "uniform float uFinish; uniform float uSweep;\n"
     "float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }\n"
-    "void main(){\n"
-    "  vec4 p=TEX(texture0,fragTexCoord); vec4 m=TEX(maskTex,fragTexCoord);\n"
-    "  float a=p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
-    "  if(a<0.004) discard;\n"
-    "  float v=fragTexCoord.y;\n"
-    "  float t=p.r*1.8214;\n"
+    "vec3 paintAt(vec2 uv, float tone, float ambient){\n"
+    "  float v=uv.y;\n"
+    "  float t=tone*1.8214;\n"
     "  vec3 c=uColor.rgb;\n"
     "  if(uFinish>1.5 && uFinish<2.5){ c=mix(c,uPearl.rgb,clamp((t-0.80)*1.1,0.0,0.60)); }\n"
     "  float luma=dot(c,vec3(0.30,0.59,0.11));\n"
@@ -70,14 +67,23 @@ const char* kPaintFs =
     "  c*=mix(min(t,1.25),0.25+0.72*min(t,1.15),matte);\n"
     "  c+=vec3(0.090,0.096,0.110)*min(t,1.4)*(1.0-luma);\n"
     "  c+=vec3(0.95,0.98,1.0)*smoothstep(1.08,1.60,t)*mix(0.60,0.10,matte);\n"
-    "  if(uFinish>0.5 && uFinish<2.5){ float n=hash(floor(fragTexCoord*vec2(1100.0,360.0))); c+=c*(n-0.5)*0.07; }\n"
+    "  if(uFinish>0.5 && uFinish<2.5){ float n=hash(floor(uv*vec2(1100.0,360.0))); c+=c*(n-0.5)*0.07; }\n"
     "  if(uFinish<2.5){\n"
-    "    float d=(fragTexCoord.x-uSweep+0.35*(v-0.5))*5.0;\n"
+    "    float d=(uv.x-uSweep+0.35*(v-0.5))*5.0;\n"
     "    c+=vec3(1.0,0.97,0.90)*exp(-d*d)*0.36*smoothstep(0.75,0.25,v)*step(-0.5,uSweep)*min(t,1.0);\n"
     "  }\n"
-    "  c*=uAmbient;\n"
-    "  c+=uNeon.rgb*uNeon.a*smoothstep(0.58,0.90,v)*0.45*min(t,1.0);\n"
-    "  OUT=vec4(c,a*fragColor.a);\n"
+    "  c*=ambient;\n"
+    "  return c+uNeon.rgb*uNeon.a*smoothstep(0.58,0.90,v)*0.45*min(t,1.0);\n"
+    "}\n";
+
+const char* kPaintFs =
+    "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
+    "uniform float uHideWing; uniform float uAmbient;\n"
+    "void main(){\n"
+    "  vec4 p=TEX(texture0,fragTexCoord); vec4 m=TEX(maskTex,fragTexCoord);\n"
+    "  float a=p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
+    "  if(a<0.004) discard;\n"
+    "  OUT=vec4(paintAt(fragTexCoord,p.r,uAmbient),a*fragColor.a);\n"
     "}\n";
 
 // Vinyls: shapes of the catalogue, clipped to painted panels and following their shading.
@@ -90,10 +96,14 @@ const char* kVinylFs =
     "  vec2 uv=(d+uOrigin)/uSize;\n"
     "  if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) discard;\n"
     "  vec4 m=TEX(maskTex,uv); vec4 p=TEX(paintTex,uv);\n"
-    "  vec4 c=vec4(fragColor.rgb,fragColor.a*vinylEdge(TEX(texture0,fragTexCoord).r));\n"
+    "  vec4 c=vec4(fragColor.rgb,fragColor.a*vinylCover(texture0,fragTexCoord));\n"
     "  float a=c.a*p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
+    "#ifdef RUB_OUT\n"
+    "  OUT=vec4(paintAt(uv,p.r,uAmbient),a);\n"
+    "#else\n"
     "  float shade=min(p.r*1.8214,1.20);\n"
     "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"
+    "#endif\n"
     "}\n";
 
 // Everything that takes no paint: rubber, lamps, chrome, badges and dark trim.
@@ -181,8 +191,9 @@ void CarRenderer::EnsureShaders() {
     const bool es2 = (ver == RL_OPENGL_ES_20 || ver == RL_OPENGL_ES_30);
     const char* vs = es2 ? kVs100 : kVs330;
     const std::string head = es2 ? kFsHead100 : kFsHead330;
-    paint_sh_ = LoadShaderFromMemory(vs, (head + kPaintFs).c_str());
+    paint_sh_ = LoadShaderFromMemory(vs, (head + kPaintColour + kPaintFs).c_str());
     vinyl_sh_ = LoadShaderFromMemory(vs, (head + kVinylEdgeGlsl + kVinylFs).c_str());
+    rub_sh_ = LoadShaderFromMemory(vs, (head + "#define RUB_OUT\n" + kPaintColour + kVinylEdgeGlsl + kVinylFs).c_str());
     trim_sh_ = LoadShaderFromMemory(vs, (head + kTrimFs).c_str());
     glass_sh_ = LoadShaderFromMemory(vs, (head + kGlassFs).c_str());
     shaders_ready_ = true;
@@ -505,30 +516,45 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         RoundLine(P(sx - 0.005f, head_v), P(sx - 0.01f, head_v + 0.03f), sw * 0.62f, Shade(seat, 1.15f));
     }
 
-    SetCol(paint_sh_, "uColor", owned.paint_color.ToRaylib(), 1.0f);
-    SetCol(paint_sh_, "uPearl", owned.pearl_color.ToRaylib(), 1.0f);
-    SetCol(paint_sh_, "uNeon", neon, neon_on ? 1.0f : 0.0f);
-    SetF(paint_sh_, "uFinish", static_cast<float>(static_cast<int>(owned.paint_finish)));
+    auto set_paint = [&](const Shader& sh) {
+        SetCol(sh, "uColor", owned.paint_color.ToRaylib(), 1.0f);
+        SetCol(sh, "uPearl", owned.pearl_color.ToRaylib(), 1.0f);
+        SetCol(sh, "uNeon", neon, neon_on ? 1.0f : 0.0f);
+        SetF(sh, "uFinish", static_cast<float>(static_cast<int>(owned.paint_finish)));
+        SetF(sh, "uSweep", pose.light_sweep < 0.0f ? -9.0f : pose.light_sweep * 1.8f - 0.4f);
+    };
+    set_paint(paint_sh_);
     SetF(paint_sh_, "uHideWing", hide);
     SetF(paint_sh_, "uAmbient", pose.ambient);
-    SetF(paint_sh_, "uSweep", pose.light_sweep < 0.0f ? -9.0f : pose.light_sweep * 1.8f - 0.4f);
     BeginShaderMode(paint_sh_);
     SetShaderValueTexture(paint_sh_, GetShaderLocation(paint_sh_, "maskTex"), mask_tex);
     layer_quad(paint_tex);
     EndShaderMode();
 
     if (!owned.vinyls.empty() && HasVinylAtlas()) {
-        SetV2(vinyl_sh_, "uPivot", rear_w);
-        SetV2(vinyl_sh_, "uOrigin", origin);
-        SetV2(vinyl_sh_, "uSize", Vector2{spr_w, spr_h});
-        SetV2(vinyl_sh_, "uRot", Vector2{cs, sn});
-        SetF(vinyl_sh_, "uMirrorY", pose.reflection ? gy : 0.0f);
-        SetF(vinyl_sh_, "uHideWing", hide);
-        SetF(vinyl_sh_, "uAmbient", pose.ambient);
-        BeginShaderMode(vinyl_sh_);
-        SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "maskTex"), mask_tex);
-        SetShaderValueTexture(vinyl_sh_, GetShaderLocation(vinyl_sh_, "paintTex"), paint_tex);
+        const bool rubs = std::any_of(owned.vinyls.begin(), owned.vinyls.end(), [](const VinylLayer& v) { return v.erase; });
+        for (const Shader* sh : {&vinyl_sh_, &rub_sh_}) {
+            if (sh == &rub_sh_ && !rubs) continue;
+            SetV2(*sh, "uPivot", rear_w);
+            SetV2(*sh, "uOrigin", origin);
+            SetV2(*sh, "uSize", Vector2{spr_w, spr_h});
+            SetV2(*sh, "uRot", Vector2{cs, sn});
+            SetF(*sh, "uMirrorY", pose.reflection ? gy : 0.0f);
+            SetF(*sh, "uHideWing", hide);
+            SetF(*sh, "uAmbient", pose.ambient);
+        }
+        if (rubs) set_paint(rub_sh_);
+        const Shader* active = nullptr;
         for (const auto& vl : owned.vinyls) {
+            // A layer that rubs out paints the car again, only inside its shape
+            const Shader* wanted = vl.erase ? &rub_sh_ : &vinyl_sh_;
+            if (wanted != active) {
+                if (active != nullptr) EndShaderMode();
+                active = wanted;
+                BeginShaderMode(*active);
+                SetShaderValueTexture(*active, GetShaderLocation(*active, "maskTex"), mask_tex);
+                SetShaderValueTexture(*active, GetShaderLocation(*active, "paintTex"), paint_tex);
+            }
             const Vector2 c = P(vl.pos_x, vl.pos_y);
             rlPushMatrix();
             rlTranslatef(c.x, c.y, 0.0f);

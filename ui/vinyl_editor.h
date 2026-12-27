@@ -13,15 +13,18 @@ namespace drag {
 class VinylEditor {
 public:
     static constexpr int kMaxLayers = 40;
+    static constexpr size_t kMaxOwn = 20;  // paint jobs the player can keep
 
     void Reset();
     bool Placing() const { return mode_ == Mode::PLACE; }
     bool HandlesBack() const { return mode_ != Mode::LAYERS; }
 
     // Side panel: the list of layers or the catalogue
-    void DrawPanel(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel);
+    void DrawPanel(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, std::vector<LiveryDef>& own, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel);
     // Leaving the page with a livery on trial: the car gets back what it had
     void DropTrial(OwnedCar& car);
+    // Once after the paint jobs of the player changed: time to save the game
+    bool TakeChanged() { const bool was = changed_; changed_ = false; return was; }
     // Outline of the chosen layer over the preview of the car
     void DrawSelection(const OwnedCar& car, const CarRenderAnchors& at) const;
     // Full screen view where the layer is placed by hand
@@ -32,7 +35,7 @@ private:
 
     void DrawLayers(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
     void DrawCatalog(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
-    void DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel);
+    void DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, std::vector<LiveryDef>& own, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel);
     void DrawLayerStrip(const GameDatabase& db, const OwnedCar& car, Rectangle area) const;
     void StartPlacing(const OwnedCar& car, bool is_new);
 
@@ -44,7 +47,8 @@ private:
     bool placing_new_ = false;
     std::vector<VinylLayer> before_;
     LiveryDef was_;          // the paint before trying liveries on
-    int livery_class_ = 0;
+    int livery_class_ = 1;
+    bool changed_ = false;
     int livery_ = 0;
     ColorPicker color_;
     Vector2 drag_{0.0f, 0.0f};

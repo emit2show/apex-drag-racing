@@ -252,7 +252,7 @@ void CarRenderer::UnloadCachedTextures() {
     sprite_checked_.clear();
     sprite_last_use_.clear();
     if (shaders_ready_) {
-        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &trim_sh_, &glass_sh_}) UnloadShader(*sh);
+        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &rub_sh_, &trim_sh_, &glass_sh_}) UnloadShader(*sh);
         shaders_ready_ = false;
     }
     UnloadFxTextures();
@@ -637,7 +637,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
         float vw = vl.scale_x * len_px;
         float vh = vl.scale_y * hgt_px;
         float rot = vl.rotation_deg - pose.chassis_pitch_deg;
-        Color vc = vl.color.ToRaylib();
+        Color vc = vl.erase ? base_paint : vl.color.ToRaylib();
 
         rlPushMatrix();
         rlTranslatef(vcenter.x, vcenter.y, 0.0f);

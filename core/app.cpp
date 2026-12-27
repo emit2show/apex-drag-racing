@@ -274,7 +274,7 @@ int DragRacingApp::RunHeadlessValidation() {
     }
     for (const LiveryDef& l : db_.Liveries()) {
         const bool drawn = std::all_of(l.layers.begin(), l.layers.end(), [&](const VinylLayer& v) { return db_.Vinyls().Find(v.shape) != nullptr; });
-        if (!drawn || given.count(l.id) == 0 || l.layers.size() > static_cast<size_t>(VinylEditor::kMaxLayers)) {
+        if (!drawn || (given.count(l.id) == 0) != l.free || l.layers.size() > static_cast<size_t>(VinylEditor::kMaxLayers)) {
             std::fprintf(stderr, "[FAIL] Livery %s\n", l.id.c_str());
             return 12;
         }

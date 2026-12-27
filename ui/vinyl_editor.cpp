@@ -19,8 +19,14 @@ std::string ShapeName(const GameDatabase& db, const std::string& id) {
 }
 
 void DrawChip(const OwnedCar& car, const VinylLayer& layer, Rectangle r) {
-    DrawRectangleRec(r, OnPaint(car));
-    DrawVinylIcon(layer.shape, Rectangle{r.x + 5.0f, r.y + 4.0f, r.width - 10.0f, r.height - 8.0f}, layer.color.ToRaylib());
+    // One that rubs out shows the paint of the car through a grey sheet
+    DrawRectangleRec(r, layer.erase ? Color{128, 134, 148, 255} : OnPaint(car));
+    if (layer.erase) {
+        for (float x = r.x + 4.0f; x < r.x + r.width - 8.0f; x += 16.0f) {
+            for (int k = 0; k < 2; ++k) DrawRectangleRec(Rectangle{x + 8.0f * static_cast<float>(k), r.y + r.height * 0.5f * static_cast<float>(k), 8.0f, r.height * 0.5f}, Color{154, 160, 174, 255});
+        }
+    }
+    DrawVinylIcon(layer.shape, Rectangle{r.x + 5.0f, r.y + 4.0f, r.width - 10.0f, r.height - 8.0f}, layer.erase ? OnPaint(car) : layer.color.ToRaylib());
     DrawRectangleLinesEx(r, 1.2f, Color{120, 132, 158, 255});
 }
 
@@ -47,73 +53,92 @@ void VinylEditor::DropTrial(OwnedCar& car) {
     mode_ = Mode::LAYERS;
 }
 
-void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel) {
+void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, std::vector<LiveryDef>& own, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel) {
     const std::vector<RollClassDef>& classes = db.RollClasses();
     if (classes.empty()) return;
-    const int total = static_cast<int>(classes.size());
+    // First those of the player, then the ones that everybody has, and those of the bosses of each class
+    const int total = static_cast<int>(classes.size()) + 2;
     const int class_before = livery_class_;
     if (in.tab_prev) livery_class_ = (livery_class_ + total - 1) % total;
     if (in.tab_next) livery_class_ = (livery_class_ + 1) % total;
 
     DrawText("PINTURAS COMPLETAS", static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, Color{250, 210, 60, 255});
-    const std::string have = TextFormat("Tens %zu de %zu", won.size(), db.Liveries().size());
+    const std::string have = TextFormat("Tens %zu de %zu", won.size() + static_cast<size_t>(std::count_if(db.Liveries().begin(), db.Liveries().end(), [](const LiveryDef& l) { return l.free; })), db.Liveries().size());
     DrawText(have.c_str(), static_cast<int>(panel.x + panel.width - 18.0f) - MeasureText(have.c_str(), 16), static_cast<int>(panel.y + 17), 16, Color{190, 204, 228, 255});
     const float tw = (panel.width - 28.0f) / static_cast<float>(total);
     for (int i = 0; i < total; ++i) {
-        if (DrawInteractiveButton(Rectangle{panel.x + 14.0f + tw * static_cast<float>(i), panel.y + 44.0f, tw - 5.0f, 34.0f}, classes[static_cast<size_t>(i)].class_name.c_str(), i == livery_class_)) livery_class_ = i;
+        if (DrawInteractiveButton(Rectangle{panel.x + 14.0f + tw * static_cast<float>(i), panel.y + 44.0f, tw - 5.0f, 34.0f}, i == 0 ? "Minhas" : (i == 1 ? "Livres" : classes[static_cast<size_t>(i - 2)].class_name.c_str()), i == livery_class_)) livery_class_ = i;
     }
-    const std::vector<RollBossDef>& bosses = classes[static_cast<size_t>(livery_class_)].bosses;
-    const int n = static_cast<int>(bosses.size());
-    constexpr int kCols = 3;
+    std::vector<const LiveryDef*> shown;
+    const RollClassDef* const cls = livery_class_ > 1 ? &classes[static_cast<size_t>(livery_class_ - 2)] : nullptr;
+    const bool drawer = livery_class_ == 0;  // where the player keeps his own
+    if (cls != nullptr) {
+        for (const RollBossDef& b : cls->bosses) {
+            if (const LiveryDef* l = db.FindLivery(b.rival.livery)) shown.push_back(l);
+        }
+    } else if (drawer) {
+        for (const LiveryDef& l : own) shown.push_back(&l);
+        if (own.size() < kMaxOwn) shown.push_back(&was_);  // the last place keeps the paint this car came with
+    } else {
+        for (const LiveryDef& l : db.Liveries()) {
+            if (l.free) shown.push_back(&l);
+        }
+    }
+    const int n = static_cast<int>(shown.size());
+    const int cols = n > 12 ? 4 : 3;
     if (livery_class_ != class_before) livery_ = 0;
     const int before = livery_;
     if (in.nav_left) livery_ = std::max(0, livery_ - 1);
     if (in.nav_right) livery_ = std::min(n - 1, livery_ + 1);
-    if (in.nav_up && livery_ >= kCols) livery_ -= kCols;
-    if (in.nav_down) livery_ = std::min(n - 1, livery_ + kCols);
+    if (in.nav_up && livery_ >= cols) livery_ -= cols;
+    if (in.nav_down) livery_ = std::min(n - 1, livery_ + cols);
     livery_ = std::clamp(livery_, 0, n - 1);
 
     // The same car in every picture, so what changes is the paint
-    const float cw = (panel.width - 28.0f) / kCols;
-    constexpr float ch = 84.0f;
+    const float cw = (panel.width - 28.0f) / static_cast<float>(cols);
+    const float ch = 336.0f / std::max(3.0f, std::ceil(static_cast<float>(n) / static_cast<float>(cols)));
     const CarDef* cdef = db.FindCar(car.car_id);
     for (int i = 0; i < n; ++i) {
-        const LiveryDef* l = db.FindLivery(bosses[static_cast<size_t>(i)].rival.livery);
-        if (l == nullptr || cdef == nullptr) continue;
-        const Rectangle r{panel.x + 14.0f + cw * static_cast<float>(i % kCols), panel.y + 86.0f + ch * static_cast<float>(i / kCols), cw - 6.0f, ch - 6.0f};
-        const bool mine = won.count(l->id) > 0;
+        const LiveryDef* l = shown[static_cast<size_t>(i)];
+        if (cdef == nullptr) continue;
+        const Rectangle r{panel.x + 14.0f + cw * static_cast<float>(i % cols), panel.y + 86.0f + ch * static_cast<float>(i / cols), cw - 6.0f, ch - 6.0f};
+        const bool mine = drawer || l->free || won.count(l->id) > 0;
         DrawRectangleRec(r, i == livery_ ? Color{44, 76, 122, 255} : Color{24, 30, 43, 255});
-        OwnedCar shown = car;
-        GameDatabase::PaintWith(shown, *l);
-        shown.neon_enabled = false;
+        OwnedCar model = car;
+        GameDatabase::PaintWith(model, *l);
+        model.neon_enabled = false;
         CarRenderPose pose;
         pose.px_per_meter = std::min(38.0f, (r.width - 16.0f) / cdef->visual.length_m);
         pose.rear_bumper_screen_x = r.x + (r.width - cdef->visual.length_m * pose.px_per_meter) * 0.5f;
-        pose.ground_screen_y = r.y + 56.0f;
+        pose.ground_screen_y = r.y + ch - 28.0f;
         pose.headlights_on = false;
-        renderer.DrawCar(db, shown, pose);
+        renderer.DrawCar(db, model, pose);
         if (!mine) DrawRectangleRec(r, Color{12, 15, 23, 176});
-        DrawTextCentered(l->name, r.x + r.width * 0.5f, r.y + 60.0f, 14, r.width - 10.0f, mine ? RAYWHITE : Color{150, 162, 186, 255});
-        if (mine) DrawOwnedTick(Vector2{r.x + r.width - 14.0f, r.y + 14.0f});
+        const bool blank = l == &was_;
+        if (blank) DrawRectangleRec(r, Color{12, 15, 23, 120});
+        DrawTextCentered(blank ? std::string("+ Guardar a deste carro") : l->name, r.x + r.width * 0.5f, r.y + ch - 23.0f, 14, r.width - 10.0f, blank ? Color{110, 236, 140, 255} : (mine ? RAYWHITE : Color{150, 162, 186, 255}));
+        if (mine && !drawer) DrawOwnedTick(Vector2{r.x + r.width - 14.0f, r.y + 14.0f});
         if (i == livery_) DrawFocusRow(r);
         if (!g_pointer_blocked && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), r)) livery_ = i;
     }
     if (livery_ != before || livery_class_ != class_before) audio.TriggerUiClick();
 
     // The big car tries it on, won or not
-    const RivalDef& boss = bosses[static_cast<size_t>(livery_)].rival;
-    const LiveryDef* l = db.FindLivery(boss.livery);
-    if (l == nullptr) return;
+    const LiveryDef* const l = shown[static_cast<size_t>(livery_)];
     GameDatabase::PaintWith(car, *l);
-    const bool mine = won.count(l->id) > 0;
-    const float ty = panel.y + 86.0f + ch * 4.0f + 2.0f;
-    DrawTextFit(l->name + ": " + l->text, panel.x + 18.0f, ty, 17, panel.width - 36.0f, RAYWHITE);
-    DrawTextFit(mine ? std::string("Troca a cor e os vinis que o carro tem. Depois podes mexer em cada camada.") : "Ganha-se a " + boss.name + ", no Arranque Lançado, classe " + classes[static_cast<size_t>(livery_class_)].class_name + ".",
+    const bool mine = drawer || l->free || won.count(l->id) > 0;
+    const bool keep = l == &was_;
+    const float ty = panel.y + 86.0f + 336.0f + 2.0f;
+    DrawTextFit(keep ? std::string("Guarda a pintura deste carro") : (drawer ? TextFormat("%s: %zu vinis", l->name.c_str(), l->layers.size()) : l->name + ": " + l->text), panel.x + 18.0f, ty, 17, panel.width - 36.0f, RAYWHITE);
+    DrawTextFit(keep ? std::string("Fica aqui para a pores noutros carros: cor, acabamento e vinis.") : mine ? std::string("Troca a cor e os vinis que o carro tem. Depois podes mexer em cada camada.") : "Ganha-se a " + cls->bosses[static_cast<size_t>(livery_)].rival.name + ", no Arranque Lançado, classe " + cls->class_name + ".",
                 panel.x + 18.0f, ty + 23.0f, 15, panel.width - 36.0f, mine ? Color{170, 184, 210, 255} : Color{255, 196, 96, 255});
 
     const float by = panel.y + panel.height - 58.0f;
     const bool pad = in.using_gamepad;
-    const bool use = DrawInteractiveButton(Rectangle{panel.x + 14.0f, by, panel.width * 0.62f, 44.0f}, mine ? (pad ? "[A] Pintar o carro" : "Pintar o carro") : "Ainda não é tua", mine, mine ? Color{38, 155, 85, 255} : Color{50, 56, 68, 255});
+    const bool can_drop = drawer && !keep;
+    const char* const label = keep ? (pad ? "[A] Guardar esta pintura" : "Guardar esta pintura") : (mine ? (pad ? "[A] Pintar o carro" : "Pintar o carro") : "Ainda não é tua");
+    const bool drop = can_drop && (DrawInteractiveButton(Rectangle{panel.x + 18.0f + panel.width * 0.40f, by, panel.width * 0.22f - 4.0f, 44.0f}, pad ? "[Y] Apagar" : "Apagar", false, Color{176, 46, 50, 255}) || in.y_pressed);
+    const bool use = DrawInteractiveButton(Rectangle{panel.x + 14.0f, by, panel.width * (can_drop ? 0.40f : 0.62f), 44.0f}, label, mine, mine ? Color{38, 155, 85, 255} : Color{50, 56, 68, 255});
     const bool leave = DrawInteractiveButton(Rectangle{panel.x + 24.0f + panel.width * 0.62f, by, panel.width * 0.38f - 38.0f, 44.0f}, pad ? "[B] Deixar estar" : "Deixar estar", false, Color{62, 76, 102, 255});
     if (fresh_) {
         fresh_ = false;
@@ -123,6 +148,22 @@ void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std:
         DropTrial(car);
         fresh_ = true;
         audio.TriggerUiClick();
+    } else if (drop) {
+        own.erase(own.begin() + livery_);
+        changed_ = true;
+        audio.TriggerUiClick();
+    } else if (keep && (use || in.confirm)) {
+        // The first number that is not taken
+        LiveryDef kept = was_;
+        kept.id = "own";
+        kept.free = true;
+        for (int k = 1; kept.name.empty(); ++k) {
+            const std::string name = TextFormat("Pintura %d", k);
+            if (std::none_of(own.begin(), own.end(), [&](const LiveryDef& o) { return o.name == name; })) kept.name = name;
+        }
+        own.push_back(kept);
+        changed_ = true;
+        audio.TriggerShift(0.4f);
     } else if (mine && (use || in.confirm)) {
         mode_ = Mode::LAYERS;
         selected_ = -1;
@@ -131,8 +172,8 @@ void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std:
     }
 }
 
-void VinylEditor::DrawPanel(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel) {
-    if (mode_ == Mode::LIVERIES) DrawLiveries(db, car, won, in, audio, renderer, panel);
+void VinylEditor::DrawPanel(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, std::vector<LiveryDef>& own, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel) {
+    if (mode_ == Mode::LIVERIES) DrawLiveries(db, car, won, own, in, audio, renderer, panel);
     else if (mode_ == Mode::CATALOG) DrawCatalog(db, car, in, audio, panel);
     else DrawLayers(db, car, in, audio, panel);
 }
@@ -173,7 +214,7 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         DrawChip(car, vl, Rectangle{r.x + 7.0f, r.y + 5.0f, 76.0f, 37.0f});
         DrawText(TextFormat("%d", first + i + 1), static_cast<int>(r.x + 96), static_cast<int>(r.y + 15), 17, Color{150, 164, 190, 255});
         DrawTextFit(ShapeName(db, vl.shape), r.x + 126.0f, r.y + 14.0f, 18, 210.0f, RAYWHITE);
-        DrawTextFit(ColorName(db, vl.color), r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
+        DrawTextFit(vl.erase ? std::string("Apaga os de baixo") : ColorName(db, vl.color), r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             selected_ = layer;
             audio.TriggerUiClick();
@@ -260,9 +301,10 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
     DrawText("ESCOLHE O VINIL", static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, Color{250, 210, 60, 255});
     const char* hint = in.using_gamepad ? "[L] / [R] categoria" : "";
     DrawText(hint, static_cast<int>(panel.x + panel.width - 18.0f - MeasureText(hint, 15)), static_cast<int>(panel.y + 18), 15, Color{150, 164, 190, 255});
-    const float tw = (panel.width - 28.0f) / 3.0f;
+    const int per_row = (categories + 1) / 2;
+    const float tw = (panel.width - 28.0f) / static_cast<float>(per_row);
     for (int i = 0; i < categories; ++i) {
-        const Rectangle r{panel.x + 14.0f + tw * static_cast<float>(i % 3), panel.y + 44.0f + 36.0f * static_cast<float>(i / 3), tw - 6.0f, 31.0f};
+        const Rectangle r{panel.x + 14.0f + tw * static_cast<float>(i % per_row), panel.y + 44.0f + 36.0f * static_cast<float>(i / per_row), tw - 6.0f, 31.0f};
         if (DrawInteractiveButton(r, catalog.categories[static_cast<size_t>(i)].second.c_str(), i == category_)) category_ = i;
     }
     if (category_ != before) {
@@ -275,25 +317,27 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
         if (s.category == catalog.categories[static_cast<size_t>(category_)].first) list.push_back(&s);
     }
     if (list.empty()) return;
-    constexpr int kCols = 6;
     constexpr int kRows = 4;
     const int n = static_cast<int>(list.size());
+    // Long shapes get wider places
+    const auto lengthy = std::count_if(list.begin(), list.end(), [](const VinylShapeDef* d) { return d->width_m > d->height_m * 2.0f; });
+    const int cols = lengthy * 2 > n ? 4 : 6;
     const int moved = cursor_;
     if (in.nav_left) cursor_ = std::max(0, cursor_ - 1);
     if (in.nav_right) cursor_ = std::min(n - 1, cursor_ + 1);
-    if (in.nav_up && cursor_ >= kCols) cursor_ -= kCols;
-    if (in.nav_down) cursor_ = cursor_ + kCols < n ? cursor_ + kCols : (cursor_ / kCols < (n - 1) / kCols ? n - 1 : cursor_);
+    if (in.nav_up && cursor_ >= cols) cursor_ -= cols;
+    if (in.nav_down) cursor_ = cursor_ + cols < n ? cursor_ + cols : (cursor_ / cols < (n - 1) / cols ? n - 1 : cursor_);
     if (cursor_ != moved) audio.TriggerUiClick();
     cursor_ = std::clamp(cursor_, 0, n - 1);
 
-    const int top = std::clamp(cursor_ / kCols - kRows + 2, 0, std::max(0, (n - 1) / kCols - kRows + 1));
-    const float cell = (panel.width - 28.0f) / kCols;
+    const int top = std::clamp(cursor_ / cols - kRows + 2, 0, std::max(0, (n - 1) / cols - kRows + 1));
+    const float cell = (panel.width - 28.0f) / static_cast<float>(cols);
     const float ch = 80.0f;
     int picked = -1;
-    for (int i = 0; i < kCols * kRows; ++i) {
-        const int k = top * kCols + i;
+    for (int i = 0; i < cols * kRows; ++i) {
+        const int k = top * cols + i;
         if (k >= n) break;
-        const Rectangle r{panel.x + 14.0f + static_cast<float>(i % kCols) * cell, panel.y + 124.0f + static_cast<float>(i / kCols) * ch, cell - 6.0f, ch - 6.0f};
+        const Rectangle r{panel.x + 14.0f + static_cast<float>(i % cols) * cell, panel.y + 124.0f + static_cast<float>(i / cols) * ch, cell - 6.0f, ch - 6.0f};
         DrawRectangleRec(r, k == cursor_ ? Color{44, 76, 122, 255} : Color{24, 30, 43, 255});
         DrawVinylIcon(list[static_cast<size_t>(k)]->id, Rectangle{r.x + 9.0f, r.y + 9.0f, r.width - 18.0f, r.height - 18.0f}, Color{238, 242, 250, 255});
         if (k == cursor_) DrawFocusRow(r);
@@ -305,8 +349,10 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
     const VinylShapeDef& def = *list[static_cast<size_t>(cursor_)];
     DrawTextCentered(def.name, panel.x + panel.width * 0.5f, panel.y + 124.0f + ch * kRows + 6.0f, 19, panel.width - 40.0f, RAYWHITE);
     const float by = panel.y + panel.height - 58.0f;
-    const bool use = DrawInteractiveButton(Rectangle{panel.x + 14.0f, by, panel.width * 0.62f, 44.0f}, in.using_gamepad ? "[A] Colocar no carro" : "Colocar no carro", true, Color{38, 155, 85, 255});
-    const bool leave = DrawInteractiveButton(Rectangle{panel.x + 24.0f + panel.width * 0.62f, by, panel.width * 0.38f - 38.0f, 44.0f}, in.using_gamepad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
+    const float third = (panel.width - 28.0f) / 10.0f;
+    const bool use = DrawInteractiveButton(Rectangle{panel.x + 14.0f, by, third * 4.0f - 6.0f, 44.0f}, in.using_gamepad ? "[A] Colocar no carro" : "Colocar no carro", true, Color{38, 155, 85, 255});
+    const bool rub = DrawInteractiveButton(Rectangle{panel.x + 14.0f + third * 4.0f, by, third * 3.7f - 6.0f, 44.0f}, in.using_gamepad ? "[X] Usar para apagar" : "Usar para apagar", false, Color{200, 112, 30, 255}) || in.x_pressed;
+    const bool leave = DrawInteractiveButton(Rectangle{panel.x + 14.0f + third * 7.7f, by, third * 2.3f, 44.0f}, in.using_gamepad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
 
     if (fresh_) {
         fresh_ = false;
@@ -315,17 +361,19 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
     if (leave || in.cancel) {
         mode_ = Mode::LAYERS;
         audio.TriggerUiClick();
-    } else if (use || in.confirm || picked >= 0) {
+    } else if (use || rub || in.confirm || picked >= 0) {
         const CarDef* cdef = db.FindCar(car.car_id);
         if (cdef == nullptr) return;
         VinylLayer vl;
         vl.shape = def.id;
+        vl.erase = rub;
         vl.scale_x = std::min(1.0f, def.width_m / cdef->visual.length_m);
         vl.scale_y = def.height_m / cdef->visual.height_m;
         vl.pos_x = 0.50f;
         vl.pos_y = 0.45f;
         // Keep working with the same colour as the last layer
-        if (!car.vinyls.empty()) vl.color = car.vinyls.back().color;
+        const auto last = std::find_if(car.vinyls.rbegin(), car.vinyls.rend(), [](const VinylLayer& v) { return !v.erase; });
+        if (last != car.vinyls.rend()) vl.color = last->color;
         else if (car.paint_color.r + car.paint_color.g + car.paint_color.b > 480) vl.color = RGBAColor{16, 17, 20, 255};
         car.vinyls.push_back(vl);
         selected_ = static_cast<int>(car.vinyls.size()) - 1;
@@ -394,7 +442,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     DrawLayerStrip(db, car, Rectangle{static_cast<float>(sw) - 156.0f, 70.0f, 140.0f, static_cast<float>(sh) - 200.0f});
 
     DrawRectangle(0, 0, sw, 54, Color{10, 13, 20, 235});
-    DrawTextFit("COLOCAR VINIL: " + ShapeName(db, vl.shape), 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
+    DrawTextFit((vl.erase ? "APAGAR COM: " : "COLOCAR VINIL: ") + ShapeName(db, vl.shape), 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
     const char* info = TextFormat("Tamanho %.0f x %.0f cm   Rotação %.0f°", vl.scale_x * cdef->visual.length_m * 100.0f, vl.scale_y * cdef->visual.height_m * 100.0f, vl.rotation_deg);
     DrawText(info, sw - 24 - MeasureText(info, 17), 19, 17, Color{190, 204, 228, 255});
 
@@ -408,11 +456,12 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     DrawInteractiveButton(turn_r, ">>", false);
     DrawTextCentered("tamanho", 81.0f, by - 20.0f, 14, 130.0f, Color{170, 184, 210, 255});
     DrawTextCentered("rodar", 225.0f, by - 20.0f, 14, 130.0f, Color{170, 184, 210, 255});
-    const bool mirror = DrawInteractiveButton(Rectangle{306.0f, by, 150.0f, 46.0f}, pad ? "[X] Espelhar" : "Espelhar", vl.mirrored, Color{44, 118, 226, 255});
-    const bool recolor = DrawInteractiveButton(Rectangle{464.0f, by, 120.0f, 46.0f}, pad ? "[Y] Cor" : "Cor", false, Color{150, 70, 190, 255});
-    const bool level = DrawInteractiveButton(Rectangle{592.0f, by, 150.0f, 46.0f}, pad ? "[-] Endireitar" : "Endireitar", false, Color{70, 84, 116, 255});
-    const bool undo = DrawInteractiveButton(Rectangle{750.0f, by, 160.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{176, 46, 50, 255});
-    const bool done = DrawInteractiveButton(Rectangle{918.0f, by, 220.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
+    const bool mirror = DrawInteractiveButton(Rectangle{306.0f, by, 128.0f, 46.0f}, pad ? "[X] Espelhar" : "Espelhar", vl.mirrored, Color{44, 118, 226, 255});
+    const bool recolor = DrawInteractiveButton(Rectangle{440.0f, by, 92.0f, 46.0f}, pad ? "[Y] Cor" : "Cor", false, vl.erase ? Color{50, 56, 68, 255} : Color{150, 70, 190, 255});
+    const bool rub = DrawInteractiveButton(Rectangle{538.0f, by, 146.0f, 46.0f}, pad ? "[+] Borracha" : "Borracha", vl.erase, Color{200, 112, 30, 255});
+    const bool level = DrawInteractiveButton(Rectangle{690.0f, by, 134.0f, 46.0f}, pad ? "[-] Endireitar" : "Endireitar", false, Color{70, 84, 116, 255});
+    const bool undo = DrawInteractiveButton(Rectangle{830.0f, by, 134.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{176, 46, 50, 255});
+    const bool done = DrawInteractiveButton(Rectangle{970.0f, by, 168.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
     if (pad) {
         DrawTextFit("Analógico esquerdo: mover     Analógico direito: rodar e tamanho     L/R: largura     ZL/ZR: altura     D-pad: acerto fino",
                     306.0f, by - 24.0f, 15, 830.0f, Color{190, 204, 228, 255});
@@ -472,11 +521,15 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         vl.mirrored = !vl.mirrored;
         audio.TriggerUiClick();
     }
+    if (rub || in.plus_pressed) {
+        vl.erase = !vl.erase;
+        audio.TriggerUiClick();
+    }
     if (level || in.minus_pressed) {
         vl.rotation_deg = std::round(vl.rotation_deg / 45.0f) * 45.0f;
         audio.TriggerUiClick();
     }
-    if (recolor || in.y_pressed) {
+    if ((recolor || in.y_pressed) && !vl.erase) {
         color_.Open("COR DO VINIL", vl.color, true);
         audio.TriggerUiClick();
         return;

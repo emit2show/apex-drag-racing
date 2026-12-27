@@ -372,6 +372,7 @@ struct VinylLayer {
     float scale_y = 0.16f;
     float rotation_deg = 0.0f;
     bool mirrored = false;
+    bool erase = false;         // rubs out the layers under it and shows the paint of the car
     RGBAColor color{240, 240, 240, 255};
 };
 
@@ -394,6 +395,7 @@ struct LiveryDef {
     PaintFinish finish = PaintFinish::METALLIC;
     RGBAColor pearl;
     std::vector<VinylLayer> layers;
+    bool free = false;              // everybody has it from the start
 };
 
 struct VinylCatalog {
@@ -845,6 +847,7 @@ struct PlayerSaveData {
     int bracket_round = 0;          // rounds won in a row in the handicap races
     std::set<std::string> defeated_rivals;
     std::set<std::string> liveries;             // the ones already won
+    std::vector<LiveryDef> own_liveries;        // drawn and kept by the player
     std::vector<OwnedCar> garage;
     std::vector<WorkshopCar> workshop;          // not in the garage yet, so they cannot be raced, sold or lost
     std::vector<SavedSetup> setups;
