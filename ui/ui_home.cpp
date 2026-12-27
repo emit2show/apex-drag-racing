@@ -387,7 +387,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 DrawRectangleRec(Rectangle{r.x + 20.0f + cell * static_cast<float>(i), r.y + 92.0f, cell - 4.0f, 6.0f}, static_cast<int>(i) < beaten ? Color{92, 226, 134, 255} : Color{255, 255, 255, 60});
             }
         } else {
-            DrawTileIcon(TileIcon::DISK, Vector2{r.x + 92.0f, r.y + 104.0f}, 104.0f, Color{226, 234, 250, 255}, Color{24, 28, 38, 255});
+            DrawTileIcon(TileIcon::DISK, Vector2{r.x + 92.0f, r.y + 112.0f}, 150.0f);
             const std::string lines[5] = {"Dinheiro: " + FormatMoney(save.money), TextFormat("Carros: %zu", save.garage.size()), TextFormat("Vitórias: %d", save.total_wins), TextFormat("Derrotas: %d", save.total_losses),
                                           TextFormat("Pink slips ganhos: %d", save.pinkslips_won)};
             for (int i = 0; i < 5; ++i) DrawTextFit(lines[i], r.x + 176.0f, r.y + 44.0f + static_cast<float>(i) * 31.0f, 22, r.width - 200.0f, i == 0 ? Color{108, 242, 146, 255} : Color{226, 234, 248, 255});

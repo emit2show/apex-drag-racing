@@ -6,6 +6,7 @@
 #include "ui_tiles.h"
 #include "ui_widgets.h"
 #include "../physics/auto_tune.h"
+#include "../render/icon_art.h"
 
 #include <algorithm>
 #include <array>
@@ -258,6 +259,22 @@ std::string BoostKind(const GameDatabase& db, const OwnedCar& car) {
     if (e == nullptr || e->stock_aspiration == "NA") return "STOCK";
     if (e->stock_aspiration == "SUPERCHARGER") return "SUPERCHARGER";
     return e->stock_aspiration == "TURBO" ? "SINGLE_TURBO" : "TWIN_TURBO";
+}
+
+// Name of the picture of a part. Engines share one for each layout, and what comes from the factory is shown by what it is
+std::string PictureOf(const GameDatabase& db, const OwnedCar& car, int slot, const std::string& id) {
+    if (slot == kDrive) return "drive_" + id;
+    if (slot == kEngine) {
+        static const std::map<std::string, std::string> layouts = {{"I4", "eng_i4"}, {"I5", "eng_i5"}, {"I6", "eng_i6"}, {"V6", "eng_v6"}, {"V8", "eng_v8"}, {"V8_FLAT", "eng_v8"}, {"W8", "eng_v8"},
+                                                                  {"V10", "eng_v10"}, {"V12", "eng_v12"}, {"W12", "eng_v12"}, {"W16", "eng_w16"}, {"BOXER4", "eng_b4"}, {"FLAT6", "eng_b6"}, {"ROTARY", "eng_r2"}};
+        const EngineDef* e = db.FindEngine(id);
+        const auto it = e != nullptr ? layouts.find(e->layout) : layouts.end();
+        return it != layouts.end() ? it->second : "eng_i4";
+    }
+    if (id != "fi_stock") return id;
+    const EngineDef* e = db.FindEngine(car.engine_id);
+    const std::string from = e != nullptr ? e->stock_aspiration : std::string("NA");
+    return from == "NA" ? "intake_stock" : from == "SUPERCHARGER" ? "fi_sc_sport" : from == "TURBO" ? "fi_single_street" : "fi_twin_street";
 }
 
 std::vector<int> PlacesOf(const GameDatabase& db, const OwnedCar& car, int category) {
@@ -771,7 +788,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             if (over(r) && tapped) shop_category_ = open = i;
             const bool sel = shop_category_ == i;
             DrawShopTile(r, sel, false);
-            DrawTileIcon(kCategoryIcons[i], Vector2{r.x + r.width * 0.5f, r.y + h * 0.44f}, 88.0f, sel ? tile::kAmber : Color{228, 234, 246, 255}, sel ? Color{52, 62, 84, 255} : Color{32, 38, 52, 255});
+            DrawTileIcon(kCategoryIcons[i], Vector2{r.x + r.width * 0.5f, r.y + h * 0.42f}, 124.0f);
             DrawTextCentered(kCategories[static_cast<size_t>(i)].name, r.x + r.width * 0.5f, r.y + h - 30.0f, 17, r.width - 14.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
             DrawShopFrame(r, sel);
         }
@@ -813,9 +830,8 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 stages = slot == kEngine || slot == kDrive || slot == kAspiration || slot == kGearbox || slot == kNitro ? 0 : static_cast<int>(list.size()) - 1;
             }
             DrawShopTile(r, sel, false);
-            const Rectangle art{r.x + 10.0f, r.y + 6.0f, r.width - 20.0f, h - 34.0f};
-            if (slot == kRims) DrawTileIcon(TileIcon::TYRE, Vector2{r.x + r.width * 0.5f, r.y + h * 0.42f}, std::min(84.0f, h * 0.62f), Color{228, 234, 246, 255}, Color{32, 38, 52, 255});
-            else DrawPartPicture(art, slot, db, fitted);
+            const Rectangle art{r.x + 10.0f, r.y + 3.0f, r.width - 20.0f, h - 28.0f};
+            DrawIconArt(slot == kRims ? std::string("ui_rims") : PictureOf(db, draft_car_, slot, fitted), art);
             for (int k = 0; k < stages; ++k) DrawRectangleRec(Rectangle{r.x + r.width - 10.0f, r.y + h - 34.0f - static_cast<float>(k) * 11.0f, 5.0f, 8.0f}, k < stage ? tile::kAmber : Color{255, 255, 255, 40});
             DrawTextCentered(NameOf(db, draft_car_, slot).name, r.x + r.width * 0.5f, r.y + h - 25.0f, 16, r.width - 14.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
             DrawShopFrame(r, sel);
@@ -855,11 +871,12 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 DrawShopTile(r, sel, e.in_draft);
                 const std::string tag = e.in_draft ? "MONTADO" : (e.owned ? "JÁ TEU" : FormatMoney(e.price));
                 const float tag_w = static_cast<float>(MeasureText(tag.c_str(), 17));
-                const float tick = e.owned && e.price > 0 ? 24.0f : 0.0f;
-                if (tick > 0.0f) DrawOwnedTick(Vector2{r.x + 19.0f, r.y + 14.0f});
+                constexpr float tick = 50.0f;
+                DrawIconArt(PictureOf(db, draft_car_, kEngine, e.id), Rectangle{r.x + 6.0f, r.y + 1.0f, 46.0f, r.height - 2.0f});
+                if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 13.0f, r.y + 13.0f});
                 DrawTextFit(e.label, r.x + 14.0f + tick, r.y + 5.0f, 18, r.width - 42.0f - tag_w - tick, RAYWHITE);
                 DrawText(tag.c_str(), static_cast<int>(r.x + r.width - 14.0f - tag_w), static_cast<int>(r.y + 6.0f), 17, e.in_draft || e.owned ? tile::kAmber : (save.money >= e.price ? kUp : kDown));
-                if (eng != nullptr) DrawTextFit(EngineSummary(*eng), r.x + 14.0f, r.y + 27.0f, 14, r.width - 28.0f, Color{198, 210, 234, 255});
+                if (eng != nullptr) DrawTextFit(EngineSummary(*eng), r.x + 14.0f + tick, r.y + 27.0f, 14, r.width - 28.0f - tick, Color{198, 210, 234, 255});
                 DrawShopFrame(r, sel);
             }
             if (count > visible) {
@@ -878,7 +895,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 if (over(r) && tapped) mech_item_idx_ = fit = i;
                 const bool sel = mech_item_idx_ == i;
                 DrawShopTile(r, sel, e.in_draft);
-                DrawPartPicture(Rectangle{r.x + 8.0f, r.y + 14.0f, r.width - 16.0f, h - 44.0f}, mech_tab_idx_, db, e.id);
+                DrawIconArt(PictureOf(db, draft_car_, mech_tab_idx_, e.id), Rectangle{r.x + 8.0f, r.y + 3.0f, r.width - 16.0f, h - 26.0f});
                 if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 15.0f, r.y + 15.0f});
                 DrawTextCentered(e.label, r.x + r.width * 0.5f, r.y + h - 20.0f, 14, r.width - 10.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
                 const Gain gain = GainOf(db, mech_tab_idx_, e.id, draft_car_, draft_stats, e.car, db.ComputeCarStats(e.car));

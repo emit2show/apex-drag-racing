@@ -4,6 +4,7 @@
 - Setups guardados mostram a classe e os números do carro
 - Melhoria Automática também desce de classe, sem gastar nada
 - Visto verde nas peças, motores e jantes que já compraste
+- Todas as peças da loja e os ícones do menu têm imagens novas, modeladas em 3D
 
 **Novo na V0.3**
 

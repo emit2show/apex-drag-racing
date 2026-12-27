@@ -51,6 +51,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 ## Vinis, carreiras e sons
 - Cenários: `tools/build_scenery.py` gera `data/assets/scenery/` (paisagem ao meio-dia em duas camadas, luzes da noite e céus). A hora e o clima são cores aplicadas por cima em `TrackRenderer::LookOf`. `drag_racing --cenarios <pasta>` tira uma fotografia de cada pista e clima.
 - Android: `GERAR_APK.bat` gera o apk e `TESTAR_APK.bat` experimenta-o num emulador do Android Studio (toques, fotografias e registo em `build-android/test`). Em Android não há ficheiros antes de `InitWindow()`, e `BeginScissorMode` ignora as faixas pretas do ecrã.
+- Ícones e peças: `tools/icons/parts.py` modela-os em Blender (`pip install bpy`; as imagens saem em `/tmp/icons`) e `tools/icons/pack.py /tmp/icons` junta-os em `data/assets/icons.png` e `data/icons.json`. O nome de cada imagem é o `id` da peça; os do menu começam por `ui_`.
 - Vinis: `tools/build_vinyls.py` gera `data/assets/vinyls.png` (campos de distância) e `data/vinyls.json`. O editor está em `ui/vinyl_editor.cpp` e as cores prontas em `data/palette.json`.
 - Carreiras: `data/career.json` é gerado. Depois de mexer na física, nos carros ou nas peças, compilar `tools/career/times.cpp`, guardar a saída numa tabela e correr `python3 tools/career/build_career.py <tabela>`.
   São seis carreiras: `quarter`, `half` e `mile` aceitam qualquer carro (e têm de vir primeiro, por esta ordem); as `class_*` têm `"class"` em cada tier e só aceitam carros dessa classe.
@@ -62,3 +63,8 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
 - Som: `audio/engine_state.cpp` traduz o carro para `EngineSoundState`; a síntese está em `audio/engine_voice.cpp`.
 - `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder. No guião, `@NOME` vai até um mosaico e abre-o; se mudares o menu, acerta também os toques de `android/test_apk.sh`.
+
+## Próximos passos aprovados pelo dono do jogo (27/12)
+- V0.4: fantasma do melhor tempo na Pista Livre, primeira corrida guiada e repetição no fim da corrida.
+- Depois: animações entre páginas, música nos menus, conquistas e objetivos por carro, rivais com personalidade, torneios de 8, vibração do comando, mais supercarros, elétricos, carrinhas, pickups e dragsters, carros raros ganhos aos bosses.
+- A física fica como está: alinhamento à linha, pneus que esticam e direção não são para fazer.

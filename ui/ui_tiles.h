@@ -19,12 +19,11 @@ inline constexpr Color kInk{14, 16, 22, 255};
 }  // namespace tile
 
 enum class TileIcon : int {
-    NONE, WRENCH, BRUSH, CAR, GAUGE, FOLDER, BULB, CART, TAG, FLAG, DICE, ROAD, CALENDAR, CLOCK,
+    NONE, WRENCH, BRUSH, CAR, GAUGE, FOLDER, BULB, TAG, FLAG, DICE, ROAD, CALENDAR, CLOCK,
     PISTON, BRAKE, AXLE, TYRE, WING, GEARS, SLIDERS, MAGIC, DISK, QUESTION, ARROW_DOWN, POWER
 };
 
-// Drawn with lines and circles inside a square of this size
-void DrawTileIcon(TileIcon icon, Vector2 centre, float size, Color fg, Color bg);
+void DrawTileIcon(TileIcon icon, Vector2 centre, float size);
 
 // Box with one slanted side, the mark of every title in the game
 void DrawSlanted(Rectangle r, float slant, Color c);

@@ -1,4 +1,5 @@
 #include "car_renderer.h"
+#include "icon_art.h"
 #include "vinyl_art.h"
 #include "wheel_art.h"
 #include "fx_textures.h"
@@ -247,13 +248,14 @@ void CarRenderer::UnloadCachedTextures() {
     UnloadFxTextures();
     UnloadWheelArt();
     UnloadVinylArt();
+    UnloadIconArt();
     atlases_checked_ = false;
 }
 
 void CarRenderer::EnsureAtlases(const GameDatabase& db) {
     if (atlases_checked_) return;
     atlases_checked_ = true;
-    // These two textures live for the whole game, so they leave the cache of car sprites
+    // These textures live for the whole game, so they leave the cache of car sprites
     auto take = [&](const std::string& path) {
         const Texture2D* t = TryGetOptionalSprite(path);
         const Texture2D out = t != nullptr ? *t : Texture2D{};
@@ -264,6 +266,7 @@ void CarRenderer::EnsureAtlases(const GameDatabase& db) {
     };
     if (const Texture2D wheels = take("assets/wheels.png"); wheels.id != 0) SetWheelAtlas(wheels, db.WheelArt());
     if (const Texture2D vinyls = take("assets/vinyls.png"); vinyls.id != 0) SetVinylAtlas(vinyls, db.Vinyls());
+    if (const Texture2D icons = take("assets/icons.png"); icons.id != 0) SetIconAtlas(icons, db.Icons());
 }
 
 void CarRenderer::BeginFrame() {

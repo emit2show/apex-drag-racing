@@ -190,6 +190,13 @@ struct WheelArtSheet {
     std::vector<WheelArtDef> wheels;
 };
 
+// Pictures of parts and menu icons, all in one image
+struct IconSheet {
+    int cell = 192;
+    int columns = 12;
+    std::map<std::string, int> index;
+};
+
 // Attachment points measured on each car's own artwork (data/car_anchors.json, built by tools/build_sheet_art.py).
 // X is a fraction of the car length (0 = rear), heights are fractions of the car height above the ground.
 struct CarAnchors {
