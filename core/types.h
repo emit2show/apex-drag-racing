@@ -394,6 +394,7 @@ struct LiveryDef {
     PaintFinish finish = PaintFinish::METALLIC;
     RGBAColor pearl;
     std::vector<VinylLayer> layers;
+    bool free = false;              // everybody has it from the start
 };
 
 struct VinylCatalog {

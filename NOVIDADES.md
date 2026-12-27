@@ -1,3 +1,10 @@
+**Novo na V0.7.1**
+
+- 20 pinturas completas livres, sem teres de ganhar a ninguém: Pintura e Design, Vinis, Pinturas completas
+- 10 vinis novos na categoria Laterais: gráficos grandes, da roda de trás à da frente
+- As categorias do catálogo de vinis voltam a caber todas no ecrã
+- No editor de posições, o painel já não tapa o velocímetro
+
 **Novo na V0.7**
 
 - Velocímetros refeitos: 21 com aspeto a sério, com aros de metal, vidro, carbono, ponteiros com sombra e números iluminados. De ponteiro, digitais, projetados no vidro, de supercarro, o fluorescente dos anos 80 e quatro experimentais: fogo, onda, plasma e fita panorâmica

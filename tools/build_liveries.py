@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pinturas completas (data/liveries.json): a cor da carrocaria e as camadas de vinis que a cobrem de uma ponta a outra.
-Cada boss do Arranque Lancado traz a sua. Sao todas desenhadas de raiz, sem copiar a de nenhum carro conhecido.
+Cada boss do Arranque Lancado traz a sua, e as f01 a f20 sao livres. Sao todas desenhadas de raiz, sem copiar a de nenhum carro conhecido.
 
 As posicoes sao partes do carro: x de 0 (traseira) a 1 (frente), y de 0 (chao) a 1 (tejadilho).
 Uso: python3 tools/build_liveries.py"""
@@ -151,6 +151,35 @@ for x, y, q in ((.18, .52, .022), (.27, .57, .014), (.36, .47, .018), (.60, .40,
 l = L("x09", "Mira Laser", "Já te viu", (226, 230, 236), "PEARL", (255, 120, 120)); l.v("shards", .26, .50, .66, 1.05, (28, 30, 38), 0, True).v("fan", .56, .44, .72, .70, (230, 20, 50), a=235).v("target", .27, .44, .14, .45, (230, 20, 50)).v("bar", .66, .44, .76, .014, (230, 20, 50)).low(.17, (28, 30, 38))
 l = L("x10", "Aurora", "Só aparece a quem vai muito depressa", (234, 240, 248), "PEARL", (120, 255, 210)); l.v("wave", .5, .54, 1.14, .40, (46, 214, 150)).v("wave", .5, .45, 1.14, .36, (40, 170, 210)).v("wave", .5, .35, 1.14, .34, (118, 80, 214)).low(.26, (24, 20, 60)).v("pines", .5, .27, 1.1, .24, (24, 20, 60))
 for x, y in ((.20, .58), (.34, .55), (.62, .56), (.80, .50)): l.v("star4", x, y, .026, .085, W)
+
+
+# ==== Livres: ja sao de toda a gente ==================================================================================
+def F(*a, **k):
+    q = L(*a, **k)
+    q.d["free"] = True
+    return q
+
+
+l = F("f01", "Coral Fundo", "Rosa quente em água fria", (8, 84, 100), "PEARL", (70, 220, 210)); l.v("plumas", .52, .45, .88, .70, (250, 104, 92)).v("plumas", .44, .41, .66, .50, (255, 214, 190)).low(.18, (6, 44, 58)).line(.195, .018, (255, 214, 190))
+l = F("f02", "Cobre Vivo", "Polido à mão, todos os domingos", (178, 92, 48), "METALLIC", (255, 200, 140)); l.v("foice", .50, .45, .80, .74, (52, 26, 22)).v("foice", .53, .47, .76, .66, (246, 226, 190)).low(.20, (52, 26, 22)).line(.215, .016, (246, 226, 190))
+l = F("f03", "Gume", "Seis lâminas e um limão", (44, 38, 108), "METALLIC", (130, 110, 255)); l.v("sabres", .50, .43, .92, .66, (12, 12, 34)).v("sabres", .52, .455, .90, .62, (206, 246, 60)).line(.18, .03, (206, 246, 60)).v("needle", .60, .60, .60, .025, (206, 246, 60))
+l = F("f04", "Ácido", "Betão com má disposição", (120, 124, 130), "MATTE"); l.v("dentada", .47, .42, .98, .70, (26, 28, 32)).v("dentada", .50, .455, .94, .60, (232, 240, 40)).low(.15, (26, 28, 32))
+l = F("f05", "Carrossel", "Dá voltas à cabeça", (238, 236, 246), "PEARL", (190, 160, 255)); l.v("remoinho", .49, .44, .88, .80, (112, 66, 196)).v("remoinho", .515, .465, .86, .76, (36, 200, 190)).low(.17, (112, 66, 196))
+l = F("f06", "Malva", "Parece doce. Não é", (164, 112, 156), "METALLIC", (250, 200, 240)); l.v("sweep", .5, .28, 1.12, .60, (62, 26, 66)).v("plumas", .54, .46, .84, .60, (62, 26, 66)).v("plumas", .57, .48, .76, .48, (250, 236, 220)).line(.17, .025, (250, 236, 220))
+l = F("f07", "Arame", "Não te encostes", (206, 184, 146), "SOLID"); l.v("farpas", .50, .44, .94, .76, (46, 34, 30)).v("farpas", .52, .455, .88, .58, (176, 62, 30)).low(.20, (46, 34, 30)).line(.215, .015, (176, 62, 30))
+l = F("f08", "Maré Brava", "Mostra os dentes", (24, 70, 210), "PEARL", (90, 200, 255)); l.v("dentada", .46, .47, 1.0, .74, (8, 20, 66)).v("dentada", .49, .50, .92, .60, (255, 136, 30)).v("dentada", .55, .53, .72, .40, (255, 232, 190)).low(.16, (8, 20, 66))
+l = F("f09", "Quimera", "Metade de cada coisa", (30, 196, 190), "PEARL", (180, 255, 240)); l.v("cut", .24, .5, .64, 1.0, (24, 22, 36)).v("foice", .52, .45, .78, .74, (24, 22, 36)).v("foice", .50, .465, .72, .62, (246, 50, 140)).line(.17, .04, (246, 50, 140))
+l = F("f10", "Mil Dobras", "Uma folha, nenhum corte", W, "PEARL", (255, 210, 190)); l.v("dobras", .50, .45, .92, .82, (30, 42, 84)).v("dobras", .53, .47, .86, .68, (255, 110, 84), 0, True).v("dobras", .55, .44, .60, .44, (255, 196, 150)).low(.16, (30, 42, 84))
+l = F("f11", "Chiclete", "Cola-se à estrada", (142, 230, 196), "PEARL", (255, 255, 240)); l.v("chicote", .48, .43, .92, .68, W).v("chicote", .50, .455, .90, .62, (240, 66, 134)).low(.18, (240, 66, 134)).line(.195, .02, W)
+l = F("f12", "Meia-Voz", "Só se vê de perto", (22, 21, 28), "MATTE"); l.v("plumas", .50, .45, .92, .76, (48, 40, 66)).v("plumas", .54, .47, .74, .50, (142, 84, 240)).line(.18, .015, (142, 84, 240))
+l = F("f13", "Solstício", "O dia mais comprido", (250, 190, 40), "PEARL", (255, 240, 170)); l.v("chicote", .47, .42, .96, .74, (110, 18, 50)).v("chicote", .50, .45, .90, .62, (240, 98, 36)).low(.19, (110, 18, 50))
+l = F("f14", "Geada", "Range quando arranca", (176, 214, 236), "PEARL", W); l.v("dobras", .48, .44, .96, .84, W).v("dobras", .52, .46, .80, .62, (26, 74, 132), 0, True).low(.17, (26, 74, 132)).v("spray", .17, .50, .20, .50, W, a=200)
+l = F("f15", "Cascavel", "Ouve-se antes de se ver", (88, 96, 48), "METALLIC", (200, 200, 110)); l.v("honey", .50, .42, 1.0, .84, (62, 68, 34), a=190).v("farpas", .52, .45, .88, .66, (240, 230, 196)).v("farpas", .55, .46, .70, .42, (226, 110, 30)).low(.17, (38, 42, 24))
+l = F("f16", "Comboio Noturno", "Passa às três e não pára", (16, 26, 58), "METALLIC", (110, 140, 230)); l.v("enxame", .46, .47, .98, .80, (255, 176, 60)).v("enxame", .54, .43, .82, .58, (250, 246, 232), 0, False, 235).low(.17, (255, 176, 60)).low(.145, (8, 12, 30))
+l = F("f17", "Piripíri", "Um bocadinho a mais", (222, 58, 26), "PEARL", (255, 160, 60)); l.v("remoinho", .50, .45, .90, .82, (92, 12, 22)).v("remoinho", .525, .475, .86, .74, (252, 234, 200)).low(.18, (92, 12, 22))
+l = F("f18", "Interferência", "Volta a sintonizar", (206, 210, 216), "METALLIC"); l.v("sabres", .47, .42, .92, .68, (0, 206, 226)).v("sabres", .53, .47, .92, .68, (240, 40, 150)).v("sabres", .50, .445, .92, .66, (20, 20, 26)).v("fadebars", .16, .24, .30, .10, (240, 40, 150)).v("fadebars", .20, .18, .30, .06, (0, 206, 226)).low(.13, (20, 20, 26))
+l = F("f19", "Mina Velha", "Ainda há veios lá dentro", (18, 54, 44), "METALLIC", (120, 200, 160)); l.v("crack", .34, .44, .72, .90, (196, 120, 60), a=170).v("foice", .52, .45, .80, .70, (10, 26, 22)).v("foice", .545, .47, .74, .60, (214, 138, 72)).low(.18, (10, 26, 22)).line(.19, .014, (214, 138, 72))
+l = F("f20", "Última Volta", "Acende-se quando já não dá para recuar", (214, 196, 164), "PEARL", (255, 240, 220)); l.v("cometa", .48, .46, .98, .74, (30, 26, 34)).v("cometa", .51, .47, .90, .58, (214, 40, 60)).low(.18, (30, 26, 34)).line(.195, .018, (214, 40, 60))
 
 
 def main():

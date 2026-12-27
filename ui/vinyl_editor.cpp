@@ -50,50 +50,62 @@ void VinylEditor::DropTrial(OwnedCar& car) {
 void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel) {
     const std::vector<RollClassDef>& classes = db.RollClasses();
     if (classes.empty()) return;
-    const int total = static_cast<int>(classes.size());
+    // First the ones that everybody has, then those of the bosses of each class
+    const int total = static_cast<int>(classes.size()) + 1;
     const int class_before = livery_class_;
     if (in.tab_prev) livery_class_ = (livery_class_ + total - 1) % total;
     if (in.tab_next) livery_class_ = (livery_class_ + 1) % total;
 
     DrawText("PINTURAS COMPLETAS", static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, Color{250, 210, 60, 255});
-    const std::string have = TextFormat("Tens %zu de %zu", won.size(), db.Liveries().size());
+    const std::string have = TextFormat("Tens %zu de %zu", won.size() + static_cast<size_t>(std::count_if(db.Liveries().begin(), db.Liveries().end(), [](const LiveryDef& l) { return l.free; })), db.Liveries().size());
     DrawText(have.c_str(), static_cast<int>(panel.x + panel.width - 18.0f) - MeasureText(have.c_str(), 16), static_cast<int>(panel.y + 17), 16, Color{190, 204, 228, 255});
     const float tw = (panel.width - 28.0f) / static_cast<float>(total);
     for (int i = 0; i < total; ++i) {
-        if (DrawInteractiveButton(Rectangle{panel.x + 14.0f + tw * static_cast<float>(i), panel.y + 44.0f, tw - 5.0f, 34.0f}, classes[static_cast<size_t>(i)].class_name.c_str(), i == livery_class_)) livery_class_ = i;
+        if (DrawInteractiveButton(Rectangle{panel.x + 14.0f + tw * static_cast<float>(i), panel.y + 44.0f, tw - 5.0f, 34.0f}, i == 0 ? "Livres" : classes[static_cast<size_t>(i - 1)].class_name.c_str(), i == livery_class_)) livery_class_ = i;
     }
-    const std::vector<RollBossDef>& bosses = classes[static_cast<size_t>(livery_class_)].bosses;
-    const int n = static_cast<int>(bosses.size());
-    constexpr int kCols = 3;
+    std::vector<const LiveryDef*> shown;
+    const RollClassDef* const cls = livery_class_ > 0 ? &classes[static_cast<size_t>(livery_class_ - 1)] : nullptr;
+    if (cls != nullptr) {
+        for (const RollBossDef& b : cls->bosses) {
+            if (const LiveryDef* l = db.FindLivery(b.rival.livery)) shown.push_back(l);
+        }
+    } else {
+        for (const LiveryDef& l : db.Liveries()) {
+            if (l.free) shown.push_back(&l);
+        }
+    }
+    const int n = static_cast<int>(shown.size());
+    if (n == 0) return;
+    const int cols = n > 12 ? 4 : 3;
     if (livery_class_ != class_before) livery_ = 0;
     const int before = livery_;
     if (in.nav_left) livery_ = std::max(0, livery_ - 1);
     if (in.nav_right) livery_ = std::min(n - 1, livery_ + 1);
-    if (in.nav_up && livery_ >= kCols) livery_ -= kCols;
-    if (in.nav_down) livery_ = std::min(n - 1, livery_ + kCols);
+    if (in.nav_up && livery_ >= cols) livery_ -= cols;
+    if (in.nav_down) livery_ = std::min(n - 1, livery_ + cols);
     livery_ = std::clamp(livery_, 0, n - 1);
 
     // The same car in every picture, so what changes is the paint
-    const float cw = (panel.width - 28.0f) / kCols;
-    constexpr float ch = 84.0f;
+    const float cw = (panel.width - 28.0f) / static_cast<float>(cols);
+    const float ch = 336.0f / std::ceil(static_cast<float>(n) / static_cast<float>(cols));
     const CarDef* cdef = db.FindCar(car.car_id);
     for (int i = 0; i < n; ++i) {
-        const LiveryDef* l = db.FindLivery(bosses[static_cast<size_t>(i)].rival.livery);
-        if (l == nullptr || cdef == nullptr) continue;
-        const Rectangle r{panel.x + 14.0f + cw * static_cast<float>(i % kCols), panel.y + 86.0f + ch * static_cast<float>(i / kCols), cw - 6.0f, ch - 6.0f};
-        const bool mine = won.count(l->id) > 0;
+        const LiveryDef* l = shown[static_cast<size_t>(i)];
+        if (cdef == nullptr) continue;
+        const Rectangle r{panel.x + 14.0f + cw * static_cast<float>(i % cols), panel.y + 86.0f + ch * static_cast<float>(i / cols), cw - 6.0f, ch - 6.0f};
+        const bool mine = l->free || won.count(l->id) > 0;
         DrawRectangleRec(r, i == livery_ ? Color{44, 76, 122, 255} : Color{24, 30, 43, 255});
-        OwnedCar shown = car;
-        GameDatabase::PaintWith(shown, *l);
-        shown.neon_enabled = false;
+        OwnedCar model = car;
+        GameDatabase::PaintWith(model, *l);
+        model.neon_enabled = false;
         CarRenderPose pose;
         pose.px_per_meter = std::min(38.0f, (r.width - 16.0f) / cdef->visual.length_m);
         pose.rear_bumper_screen_x = r.x + (r.width - cdef->visual.length_m * pose.px_per_meter) * 0.5f;
-        pose.ground_screen_y = r.y + 56.0f;
+        pose.ground_screen_y = r.y + ch - 28.0f;
         pose.headlights_on = false;
-        renderer.DrawCar(db, shown, pose);
+        renderer.DrawCar(db, model, pose);
         if (!mine) DrawRectangleRec(r, Color{12, 15, 23, 176});
-        DrawTextCentered(l->name, r.x + r.width * 0.5f, r.y + 60.0f, 14, r.width - 10.0f, mine ? RAYWHITE : Color{150, 162, 186, 255});
+        DrawTextCentered(l->name, r.x + r.width * 0.5f, r.y + ch - 23.0f, 14, r.width - 10.0f, mine ? RAYWHITE : Color{150, 162, 186, 255});
         if (mine) DrawOwnedTick(Vector2{r.x + r.width - 14.0f, r.y + 14.0f});
         if (i == livery_) DrawFocusRow(r);
         if (!g_pointer_blocked && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), r)) livery_ = i;
@@ -101,14 +113,12 @@ void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std:
     if (livery_ != before || livery_class_ != class_before) audio.TriggerUiClick();
 
     // The big car tries it on, won or not
-    const RivalDef& boss = bosses[static_cast<size_t>(livery_)].rival;
-    const LiveryDef* l = db.FindLivery(boss.livery);
-    if (l == nullptr) return;
+    const LiveryDef* const l = shown[static_cast<size_t>(livery_)];
     GameDatabase::PaintWith(car, *l);
-    const bool mine = won.count(l->id) > 0;
-    const float ty = panel.y + 86.0f + ch * 4.0f + 2.0f;
+    const bool mine = l->free || won.count(l->id) > 0;
+    const float ty = panel.y + 86.0f + 336.0f + 2.0f;
     DrawTextFit(l->name + ": " + l->text, panel.x + 18.0f, ty, 17, panel.width - 36.0f, RAYWHITE);
-    DrawTextFit(mine ? std::string("Troca a cor e os vinis que o carro tem. Depois podes mexer em cada camada.") : "Ganha-se a " + boss.name + ", no Arranque Lançado, classe " + classes[static_cast<size_t>(livery_class_)].class_name + ".",
+    DrawTextFit(mine ? std::string("Troca a cor e os vinis que o carro tem. Depois podes mexer em cada camada.") : "Ganha-se a " + cls->bosses[static_cast<size_t>(livery_)].rival.name + ", no Arranque Lançado, classe " + cls->class_name + ".",
                 panel.x + 18.0f, ty + 23.0f, 15, panel.width - 36.0f, mine ? Color{170, 184, 210, 255} : Color{255, 196, 96, 255});
 
     const float by = panel.y + panel.height - 58.0f;

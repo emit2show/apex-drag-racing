@@ -441,8 +441,57 @@ def _(p):
 def _(p):
     for k in range(8): a, b = math.radians(-90 + 12 * k), math.radians(-90 + 12 * k + 6.5); p.poly([(0, 1), (1.5 * math.cos(a), 1 + 1.5 * math.sin(a)), (1.5 * math.cos(b), 1 + 1.5 * math.sin(b))])
 
+# ---- Laterais: um grafico grande, da roda de tras a da frente ----------------------------------------------------------------
+@shape("side", "sabres", "Sabres", 2.8, .62)
+def _(p):
+    for k in range(6): p.blade([(1 - .07 * k, .16 + .13 * k), (.66 - .06 * k, .10 + .14 * k), (.30 - .03 * k, .26 + .13 * k), (.02 + .05 * k, .20 + .15 * k)], .085, .0)
+@shape("side", "chicote", "Chicote", 2.9, .60)
+def _(p):
+    p.blade([(1, .22), (.78, .58), (.52, .62), (.30, .30), (.06, .30)], .19, .01)
+    p.blade([(.90, .46), (.70, .84), (.44, .80), (.22, .54), (0, .62)], .10, .0); p.blade([(.58, .56), (.42, .36), (.28, .10), (.10, .06)], .09, .0)
+    p.blade([(.36, .44), (.22, .74), (.08, .92)], .08, .0); p.blade([(.98, .16), (.84, .06), (.66, .20)], .05, .0)
+@shape("side", "dentada", "Dentada", 2.8, .60)
+def _(p):
+    r = random.Random(9); up = [(0, .34), (.30, .24), (.62, .30), (1, .06)]; dn = []; x = 1.0
+    while x > .03: q = r.uniform(.045, .075); dn += [(x, .30 + .34 * (1 - x) ** .6), (x - q * .35, .30 + .34 * (1 - x) ** .6 + r.uniform(.16, .34)), (x - q, .30 + .34 * (1 - x) ** .6)]; x -= q
+    p.poly(up + dn); p.blade([(.96, .02), (.60, .16), (.28, .12), (.02, .18)], .05, .0)
+@shape("side", "foice", "Foice", 2.6, .66)
+def _(p):
+    p.blade([(1, .30), (.80, .78), (.46, .90), (.16, .66), (.04, .20)], .24, .01); p.blade([(.84, .26), (.70, .56), (.48, .62), (.30, .44), (.24, .12)], .13, .0)
+    p.blade([(.66, .22), (.58, .38), (.47, .38), (.42, .20)], .07, .0); p.blade([(.40, .90), (.20, .98), (0, .86)], .07, .0)
+@shape("side", "plumas", "Plumas", 2.8, .66)
+def _(p):
+    for k in range(9): t = k / 8; p.blade([(.98 - .10 * t, .50 + .04 * t), (.74 - .14 * t, .30 + .42 * t), (.42 - .16 * t, .06 + .86 * t), (.10 + .20 * abs(t - .4) , .02 + .94 * t)], .055 + .03 * math.sin(t * 3.14), .0)
+@shape("side", "farpas", "Farpas", 2.8, .62)
+def _(p):
+    p.blade([(1, .50), (.74, .36), (.46, .56), (.20, .42), (0, .52)], .11, .0)
+    for x, y, s in ((.88, .42, -1), (.76, .40, 1), (.60, .48, -1), (.48, .54, 1), (.34, .48, -1), (.22, .44, 1)):
+        p.blade([(x, y), (x - .05, y + s * .20), (x - .15, y + s * .30), (x - .24, y + s * .26)], .085, .0); p.blade([(x - .03, y + s * .06), (x - .01, y + s * .20), (x + .05, y + s * .30)], .045, .0)
+@shape("side", "remoinho", "Remoinho", 2.6, .66)
+def _(p):
+    def curl(cx, cy, q, a0, turn, w):
+        pts = [(cx + q * (1 - t) * math.cos(a0 + turn * t) * .52, cy + q * (1 - t) * math.sin(a0 + turn * t)) for t in (i / 26 * .86 for i in range(27))]
+        for i in range(26): p.line([pts[i], pts[i + 1]], w * (1 - i / 32))
+    curl(.72, .48, .46, -.3, 7.0, .085); curl(.40, .60, .34, .4, -6.6, .07); curl(.16, .36, .24, -.2, 6.4, .055)
+    p.blade([(1, .30), (.90, .10), (.60, .06), (.30, .20), (.02, .04)], .09, .0); p.blade([(.96, .62), (.80, .94), (.46, .98), (.10, .84)], .08, .0)
+@shape("side", "enxame", "Enxame", 2.8, .62)
+def _(p):
+    r = random.Random(23)
+    for _i in range(46):
+        t = r.random() ** .8; x, y = .02 + .94 * t, .5 + (r.random() - .5) * (1.0 - .62 * t); q = .016 + .055 * t
+        p.poly([(x + q, y), (x - q * .8, y - q * 1.5), (x - q * .25, y), (x - q * .8, y + q * 1.5)])
+@shape("side", "dobras", "Dobras de papel", 2.8, .66)
+def _(p):
+    for q in ([(0, .50), (.24, .16), (.34, .52)], [(.26, .12), (.52, .30), (.37, .50)], [(.55, .28), (.70, .04), (.78, .40)], [(.73, .02), (1, .20), (.81, .38)], [(.03, .56), (.34, .58), (.20, .92)], [(.38, .56), (.56, .92), (.24, .94)],
+              [(.40, .52), (.54, .34), (.60, .84)], [(.57, .34), (.76, .44), (.63, .80)], [(.79, .46), (.98, .26), (.90, .70)], [(.76, .50), (.86, .74), (.66, .84)]): p.poly(q)
+@shape("side", "cometa", "Cometa", 2.9, .56)
+def _(p):
+    r = random.Random(31); p.disc(.86, .46, .13)
+    for k in range(13): y = .20 + .52 * k / 12; p.blade([(.88, .36 + .20 * k / 12), (.60, y), (r.uniform(.0, .30), y + r.uniform(-.10, .10))], .06, .0)
+    for _i in range(12): p.disc(r.uniform(.06, .66), r.uniform(.06, .94), r.uniform(.006, .017))
+
 FONT = os.path.join(ROOT, "data/assets/fonts")
-CATEGORIES = [("stripes", "Riscas"), ("race", "Corrida"), ("fire", "Fogo e tribal"), ("wrap", "Padrões"), ("shapes", "Formas"), ("icons", "Ícones"), ("text", "Letras e números")]
+CATEGORIES = [("stripes", "Riscas"), ("race", "Corrida"), ("fire", "Fogo e tribal"), ("side", "Laterais"), ("wrap", "Padrões"), ("shapes", "Formas"), ("icons", "Ícones"), ("text", "Letras e números")]
 
 
 def main():
