@@ -46,6 +46,43 @@ void ReadTireSize(const std::string& size, float& rim_inch, float& aspect) {
     }
 }
 
+RivalDef ParseRival(const nlohmann::json& jr) {
+    RivalDef r;
+    r.id = jr.at("id").get<std::string>();
+    r.name = jr.at("name").get<std::string>();
+    r.title = jr.at("title").get<std::string>();
+    r.is_boss = jr.at("is_boss").get<bool>();
+    r.car_id = jr.at("car_id").get<std::string>();
+    r.engine_swap_id = jr.value("engine_swap_id", std::string(""));
+    r.mech_stage = jr.at("mech_stage").get<int>();
+    r.gearbox_id = jr.value("gearbox_id", "");
+    r.final_drive = jr.value("final_drive", 0.0f);
+    r.fi_id = jr.at("fi_id").get<std::string>();
+    r.nos_id = jr.at("nos_id").get<std::string>();
+    r.boost_bar = jr.at("boost_bar").get<float>();
+    if (jr.contains("paint")) {
+        r.paint_color = ParseRGBArray(jr.at("paint").at("color"));
+        r.paint_finish = ParsePaintFinish(jr.at("paint").value("finish", "METALLIC"));
+    }
+    if (jr.contains("neon_color")) {
+        r.neon_color = ParseRGBArray(jr.at("neon_color"), 0);
+    }
+    if (jr.contains("visuals")) {
+        const auto& jvis = jr.at("visuals");
+        r.rims_style = jvis.value("rims", 0);
+        r.spoiler_style = jvis.value("spoiler", 0);
+        r.exhaust_style = jvis.value("exhaust", 0);
+        r.hood_style = jvis.value("hood", 0);
+        r.front_bumper_style = jvis.value("front_bumper", 0);
+        r.bodykit = jvis.value("bodykit", 0);
+    }
+    r.cash_bet = jr.at("cash_bet").get<int>();
+    r.cash_reward = jr.at("cash_reward").get<int>();
+    r.ai_skill = jr.at("ai_skill").get<float>();
+    r.car_name = jr.value("car_name", "");
+    return r;
+}
+
 }  // namespace
 
 std::string GameDatabase::ResolveDataFilePath(const std::string& filename) const {
@@ -90,6 +127,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
     fuels_.clear();
     places_.clear();
     help_.clear();
+    trophies_.clear();
+    street_rivals_.clear();
     careers_.clear();
     starters_.clear();
     wheel_art_ = WheelArtSheet{};
@@ -205,6 +244,23 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 for (const auto& jt : js.at("topics")) section.topics.push_back(HelpTopic{jt.at("title").get<std::string>(), jt.at("text").get<std::string>()});
                 help_.push_back(std::move(section));
             }
+        }
+
+        {
+            nlohmann::json j;
+            if (!load_json_doc("events.json", j)) return false;
+            for (const auto& jt : j.at("trophies")) {
+                TrophyDef t;
+                t.id = jt.at("id").get<std::string>();
+                t.name = jt.at("name").get<std::string>();
+                t.text = jt.at("text").get<std::string>();
+                t.counter = jt.at("counter").get<std::string>();
+                t.at_most = jt.contains("at_most");
+                t.value = jt.at(t.at_most ? "at_most" : "at_least").get<int>();
+                t.prize = jt.at("prize").get<int>();
+                trophies_.push_back(std::move(t));
+            }
+            for (const auto& jr : j.at("street")) street_rivals_.push_back(ParseRival(jr));
         }
 
         // 2. Load parts.json
@@ -441,39 +497,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                     t.description = jt.at("description").get<std::string>();
                     t.class_name = jt.value("class", "");
                     for (const auto& jr : jt.at("rivals")) {
-                        RivalDef r;
-                        r.id = jr.at("id").get<std::string>();
-                        r.name = jr.at("name").get<std::string>();
-                        r.title = jr.at("title").get<std::string>();
-                        r.is_boss = jr.at("is_boss").get<bool>();
-                        r.car_id = jr.at("car_id").get<std::string>();
-                        r.engine_swap_id = jr.value("engine_swap_id", std::string(""));
-                        r.mech_stage = jr.at("mech_stage").get<int>();
-                        r.gearbox_id = jr.value("gearbox_id", "");
-                        r.final_drive = jr.value("final_drive", 0.0f);
-                        r.fi_id = jr.at("fi_id").get<std::string>();
-                        r.nos_id = jr.at("nos_id").get<std::string>();
-                        r.boost_bar = jr.at("boost_bar").get<float>();
-                        if (jr.contains("paint")) {
-                            r.paint_color = ParseRGBArray(jr.at("paint").at("color"));
-                            r.paint_finish = ParsePaintFinish(jr.at("paint").value("finish", "METALLIC"));
-                        }
-                        if (jr.contains("neon_color")) {
-                            r.neon_color = ParseRGBArray(jr.at("neon_color"), 0);
-                        }
-                        if (jr.contains("visuals")) {
-                            const auto& jvis = jr.at("visuals");
-                            r.rims_style = jvis.value("rims", 0);
-                            r.spoiler_style = jvis.value("spoiler", 0);
-                            r.exhaust_style = jvis.value("exhaust", 0);
-                            r.hood_style = jvis.value("hood", 0);
-                            r.front_bumper_style = jvis.value("front_bumper", 0);
-                            r.bodykit = jvis.value("bodykit", 0);
-                        }
-                        r.cash_bet = jr.at("cash_bet").get<int>();
-                        r.cash_reward = jr.at("cash_reward").get<int>();
-                        r.ai_skill = jr.at("ai_skill").get<float>();
-                        t.rivals.push_back(std::move(r));
+                        t.rivals.push_back(ParseRival(jr));
                     }
                     career.tiers.push_back(std::move(t));
                 }
@@ -745,6 +769,7 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.interior_style = st >= 2 ? 5 : 2;
     oc.window_tint = 0.55f;
 
+    oc.nickname = rival.car_name;
     if (rival.is_boss) {
         VinylLayer stripe;
         stripe.shape = "bolt";

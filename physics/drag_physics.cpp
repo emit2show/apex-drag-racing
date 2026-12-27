@@ -9,6 +9,10 @@ namespace drag {
 namespace {
 
 constexpr float kGreenSec = 2.10f;  // stage bulbs, three ambers half a second apart and the green
+constexpr float kRollGreenSec = 3.0f;  // three horns, a second apart
+constexpr float kChuteCda = 5.2f;      // m2 of drag of an open parachute
+constexpr float kDeepestM = 0.10f;     // any further and the front wheel is out of the beam
+constexpr float kCoolDownSec = 2.6f;   // braking behind the line, before the time slip
 
 // True with the given chance per second
 bool FailsNow(VehicleSimState& st, float chance_per_sec, float dt) {
@@ -85,12 +89,60 @@ void DragRaceSession::Initialize(const GameDatabase& db,
     burnout_timer_sec_ = 11.0f;
     tree_timer_sec_ = 0.0f;
     tree_step_ = 0;
+    staged_sec_ = 0.0f;
+    if (rules_.start_engine_c > 0.0f) player_state_.engine_temp_c = rules_.start_engine_c;
+    if (rules_.start_tire_c > 0.0f) player_state_.tire_temp_c = player_state_.tire_core_c = std::max(player_state_.tire_temp_c, rules_.start_tire_c);
+    if (rules_.start_bottles >= 0) player_state_.nos_bottles = std::min(player_state_.nos_bottles, rules_.start_bottles);
+    if (rules_.roll_mps > 0.0f) {
+        // Already rolling, in the highest gear that is still awake
+        auto roll = [&](VehicleSimState& st, const ComputedCarStats& stats, const VehicleSetup& setup) {
+            st.position_m = -rules_.roll_mps * kRollGreenSec;
+            st.speed_mps = rules_.roll_mps;
+            st.staged = true;
+            st.tire_temp_c = st.tire_core_c = std::max(st.tire_temp_c, stats.optimal_tire_temp_c * 0.80f);
+            st.gear = static_cast<int>(setup.ratio.size());
+            while (st.gear > 1 && rules_.roll_mps / setup.wheel_r * setup.ratio[static_cast<size_t>(st.gear - 1)] * 9.5492966f < stats.redline_rpm * 0.52f) --st.gear;
+        };
+        roll(player_state_, player_stats_, player_setup_);
+        if (has_opponent_) roll(opponent_state_, opponent_stats_, opponent_setup_);
+        ai_last_gear_ = opponent_state_.gear;
+        phase_ = RacePhase::TREE_COUNTDOWN;
+        tree_step_ = 1;
+    }
     race_clock_sec_ = 0.0f;
     player_won_ = false;
     post_finish_timer_ = 0.0f;
 }
 
+float DragRaceSession::GreenSec() const { return rules_.roll_mps > 0.0f ? kRollGreenSec : kGreenSec; }
+
+void DragRaceSession::Cruise(const GameDatabase& db, const VehicleControlInput& in, const OwnedCar& car, const ComputedCarStats& stats, const VehicleSetup& setup, VehicleSimState& st) {
+    // The speed is agreed between both drivers: the pedal only wakes the turbo up, and the gear can be chosen
+    VehicleControlInput part = in;
+    part.clutch = part.brake = 0.0f;
+    part.nitro = false;
+    part.throttle = std::min(in.throttle, 0.45f);
+    const float position = st.position_m;
+    StepVehicle(db, car, stats, setup, part, false, false, st);
+    if (st.gear < 1) st.gear = 1;
+    st.position_m = position + rules_.roll_mps * kFixedDt;
+    st.speed_mps = rules_.roll_mps;
+    st.accel_mps2 = 0.0f;
+    st.driven_wheel_omega = rules_.roll_mps / setup.wheel_r;
+    st.rpm = std::min(stats.redline_rpm * 0.98f, std::max(stats.idle_rpm, st.driven_wheel_omega * setup.ratio[static_cast<size_t>(st.gear - 1)] * 9.5492966f));
+    st.wheel_slip_ratio = 0.0f;
+}
+
 void DragRaceSession::ForceStagePlayer() {
+    if (phase_ == RacePhase::BURNOUT && rules_.manual_staging) {
+        // Up to the beams; the rest is with the pedal
+        player_state_.position_m = -0.80f;
+        player_state_.speed_mps = 0.0f;
+        player_state_.gear = 1;
+        phase_ = RacePhase::STAGING;
+        tree_step_ = -1;
+        return;
+    }
     if (phase_ == RacePhase::BURNOUT || phase_ == RacePhase::STAGING) {
         player_state_.position_m = 0.0f;
         player_state_.speed_mps = 0.0f;
@@ -162,7 +214,7 @@ VehicleControlInput DragRaceSession::ComputeOpponentAI(float /*dt*/) {
 
     if (phase_ == RacePhase::TREE_COUNTDOWN) {
         // Hold clutch + launch control RPM while waiting for green
-        ai.clutch = (ai_jumps_ && tree_timer_sec_ > kGreenSec - 0.10f) ? 0.0f : 1.0f;
+        ai.clutch = (ai_jumps_ && tree_timer_sec_ > GreenSec() - 0.10f) ? 0.0f : 1.0f;
         ai.throttle = 0.85f;
         return ai;
     }
@@ -174,6 +226,10 @@ VehicleControlInput DragRaceSession::ComputeOpponentAI(float /*dt*/) {
             return ai;
         }
         if (race_clock_sec_ < ai_target_rt_ + opponent_delay_ && !opponent_state_.telemetry.false_start_red_light) {
+            if (rules_.roll_mps > 0.0f) {
+                ai.throttle = 0.35f;
+                return ai;
+            }
             ai.clutch = 1.0f;
             ai.throttle = 0.90f;
             return ai;
@@ -536,7 +592,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         const float slip_v = ww_new * wheel_r - v;
         heat_w += std::abs(applied * slip_v);
 
-        const float aero = 0.5f * 1.20f * air_density * setup.cda * v * v;
+        const float aero = 0.5f * 1.20f * air_density * (setup.cda + kChuteCda * st.chute) * v * v;
         const float psi_roll = 1.0f + 0.55f * under_psi + (st.tire_blown ? 9.0f : 0.0f);
         const float roll = (v > 0.05f) ? weight_n * (0.012f + v * 0.00006f) * psi_roll : 0.0f;
         const float brake = std::min(in.brake * stats.brake_force_n, weight_n * grip * 0.92f);
@@ -567,6 +623,9 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         st.clutch_health = std::max(0.0f, st.clutch_health - wear * dt);
     }
     if (in.brake > 0.3f && !burnout_lock) ww = std::min(ww, v / wheel_r);
+    // Discs take the speed away as heat, and give it back to the air slowly
+    const float braking_heat = burnout_lock ? 0.05f : in.brake * v / 95.0f;
+    st.brake_glow = std::clamp(st.brake_glow + (braking_heat * 1.15f - st.brake_glow * 0.16f) * dt, 0.0f, 1.0f);
 
     st.speed_mps = v;
     st.driven_wheel_omega = ww;
@@ -720,6 +779,10 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
             StepVehicle(db, opponent_car_, opponent_stats_, opponent_setup_, ai_input, true, false, opponent_state_);
         }
 
+        if (rules_.manual_staging && player_state_.position_m >= -0.80f) {
+            ForceStagePlayer();
+            return;
+        }
         if (player_state_.position_m >= -0.20f) {
             player_state_.position_m = 0.0f;
             player_state_.speed_mps = 0.0f;
@@ -731,6 +794,10 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
             opponent_state_.staged = true;
         }
 
+        if (rules_.manual_staging && burnout_timer_sec_ <= 0.0f) {
+            ForceStagePlayer();
+            return;
+        }
         if (burnout_timer_sec_ <= 0.0f || player_state_.staged) {
             phase_ = RacePhase::STAGING;
         }
@@ -740,7 +807,20 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
     if (phase_ == RacePhase::STAGING) {
         // Automatically creep cars into the staging beam
         VehicleControlInput p_stage = player_input;
-        if (!player_state_.staged) {
+        if (rules_.manual_staging) {
+            // The clutch slips just enough to creep: how far is up to the foot
+            VehicleSimState& st = player_state_;
+            const float at = st.position_m;
+            // As deep as the beams allow, the car stops there and the tree starts even with the foot down
+            const bool rolls = at < kDeepestM && player_input.clutch < 0.5f && player_input.brake < 0.25f && player_input.throttle > 0.05f;
+            StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, false, true, st);
+            const float creep = rolls ? 0.16f + 0.30f * player_input.throttle : 0.0f;
+            st.position_m = std::min(kDeepestM, at + creep * dt);
+            st.wheel_rotation_rad += creep * dt / player_setup_.wheel_r;
+            tree_step_ = st.position_m >= kStageM ? 1 : (st.position_m >= kPreStageM ? 0 : -1);
+            st.staged = tree_step_ == 1;
+            staged_sec_ = st.staged && !rolls && (!has_opponent_ || opponent_state_.staged) ? staged_sec_ + dt : 0.0f;
+        } else if (!player_state_.staged) {
             p_stage.brake = 0.0f;
             p_stage.clutch = 0.0f;
             p_stage.throttle = std::max(0.32f, player_input.throttle);
@@ -767,7 +847,7 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
             }
         }
 
-        if (player_state_.staged && (!has_opponent_ || opponent_state_.staged)) {
+        if (player_state_.staged && (!has_opponent_ || opponent_state_.staged) && (!rules_.manual_staging || staged_sec_ > 0.7f)) {
             phase_ = RacePhase::TREE_COUNTDOWN;
             tree_timer_sec_ = 0.0f;
             tree_step_ = 1;
@@ -786,6 +866,7 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
     // Lights of the player's lane: in a handicap race each one has its own countdown
     auto show_lights = [this](float lane_time) {
         if (player_state_.telemetry.false_start_red_light) tree_step_ = 6;
+        else if (rules_.roll_mps > 0.0f) tree_step_ = lane_time < 1.0f ? 1 : (lane_time < 2.0f ? 2 : (lane_time < kRollGreenSec ? 3 : 5));
         else if (lane_time < 0.60f) tree_step_ = 1;
         else if (lane_time < 1.10f) tree_step_ = 2;
         else if (lane_time < 1.60f) tree_step_ = 3;
@@ -794,6 +875,24 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
     };
     const bool waiting = rules_.coached && phase_ == RacePhase::TREE_COUNTDOWN && tree_timer_sec_ <= 0.3f;  // the lesson has not lit the tree yet
     const bool player_holding = !player_state_.telemetry.reaction_recorded && (waiting || player_input.brake > 0.25f || player_input.clutch > 0.50f || player_input.throttle < 0.10f);
+
+    const bool rolling = rules_.roll_mps > 0.0f;
+    if (phase_ == RacePhase::TREE_COUNTDOWN && rolling) {
+        tree_timer_sec_ += dt;
+        if (!rules_.rival_only) Cruise(db, player_input, player_car_, player_stats_, player_setup_, player_state_);
+        if (has_opponent_) Cruise(db, ai_input, opponent_car_, opponent_stats_, opponent_setup_, opponent_state_);
+        show_lights(tree_timer_sec_);
+        if (tree_timer_sec_ >= kRollGreenSec) {
+            phase_ = RacePhase::RACING;
+            race_clock_sec_ = 0.0f;
+            // Nobody waits for a light here: the clock runs from the horn
+            for (VehicleSimState* st : {&player_state_, &opponent_state_}) {
+                st->position_m = 0.0f;
+                st->telemetry.reaction_recorded = true;
+            }
+        }
+        return;
+    }
 
     if (phase_ == RacePhase::TREE_COUNTDOWN) {
         // In the guided race the lights wait for the clutch and the throttle
@@ -817,7 +916,18 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
         const float player_wait = player_delay_ - race_clock_sec_;
         const float opponent_wait = opponent_delay_ - race_clock_sec_;
 
-        if (!rules_.rival_only) StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, false, player_holding && player_wait > 0.0f, player_state_);
+        // Behind the line the drivers brake by themselves, and open the parachute if they carry one
+        auto cool_down = [&](VehicleSimState& st, bool chute, VehicleControlInput& in) {
+            if (!st.finished || rules_.rival_only) return;
+            in = VehicleControlInput{};
+            if (race_clock_sec_ - st.telemetry.finish_time_sec < 0.25f) return;
+            in.brake = 0.75f;
+            if (chute && st.telemetry.finish_speed_kmh > kChuteMps * 3.6f) st.chute = std::min(1.0f, st.chute + dt * 2.6f);
+        };
+        VehicleControlInput player_foot = player_input;
+        cool_down(player_state_, rules_.player_chute, player_foot);
+        cool_down(opponent_state_, rules_.opponent_chute, ai_input);
+        if (!rules_.rival_only) StepVehicle(db, player_car_, player_stats_, player_setup_, player_foot, false, player_holding && !rolling && player_wait > 0.0f, player_state_);
         jumped(player_state_, player_wait);
         show_lights(kGreenSec - player_wait);
         if (has_opponent_) {
@@ -842,6 +952,7 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
             if (st.telemetry.time_60ft_sec <= 0.0f && st.position_m >= 18.288f) {
                 st.telemetry.time_60ft_sec = et;
             }
+            if (st.telemetry.time_330ft_sec <= 0.0f && st.position_m >= 100.584f) st.telemetry.time_330ft_sec = et;
             if (st.telemetry.time_eighth_sec <= 0.0f && st.position_m >= 201.168f) {
                 st.telemetry.time_eighth_sec = et;
                 st.telemetry.speed_eighth_kmh = kmh;
@@ -876,7 +987,8 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
 
         if (both_done) {
             post_finish_timer_ += dt;
-            if (post_finish_timer_ >= 0.65f) {
+            // A broken car has nothing to brake, and simulations do not watch
+            if (post_finish_timer_ >= (rules_.rival_only || !player_state_.finished ? 0.65f : kCoolDownSec)) {
                 phase_ = RacePhase::FINISHED;
                 player_won_ = DecideWinner();
             }

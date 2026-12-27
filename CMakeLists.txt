@@ -58,6 +58,9 @@ set(DRAG_SOURCES
     core/save_manager.cpp
     core/ota_updater.cpp
     core/input_manager.cpp
+    core/haptics.cpp
+    core/share_code.cpp
+    core/photo_store.cpp
     physics/vehicle_setup.cpp
     physics/car_class.cpp
     physics/drag_physics.cpp
@@ -67,6 +70,7 @@ set(DRAG_SOURCES
     audio/engine_synth.cpp
     audio/engine_state.cpp
     audio/engine_voice.cpp
+    audio/music_voice.cpp
     render/particle_system.cpp
     render/fx_textures.cpp
     render/vinyl_art.cpp
@@ -81,6 +85,12 @@ set(DRAG_SOURCES
     ui/ui_shop.cpp
     ui/ui_challenge.cpp
     ui/ui_replay.cpp
+    ui/ui_slip.cpp
+    ui/ui_events.cpp
+    ui/ui_market.cpp
+    ui/ui_records.cpp
+    ui/ui_photo.cpp
+    ui/ui_settings.cpp
     ui/ui_tiles.cpp
     ui/hud_styles.cpp
     ui/ui_setup_screens.cpp

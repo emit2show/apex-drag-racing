@@ -1,3 +1,19 @@
+**Novo na V0.5**
+
+- Torneios: oito carros, três rondas. O calor do motor passa de uma para a outra e o nitro gasto não volta
+- Corridas clandestinas: oito pilotos com carros únicos. Apostas dinheiro ou o carro
+- Arranque lançado: lado a lado a 60 ou 100 km/h, e à terceira buzina a fundo
+- Carros usados, já com peças montadas e mais baratos. A montra muda a cada quatro corridas
+- Folha de tempos com gráfico: a tua velocidade contra o rival ou o fantasma, e onde perdeste tempo
+- 26 troféus com prémio, recordes por classe e códigos curtos para partilhar setups
+- Modo fotografia: o teu carro em qualquer pista, hora e tempo
+- Repetição com câmara junto à roda e photo-finish quando a chegada é à justa
+- Marcas de borracha na pista, faíscas, discos em brasa, chama azul do nitro e paraquedas nas classes S2 e X
+- Música nos menus, público, bipes do semáforo e som das mudanças
+- Vibração nos comandos da Switch e no telemóvel
+- Definições novas: alinhar o carro à mão, e mudar o sítio e o tamanho dos botões do ecrã
+- As páginas dos menus passaram a abrir com animação
+
 **Novo na V0.4.1**
 
 - Android: o jogo descarrega e instala as versões novas sozinho, em Opções > Atualizações, e avisa quando há uma

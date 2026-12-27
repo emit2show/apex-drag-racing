@@ -84,11 +84,17 @@ int UiScreens::RunTiles(const std::vector<Tile>& tiles, int page, const InputSta
             }
         }
     }
+    if (tile_page_ != page) page_since_ = GetTime();
     tile_page_ = page;
     shown_tiles_ = tiles;
     const int focus = std::clamp(tile_nav_.Focus(), 0, static_cast<int>(tiles.size()) - 1);
     const float now = static_cast<float>(GetTime());
-    auto draw = [&](const Tile& t, bool focused) {
+    // The tiles of a page that has just opened come up one after the other
+    const float age = static_cast<float>(GetTime() - page_since_);
+    auto draw = [&](const Tile& still, bool focused) {
+        Tile t = still;
+        const float at = std::clamp((age - 0.05f - (t.rect.x + t.rect.y * 0.6f) * 0.00012f) / 0.26f, 0.0f, 1.0f);
+        t.rect.y += (1.0f - at) * (1.0f - at) * 46.0f;
         DrawTileBack(t, focused);
         if (t.stage) draw_stage(t);
         DrawTileFront(t, focused, now);
@@ -225,16 +231,25 @@ void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& sa
             break;
         case MenuAction::SAVES: OpenSaves(db, save, save_mgr); break;
         case MenuAction::HUD: show_hud_picker_ = true; break;
-        case MenuAction::TRACTION:
-            save.traction_help = !save.traction_help;
-            save_mgr.Save(save);
-            break;
         case MenuAction::UPDATES: {
             const UpdatePhase phase = OtaUpdater::Instance().Status().phase;
             show_ota_modal_ = true;
             if (phase != UpdatePhase::AVAILABLE && phase != UpdatePhase::READY) OtaUpdater::Instance().StartCheck(false);
             break;
         }
+        case MenuAction::CUP: screen_ = AppScreen::CUP; break;
+        case MenuAction::STREET: screen_ = AppScreen::STREET; break;
+        case MenuAction::ROLL: screen_ = AppScreen::ROLL; break;
+        case MenuAction::USED_CARS: screen_ = AppScreen::USED_CARS; break;
+        case MenuAction::RECORDS:
+            records_scroll_ = 0;
+            screen_ = AppScreen::RECORDS;
+            break;
+        case MenuAction::PHOTO: screen_ = AppScreen::PHOTO; break;
+        case MenuAction::SETTINGS:
+            edit_touch_ = false;
+            screen_ = AppScreen::SETTINGS;
+            break;
         case MenuAction::QUIT:
             save_mgr.Save(save);
             quit_req = true;
@@ -324,11 +339,12 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(LeftTile(0), "PARA A TUA\nCARREIRA", tier.class_name.empty() ? std::string("A carreira sem limite aceita qualquer carro") : "Os carros da classe " + tier.class_name + ", a que o teu tier pede", TileIcon::FLAG, tile::kRed, MenuAction::DEALER_CAREER);
         add(LeftTile(1), "VENDER", save.garage.size() == 1 ? std::string("Tens um carro na garagem") : TextFormat("Tens %zu carros na garagem", save.garage.size()), TileIcon::TAG, tile::kCoal, MenuAction::SELL);
         static constexpr const char* const kClasses[6] = {"CLASSE D", "CLASSE C", "CLASSE B", "CLASSE A", "CLASSE S1", "CLASSE S2"};
-        const std::vector<Rectangle> rows = RightColumn({1, 1, 1, 1, 1, 1});
+        const std::vector<Rectangle> rows = RightColumn({1.25f, 1, 1, 1, 1, 1, 1});
+        add(rows[0], "CARROS USADOS", "Com peças montadas, e mais baratos", TileIcon::KEY, tile::kGreen, MenuAction::USED_CARS);
         for (int c = 0; c < 6; ++c) {
             const ClassStock& stock = dealer_stock_[static_cast<size_t>(c)];
             const RGBAColor k = ClassColor(static_cast<CarClass>(c));
-            add(rows[static_cast<size_t>(c)], kClasses[c], TextFormat("%d carros, desde %s", stock.count, FormatMoney(stock.from).c_str()), TileIcon::CAR,
+            add(rows[static_cast<size_t>(c) + 1], kClasses[c], TextFormat("%d carros, desde %s", stock.count, FormatMoney(stock.from).c_str()), TileIcon::CAR,
                 Color{static_cast<unsigned char>(k.r * 0.62f), static_cast<unsigned char>(k.g * 0.62f), static_cast<unsigned char>(k.b * 0.62f), 255},
                 static_cast<MenuAction>(static_cast<int>(MenuAction::DEALER_D) + c));
         }
@@ -337,28 +353,32 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(Middle(), "OS MEUS CARROS", mine, TileIcon::NONE, tile::kCoal, MenuAction::MY_CARS, true);
         add(LeftTile(0), "MELHORIAS\nE AFINAÇÃO", "Peças, motores, conversões e acertos", TileIcon::WRENCH, tile::kRed, MenuAction::UPGRADES);
         add(LeftTile(1), "PINTURA\nE DESIGN", "Cores, vinis, jantes e néon", TileIcon::BRUSH, tile::kSteel, MenuAction::PAINT);
-        const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
+        const std::vector<Rectangle> rows = RightColumn({1.9f, 1, 1, 1, 1});
         add(rows[0], "BANCO DE\nPOTÊNCIA", TextFormat("%.0f CV às %.0f rpm, %.0f Nm às %.0f rpm", stats.peak_hp, stats.peak_hp_rpm, stats.peak_torque_nm, stats.peak_torque_rpm), TileIcon::GAUGE, tile::kGreen, MenuAction::DYNO);
         add(rows[1], "SETUPS GUARDADOS", "Guarda este carro e repete-o noutro igual", TileIcon::FOLDER, tile::kCoal, MenuAction::SETUPS);
         add(rows[2], "CONSELHOS", "O que mais ajudava o teu carro", TileIcon::BULB, tile::kCoal, MenuAction::ADVICE);
+        add(rows[3], "FOTOGRAFIA", "O teu carro em qualquer pista e a qualquer hora", TileIcon::CAMERA, tile::kSteel, MenuAction::PHOTO);
+        add(rows[4], "TROFÉUS E PARTILHA", TextFormat("%zu de %zu troféus", save.trophies.size(), db.Trophies().size()), TileIcon::TROPHY, tile::kCoal, MenuAction::RECORDS);
     } else if (home_tab_ == 2) {
         const bool fits = tier.class_name.empty() || ClassOf(IndexOf(db, *active)) == ClassFromName(tier.class_name);
         const std::string next = "A seguir: " + rival.name + (fits ? ", prémio " + FormatMoney(rival.cash_reward) : ". Pede um carro da classe " + tier.class_name);
         add(Middle(), "CARREIRA", next, TileIcon::NONE, tile::kRed, MenuAction::CAREER, true);
         add(LeftTile(0), "DESAFIO\nALEATÓRIO", "Escolhes a classe, a sorte dá-te o carro", TileIcon::DICE, tile::kSteel, MenuAction::CHALLENGE);
         add(LeftTile(1), "PISTA LIVRE", "Treina com o teu carro, sem rival nem apostas", TileIcon::ROAD, tile::kCoal, MenuAction::FREE_RUN);
-        const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
+        const std::vector<Rectangle> rows = RightColumn({1.9f, 1, 1, 1, 1});
         const bool done = save.daily_done == Today();
         add(rows[0], "DESAFIO\nDO DIA", done ? std::string("Vencido! Amanhã há outro") : "Hoje: classe " + std::string(ClassName(DailyClass())) + ". Só o ganhas uma vez, mas paga o triplo", TileIcon::CALENDAR, done ? tile::kCoal : tile::kGreen, MenuAction::DAILY);
-        add(rows[1], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
-        add(rows[2], "OS MEUS CARROS", cdef != nullptr ? "Vais com o " + cdef->name : std::string(), TileIcon::CAR, tile::kCoal, MenuAction::MY_CARS);
+        add(rows[1], "TORNEIO", cup_.running ? std::string("Estás a meio de um: continua") : std::string("Oito carros, três rondas, uma taça"), TileIcon::TROPHY, cup_.running ? tile::kGreen : tile::kSteel, MenuAction::CUP);
+        add(rows[2], "CLANDESTINAS", "De noite, a dinheiro ou pelo carro", TileIcon::MOON, Color{78, 44, 132, 255}, MenuAction::STREET);
+        add(rows[3], "ARRANQUE LANÇADO", "Lado a lado, três buzinas e a fundo", TileIcon::HORN, tile::kCoal, MenuAction::ROLL);
+        add(rows[4], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
     } else {
         add(Middle(), "JOGOS GUARDADOS", TextFormat("Estás na gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots), TileIcon::NONE, tile::kCoal, MenuAction::SAVES, true);
         add(LeftTile(0), "AJUDA", "Guia de afinação, problemas e soluções", TileIcon::QUESTION, tile::kRed, MenuAction::HELP);
         add(LeftTile(1), "VELOCÍMETRO", HudRenderer::GetHudStyleName(save.hud_style), TileIcon::GAUGE, tile::kCoal, MenuAction::HUD);
         const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
         add(rows[0], news ? "NOVA\nVERSÃO!" : "ATUALIZAÇÕES", news ? "A versão " + OtaUpdater::Instance().Status().latest + " está pronta" : std::string("Tens a versão ") + OtaUpdater::kAppVersion, TileIcon::ARROW_DOWN, news ? tile::kGreen : tile::kCoal, MenuAction::UPDATES);
-        add(rows[1], "AJUDA DE TRAÇÃO", save.traction_help ? "Ligada: patinas menos, mas não aprendes a arrancar" : "Desligada: é tudo contigo", TileIcon::SLIDERS, tile::kCoal, MenuAction::TRACTION);
+        add(rows[1], "DEFINIÇÕES", "Música, vibração, ajudas e botões do ecrã", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);
         add(rows[2], "SAIR", "Grava e fecha o jogo", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
     }
 
@@ -376,7 +396,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             caption(IndexOf(db, shown), showcase.name, FormatMoney(showcase.price));
         } else if (home_tab_ == 1) {
             DrawCarInTile(car_renderer, db, *active, r, 0.68f);
-            caption(IndexOf(db, *active), cdef != nullptr ? cdef->name : std::string(), save.garage.size() > 1 ? std::string(TextFormat("%zu carros", save.garage.size())) : std::string());
+            caption(IndexOf(db, *active), !active->nickname.empty() ? active->nickname : (cdef != nullptr ? cdef->name : std::string()), save.garage.size() > 1 ? std::string(TextFormat("%zu carros", save.garage.size())) : std::string());
         } else if (home_tab_ == 2) {
             DrawCarInTile(car_renderer, db, rival_car, r, 0.66f);
             caption(IndexOf(db, rival_car), rival_def != nullptr ? rival_def->name : std::string(), rival.is_boss ? "BOSS" : "");

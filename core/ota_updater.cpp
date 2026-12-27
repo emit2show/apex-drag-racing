@@ -17,10 +17,8 @@
 #endif
 
 #ifdef __ANDROID__
-#include <android_native_app_glue.h>
-#include <jni.h>
+#include "jni_scope.h"
 #include <thread>
-extern "C" struct android_app* GetAndroidApp(void);
 #endif
 
 namespace drag {
@@ -216,48 +214,6 @@ std::string DescribeCurlError(CURLcode res) {
 #ifdef __ANDROID__
 constexpr const char* kApkMime = "application/vnd.android.package-archive";
 constexpr const char* kApkName = "apex_update.apk";
-
-// Kept from the main thread, because the checking thread can outlive the android_app of a closed game
-JavaVM* g_vm = nullptr;
-
-// Java calls of one block: attaches the thread, frees every local reference at the end and never leaves an exception behind
-class JniScope {
-public:
-    JniScope() {
-        if (g_vm == nullptr) return;
-        if (g_vm->GetEnv(reinterpret_cast<void**>(&env_), JNI_VERSION_1_6) != JNI_OK) attached_ = g_vm->AttachCurrentThread(&env_, nullptr) == JNI_OK;
-        if (env_ != nullptr) env_->PushLocalFrame(48);
-    }
-    ~JniScope() {
-        if (env_ == nullptr) return;
-        Failed();
-        env_->PopLocalFrame(nullptr);
-        if (attached_) g_vm->DetachCurrentThread();
-    }
-    JniScope(const JniScope&) = delete;
-    JniScope& operator=(const JniScope&) = delete;
-
-    bool Ok() const { return env_ != nullptr; }
-    JNIEnv* operator->() const { return env_; }
-
-    // True when the last call threw
-    bool Failed() const {
-        if (!env_->ExceptionCheck()) return false;
-        env_->ExceptionClear();
-        return true;
-    }
-    jmethodID Method(const char* cls, const char* name, const char* signature) const { return env_->GetMethodID(env_->FindClass(cls), name, signature); }
-    jstring Text(const std::string& s) const { return env_->NewStringUTF(s.c_str()); }
-
-    jobject DownloadManager(jobject activity) const {
-        jobject dm = env_->CallObjectMethod(activity, Method("android/content/Context", "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"), Text("download"));
-        return Failed() ? nullptr : dm;
-    }
-
-private:
-    JNIEnv* env_ = nullptr;
-    bool attached_ = false;
-};
 #endif
 
 }  // namespace
@@ -280,7 +236,7 @@ void OtaUpdater::LoadConfig() {
     std::string text;
 #ifdef __ANDROID__
     const ANativeActivity* activity = GetAndroidApp()->activity;
-    g_vm = activity->vm;
+    JniScope::Vm() = activity->vm;
     // The build that was installed last time is of no more use
     if (activity->externalDataPath != nullptr && Status().phase == UpdatePhase::IDLE) std::remove((std::string(activity->externalDataPath) + "/" + kApkName).c_str());
     char* txt = LoadFileText("updater.json");
@@ -364,7 +320,7 @@ bool OtaUpdater::HttpGet(const std::string& url,
 
 #elif defined(__ANDROID__)
     JNIEnv* env = nullptr;
-    JavaVM* vm = g_vm;
+    JavaVM* vm = JniScope::Vm();
     bool attached = false;
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
         if (vm->AttachCurrentThread(&env, nullptr) == JNI_OK) attached = true;
@@ -651,7 +607,7 @@ void OtaUpdater::RunDownload() {
     if (activity->externalDataPath != nullptr) std::remove((std::string(activity->externalDataPath) + "/" + kApkName).c_str());
 
     const JniScope jni;
-    jobject dm = jni.Ok() ? jni.DownloadManager(activity->clazz) : nullptr;
+    jobject dm = jni.Ok() ? jni.Service("download") : nullptr;
     if (dm == nullptr) {
         Fail("O gestor de transferências do telemóvel não respondeu.", false);
         return;
@@ -687,7 +643,7 @@ void OtaUpdater::PollDownload() {
     next_poll_ = GetTime() + 0.25;
 
     const JniScope jni;
-    jobject dm = jni.Ok() ? jni.DownloadManager(GetAndroidApp()->activity->clazz) : nullptr;
+    jobject dm = jni.Ok() ? jni.Service("download") : nullptr;
     if (dm == nullptr) return;
     const char* const query_class = "android/app/DownloadManager$Query";
     const char* const cursor_class = "android/database/Cursor";
@@ -732,7 +688,7 @@ void OtaUpdater::PollDownload() {
 bool OtaUpdater::Install() {
     jobject activity = GetAndroidApp()->activity->clazz;
     const JniScope jni;
-    jobject dm = jni.Ok() ? jni.DownloadManager(activity) : nullptr;
+    jobject dm = jni.Ok() ? jni.Service("download") : nullptr;
     jobject uri = dm != nullptr ? jni->CallObjectMethod(dm, jni.Method("android/app/DownloadManager", "getUriForDownloadedFile", "(J)Landroid/net/Uri;"), static_cast<jlong>(download_id_)) : nullptr;
     if (uri == nullptr) {
         Fail("O ficheiro já não está no telemóvel. Tenta outra vez.", false);

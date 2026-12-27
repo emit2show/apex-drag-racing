@@ -38,6 +38,7 @@ public:
     void EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps);  // water thrown up by the tyres
     void EmitDust(float world_x_m, float screen_y_px, float car_speed_mps);
     void EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps);
+    void EmitSparks(float world_x_m, float screen_y_px, float car_speed_mps);  // metal dragged over the asphalt
     void EmitEngineBlow(float world_x_m, float screen_y_px, float car_speed_mps, bool initial_burst);
 
 private:

@@ -1,0 +1,199 @@
+// Options of the game, and the editor of the buttons of the touch screen
+#include "ui_screens.h"
+#include "../core/haptics.h"
+#include "ui_text.h"
+#include "ui_tiles.h"
+#include "ui_widgets.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace drag {
+
+namespace {
+
+constexpr const char* kButtonNames[kTouchButtons] = {"CAIXA -", "ALINHAR", "TRAVÃO", "EMBRAIAGEM", "NITRO", "CAIXA +", "ACELERADOR"};
+
+using Spots = std::array<TouchSpot, kTouchButtons>;
+
+// Everything within reach of the thumbs
+Spots TwoThumbs() {
+    Spots s{};
+    s[RaceTouchLayout::BRAKE] = {-4.0f, 146.0f, 1.22f};
+    s[RaceTouchLayout::CLUTCH] = {30.0f, 146.0f, 1.22f};
+    s[RaceTouchLayout::SHIFT_DOWN] = {-4.0f, 128.0f, 1.0f};
+    s[RaceTouchLayout::STAGE] = {30.0f, 128.0f, 1.0f};
+    s[RaceTouchLayout::THROTTLE] = {-14.0f, 62.0f, 1.30f};
+    s[RaceTouchLayout::SHIFT_UP] = {-46.0f, 62.0f, 1.20f};
+    s[RaceTouchLayout::NITRO] = {-14.0f, 34.0f, 1.0f};
+    return s;
+}
+
+// Gears under the index fingers, at the top corners
+Spots TopPaddles() {
+    Spots s{};
+    s[RaceTouchLayout::SHIFT_DOWN] = {8.0f, -222.0f, 1.18f};
+    s[RaceTouchLayout::SHIFT_UP] = {146.0f, -236.0f, 1.08f};
+    s[RaceTouchLayout::STAGE] = {0.0f, 30.0f, 1.0f};
+    s[RaceTouchLayout::BRAKE] = {0.0f, 60.0f, 1.15f};
+    s[RaceTouchLayout::CLUTCH] = {22.0f, 60.0f, 1.15f};
+    s[RaceTouchLayout::THROTTLE] = {-20.0f, 40.0f, 1.35f};
+    s[RaceTouchLayout::NITRO] = {-200.0f, 126.0f, 1.0f};
+    return s;
+}
+
+}  // namespace
+
+void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh) {
+    if (edit_touch_) {
+        DrawTouchEditor(save, save_mgr, in, audio, dt, sw, sh);
+        return;
+    }
+    if (!PageHeader(db, save, "DEFINIÇÕES", in, audio, track_renderer, sw, sh)) return;
+
+    GameSettings& s = save.settings;
+    struct Row {
+        const char* name;
+        const char* text;
+        bool* value;
+    };
+    const Row rows[] = {
+        {"Música nos menus", "Baixinha. Cala-se quando aceleras o carro e nas corridas.", &s.music},
+        {"Vibração", "Mudanças, arranque, patinagem e corte. Nos comandos da Switch e no telemóvel.", &s.vibration},
+        {"Ajuda de tração", "Alivia o acelerador quando as rodas patinam. Desligada, é tudo contigo.", &save.traction_help},
+        {"Alinhar à mão", "Levas tu o carro até às luzes da partida. Mais fundo reages melhor, mas arrancas com menos balanço.", &s.manual_staging},
+        {"Paraquedas", "Nas classes S2 e X, abre depois da meta quando passas a mais de 260 km/h.", &s.chutes},
+    };
+    g_pad_menu.Begin(in, 13, 0);
+    float y = 84.0f;
+    for (const Row& r : rows) {
+        const Rectangle box{140.0f, y, 1000.0f, 82.0f};
+        DrawPanel(box);
+        DrawTextFit(r.name, box.x + 24.0f, box.y + 14.0f, 23, 640.0f, RAYWHITE);
+        DrawTextFit(r.text, box.x + 24.0f, box.y + 48.0f, 16, 760.0f, Color{186, 200, 226, 255});
+        if (DrawInteractiveButton(Rectangle{box.x + box.width - 186.0f, box.y + 17.0f, 164.0f, 48.0f}, *r.value ? "LIGADO" : "DESLIGADO", *r.value, Color{36, 150, 88, 255})) {
+            *r.value = !*r.value;
+            audio.TriggerUiClick();
+            Haptics::Instance().SetEnabled(s.vibration);
+            if (r.value == &s.vibration) Haptics::Instance().Pulse(0.8f, 0.25f);
+            save_mgr.Save(save);
+        }
+        y += 92.0f;
+    }
+    if (DrawInteractiveButton(Rectangle{140.0f, y + 4.0f, 492.0f, 56.0f}, "Botões do ecrã tátil", false, tile::kSteel)) {
+        edit_touch_ = true;
+        touch_sel_ = RaceTouchLayout::THROTTLE;
+        audio.TriggerUiClick();
+    }
+    if (DrawInteractiveButton(Rectangle{648.0f, y + 4.0f, 492.0f, 56.0f}, "Velocímetro", false, tile::kSteel)) {
+        show_hud_picker_ = true;
+        home_tab_ = 3;
+        screen_ = AppScreen::GARAGE_HUB;
+        audio.TriggerUiClick();
+    }
+    g_pad_menu.End();
+}
+
+void UiScreens::DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh) {
+    Spots& spots = save.settings.touch;
+    DrawRectangleGradientV(0, 0, sw, sh / 2, Color{26, 32, 48, 255}, Color{40, 46, 62, 255});
+    DrawRectangleGradientV(0, sh / 2, sw, sh / 2, Color{44, 46, 54, 255}, Color{22, 23, 29, 255});
+    DrawRectangle(0, 480, sw, 5, Color{238, 196, 62, 160});
+    DrawRibbon("BOTÕES DO ECRÃ", 14.0f, 10.0f, 34.0f);
+    const bool pad = in.using_gamepad;
+    DrawTextFit(pad ? "[L] [R] escolhem o botão, as setas mudam-no de sítio, [X] e [Y] o tamanho, [-] outra disposição" : "Arrasta os botões para onde te dá jeito. Toca num para lhe mudares o tamanho", 330.0f, 18.0f, 18, 930.0f, Color{206, 218, 240, 255});
+
+    // ---- Moving them -------------------------------------------------------------------------------------------------
+    const Vector2 mouse = GetMousePosition();
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        for (int b = 0; b < kTouchButtons; ++b) {
+            if (!CheckCollisionPointRec(mouse, RaceTouchLayout::Of(b, spots))) continue;
+            touch_sel_ = b;
+            touch_drag_ = true;
+        }
+    }
+    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) touch_drag_ = false;
+    if (in.tab_prev) touch_sel_ = (touch_sel_ + kTouchButtons - 1) % kTouchButtons;
+    if (in.tab_next) touch_sel_ = (touch_sel_ + 1) % kTouchButtons;
+    TouchSpot& s = spots[static_cast<size_t>(touch_sel_)];
+    if (touch_drag_) {
+        const Vector2 d = GetMouseDelta();
+        s.dx += d.x;
+        s.dy += d.y;
+    }
+    s.dx += in.left_stick.x * 420.0f * dt + (in.nav_right ? 8.0f : 0.0f) - (in.nav_left ? 8.0f : 0.0f);
+    s.dy += in.left_stick.y * 420.0f * dt + (in.nav_down ? 8.0f : 0.0f) - (in.nav_up ? 8.0f : 0.0f);
+    float grow = in.x_pressed ? 0.1f : (in.y_pressed ? -0.1f : 0.0f);
+
+    const float by = 128.0f;
+    if (DrawInteractiveButton(Rectangle{340.0f, by, 60.0f, 50.0f}, "-", false, tile::kSteel)) grow = -0.1f;
+    if (DrawInteractiveButton(Rectangle{588.0f, by, 60.0f, 50.0f}, "+", false, tile::kSteel)) grow = 0.1f;
+    DrawPanel(Rectangle{406.0f, by, 176.0f, 50.0f});
+    if (grow != 0.0f) {
+        s.scale = std::clamp(s.scale + grow, 0.7f, 1.6f);
+        audio.TriggerUiClick();
+    }
+    DrawTextCentered(TextFormat("%s  %.0f%%", kButtonNames[touch_sel_], s.scale * 100.0f), 494.0f, by + 16.0f, 18, 166.0f, RAYWHITE);
+    int preset = -1;
+    const char* const names[3] = {"Normal", "Dois polegares", "Mudanças em cima"};
+    for (int i = 0; i < 3; ++i) {
+        if (DrawInteractiveButton(Rectangle{340.0f + 200.0f * static_cast<float>(i), 72.0f, 190.0f, 44.0f}, names[i], false, tile::kCoal)) preset = i;
+    }
+    if (in.minus_pressed) preset = (touch_preset_ + 1) % 3;
+    if (preset >= 0) {
+        touch_preset_ = preset;
+        spots = preset == 0 ? Spots{} : (preset == 1 ? TwoThumbs() : TopPaddles());
+        audio.TriggerUiClick();
+    }
+
+    // The place that is kept is the one on the screen, not beyond its edge
+    for (int b = 0; b < kTouchButtons; ++b) {
+        const Rectangle at = RaceTouchLayout::Of(b, spots);
+        TouchSpot& t = spots[static_cast<size_t>(b)];
+        const Rectangle home = RaceTouchLayout::Of(b, Spots{});
+        t.dx = at.x + at.width * 0.5f - (home.x + home.width * 0.5f);
+        t.dy = at.y + at.height * 0.5f - (home.y + home.height * 0.5f);
+        const bool sel = b == touch_sel_;
+        DrawRectangleRec(at, sel ? Color{255, 190, 40, 90} : Color{14, 18, 28, 170});
+        DrawRectangleLinesEx(at, sel ? 3.0f : 2.0f, sel ? tile::kAmber : Color{150, 170, 210, 220});
+        DrawTextCentered(kButtonNames[b], at.x + at.width * 0.5f, at.y + at.height * 0.5f - 8.0f, 16, at.width - 8.0f, RAYWHITE);
+    }
+
+    const bool done = DrawInteractiveButton(Rectangle{664.0f, by, 266.0f, 50.0f}, pad ? "[A] Guardar" : "Guardar", true, Color{36, 150, 88, 255}) || in.confirm || in.cancel;
+    if (done) {
+        edit_touch_ = false;
+        save_mgr.Save(save);
+        audio.TriggerUiClick();
+    }
+}
+
+// ---- The change of page ----------------------------------------------------------------------------------------------
+
+void UiScreens::DrawCurtain(float dt, int sw, int sh) {
+    const int page = static_cast<int>(screen_) * 10 + (screen_ == AppScreen::GARAGE_HUB ? home_tab_ : 0);
+    if (curtain_page_ >= 0 && page != curtain_page_) {
+        curtain_ = 1.0f;
+        // Going back to the menus it opens to the other side
+        curtain_back_ = page / 10 == static_cast<int>(AppScreen::GARAGE_HUB) && (curtain_page_ / 10 != page / 10 || page < curtain_page_);
+    }
+    curtain_page_ = page;
+    if (curtain_ <= 0.0f) return;
+    const bool race = screen_ == AppScreen::RACE_ACTIVE;
+    const float t = 1.0f - curtain_;
+    const float ease = t * t * (3.0f - 2.0f * t);
+    curtain_ = std::max(0.0f, curtain_ - std::min(dt, 0.034f) / (race ? 0.55f : 0.30f));
+
+    // A sheet with a slanted edge, and two bands of colour running ahead of it
+    const float w = static_cast<float>(sw) + 420.0f;
+    const float h = static_cast<float>(sh);
+    const float travel = ease * (w + 260.0f);
+    auto sheet = [&](float offset, float width, Color c) {
+        const float x = curtain_back_ ? static_cast<float>(sw) + 210.0f - w - travel + offset * -1.0f + (w - width) : -210.0f + travel + offset;
+        DrawSlanted(Rectangle{x, 0.0f, width, h}, 190.0f, c);
+    };
+    sheet(0.0f, w, Color{13, 16, 24, 255});
+    sheet(-46.0f, 34.0f, tile::kAmber);
+    sheet(-74.0f, 16.0f, tile::kRed);
+}
+
+}  // namespace drag

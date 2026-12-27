@@ -439,8 +439,11 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             DrawRing(c, rim_r * 0.42f, rim_r * 0.52f, 0.0f, 360.0f, 40, WithAlpha(Shade(blur_col, 0.95f), blur * 0.35f));
             DrawRing(c, rim_r * 0.68f, rim_r * 0.80f, 0.0f, 360.0f, 40, WithAlpha(Shade(blur_col, 0.90f), blur * 0.30f));
         }
+        if (pose.brake_glow > 0.02f) DrawHotDisc(c, rim_r * 0.77f, pose.brake_glow * (w.x == front_w.x ? 1.0f : 0.6f));
         DrawGlow(Vector2{c.x, c.y - wheel_r * 0.86f}, wheel_r * 1.05f, wheel_r * 0.30f, Color{0, 0, 0, 190});
     }
+    out.rear_wheel = rear_w;
+    out.front_wheel = front_w;
 
     // ---- Bodywork layers ------------------------------------------------------------------------------------------
     const float spr_w = kit_art ? 1.26f * len : len;

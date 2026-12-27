@@ -219,13 +219,14 @@ void InputManager::Poll(float dt) {
     if (race_touch_active_ && touch_mode_) {
         for (int i = 0; i < touch_cnt; ++i) {
             Vector2 tp = GetTouchPosition(i);
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kThrottle)) s.throttle = 1.0f;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kBrake)) s.brake = 1.0f;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kClutch)) s.clutch = 1.0f;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kNitro)) s.nitro_held = true;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kShiftUp)) t_up = true;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kShiftDown)) t_down = true;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kStage)) t_stage = true;
+            const auto on = [&](int button) { return CheckCollisionPointRec(tp, RaceTouchLayout::Of(button, touch_spots_)); };
+            if (on(RaceTouchLayout::THROTTLE)) s.throttle = 1.0f;
+            if (on(RaceTouchLayout::BRAKE)) s.brake = 1.0f;
+            if (on(RaceTouchLayout::CLUTCH)) s.clutch = 1.0f;
+            if (on(RaceTouchLayout::NITRO)) s.nitro_held = true;
+            if (on(RaceTouchLayout::SHIFT_UP)) t_up = true;
+            if (on(RaceTouchLayout::SHIFT_DOWN)) t_down = true;
+            if (on(RaceTouchLayout::STAGE)) t_stage = true;
             if (CheckCollisionPointRec(tp, RaceTouchLayout::kHud)) t_hud = true;
             if (CheckCollisionPointRec(tp, RaceTouchLayout::kPause)) t_pause = true;
         }

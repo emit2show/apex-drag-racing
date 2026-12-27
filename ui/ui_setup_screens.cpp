@@ -137,7 +137,13 @@ void UiScreens::PrepareBracket(const GameDatabase& db, const PlayerSaveData& sav
 }
 
 void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
-                         float distance_m, bool test, const RaceRules& rules) {
+                         float distance_m, bool test, const RaceRules& asked) {
+    // What the player chose in the options, and the parachute of the quickest classes
+    RaceRules rules = asked;
+    const auto carries_chute = [&](const OwnedCar& c) { return save.settings.chutes && ClassOf(IndexOf(db, c)) >= CarClass::S2; };
+    rules.manual_staging = save.settings.manual_staging && !rules.coached && rules.roll_mps <= 0.0f;
+    rules.player_chute = carries_chute(car);
+    race_event_ = RaceEvent::NONE;
     race_car_ = car;
     test_drive_ = test;
     active_race_is_bracket_ = rules.Handicap();
@@ -148,6 +154,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     if (rival != nullptr) {
         active_rival_ = *rival;
         active_rival_car_ = db.BuildRivalOnDay(*rival, rules.conditions);
+        rules.opponent_chute = carries_chute(active_rival_car_);
     }
     reward_summary_ = RaceRewardSummary{};
     race_paused_ = false;
@@ -168,6 +175,7 @@ void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRac
     if (const FuelDef* fuel = db.FindFuel(race_car_.tuning.fuel_id); fuel != nullptr && !test_drive_) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
     RaceRules rules = race_session.Rules();
     rules.traction_help = save.traction_help;
+    rules.manual_staging = save.settings.manual_staging && !rules.coached;
     race_session.Initialize(db, race_car_, nullptr, 0.8f, race_session.TargetDistanceM(), rules);
 }
 
@@ -840,7 +848,7 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         mini.headlights_on = false;
         car_renderer.DrawCar(db, car, mini);
         const ComputedCarStats st = db.ComputeCarStats(car);
-        DrawTextFit(cd->name, r.x + 14.0f, r.y + 126.0f, 19, r.width - 28.0f, RAYWHITE);
+        DrawTextFit(car.nickname.empty() ? cd->name : car.nickname + ", " + cd->name, r.x + 14.0f, r.y + 126.0f, 19, r.width - 28.0f, RAYWHITE);
         DrawTextFit(TextFormat("%.0f CV  |  %.0f kg  |  %s", st.peak_hp, st.total_weight_kg, car.Drive(*cd).c_str()), r.x + 14.0f, r.y + 153.0f, 15, r.width - 110.0f, Color{180, 196, 222, 255});
         const std::string best = in_use ? std::string("EM USO") : (car.best_quarter_sec > 0.0f ? std::string(TextFormat("%.2f s", car.best_quarter_sec)) : std::string());
         DrawText(best.c_str(), static_cast<int>(r.x + r.width - 14.0f - MeasureText(best.c_str(), 15)), static_cast<int>(r.y + 153.0f), 15, in_use ? Color{250, 208, 84, 255} : Color{96, 240, 134, 255});

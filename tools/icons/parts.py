@@ -405,7 +405,38 @@ for n in(1,2,3,4): add('bottles_%d'%n,bottles,n,v=(-22,14))
 for s,n,k in(('stock',5,'STOCK'),('h4_dog',4,'DOG'),('h5_close',5,'H'),('h6_sport',6,'H'),('s6_seq',6,'SEQ'),('d7_dct',7,'DCT'),('d8_dct',8,'DCT'),('a2_drag',2,'AUTO'),('a3_drag',3,'AUTO'),('a8_auto',8,'AUTO'),('a9_auto',9,'AUTO'),('a10_auto',10,'AUTO')): add('gearbox_'+s,gearbox,n,k,v=(-34,22))
 for k in('FWD','RWD','AWD'): add('drive_'+k,drive,k,v=(-38,42))
 for s,k,n in(('eng_i4','I',4),('eng_i5','I',5),('eng_i6','I',6),('eng_v6','V',6),('eng_v8','V',8),('eng_v10','V',10),('eng_v12','V',12),('eng_w16','W',16),('eng_b4','B',4),('eng_b6','B',6),('eng_r2','R',2),('eng_r4','R',4)): add(s,engine,k,n,v=(-40,26) if k!='R' else (-30,16))
-for s,f,v in(('ui_wrench',wrench,(-10,8)),('ui_brush',spray,(-14,14)),('ui_car',car,(-24,14)),('ui_gauge',gauge,(-20,12)),('ui_folder',folder,(-22,16)),('ui_bulb',bulb,(-20,10)),('ui_tag',tag,(-18,12)),('ui_flag',flag,(-14,8)),('ui_dice',dice,(-24,22)),('ui_road',road,(0,24)),('ui_calendar',calendar,(-24,14)),('ui_clock',watch,(-22,12)),('ui_sliders',sliders,(-22,14)),('ui_magic',magic,(-10,8)),('ui_disk',disk,(-24,14)),('ui_question',question,(-24,12)),('ui_down',download,(-24,14)),('ui_power',power,(-22,12)),('ui_wing',wing,(-34,24)),('ui_rims',rims,(-28,14))): add(s,f,0,v=v)
+def trophy(m,l=0):
+    lathe([(0,0.95),(0.62,0.98),(0.70,1.0),(0.68,0.92),(0.62,0.45),(0.48,0.08),(0.26,-0.14),(0.12,-0.24),(0.09,-0.42),(0.17,-0.50),(0.09,-0.56),(0.12,-0.66),(0.42,-0.72),(0.44,-0.78),(0,-0.78)],m=m.gold)
+    for s in(-1,1): tube([(s*0.62,0,0.82),(s*0.98,0,0.80),(s*1.04,0,0.42),(s*0.82,0,0.12),(s*0.46,0,0.06)],0.065,m.gold)
+    box((0.98,0.98,0.30),(0,0,-0.93),m.black,0.05); box((0.50,0.03,0.15),(0,-0.50,-0.93),m.gold,0.01)
+    extrude([((0.24 if i%2==0 else 0.10)*math.cos(PI/2+i*PI/5),(0.24 if i%2==0 else 0.10)*math.sin(PI/2+i*PI/5)) for i in range(10)],0.06,(0,-0.60,0.52),m.red,0.015,(PI/2-0.12,0,0))
+def camera(m,l=0):
+    box((2.0,0.62,1.20),(0,0.10,-0.08),m.black,0.12); box((2.02,0.64,0.34),(0,0.10,0.40),m.steel,0.08); box((0.72,0.56,0.30),(0.0,0.10,0.66),m.steel,0.09); cyl(0.15,0.16,(-0.68,0.10,0.64),'z',m.red,0.03,32); cyl(0.17,0.12,(0.66,0.10,0.62),'z',m.dark,0.03,32)
+    cyl(0.60,0.30,(0,-0.30,-0.08),'y',m.dark,0.04,80); cyl(0.54,0.34,(0,-0.46,-0.08),'y',m.steel,0.03,80); cyl(0.46,0.10,(0,-0.62,-0.08),'y',m.dark,0.02,80); cyl(0.38,0.06,(0,-0.665,-0.08),'y',m.screen,0.01,80); tor(0.24,0.02,(0,-0.70,-0.08),'y',m.led); cyl(0.09,0.06,(0.74,-0.22,0.40),'y',m.yellow,0.01,24)
+def moon(m,l=0):
+    n=44; a0=math.radians(52); out=[(0.98*math.cos(a),0.98*math.sin(a)) for a in[a0+(2*PI-2*a0)*i/n for i in range(n+1)]]
+    x,y=out[-1]; cx=0.42; r=math.hypot(out[0][0]-cx,out[0][1]); b0=math.atan2(out[0][1],out[0][0]-cx); inn=[(cx+r*math.cos(b),r*math.sin(b)) for b in[-b0-(2*PI-2*b0)*i/n for i in range(n+1)]]
+    extrude(out+inn[1:-1],0.34,(-0.10,0,0),m.yellow,0.07,(PI/2,-0.45,0))
+    for c,r in(((0.66,-0.1,0.42),0.34),((0.98,-0.1,-0.30),0.20),((0.40,-0.1,-0.22),0.15)): extrude([(r*(1 if i%2==0 else 0.42)*math.cos(PI/2+i*PI/5),r*(1 if i%2==0 else 0.42)*math.sin(PI/2+i*PI/5)) for i in range(10)],0.10,c,m.white,0.02,(PI/2,0,0))
+def horn(m,l=0):
+    for z,s,ma in((0.42,1.0,m.red),(-0.48,0.86,m.red)):
+        lathe([(0.05*s,-0.95*s),(0.09*s,-0.60*s),(0.12*s,-0.1*s),(0.20*s,0.35*s),(0.36*s,0.68*s),(0.56*s,0.86*s),(0.58*s,0.90*s),(0.52*s,0.88*s),(0.32*s,0.66*s),(0.10*s,0.2*s),(0.0,0.0)],(0.12,0,z),'x',ma,rot=(0,PI/2,0)); tor(0.57*s,0.035*s,(0.12+0.88*s,0,z),'x',m.gold); cyl(0.26*s,0.20*s,(0.12-0.98*s,0,z),'x',m.steel,0.04,40)
+    box((0.14,0.20,1.30),(-0.72,0.18,-0.04),m.dark,0.03); tube([(-1.0,0,0.42),(-1.25,0,0.2),(-1.22,0,-0.3),(-0.85,0,-0.48)],0.05,m.black)
+def cog(m,l=0):
+    def g(c,R,t,ma,d,off=0): 
+        p=[]
+        for i in range(t):
+            a=2*PI*i/t+off; w=PI/t
+            for q,rr in((-0.62,R*0.80),(-0.34,R),(0.34,R),(0.62,R*0.80)): p.append((rr*math.cos(a+q*w),rr*math.sin(a+q*w)))
+        extrude(p,0.30,c,ma,0.035,(PI/2,0,0),[ring(R*0.34,40)]); extrude(ring(R*0.50,48),0.40,c,m.dark,0.02,(PI/2,0,0),[ring(R*0.36,40)])
+    g((-0.28,0,0.18),0.98,10,m.steel,0); g((0.80,-0.06,-0.66),0.60,8,m.gold,0,0.2)
+def key(m,l=0):
+    R=(0,-0.75,0); D=Matrix.Rotation(-0.75,3,'Y'); P=lambda x,y,z:tuple(D@Vector((x,y,z)))
+    extrude(ring(0.52,60),0.26,P(-0.62,0,0),m.black,0.08,(PI/2,-0.75,0),[ring(0.17,30,0,(-0.26,0))]); extrude(ring(0.24,48),0.32,P(-0.56,0,0),m.red,0.02,(PI/2,-0.75,0))
+    box((1.45,0.12,0.24),P(0.52,0,0),m.steel,0.03,R); box((0.10,0.14,0.05),P(0.55,0,0.15),m.steel,0.01,R)
+    for x,h in((0.30,0.12),(0.52,0.18),(0.74,0.10),(0.96,0.17)): box((0.13,0.11,h),P(x,0,-0.12-h/2+0.01),m.steel,0.015,R)
+    tor(0.26,0.035,P(-1.02,0,0.0),'x',m.gold); extrude([(-0.22,-0.42),(0.22,-0.42),(0.22,0.30),(0.0,0.44),(-0.22,0.30)],0.05,(-1.02,-0.05,-1.05) if False else (-0.98,-0.05,-0.10),m.green,0.02,(PI/2,0.15,0))
+for s,f,v in(('ui_wrench',wrench,(-10,8)),('ui_brush',spray,(-14,14)),('ui_car',car,(-24,14)),('ui_gauge',gauge,(-20,12)),('ui_folder',folder,(-22,16)),('ui_bulb',bulb,(-20,10)),('ui_tag',tag,(-18,12)),('ui_flag',flag,(-14,8)),('ui_dice',dice,(-24,22)),('ui_road',road,(0,24)),('ui_calendar',calendar,(-24,14)),('ui_clock',watch,(-22,12)),('ui_sliders',sliders,(-22,14)),('ui_magic',magic,(-10,8)),('ui_disk',disk,(-24,14)),('ui_question',question,(-24,12)),('ui_down',download,(-24,14)),('ui_power',power,(-22,12)),('ui_wing',wing,(-34,24)),('ui_rims',rims,(-28,14)),('ui_trophy',trophy,(-16,14)),('ui_camera',camera,(-26,18)),('ui_moon',moon,(-14,8)),('ui_horn',horn,(-30,16)),('ui_cog',cog,(-22,14)),('ui_key',key,(-16,14))): add(s,f,0,v=v)
 if __name__=='__main__':
     import sys,traceback
     k,n=int(os.environ.get('K','0')),int(os.environ.get('N','1')); names=sys.argv[1:] or [x for x in ALL if not os.path.exists(f'/tmp/icons/{x}.png')]

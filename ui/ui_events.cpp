@@ -1,0 +1,590 @@
+// Races with rules of their own: the tournament of eight cars, the night races and the rolling starts
+#include "ui_screens.h"
+#include "../physics/auto_tune.h"
+#include "ui_text.h"
+#include "ui_tiles.h"
+#include "ui_widgets.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace drag {
+
+namespace {
+
+constexpr Color kSoft{190, 204, 228, 255};
+constexpr Color kGood{104, 240, 140, 255};
+constexpr Color kBad{255, 112, 100, 255};
+constexpr const char* kRoundNames[3] = {"QUARTOS DE FINAL", "MEIA-FINAL", "FINAL"};
+constexpr float kRollKmh[2] = {60.0f, 100.0f};
+
+uint32_t Roll(uint32_t& x) {
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return x;
+}
+
+float Dice(uint32_t& x) { return static_cast<float>(Roll(x) >> 8) / 16777216.0f; }
+
+// Rivals of the career by classes for a class and a distance. They are built up to the limit of their class, so a car
+// that is still far from it finds a match in the class below
+std::vector<const RivalDef*> ClassPool(const GameDatabase& db, CarClass cls, float meters) {
+    std::vector<const RivalDef*> pool;
+    for (const CareerDef& c : db.Careers()) {
+        if (!c.ByClass() || std::abs(c.distance_m - meters) > 1.0f) continue;
+        for (const CareerTierDef& t : c.tiers) {
+            const int below = static_cast<int>(cls) - static_cast<int>(ClassFromName(t.class_name));
+            if (t.class_name.empty() || below < 0 || below > 1) continue;
+            for (const RivalDef& r : t.rivals) pool.push_back(&r);
+        }
+    }
+    return pool;
+}
+
+// How bad a match two times make: close ones are good, and a rival a little slower better than a little quicker
+float Apart(float theirs, float mine) {
+    const float gap = theirs - mine;
+    return gap >= -0.08f ? std::abs(gap) : 0.4f - gap * 3.0f;
+}
+
+std::string CarName(const GameDatabase& db, const OwnedCar& car) {
+    if (!car.nickname.empty()) return car.nickname;
+    const CarDef* def = db.FindCar(car.car_id);
+    return def != nullptr ? def->name : std::string();
+}
+
+// Side view of a car inside a box, standing on its lower part
+void DrawCarIn(CarRenderer& renderer, const GameDatabase& db, const OwnedCar& car, Rectangle r, float ground, float most_ppm) {
+    const CarDef* def = db.FindCar(car.car_id);
+    if (def == nullptr) return;
+    CarRenderPose pose;
+    pose.px_per_meter = std::min(most_ppm, (r.width - 20.0f) / def->visual.length_m);
+    pose.rear_bumper_screen_x = r.x + (r.width - def->visual.length_m * pose.px_per_meter) * 0.5f;
+    pose.ground_screen_y = r.y + r.height * ground;
+    pose.beam = false;
+    renderer.DrawCar(db, car, pose);
+}
+
+}  // namespace
+
+bool UiScreens::PageHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh) {
+    const AppScreen here = screen_;
+    track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+    DrawRectangle(0, 54, sw, sh - 54, Color{7, 9, 14, 172});
+    DrawTopHeader(db, save, title, in.using_gamepad, sw);
+    if (screen_ != here) return false;
+    if (in.cancel || header_back_clicked_) {
+        header_back_clicked_ = false;
+        screen_ = AppScreen::GARAGE_HUB;
+        audio.TriggerUiClick();
+        return false;
+    }
+    return true;
+}
+
+void UiScreens::StartEvent(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, RaceEvent event, const RivalDef& rival, float meters, RaceRules rules) {
+    const OwnedCar* car = GetActiveCar(save);
+    if (car == nullptr) return;
+    const OwnedCar mine = *car;
+    const RivalDef driver = rival;
+    rules.traction_help = save.traction_help;
+    rules.prize_race = event != RaceEvent::STREET;
+    StartRun(db, save, race_session, particles, mine, &driver, meters, false, rules);
+    active_race_is_career_ = false;
+    race_event_ = event;
+}
+
+AppScreen UiScreens::ScreenAfterRace(const PlayerSaveData& save) const {
+    if (test_drive_ || save.garage.empty()) return AppScreen::DEALERSHIP;
+    switch (race_event_) {
+        case RaceEvent::CUP: return AppScreen::CUP;
+        case RaceEvent::STREET: return AppScreen::STREET;
+        case RaceEvent::ROLL: return AppScreen::ROLL;
+        case RaceEvent::NONE: break;
+    }
+    return active_race_is_career_ ? AppScreen::CAREER_SELECT : active_race_is_bracket_ ? AppScreen::FREE_RUN_SETUP : active_race_is_challenge_ ? AppScreen::CHALLENGE_SETUP : AppScreen::GARAGE_HUB;
+}
+
+// ---- What each one pays ------------------------------------------------------------------------------------------------
+
+bool UiScreens::SettleEvent(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const DragRaceSession& race_session) {
+    if (race_event_ == RaceEvent::NONE) return false;
+    const VehicleSimState& p = race_session.Player();
+    const bool won = reward_summary_.player_won;
+    const char* const why = p.telemetry.false_start_red_light ? "PERDESTE POR FALSA PARTIDA!" : p.engine_blown ? "PERDESTE: O MOTOR ESTOUROU!" : p.tire_blown ? "PERDESTE: REBENTOU UM PNEU!" : nullptr;
+    ++(won ? save.total_wins : save.total_losses);
+
+    if (race_event_ == RaceEvent::CUP) {
+        Cup& c = cup_;
+        std::vector<int>& now = c.rounds[static_cast<size_t>(c.round)];
+        std::vector<int>& next = c.rounds[static_cast<size_t>(c.round) + 1];
+        uint32_t x = static_cast<uint32_t>(save.total_wins * 7919 + save.total_losses * 104729 + c.round * 31 + 17);
+        next.clear();
+        for (size_t i = 0; i + 1 < now.size(); i += 2) {
+            const Cup::Entry& a = c.entries[static_cast<size_t>(now[i])];
+            const Cup::Entry& b = c.entries[static_cast<size_t>(now[i + 1])];
+            bool first;
+            if (a.player || b.player) first = a.player == won;
+            else first = a.time + Dice(x) * 0.30f <= b.time + Dice(x) * 0.30f;
+            next.push_back(first ? now[i] : now[i + 1]);
+        }
+        // The car cools down between rounds, but not all the way, and nobody fills the bottles
+        c.engine_c = 86.0f + std::max(0.0f, p.engine_temp_c - 86.0f) * 0.55f;
+        c.tire_c = 30.0f + std::max(0.0f, p.tire_core_c - 30.0f) * 0.50f;
+        c.bottles = p.nos_bottles;
+        if (won && c.round == 2) {
+            c.won = true;
+            c.running = false;
+            save.money += c.prize;
+            ++save.counters["cups"];
+            reward_summary_.cash_delta = c.prize;
+            reward_summary_.headline = "GANHASTE O TORNEIO!";
+            reward_summary_.note = "PRÉMIO: " + FormatMoney(c.prize);
+        } else if (won) {
+            ++c.round;
+            reward_summary_.headline = c.round == 2 ? "ESTÁS NA FINAL!" : "PASSASTE ÀS MEIAS-FINAIS!";
+            reward_summary_.note = TextFormat("O motor fica a %.0f °C para a próxima ronda.", c.engine_c);
+        } else {
+            c.lost = true;
+            c.running = false;
+            // The others go on without the player
+            for (size_t r = static_cast<size_t>(c.round) + 1; r < 3; ++r) {
+                c.rounds[r + 1].clear();
+                for (size_t i = 0; i + 1 < c.rounds[r].size(); i += 2) {
+                    const int a = c.rounds[r][i];
+                    const int b = c.rounds[r][i + 1];
+                    c.rounds[r + 1].push_back(c.entries[static_cast<size_t>(a)].time <= c.entries[static_cast<size_t>(b)].time ? a : b);
+                }
+            }
+            reward_summary_.headline = why != nullptr ? why : "FICASTE PELO CAMINHO";
+            reward_summary_.note = "Estás fora do torneio.";
+        }
+    } else if (race_event_ == RaceEvent::STREET) {
+        if (won) {
+            const bool first = save.defeated_rivals.insert(active_rival_.id).second;
+            ++save.counters["street_wins"];
+            if (first) ++save.counters["street_beaten"];
+            const int bonus = first ? active_rival_.cash_bet : 0;
+            reward_summary_.cash_delta = street_bet_ + bonus;
+            save.money += reward_summary_.cash_delta;
+            if (street_bet_ == 0) {
+                OwnedCar prize = db.BuildRivalOwnedCar(active_rival_);
+                prize.uid = save.next_uid++;
+                save.garage.push_back(prize);
+                save.defeated_rivals.insert(active_rival_.id + "_car");
+                ++save.pinkslips_won;
+                reward_summary_.headline = "O CARRO AGORA É TEU!";
+                reward_summary_.note = "NA TUA GARAGEM: " + CarName(db, prize) + (bonus > 0 ? "  e mais " + FormatMoney(bonus) : std::string());
+            } else {
+                reward_summary_.headline = "VITÓRIA NA NOITE!";
+                reward_summary_.note = "GANHASTE " + FormatMoney(reward_summary_.cash_delta);
+            }
+        } else if (street_bet_ == 0) {
+            const int lost_uid = race_car_.uid;
+            save.garage.erase(std::remove_if(save.garage.begin(), save.garage.end(), [lost_uid](const OwnedCar& c) { return c.uid == lost_uid; }), save.garage.end());
+            ++save.pinkslips_lost;
+            reward_summary_.headline = "PERDESTE O TEU CARRO!";
+            reward_summary_.note = "Ficou com ele: " + active_rival_.name;
+            save_mgr.EnsurePlayableState(db, save);
+        } else {
+            save.money = std::max<int64_t>(0, save.money - street_bet_);
+            reward_summary_.cash_delta = -street_bet_;
+            reward_summary_.headline = why != nullptr ? why : "PERDESTE A APOSTA";
+            reward_summary_.note = "PAGASTE " + FormatMoney(street_bet_);
+        }
+    } else {
+        if (won) {
+            ++save.counters["roll_wins"];
+            reward_summary_.cash_delta = roll_.prize;
+            save.money += roll_.prize;
+            reward_summary_.note = "PRÉMIO: " + FormatMoney(roll_.prize);
+        }
+        reward_summary_.headline = won ? "VITÓRIA NO ARRANQUE LANÇADO!" : (why != nullptr ? why : "PERDESTE O ARRANQUE LANÇADO");
+        roll_.stamp = -1.0f;
+        roll_seed_ = roll_seed_ * 1664525u + 1013904223u;
+    }
+    save_mgr.Save(save);
+    return true;
+}
+
+void UiScreens::AbandonEvent(PlayerSaveData& save, SaveManager& save_mgr) {
+    if (race_event_ == RaceEvent::CUP) {
+        cup_.running = false;
+        cup_.lost = true;
+    } else if (race_event_ == RaceEvent::STREET) {
+        save.money = std::max<int64_t>(0, save.money - street_bet_);
+    }
+    ++save.total_losses;
+    save_mgr.Save(save);
+}
+
+// ---- Tournament --------------------------------------------------------------------------------------------------------
+
+void UiScreens::PrepareCup(const GameDatabase& db, PlayerSaveData& save) {
+    const OwnedCar* car = GetActiveCar(save);
+    if (car == nullptr) return;
+    const float meters = kDistances[cup_.distance].meters;
+    const CarClass cls = ClassOf(IndexOf(db, *car));
+    const int distance = cup_.distance;
+    cup_ = Cup{};
+    cup_.distance = distance;
+    cup_.car_uid = car->uid;
+    uint32_t x = DayOf(save, "torneio") + static_cast<uint32_t>(distance) * 977u;
+    if (x == 0) x = 1;
+    cup_.conditions = db.RollConditions(Roll(x));
+    static constexpr int kPrizes[kCarClasses] = {900, 1400, 2200, 3400, 5200, 7600, 10000};
+    cup_.prize = kPrizes[static_cast<int>(cls)] * (4 + distance) / 4 / 10 * 10;
+    cup_.fee = cup_.prize / 80 * 10;
+
+    Cup::Entry me;
+    me.player = true;
+    me.car = *car;
+    me.time = SimulateRun(db, *car, cup_.conditions, meters, save.traction_help).et_sec;
+    if (me.time <= 0.0f) return;
+
+    // Fourteen drivers want to come in: the seven that make the closest races do
+    std::vector<const RivalDef*> pool = ClassPool(db, cls, meters);
+    for (size_t i = pool.size(); i > 1; --i) std::swap(pool[i - 1], pool[Roll(x) % i]);
+    std::vector<Cup::Entry> tried;
+    for (const RivalDef* r : pool) {
+        if (tried.size() >= 14) break;
+        if (std::any_of(tried.begin(), tried.end(), [&](const Cup::Entry& e) { return e.driver.name == r->name; })) continue;
+        Cup::Entry e;
+        e.driver = *r;
+        e.car = db.BuildRivalOnDay(*r, cup_.conditions);
+        e.time = RivalTime(db, e.car, cup_.conditions, meters, r->ai_skill);
+        if (e.time > 0.0f) tried.push_back(std::move(e));
+    }
+    if (tried.size() < 7) return;
+    std::sort(tried.begin(), tried.end(), [&](const Cup::Entry& a, const Cup::Entry& b) { return Apart(a.time, me.time) < Apart(b.time, me.time); });
+    tried.resize(7);
+    cup_.entries.push_back(std::move(me));
+    for (Cup::Entry& e : tried) cup_.entries.push_back(std::move(e));
+    // The quickest rivals meet the player last
+    std::sort(cup_.entries.begin() + 1, cup_.entries.end(), [](const Cup::Entry& a, const Cup::Entry& b) { return a.time > b.time; });
+    static constexpr int kSeeds[8] = {0, 2, 1, 4, 3, 5, 6, 7};
+    const int side = static_cast<int>(Roll(x) % 2u) * 4;
+    for (int i = 0; i < 8; ++i) cup_.rounds[0].push_back(kSeeds[(i + side) % 8]);
+}
+
+void UiScreens::HandleCup(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                          DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
+    if (cup_.running && (in.cancel || header_back_clicked_)) {
+        // The place in the tournament is kept, to change something in the car
+        ShowToast("O torneio fica à tua espera.");
+    }
+    if (!PageHeader(db, save, "TORNEIO", in, audio, track_renderer, sw, sh)) return;
+    const OwnedCar* active = GetActiveCar(save);
+    if (active == nullptr) return;
+    if (!cup_.running && !cup_.won && !cup_.lost && (cup_.entries.empty() || cup_.car_uid != active->uid || CarStamp(cup_.entries.front().car, db.ComputeCarStats(cup_.entries.front().car)) != CarStamp(*active, db.ComputeCarStats(*active)))) PrepareCup(db, save);
+    const bool pad = in.using_gamepad;
+    if (cup_.entries.size() < 8) {
+        DrawTextWrapped("Não há adversários que cheguem para este carro nesta distância. Vê o que ele precisa em Conselhos, ou muda de carro na garagem.", Rectangle{240.0f, 300.0f, 800.0f, 90.0f}, 20, RAYWHITE);
+        return;
+    }
+
+    // ---- Distance, while nobody has raced ----------------------------------------------------------------------------
+    const bool open = !cup_.running && !cup_.won && !cup_.lost;
+    const char* const names[3] = {"1/4 de milha", "1/2 milha", "1 milha"};
+    int distance = cup_.distance;
+    if (open && (in.nav_left || in.tab_prev)) distance = (distance + 2) % 3;
+    if (open && (in.nav_right || in.tab_next)) distance = (distance + 1) % 3;
+    for (int d = 0; d < 3; ++d) {
+        if (DrawInteractiveButton(Rectangle{28.0f + 172.0f * static_cast<float>(d), 66.0f, 164.0f, 40.0f}, names[d], cup_.distance == d, tile::kRed) && open) distance = d;
+    }
+    if (distance != cup_.distance) {
+        cup_.distance = distance;
+        audio.TriggerUiClick();
+        PrepareCup(db, save);
+        return;
+    }
+    DrawConditions(cup_.conditions, Rectangle{560.0f, 62.0f, 692.0f, 50.0f});
+
+    // ---- The draw: four columns, joined two by two ---------------------------------------------------------------------
+    constexpr float kTop = 126.0f;
+    constexpr float kBoxH = 54.0f;
+    const float col_x[4] = {28.0f, 344.0f, 660.0f, 976.0f};
+    auto centre = [&](int round, int i) {
+        const float slot = 452.0f / static_cast<float>(8 >> round);
+        return kTop + 22.0f + slot * (static_cast<float>(i) + 0.5f);
+    };
+    for (int r = 0; r < 4; ++r) {
+        DrawTextCentered(r == 3 ? "VENCEDOR" : kRoundNames[r], col_x[r] + 138.0f, kTop - 4.0f, 16, 270.0f, !open && r == cup_.round && cup_.running ? tile::kAmber : kSoft);
+        const int count = 8 >> r;
+        const std::vector<int>& who = cup_.rounds[static_cast<size_t>(r)];
+        for (int i = 0; i < count; ++i) {
+            const float y = centre(r, i);
+            const float h = r == 3 ? 96.0f : kBoxH - 4.0f;
+            const Rectangle b{col_x[r], y - h * 0.5f, 276.0f, h};
+            if (r < 3) {
+                const float mid = centre(r + 1, i / 2);
+                const float jx = b.x + b.width + 20.0f;
+                DrawRectangleRec(Rectangle{b.x + b.width, y - 1.0f, 20.0f, 2.0f}, Color{90, 104, 134, 255});
+                DrawRectangleRec(Rectangle{jx, std::min(y, mid) - 1.0f, 2.0f, std::abs(mid - y) + 2.0f}, Color{90, 104, 134, 255});
+                if (i % 2 == 0) DrawRectangleRec(Rectangle{jx, mid - 1.0f, 20.0f, 2.0f}, Color{90, 104, 134, 255});
+            }
+            const bool known = i < static_cast<int>(who.size());
+            const Cup::Entry* e = known ? &cup_.entries[static_cast<size_t>(who[static_cast<size_t>(i)])] : nullptr;
+            const std::vector<int>* after = r < 3 ? &cup_.rounds[static_cast<size_t>(r) + 1] : nullptr;
+            const bool decided = after != nullptr && !after->empty();
+            const bool out = known && decided && std::find(after->begin(), after->end(), who[static_cast<size_t>(i)]) == after->end();
+            DrawRectangleRec(b, e != nullptr && e->player ? Color{46, 78, 60, 250} : Color{22, 27, 39, 250});
+            DrawRectangleRec(Rectangle{b.x, b.y, 5.0f, b.height}, e == nullptr ? Color{60, 70, 92, 255} : (e->player ? kGood : (out ? Color{90, 96, 110, 255} : tile::kRed)));
+            if (r == 3) DrawRectangleLinesEx(b, 2.0f, tile::kAmber);
+            if (e == nullptr) {
+                DrawTextFit("?", b.x + 20.0f, b.y + b.height * 0.5f - 11.0f, 22, 40.0f, Color{110, 122, 150, 255});
+                continue;
+            }
+            Rectangle pic{b.x + 8.0f, b.y, r == 3 ? 122.0f : 84.0f, b.height};
+            DrawCarIn(car_renderer, db, e->car, pic, 0.86f, 40.0f);
+            const Color ink = out ? Color{124, 134, 156, 255} : RAYWHITE;
+            const float tx = pic.x + pic.width + 8.0f;
+            DrawTextFit(e->player ? std::string("TU") : e->driver.name, tx, b.y + (r == 3 ? 24.0f : 7.0f), 18, b.x + b.width - tx - 6.0f, e->player ? kGood : ink);
+            DrawTextFit(CarName(db, e->car), tx, b.y + (r == 3 ? 50.0f : 29.0f), 14, b.x + b.width - tx - 60.0f, out ? Color{104, 114, 136, 255} : kSoft);
+            const char* const t = TextFormat("%.2f", e->time);
+            DrawText(t, static_cast<int>(b.x + b.width - 8.0f) - MeasureText(t, 14), static_cast<int>(b.y + (r == 3 ? 50.0f : 29.0f)), 14, out ? Color{104, 114, 136, 255} : tile::kAmber);
+        }
+    }
+
+    // ---- What is at stake, and the state of the car --------------------------------------------------------------------
+    const Rectangle foot{28.0f, 604.0f, 760.0f, 100.0f};
+    DrawPanel(foot);
+    if (cup_.won) {
+        DrawTextFit("O torneio é teu. " + FormatMoney(cup_.prize) + " no bolso.", foot.x + 18.0f, foot.y + 18.0f, 24, foot.width - 36.0f, kGood);
+        DrawTextFit("Há outro à espera, com outros adversários.", foot.x + 18.0f, foot.y + 58.0f, 17, foot.width - 36.0f, kSoft);
+    } else if (cup_.lost) {
+        DrawTextFit("Ficaste pelo caminho.", foot.x + 18.0f, foot.y + 18.0f, 24, foot.width - 36.0f, kBad);
+        DrawTextFit("Tenta outra vez: guarda o nitro para quando fizer falta e não aqueças demais o motor.", foot.x + 18.0f, foot.y + 58.0f, 17, foot.width - 36.0f, kSoft);
+    } else {
+        DrawTextFit("Prémio " + FormatMoney(cup_.prize) + "   |   Inscrição " + FormatMoney(cup_.fee) + "   |   Classe " + ClassName(ClassOf(IndexOf(db, cup_.entries.front().car))), foot.x + 18.0f, foot.y + 14.0f, 21, foot.width - 36.0f, kGood);
+        if (cup_.running) {
+            const std::string nitro = cup_.entries.front().car.nos_id == "nos_none" ? std::string("sem nitro") : cup_.bottles < 0 ? std::string("nitro por usar") : cup_.bottles == 0 ? std::string("sem nitro") : cup_.bottles == 1 ? std::string("uma garrafa de nitro cheia") : std::string(TextFormat("%d garrafas de nitro cheias", cup_.bottles));
+            DrawTextFit(TextFormat("Motor a %.0f °C, pneus a %.0f °C, %s.", cup_.engine_c > 0.0f ? cup_.engine_c : 86.0f, cup_.tire_c > 0.0f ? cup_.tire_c : 30.0f, nitro.c_str()), foot.x + 18.0f, foot.y + 48.0f, 18, foot.width - 36.0f, cup_.engine_c > 108.0f ? Color{255, 190, 90, 255} : RAYWHITE);
+        } else {
+            DrawTextFit("Três corridas seguidas com o mesmo carro.", foot.x + 18.0f, foot.y + 48.0f, 18, foot.width - 36.0f, RAYWHITE);
+        }
+        DrawTextFit("O calor passa de uma ronda para a outra, e o nitro que gastares não volta.", foot.x + 18.0f, foot.y + 74.0f, 16, foot.width - 36.0f, kSoft);
+    }
+
+    const Rectangle go{800.0f, 604.0f, 452.0f, 100.0f};
+    if (cup_.won || cup_.lost) {
+        if (DrawInteractiveButton(go, pad ? "[A] Novo torneio" : "Novo torneio", true, tile::kRed) || in.confirm) {
+            audio.TriggerUiClick();
+            cup_.won = cup_.lost = false;
+            PrepareCup(db, save);
+        }
+        return;
+    }
+    const std::string label = std::string(pad ? "[A] " : "") + (cup_.running ? std::string("Correr: ") + (cup_.round == 0 ? "quartos de final" : cup_.round == 1 ? "meia-final" : "final") : "Pagar a inscrição e correr");
+    if (!DrawInteractiveButton(go, label.c_str(), true, tile::kRed) && !in.confirm) return;
+    if (!cup_.running) {
+        if (save.money < cup_.fee) {
+            ShowToast("Não tens dinheiro para a inscrição.", Color{255, 80, 80, 255});
+            return;
+        }
+        save.money -= cup_.fee;
+        cup_.running = true;
+        save_mgr.Save(save);
+    }
+    const std::vector<int>& now = cup_.rounds[static_cast<size_t>(cup_.round)];
+    const Cup::Entry* rival = nullptr;
+    for (size_t i = 0; i < now.size(); ++i) {
+        if (cup_.entries[static_cast<size_t>(now[i])].player) rival = &cup_.entries[static_cast<size_t>(now[i ^ 1u])];
+    }
+    if (rival == nullptr) return;
+    // It is always the car that was entered, whatever is in use now
+    for (const OwnedCar& c : save.garage) {
+        if (c.uid == cup_.car_uid) save.active_car_uid = c.uid;
+    }
+    RaceRules rules;
+    rules.conditions = cup_.conditions;
+    rules.start_engine_c = cup_.engine_c;
+    rules.start_tire_c = cup_.tire_c;
+    rules.start_bottles = cup_.bottles;
+    StartEvent(db, save, race_session, particles, RaceEvent::CUP, rival->driver, kDistances[cup_.distance].meters, rules);
+}
+
+// ---- Night races -------------------------------------------------------------------------------------------------------
+
+void UiScreens::HandleStreet(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                             DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
+    if (!PageHeader(db, save, "CORRIDAS CLANDESTINAS", in, audio, track_renderer, sw, sh)) return;
+    const std::vector<RivalDef>& rivals = db.StreetRivals();
+    const OwnedCar* mine = GetActiveCar(save);
+    if (rivals.empty() || mine == nullptr) return;
+    const int count = static_cast<int>(rivals.size());
+    street_idx_ = std::clamp(street_idx_, 0, count - 1);
+    if (in.nav_up) street_idx_ = (street_idx_ + count - 1) % count;
+    if (in.nav_down) street_idx_ = (street_idx_ + 1) % count;
+    if (in.nav_up || in.nav_down) audio.TriggerUiClick();
+
+    // ---- Who is out tonight ----------------------------------------------------------------------------------------------
+    for (int i = 0; i < count; ++i) {
+        const RivalDef& r = rivals[static_cast<size_t>(i)];
+        const Rectangle b{28.0f, 70.0f + 79.0f * static_cast<float>(i), 372.0f, 73.0f};
+        const bool sel = i == street_idx_;
+        const bool over = CheckCollisionPointRec(GetMousePosition(), b);
+        DrawRectangleRec(b, sel ? Color{58, 34, 92, 252} : (over ? Color{34, 34, 56, 250} : Color{19, 21, 33, 250}));
+        DrawRectangleRec(Rectangle{b.x, b.y, 5.0f, b.height}, sel ? tile::kAmber : Color{120, 70, 190, 255});
+        const OwnedCar car = db.BuildRivalOwnedCar(r);
+        DrawCarIn(car_renderer, db, car, Rectangle{b.x + 8.0f, b.y, 116.0f, b.height}, 0.80f, 40.0f);
+        DrawTextFit(r.name, b.x + 134.0f, b.y + 11.0f, 20, 196.0f, RAYWHITE);
+        DrawClassBadge(IndexOf(db, car), b.x + 134.0f, b.y + 38.0f, 24.0f);
+        if (save.defeated_rivals.count(r.id) > 0) DrawOwnedTick(Vector2{b.x + b.width - 22.0f, b.y + 22.0f});
+        if (over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !sel) {
+            street_idx_ = i;
+            audio.TriggerUiClick();
+        }
+    }
+
+    // ---- The rival and his car -------------------------------------------------------------------------------------------
+    const RivalDef& r = rivals[static_cast<size_t>(street_idx_)];
+    RaceConditions day = db.RollConditions(DayOf(save, r.id));
+    day.hour = Hour::NIGHT;
+    const float meters = street_idx_ < 4 ? kQuarterMileM : kHalfMileM;
+    const OwnedCar theirs = db.BuildRivalOnDay(r, day);
+    const Rectangle stage{416.0f, 70.0f, 836.0f, 312.0f};
+    TrackRenderer::DrawPostcard(car_renderer, day, stage, true);
+    DrawRectangleRec(stage, Color{8, 6, 20, 120});
+    DrawCarIn(car_renderer, db, theirs, Rectangle{stage.x + 40.0f, stage.y, stage.width - 80.0f, stage.height}, 0.88f, 122.0f);
+    DrawRibbon(CarName(db, theirs), stage.x + 14.0f, stage.y + 16.0f, 38.0f, Color{150, 92, 230, 255}, RAYWHITE);
+    DrawTextFit(r.name + ", " + r.title, stage.x + 24.0f, stage.y + 64.0f, 18, 560.0f, Color{222, 212, 246, 255});
+    DrawClassBadge(IndexOf(db, theirs), stage.x + stage.width - 106.0f, stage.y + 16.0f, 34.0f);
+    const ComputedCarStats st = db.ComputeCarStats(theirs);
+    const CarDef* def = db.FindCar(theirs.car_id);
+    const Rectangle spec{416.0f, 388.0f, 836.0f, 58.0f};
+    DrawPanel(spec);
+    DrawTextFit(def != nullptr ? def->name + ", " + theirs.Drive(*def) + TextFormat("  |  %.0f CV  |  %.0f kg", st.peak_hp, st.total_weight_kg) : std::string(), spec.x + 16.0f, spec.y + 8.0f, 19, spec.width - 260.0f, RAYWHITE);
+    DrawTextFit("Só há um. Não se vende em lado nenhum.", spec.x + 16.0f, spec.y + 34.0f, 15, spec.width - 260.0f, kSoft);
+    DrawTextFit(meters > 500.0f ? "1/2 milha" : "1/4 de milha", spec.x + spec.width - 220.0f, spec.y + 8.0f, 19, 100.0f, tile::kAmber);
+    DrawTextFit("Tu:", spec.x + spec.width - 116.0f, spec.y + 20.0f, 16, 30.0f, kSoft);
+    DrawClassBadge(IndexOf(db, *mine), spec.x + spec.width - 84.0f, spec.y + 15.0f, 28.0f);
+    DrawConditions(day, Rectangle{416.0f, 452.0f, 836.0f, 50.0f});
+
+    // ---- The stake -------------------------------------------------------------------------------------------------------
+    const bool car_gone = save.defeated_rivals.count(r.id + "_car") > 0;
+    const int stakes = car_gone ? 4 : 5;
+    street_stake_ = std::clamp(street_stake_, 0, stakes - 1);
+    static constexpr float kShares[4] = {0.5f, 1.0f, 2.0f, 4.0f};
+    if (in.nav_left || in.tab_prev) street_stake_ = (street_stake_ + stakes - 1) % stakes;
+    if (in.nav_right || in.tab_next) street_stake_ = (street_stake_ + 1) % stakes;
+    for (int i = 0; i < 5; ++i) {
+        const Rectangle b = i < 4 ? Rectangle{416.0f + 126.0f * static_cast<float>(i), 536.0f, 120.0f, 60.0f} : Rectangle{920.0f, 536.0f, 332.0f, 60.0f};
+        const int bet = i < 4 ? static_cast<int>(static_cast<float>(r.cash_bet) * kShares[i]) : 0;
+        const std::string label = i < 4 ? FormatMoney(bet) : (car_gone ? std::string("Já lhe ganhaste o carro") : std::string("Carro contra carro"));
+        if (DrawInteractiveButton(b, label.c_str(), street_stake_ == i, i < 4 ? Color{36, 138, 84, 255} : Color{204, 52, 140, 255}) && i < stakes) {
+            street_stake_ = i;
+            audio.TriggerUiClick();
+        }
+    }
+    const bool pink = street_stake_ == 4;
+    const int bet = pink ? 0 : static_cast<int>(static_cast<float>(r.cash_bet) * kShares[street_stake_]);
+    DrawTextFit("Quanto vale esta corrida?", 416.0f, 510.0f, 17, 500.0f, kSoft);
+    DrawTextFit(pink ? "Quem perder fica a pé: se perderes, o " + CarName(db, *mine) + " vai com ele." : "Se perderes, pagas a aposta. A primeira vitória contra ele vale mais " + FormatMoney(r.cash_bet) + ".", 416.0f, 606.0f, 17, 836.0f, pink ? Color{255, 150, 200, 255} : RAYWHITE);
+
+    const std::string label = std::string(in.using_gamepad ? "[A] " : "") + (pink ? "Pôr o carro em jogo" : "Apostar e correr");
+    if (!DrawInteractiveButton(Rectangle{416.0f, 636.0f, 836.0f, 64.0f}, label.c_str(), true, pink ? Color{204, 52, 140, 255} : Color{120, 62, 200, 255}) && !in.confirm) return;
+    if (save.money < bet) {
+        ShowToast("Não tens dinheiro para essa aposta.", Color{255, 80, 80, 255});
+        return;
+    }
+    audio.TriggerUiClick();
+    street_bet_ = bet;
+    RaceRules rules;
+    rules.conditions = day;
+    StartEvent(db, save, race_session, particles, RaceEvent::STREET, r, meters, rules);
+}
+
+// ---- Rolling start -----------------------------------------------------------------------------------------------------
+
+void UiScreens::HandleRoll(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                           DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
+    if (!PageHeader(db, save, "ARRANQUE LANÇADO", in, audio, track_renderer, sw, sh)) return;
+    const OwnedCar* mine = GetActiveCar(save);
+    if (mine == nullptr) return;
+
+    int distance = roll_distance_;
+    int speed = roll_speed_;
+    if (in.nav_left || in.nav_right || in.tab_prev || in.tab_next) distance = distance == 1 ? 2 : 1;
+    if (in.nav_up || in.nav_down) speed = 1 - speed;
+    for (int d = 1; d < 3; ++d) {
+        if (DrawInteractiveButton(Rectangle{28.0f + 196.0f * static_cast<float>(d - 1), 70.0f, 188.0f, 50.0f}, d == 1 ? "1/2 milha" : "1 milha", roll_distance_ == d, tile::kRed)) distance = d;
+    }
+    for (int v = 0; v < 2; ++v) {
+        if (DrawInteractiveButton(Rectangle{646.0f + 306.0f * static_cast<float>(v), 70.0f, 300.0f, 50.0f}, v == 0 ? "A partir dos 60 km/h" : "A partir dos 100 km/h", roll_speed_ == v, tile::kSteel)) speed = v;
+    }
+    if (distance != roll_distance_ || speed != roll_speed_) audio.TriggerUiClick();
+    roll_distance_ = distance;
+    roll_speed_ = speed;
+    const bool pad = in.using_gamepad;
+    if (DrawInteractiveButton(Rectangle{28.0f, 592.0f, 300.0f, 62.0f}, pad ? "[Y] Outro rival" : "Outro rival", false, tile::kSteel) || in.y_pressed) {
+        roll_seed_ = roll_seed_ * 1664525u + 1013904223u;
+        audio.TriggerUiClick();
+    }
+
+    // ---- Somebody of the same class, as close as possible ------------------------------------------------------------------
+    const float meters = kDistances[roll_distance_].meters;
+    const float roll_mps = kRollKmh[roll_speed_] / 3.6f;
+    if (roll_seed_ == 0) roll_seed_ = DayOf(save, "lancado") | 1u;
+    const ComputedCarStats mine_stats = db.ComputeCarStats(*mine);
+    const float stamp = CarStamp(*mine, mine_stats) + static_cast<float>(roll_distance_ * 2 + roll_speed_) * 1000.0f + static_cast<float>(roll_seed_ % 9973u) * 7.0f;
+    if (std::abs(stamp - roll_.stamp) > 0.001f) {
+        roll_ = RollSetup{};
+        roll_.stamp = stamp;
+        uint32_t x = roll_seed_;
+        roll_.conditions = db.RollConditions(Roll(x));
+        const CarClass cls = ClassOf(IndexOf(db, *mine));
+        roll_.mine = RollTime(db, *mine, roll_.conditions, meters, 0.88f, roll_mps);
+        const std::vector<const RivalDef*> pool = ClassPool(db, cls, meters);
+        float closest = 1.0e9f;
+        for (int k = 0; k < 9 && !pool.empty() && roll_.mine > 0.0f; ++k) {
+            const RivalDef& r = *pool[Roll(x) % pool.size()];
+            const float t = RollTime(db, db.BuildRivalOnDay(r, roll_.conditions), roll_.conditions, meters, r.ai_skill, roll_mps);
+            if (t <= 0.0f || Apart(t, roll_.mine) >= closest) continue;
+            closest = Apart(t, roll_.mine);
+            roll_.rival = r;
+            roll_.theirs = t;
+        }
+        static constexpr int kPrizes[kCarClasses] = {350, 550, 850, 1300, 2000, 2900, 3800};
+        roll_.prize = kPrizes[static_cast<int>(cls)] * (3 + roll_distance_) / 4 / 10 * 10;
+    }
+    if (roll_.theirs <= 0.0f) {
+        DrawTextWrapped("O teu carro não chega ao fim desta distância. Vê o que ele precisa em Conselhos.", Rectangle{240.0f, 300.0f, 800.0f, 80.0f}, 20, RAYWHITE);
+        return;
+    }
+
+    auto card = [&](Rectangle b, const OwnedCar& car, const std::string& who, Color ribbon, Color base, float time) {
+        Tile t;
+        t.rect = b;
+        t.color = base;
+        t.stage = true;
+        DrawTileBack(t, false);
+        DrawCarIn(car_renderer, db, car, b, 0.74f, 118.0f);
+        const ComputedCarStats s = db.ComputeCarStats(car);
+        DrawRibbon(who, b.x + 14.0f, b.y + 24.0f, 32.0f, ribbon);
+        DrawClassBadge(IndexOf(db, car), b.x + b.width - 96.0f, b.y + 24.0f, 32.0f);
+        DrawTextFit(CarName(db, car), b.x + 20.0f, b.y + b.height - 76.0f, 28, b.width - 40.0f, RAYWHITE);
+        const CarDef* def = db.FindCar(car.car_id);
+        DrawTextFit(TextFormat("%.0f CV  |  %.0f kg  |  %s", s.peak_hp, s.total_weight_kg, def != nullptr ? car.Drive(*def).c_str() : ""), b.x + 20.0f, b.y + b.height - 38.0f, 17, b.width - 200.0f, Color{202, 214, 236, 255});
+        const char* const v = TextFormat("%.2f s", time);
+        DrawText(v, static_cast<int>(b.x + b.width - 20.0f) - MeasureText(v, 26), static_cast<int>(b.y + b.height - 44.0f), 26, tile::kAmber);
+        DrawRectangleLinesEx(b, 1.0f, Color{255, 255, 255, 40});
+    };
+    card(Rectangle{28.0f, 134.0f, 606.0f, 366.0f}, *mine, "TU", tile::kAmber, tile::kSteel, roll_.mine);
+    card(Rectangle{646.0f, 134.0f, 606.0f, 366.0f}, db.BuildRivalOnDay(roll_.rival, roll_.conditions), roll_.rival.name, Color{236, 98, 88, 255}, tile::kRed, roll_.theirs);
+    DrawConditions(roll_.conditions, Rectangle{28.0f, 512.0f, 606.0f, 64.0f});
+    const Rectangle tell{646.0f, 512.0f, 606.0f, 64.0f};
+    DrawPanel(tell);
+    DrawTextFit("Prémio: " + FormatMoney(roll_.prize), tell.x + 16.0f, tell.y + 8.0f, 20, tell.width - 32.0f, kGood);
+    DrawTextFit("Vão lado a lado. À terceira buzina, a fundo. Escolhe a mudança antes.", tell.x + 16.0f, tell.y + 37.0f, 16, tell.width - 32.0f, kSoft);
+
+    if (!DrawInteractiveButton(Rectangle{340.0f, 592.0f, 912.0f, 62.0f}, pad ? "[A] Ir para a estrada" : "Ir para a estrada", true, tile::kRed) && !in.confirm) return;
+    audio.TriggerUiClick();
+    RaceRules rules;
+    rules.conditions = roll_.conditions;
+    rules.roll_mps = roll_mps;
+    StartEvent(db, save, race_session, particles, RaceEvent::ROLL, roll_.rival, meters, rules);
+}
+
+}  // namespace drag

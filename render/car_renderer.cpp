@@ -221,6 +221,15 @@ float CarRenderer::RimRatio(const ChassisDef& chassis, const OwnedCar& owned) {
     return std::clamp((rim + edge) / (rim + chassis.tire_width_mm * 0.001f * owned.tire_profile), 0.45f, 0.93f);
 }
 
+void CarRenderer::DrawHotDisc(Vector2 center, float rotor_r, float heat) {
+    BeginBlendMode(BLEND_ADDITIVE);
+    const unsigned char a = static_cast<unsigned char>(std::clamp(heat, 0.0f, 1.0f) * 215.0f);
+    DrawRing(center, rotor_r * 0.46f, rotor_r, 0.0f, 360.0f, 32, Color{255, 54, 8, a});
+    DrawRing(center, rotor_r * 0.66f, rotor_r * 0.96f, 0.0f, 360.0f, 32, Color{255, 150, 40, static_cast<unsigned char>(a * heat * 0.7f)});
+    DrawGlow(center, rotor_r * 2.1f, rotor_r * 2.1f, Color{255, 70, 14, static_cast<unsigned char>(a * 0.45f)});
+    EndBlendMode();
+}
+
 void CarRenderer::DrawWheelShowcase(Vector2 center,
                                     float tire_r,
                                     float rim_ratio,
@@ -1020,6 +1029,14 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
                       owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks);
     DrawWheelDetailed(front_wheel_pos, tire_r, RimRatio(cdef->chassis, owned), owned.rims_style,
                       owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks);
+
+    if (pose.brake_glow > 0.02f) {
+        const float rotor = tire_r * RimRatio(cdef->chassis, owned) * 0.77f;
+        DrawHotDisc(rear_wheel_base, rotor, pose.brake_glow * 0.6f);
+        DrawHotDisc(front_wheel_pos, rotor, pose.brake_glow);
+    }
+    anchors.rear_wheel = rear_wheel_base;
+    anchors.front_wheel = front_wheel_pos;
 
     // Driven tire contact patch for smoke emission
     if (owned.Drive(*cdef) == "FWD") {

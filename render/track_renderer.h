@@ -4,6 +4,8 @@
 #include "car_renderer.h"
 #include "particle_system.h"
 #include <raylib.h>
+#include <array>
+#include <vector>
 
 namespace drag {
 
@@ -13,6 +15,9 @@ struct GhostView {
     float position_m = 0.0f;
     float pitch_deg = 0.0f;
 };
+
+// Where a race is seen from
+enum class CamView : int { SIDE = 0, WHEEL = 1, PHOTO = 2 };
 
 class TrackRenderer {
 public:
@@ -29,6 +34,16 @@ public:
                             int screen_h);
 
     void SetGhost(const GhostView& ghost) { ghost_ = ghost; }
+    // A clean strip and a rested camera, before a run or its replay
+    void NewRun();
+    void SetView(CamView view) { view_ = view; }
+    // Framing of the photo mode, and how many pixels of the picture there are for each one of the screen
+    void SetPhoto(float zoom, Vector2 shift, float scale) {
+        view_ = CamView::PHOTO;
+        photo_zoom_ = zoom;
+        photo_shift_ = shift;
+        photo_scale_ = scale;
+    }
     // Camera on a tripod by the track, for the finish of the replay
     void HoldCamera(float world_m) {
         held_ = true;
@@ -79,8 +94,13 @@ private:
     void DrawAsphalt(const SceneView& v);
     void DrawAsphaltDetail(const SceneView& v);
     void DrawMarkers(const SceneView& v, float target_m);
+    // Rubber left on the asphalt by both cars since the run started
+    void LayRubber(int lane, float world_m, float amount, float& last_m);
+    void DrawRubber(const SceneView& v, int lane, float y, float height);
+    static void DrawNitroJet(Vector2 at, Vector2 dir, float size, float time);
+    static void DrawChute(Vector2 hitch, float ppm, float open, float speed, float time);
     void DrawForeground(const SceneView& v);
-    void DrawChristmasTreeOnTrack(float screen_x, float ground_y, int tree_step, bool red_light);
+    void DrawChristmasTreeOnTrack(float screen_x, float ground_y, int tree_step, bool red_light, bool deep);
 
     Texture2D asphalt_{};
     Texture2D asphalt_streak_{};
@@ -94,6 +114,14 @@ private:
     float lead_ = 0.0f;
     float shake_ = 0.0f;
     float shake_t_ = 0.0f;
+    float punch_ = 0.0f;            // the camera leaps at every change of gear
+    CamView view_ = CamView::SIDE;
+    float photo_zoom_ = 1.0f;
+    float photo_scale_ = 1.0f;
+    Vector2 photo_shift_{0.0f, 0.0f};
+    Vector2 rear_wheel_{300.0f, 540.0f};
+    std::array<std::vector<float>, 2> rubber_;   // how dark each piece of both lanes is
+    std::array<float, 2> rubber_last_{};
     int last_gear_ = 1;
 };
 

@@ -26,6 +26,14 @@
         {
           "title": "As classes e o índice",
           "text": "Cada carro tem um índice de 100 a 999 que diz o quanto ele pode andar, e a classe sai daí:\nD até 500, C até 600, B até 700, A até 800, S1 até 900, S2 até 998 e X no 999.\nContam as peças, o motor, a pressão do turbo, o mapa, o combustível, o peso, os pneus, a tração, a caixa e o nitro.\nNão contam a afinação da caixa, a suspensão, a pressão dos pneus nem o launch control: aí ganhas tempo sem subir de classe.\nNa Mecânica vês o índice antes e depois de cada peça. A Melhoria Automática escolhe as peças por ti até ao limite da classe que quiseres."
+        },
+        {
+          "title": "Definições e vibração",
+          "text": "Em Opções, Definições: música, vibração, ajuda de tração, paraquedas e alinhar à mão.\nNo telemóvel, em Botões do ecrã tátil, arrasta cada botão para onde te dá jeito e muda-lhe o tamanho."
+        },
+        {
+          "title": "Carros usados, fotografias e códigos",
+          "text": "Carros usados: em Comprar e Vender. Trazem peças montadas e custam menos do que novos. A montra muda a cada quatro corridas.\nFotografia: na Garagem. Escolhes a pista, a hora, o tempo e o que o carro está a fazer.\nCódigos: em Troféus e Partilha. O código leva as peças e a afinação do teu carro. Quem o escrever fica com o setup guardado e só paga as peças que lhe faltarem."
         }
       ]
     },
@@ -51,6 +59,10 @@
         {
           "title": "Embraiagem",
           "text": "Aguenta um certo binário. Se o motor faz mais, patina, aquece e pode queimar a meio da corrida.\nVê a barra Embr.: vermelha quer dizer quente. Larga-a de uma vez ou compra uma mais forte. Na corrida seguinte começa sempre fria e inteira."
+        },
+        {
+          "title": "Alinhar à mão",
+          "text": "Liga-se nas Definições. Depois do burnout, és tu que levas o carro até às luzes com toques curtos no acelerador.\nA primeira luz é o pré-stage, a segunda é o stage. Larga e o semáforo começa.\nSe avançares mais um pouco, a primeira luz apaga: é o deep stage. A roda sai mais cedo do sensor e reages melhor, mas o tempo começa a contar com menos balanço."
         }
       ]
     },
@@ -156,6 +168,18 @@
     {
       "title": "Corridas especiais",
       "topics": [
+        {
+          "title": "Torneio",
+          "text": "Oito carros, três rondas: quartos, meia-final e final. Pagas a inscrição uma vez e corres sempre com o mesmo carro.\nO motor e os pneus não arrefecem de todo entre rondas, e o nitro que gastares não volta. Se ganhares os quartos à vontade, poupa a garrafa para a final.\nPodes sair a meio e mexer na afinação: o torneio fica à tua espera."
+        },
+        {
+          "title": "Corridas clandestinas",
+          "text": "De noite, contra pilotos com carros que não estão à venda. Escolhes quanto apostas.\nCarro contra carro: se ganhares, o carro dele vai para a tua garagem. Se perderes, ficas sem o teu, e não podes desistir a meio.\nVê a classe do rival antes de apostar."
+        },
+        {
+          "title": "Arranque lançado",
+          "text": "Os dois carros vão lado a lado a 60 ou a 100 km/h. À terceira buzina, a fundo.\nEscolhe a mudança antes: o motor deve ir a meio das rotações ou acima. Carregar no acelerador antes da buzina acorda o turbo.\nÉ onde os carros potentes com tração à frente ou atrás brilham, porque não têm de arrancar parados."
+        },
         {
           "title": "Carreira por classes",
           "text": "Na carreira por classes cada tier só aceita carros da sua classe. Se o teu passar o limite, não corre; se ficar abaixo da classe, também não.\nPassaste o limite por pouco? Baixa a pressão do turbo, tira o nitro ou volta a pôr uma peça mais fraca: as peças que já compraste continuam a ser tuas.\nO ideal é chegar perto do limite, com o carro bem afinado.\nCompensa ter um carro para cada classe. Na Garagem os que não servem aparecem apagados.\nNa carreira sem limite entras com o que quiseres, e os tiers vão do mais fácil ao mais difícil."

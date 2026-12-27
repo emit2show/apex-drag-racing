@@ -83,9 +83,15 @@ void EngineAudioSynth::SetParams(const SynthControlParams& params) {
     requests_.params = params;
 }
 
+void EngineAudioSynth::SetMusic(float level) {
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.music = level;
+}
+
 void EngineAudioSynth::TakeRequests() {
     const std::lock_guard<std::mutex> lock(requests_mutex_);
     params_ = requests_.params;
+    music_.SetLevel(requests_.music);
     backfire_env_ = std::max(backfire_env_, requests_.backfire);
     if (requests_.bov > 0.0f) {
         bov_env_ = std::max(bov_env_, requests_.bov);
@@ -93,6 +99,19 @@ void EngineAudioSynth::TakeRequests() {
     }
     if (requests_.explosion) explosion_env_ = 1.6f;
     if (requests_.click) ui_click_env_ = 0.35f;
+    if (requests_.shift > 0.0f) {
+        shift_env_ = requests_.shift;
+        shift_phase_ = 0.0f;
+    }
+    cheer_ = std::max(cheer_, requests_.cheer);
+    if (requests_.tone >= 0) {
+        tone_kind_ = requests_.tone;
+        tone_left_ = tone_kind_ == static_cast<int>(Tone::READY) ? 5300 : (tone_kind_ == static_cast<int>(Tone::GO) ? 17600 : 11500);
+        tone_env_ = 0.0f;
+    }
+    requests_.shift = 0.0f;
+    requests_.cheer = 0.0f;
+    requests_.tone = -1;
     requests_.backfire = 0.0f;
     requests_.bov = 0.0f;
     requests_.explosion = false;
@@ -117,6 +136,21 @@ void EngineAudioSynth::TriggerEngineExplosion() {
 void EngineAudioSynth::TriggerUiClick() {
     const std::lock_guard<std::mutex> lock(requests_mutex_);
     requests_.click = true;
+}
+
+void EngineAudioSynth::TriggerTone(Tone tone) {
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.tone = static_cast<int>(tone);
+}
+
+void EngineAudioSynth::TriggerShift(float strength) {
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.shift = std::clamp(strength, 0.1f, 1.0f);
+}
+
+void EngineAudioSynth::TriggerCheer(float strength) {
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.cheer = std::max(requests_.cheer, std::clamp(strength, 0.0f, 1.0f));
 }
 
 void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
@@ -175,7 +209,48 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
             left += (white - nitro_lp_) * nitro_level_ * 0.07f;
         }
 
+        // The stands: many voices at once, that swell now and then and rise when something happens
+        crowd_ += (params_.crowd - crowd_) * 0.00008f;
+        cheer_ *= 0.999985f;
+        if (crowd_ > 0.002f || cheer_ > 0.002f) {
+            crowd_slow_ += (white * 9.0f - crowd_slow_) * 0.00006f;
+            crowd_slow2_ += (white * 14.0f - crowd_slow2_) * 0.0009f;
+            const float loud = crowd_ * 0.35f + cheer_ * (0.9f + 0.25f * std::clamp(crowd_slow2_, -1.0f, 1.0f));
+            crowd_lp_ += (white - crowd_lp_) * (0.10f + 0.10f * cheer_);
+            crowd_lp2_ += (crowd_lp_ - crowd_lp2_) * 0.16f;
+            crowd_hp_ += (crowd_lp2_ - crowd_hp_) * 0.045f;
+            const float voices = (crowd_lp2_ - crowd_hp_) * loud * (0.75f + 0.35f * std::clamp(crowd_slow_, -1.0f, 1.0f));
+            left += voices * 0.62f;
+            right += voices * 0.55f;
+        }
+        music_.Render(left, right);
+
         float effects = 0.0f;
+        // A gear going in: the thump of the box and the ring of the dogs
+        if (shift_env_ > 0.002f) {
+            shift_phase_ += 78.0f / static_cast<float>(kSampleRate);
+            shift_lp_ += (white - shift_lp_) * 0.30f;
+            effects += std::sin(shift_phase_ * 6.2831853f) * shift_env_ * 0.30f + (white - shift_lp_) * shift_env_ * shift_env_ * shift_env_ * 0.22f;
+            shift_env_ *= 0.99865f;
+        } else {
+            shift_env_ = 0.0f;
+        }
+        if (tone_left_ > 0) {
+            --tone_left_;
+            tone_env_ += ((tone_left_ > 900 ? 1.0f : 0.0f) - tone_env_) * 0.012f;
+            const bool horn = tone_kind_ == static_cast<int>(Tone::HORN);
+            const float f1 = horn ? 415.0f : (tone_kind_ == static_cast<int>(Tone::GO) ? 1320.0f : 660.0f);
+            tone_phase_ += f1 / static_cast<float>(kSampleRate);
+            tone_phase_ -= std::floor(tone_phase_);
+            tone_phase2_ += (horn ? 523.0f : f1 * 2.0f) / static_cast<float>(kSampleRate);
+            tone_phase2_ -= std::floor(tone_phase2_);
+            if (horn) {
+                tone_lp_ += (((tone_phase_ < 0.42f ? 1.0f : -1.0f) + (tone_phase2_ < 0.42f ? 1.0f : -1.0f)) - tone_lp_) * 0.24f;
+                effects += tone_lp_ * tone_env_ * 0.14f;
+            } else {
+                effects += (std::sin(tone_phase_ * 6.2831853f) + 0.25f * std::sin(tone_phase2_ * 6.2831853f)) * tone_env_ * 0.13f;
+            }
+        }
         // Blow-off valve: pressurised air chopped by the compressor
         if (bov_env_ > 0.002f) {
             bov_flutter_phase_ += 26.0f / static_cast<float>(kSampleRate);
