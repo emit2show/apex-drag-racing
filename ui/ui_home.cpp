@@ -1,0 +1,471 @@
+// The main menu and the workshop, made of tiles
+#include "ui_screens.h"
+#include "mech_illustrations.h"
+#include "ui_text.h"
+#include "ui_tiles.h"
+#include "ui_widgets.h"
+#include "../core/ota_updater.h"
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+
+namespace drag {
+
+namespace {
+
+constexpr float kTop = 116.0f;
+constexpr float kHeight = 536.0f;
+constexpr float kGap = 8.0f;
+constexpr float kLeftX = 28.0f;
+constexpr float kLeftW = 268.0f;
+constexpr float kMidX = kLeftX + kLeftW + kGap;
+constexpr float kMidW = 540.0f;
+constexpr float kRightX = kMidX + kMidW + kGap;
+constexpr float kRightW = 1280.0f - 28.0f - kRightX;
+
+Rectangle Middle() { return Rectangle{kMidX, kTop, kMidW, kHeight}; }
+Rectangle LeftTile(int row) { return Rectangle{kLeftX, kTop + static_cast<float>(row) * (kHeight + kGap) * 0.5f, kLeftW, (kHeight - kGap) * 0.5f}; }
+
+// Tiles of the right column, from top to bottom, each with its share of the height
+std::vector<Rectangle> RightColumn(const std::vector<float>& shares) {
+    float total = 0.0f;
+    for (float s : shares) total += s;
+    const float room = kHeight - kGap * static_cast<float>(shares.size() - 1);
+    std::vector<Rectangle> out;
+    float y = kTop;
+    for (float s : shares) {
+        out.push_back(Rectangle{kRightX, y, kRightW, room * s / total});
+        y += out.back().height + kGap;
+    }
+    return out;
+}
+
+void DrawCarInTile(CarRenderer& renderer, const GameDatabase& db, const OwnedCar& car, Rectangle r, float ground) {
+    const CarDef* def = db.FindCar(car.car_id);
+    if (def == nullptr) return;
+    CarRenderPose pose;
+    pose.px_per_meter = std::min(118.0f, (r.width - 34.0f) / def->visual.length_m);
+    pose.rear_bumper_screen_x = r.x + (r.width - def->visual.length_m * pose.px_per_meter) * 0.5f;
+    pose.ground_screen_y = r.y + r.height * ground;
+    pose.beam = false;
+    if (def->visual.anchors.Valid()) {
+        CarRenderPose mirror = pose;
+        mirror.reflection = true;
+        renderer.DrawCar(db, car, mirror);
+        const float h = r.y + r.height - pose.ground_screen_y;
+        DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(pose.ground_screen_y), static_cast<int>(r.width), static_cast<int>(h), Color{30, 33, 44, 190}, Color{14, 16, 22, 255});
+    }
+    renderer.DrawCar(db, car, pose);
+}
+
+std::string Hundredths(float t) { return t > 0.0f ? std::string(TextFormat("%.2f s", t)) : std::string("--"); }
+
+}  // namespace
+
+int UiScreens::RunTiles(const std::vector<Tile>& tiles, int page, const InputState& in, EngineAudioSynth& audio, bool blocked, const std::function<void(const Tile&)>& draw_stage) {
+    const int before = tile_nav_.Focus();
+    int pressed = -1;
+    if (!blocked) {
+        const bool same = tile_page_ == page;
+        tile_nav_.Begin(in, page, 0);
+        for (const Tile& t : tiles) tile_nav_.Add(t.rect);
+        tile_nav_.End();
+        if (same && tile_nav_.Focus() != before) audio.TriggerUiClick();
+        if (tile_nav_.Press()) pressed = tile_nav_.Focus();
+        const Vector2 mouse = GetMousePosition();
+        for (size_t i = 0; i < tiles.size(); ++i) {
+            if (!CheckCollisionPointRec(mouse, tiles[i].rect)) continue;
+            const Vector2 moved = GetMouseDelta();
+            if (std::abs(moved.x) + std::abs(moved.y) > 0.5f) tile_nav_.SetFocus(static_cast<int>(i));
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                tile_nav_.SetFocus(static_cast<int>(i));
+                pressed = static_cast<int>(i);
+            }
+        }
+    }
+    tile_page_ = page;
+    shown_tiles_ = tiles;
+    const int focus = std::clamp(tile_nav_.Focus(), 0, static_cast<int>(tiles.size()) - 1);
+    const float now = static_cast<float>(GetTime());
+    auto draw = [&](const Tile& t, bool focused) {
+        DrawTileBack(t, focused);
+        if (t.stage) draw_stage(t);
+        DrawTileFront(t, focused, now);
+    };
+    for (size_t i = 0; i < tiles.size(); ++i) {
+        if (static_cast<int>(i) != focus) draw(tiles[i], false);
+    }
+    draw(tiles[static_cast<size_t>(focus)], true);
+    if (pressed < 0) return static_cast<int>(MenuAction::NONE);
+    audio.TriggerUiClick();
+    return tiles[static_cast<size_t>(pressed)].action;
+}
+
+void UiScreens::SteerTo(MenuAction action, InputState& in) const {
+    const int focus = std::clamp(tile_nav_.Focus(), 0, std::max(0, static_cast<int>(shown_tiles_.size()) - 1));
+    for (size_t i = 0; i < shown_tiles_.size(); ++i) {
+        if (shown_tiles_[i].action != static_cast<int>(action)) continue;
+        if (static_cast<int>(i) == focus) {
+            in.confirm = true;
+            return;
+        }
+        const Rectangle a = shown_tiles_[static_cast<size_t>(focus)].rect;
+        const Rectangle b = shown_tiles_[i].rect;
+        if (b.x > a.x + a.width - 2.0f) in.nav_right = true;
+        else if (b.x + b.width < a.x + 2.0f) in.nav_left = true;
+        else if (b.y > a.y) in.nav_down = true;
+        else in.nav_up = true;
+        return;
+    }
+    in.tab_next = true;
+}
+
+void UiScreens::OpenShop(const OwnedCar& car, int category, int slot, AppScreen back) {
+    shop_category_ = std::max(0, category);
+    shop_level_ = slot >= 0 ? 2 : (category >= 0 ? 1 : 0);
+    mech_tab_idx_ = std::max(0, slot);
+    mech_item_idx_ = -1;
+    shop_cursor_ = 0;
+    draft_car_ = car;
+    draft_car_uid_ = car.uid;
+    show_cart_modal_ = false;
+    header_back_clicked_ = false;
+    shop_back_ = back;
+    screen_ = AppScreen::MECH_UPGRADES;
+}
+
+void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DynoSimulator& dyno_sim, bool& quit_req) {
+    const OwnedCar* active = GetActiveCar(save);
+    if (active == nullptr) return;
+    parent_ = screen_ == AppScreen::UPGRADES_HUB ? AppScreen::UPGRADES_HUB : AppScreen::GARAGE_HUB;
+    auto open_dealer = [&](int class_filter) {
+        dealer_class_ = class_filter;
+        dealer_cat_idx_ = 0;
+        dealer_car_idx_ = 0;
+        screen_ = AppScreen::DEALERSHIP;
+    };
+    auto open_visual = [&](int tab) {
+        vis_tab_idx_ = tab;
+        vis_row_idx_ = 0;
+        draft_car_ = *active;
+        draft_car_uid_ = active->uid;
+        show_cart_modal_ = false;
+        header_back_clicked_ = false;
+        screen_ = AppScreen::VISUAL_SHOP;
+    };
+    switch (action) {
+        case MenuAction::NONE: break;
+        case MenuAction::SELL:
+        case MenuAction::MY_CARS:
+            garage_cursor_ = 0;
+            for (size_t i = 0; i < save.garage.size(); ++i) {
+                if (save.garage[i].uid == active->uid) garage_cursor_ = static_cast<int>(i);
+            }
+            garage_class_.clear();
+            screen_ = AppScreen::MY_CARS;
+            if (action == MenuAction::SELL) ShowToast("Escolhe o carro que queres vender.");
+            break;
+        case MenuAction::UPGRADES: screen_ = AppScreen::UPGRADES_HUB; break;
+        case MenuAction::PAINT: open_visual(1); break;
+        case MenuAction::BODYKITS: open_visual(0); break;
+        case MenuAction::MECH: OpenShop(*active, -1, -1, parent_); break;
+        case MenuAction::SWAP: OpenShop(*active, kConversion, 11, parent_); break;
+        case MenuAction::AUTO_UPGRADE:
+            show_auto_build_ = true;
+            auto_build_ = AutoBuild{};
+            break;
+        case MenuAction::TUNING:
+            tune_tab_ = 0;
+            tune_row_idx_ = 0;
+            screen_ = AppScreen::TUNING_MENU;
+            break;
+        case MenuAction::DYNO:
+            dyno_sim.Configure(db, *active, false);
+            dyno_sim.StartPull();
+            screen_ = AppScreen::DYNO_ROOM;
+            break;
+        case MenuAction::SETUPS:
+            show_setups_ = true;
+            setup_cursor_ = 0;
+            setup_apply_ = -1;
+            screen_ = AppScreen::GARAGE_HUB;
+            break;
+        case MenuAction::ADVICE:
+        case MenuAction::HELP:
+            help_tab_ = action == MenuAction::ADVICE ? 0 : 1;
+            help_topic_ = 0;
+            screen_ = AppScreen::HELP;
+            break;
+        case MenuAction::DEALER: open_dealer(-1); break;
+        case MenuAction::DEALER_CAREER: {
+            const CareerDef& c = db.Careers()[static_cast<size_t>(LastCareer(db, save))];
+            const std::string& cls = c.tiers[static_cast<size_t>(std::clamp(save.UnlockedTier(c.id), 1, static_cast<int>(c.tiers.size())) - 1)].class_name;
+            open_dealer(cls.empty() ? -1 : static_cast<int>(ClassFromName(cls)));
+            break;
+        }
+        case MenuAction::DEALER_D:
+        case MenuAction::DEALER_C:
+        case MenuAction::DEALER_B:
+        case MenuAction::DEALER_A:
+        case MenuAction::DEALER_S1:
+        case MenuAction::DEALER_S2: open_dealer(static_cast<int>(action) - static_cast<int>(MenuAction::DEALER_D)); break;
+        case MenuAction::CAREER:
+            career_idx_ = LastCareer(db, save);
+            career_tier_idx_ = save.UnlockedTier(db.Careers()[static_cast<size_t>(career_idx_)].id) - 1;
+            career_rival_idx_ = -1;
+            screen_ = AppScreen::CAREER_SELECT;
+            break;
+        case MenuAction::CHALLENGE:
+        case MenuAction::DAILY: OpenChallenge(db, action == MenuAction::DAILY); break;
+        case MenuAction::FREE_RUN:
+        case MenuAction::HANDICAP:
+            free_bracket_ = action == MenuAction::HANDICAP;
+            screen_ = AppScreen::FREE_RUN_SETUP;
+            break;
+        case MenuAction::SAVES: OpenSaves(db, save, save_mgr); break;
+        case MenuAction::HUD: show_hud_picker_ = true; break;
+        case MenuAction::TRACTION:
+            save.traction_help = !save.traction_help;
+            save_mgr.Save(save);
+            break;
+        case MenuAction::UPDATES: {
+            const UpdatePhase phase = OtaUpdater::Instance().Status().phase;
+            show_ota_modal_ = true;
+            if (phase != UpdatePhase::AVAILABLE && phase != UpdatePhase::READY) OtaUpdater::Instance().StartCheck(false);
+            break;
+        }
+        case MenuAction::QUIT:
+            save_mgr.Save(save);
+            quit_req = true;
+            break;
+    }
+}
+
+void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+                                EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                                DynoSimulator& dyno_sim, HudRenderer& hud_renderer, float dt, int sw, int sh, bool& quit_req) {
+    if (save.garage.empty()) {
+        screen_ = AppScreen::DEALERSHIP;
+        return;
+    }
+    if (show_hud_picker_) {
+        if (const OwnedCar* shown = GetActiveCar(save)) DrawHudPicker(db, *shown, save, save_mgr, in, audio, hud_renderer, sw, sh);
+        else show_hud_picker_ = false;
+        return;
+    }
+    track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+    if (show_saves_ || show_setups_) {
+        if (show_setups_) DrawSetups(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+        else DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+        return;
+    }
+    DrawRectangle(0, 54, sw, sh - 54, Color{7, 9, 14, 172});
+    DrawTopHeader(db, save, "APEX DRAG RACING", in.using_gamepad, sw);
+
+    const OwnedCar* active = GetActiveCar(save);
+    if (active == nullptr) return;
+    const CarDef* cdef = db.FindCar(active->car_id);
+    const ComputedCarStats stats = db.ComputeCarStats(*active);
+    RevEngine(db, *active, stats, in, audio, dt, true);
+
+    // ---- Tabs ------------------------------------------------------------------------------------------------------
+    constexpr int kTabs = 4;
+    const char* const names[kTabs] = {"COMPRAR E VENDER", "GARAGEM", "LET'S RACE", "OPÇÕES"};
+    const bool window = show_ota_modal_;
+    int want = home_tab_;
+    if (!window && in.tab_prev) want = (home_tab_ + kTabs - 1) % kTabs;
+    if (!window && in.tab_next) want = (home_tab_ + 1) % kTabs;
+    const float tab_w = 236.0f;
+    const float tab_x = (static_cast<float>(sw) - tab_w * kTabs) * 0.5f;
+    if (in.using_gamepad) {
+        DrawTextCentered("L", tab_x - 24.0f, 72.0f, 22, 40.0f, Color{160, 174, 204, 255});
+        DrawTextCentered("R", tab_x + tab_w * kTabs + 26.0f, 72.0f, 22, 40.0f, Color{160, 174, 204, 255});
+    }
+    for (int t = 0; t < kTabs; ++t) {
+        const Rectangle r{tab_x + tab_w * static_cast<float>(t), 64.0f, tab_w - 6.0f, 38.0f};
+        const bool on = home_tab_ == t;
+        const bool over = !window && CheckCollisionPointRec(GetMousePosition(), r);
+        DrawSlanted(r, 11.0f, on ? tile::kAmber : (over ? Color{58, 68, 92, 250} : Color{24, 29, 41, 240}));
+        if (on) DrawSlanted(Rectangle{r.x - 3.0f, r.y + 38.0f, r.width, 4.0f}, 1.5f, tile::kRed);
+        DrawTextCentered(names[t], r.x + r.width * 0.5f + 5.0f, r.y + 9.0f, 21, r.width - 30.0f, on ? tile::kInk : Color{222, 230, 244, 255});
+        if (over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) want = t;
+    }
+    if (want != home_tab_) {
+        home_tab_ = want;
+        audio.TriggerUiClick();
+    }
+
+    // ---- What each tab has: the first tile is the one in the middle ------------------------------------------------
+    const CareerDef& career = db.Careers()[static_cast<size_t>(LastCareer(db, save))];
+    const CareerTierDef& tier = career.tiers[static_cast<size_t>(std::clamp(save.UnlockedTier(career.id), 1, static_cast<int>(career.tiers.size())) - 1)];
+    const RivalDef& rival = tier.rivals[static_cast<size_t>(NextRival(save, career, tier))];
+    const OwnedCar rival_car = db.BuildRivalOwnedCar(rival);
+    const CarDef* rival_def = db.FindCar(rival.car_id);
+    const UpdatePhase update = OtaUpdater::Instance().Status().phase;
+    const bool news = update == UpdatePhase::AVAILABLE || update == UpdatePhase::READY;
+    // The showroom window changes car every few seconds
+    const CarDef& showcase = db.Cars()[static_cast<size_t>(GetTime() / 5.0) * 7u % db.Cars().size()];
+
+    std::vector<Tile> tiles;
+    auto add = [&](Rectangle r, const char* title, const std::string& hint, TileIcon icon, Color color, MenuAction action, bool stage = false) {
+        tiles.push_back(Tile{r, title, hint, icon, color, static_cast<int>(action), stage});
+    };
+    if (home_tab_ == 0) {
+        if (dealer_stock_.empty()) {
+            dealer_stock_.resize(static_cast<size_t>(kCarClasses));
+            for (const CarDef& car : db.Cars()) {
+                ClassStock& stock = dealer_stock_[static_cast<size_t>(ClassOf(IndexOf(db, db.CreateStockOwnedCar(car, 0))))];
+                ++stock.count;
+                if (stock.from == 0 || car.price < stock.from) stock.from = car.price;
+            }
+        }
+        add(Middle(), "CONCESSIONÁRIO", TextFormat("%zu carros, e podes testar todos antes de comprar", db.Cars().size()), TileIcon::NONE, tile::kSteel, MenuAction::DEALER, true);
+        add(LeftTile(0), "PARA A TUA\nCARREIRA", tier.class_name.empty() ? std::string("A carreira sem limite aceita qualquer carro") : "Os carros da classe " + tier.class_name + ", a que o teu tier pede", TileIcon::FLAG, tile::kRed, MenuAction::DEALER_CAREER);
+        add(LeftTile(1), "VENDER", save.garage.size() == 1 ? std::string("Tens um carro na garagem") : TextFormat("Tens %zu carros na garagem", save.garage.size()), TileIcon::TAG, tile::kCoal, MenuAction::SELL);
+        static constexpr const char* const kClasses[6] = {"CLASSE D", "CLASSE C", "CLASSE B", "CLASSE A", "CLASSE S1", "CLASSE S2"};
+        const std::vector<Rectangle> rows = RightColumn({1, 1, 1, 1, 1, 1});
+        for (int c = 0; c < 6; ++c) {
+            const ClassStock& stock = dealer_stock_[static_cast<size_t>(c)];
+            const RGBAColor k = ClassColor(static_cast<CarClass>(c));
+            add(rows[static_cast<size_t>(c)], kClasses[c], TextFormat("%d carros, desde %s", stock.count, FormatMoney(stock.from).c_str()), TileIcon::CAR,
+                Color{static_cast<unsigned char>(k.r * 0.62f), static_cast<unsigned char>(k.g * 0.62f), static_cast<unsigned char>(k.b * 0.62f), 255},
+                static_cast<MenuAction>(static_cast<int>(MenuAction::DEALER_D) + c));
+        }
+    } else if (home_tab_ == 1) {
+        const std::string mine = TextFormat("%.0f CV  |  %.0f kg  |  %s  |  1/4 de milha: %s", stats.peak_hp, stats.total_weight_kg, cdef != nullptr ? active->Drive(*cdef).c_str() : "", Hundredths(active->best_quarter_sec).c_str());
+        add(Middle(), "OS MEUS CARROS", mine, TileIcon::NONE, tile::kCoal, MenuAction::MY_CARS, true);
+        add(LeftTile(0), "MELHORIAS\nE AFINAÇÃO", "Peças, motores, conversões e acertos", TileIcon::WRENCH, tile::kRed, MenuAction::UPGRADES);
+        add(LeftTile(1), "PINTURA\nE DESIGN", "Cores, vinis, jantes e néon", TileIcon::BRUSH, tile::kSteel, MenuAction::PAINT);
+        const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
+        add(rows[0], "BANCO DE\nPOTÊNCIA", TextFormat("%.0f CV às %.0f rpm, %.0f Nm às %.0f rpm", stats.peak_hp, stats.peak_hp_rpm, stats.peak_torque_nm, stats.peak_torque_rpm), TileIcon::GAUGE, tile::kGreen, MenuAction::DYNO);
+        add(rows[1], "SETUPS GUARDADOS", "Guarda este carro e repete-o noutro igual", TileIcon::FOLDER, tile::kCoal, MenuAction::SETUPS);
+        add(rows[2], "CONSELHOS", "O que mais ajudava o teu carro", TileIcon::BULB, tile::kCoal, MenuAction::ADVICE);
+    } else if (home_tab_ == 2) {
+        const bool fits = tier.class_name.empty() || ClassOf(IndexOf(db, *active)) == ClassFromName(tier.class_name);
+        const std::string next = "A seguir: " + rival.name + (fits ? ", prémio " + FormatMoney(rival.cash_reward) : ". Pede um carro da classe " + tier.class_name);
+        add(Middle(), "CARREIRA", next, TileIcon::NONE, tile::kRed, MenuAction::CAREER, true);
+        add(LeftTile(0), "DESAFIO\nALEATÓRIO", "Escolhes a classe, a sorte dá-te o carro", TileIcon::DICE, tile::kSteel, MenuAction::CHALLENGE);
+        add(LeftTile(1), "PISTA LIVRE", "Treina com o teu carro, sem rival nem apostas", TileIcon::ROAD, tile::kCoal, MenuAction::FREE_RUN);
+        const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
+        const bool done = save.daily_done == Today();
+        add(rows[0], "DESAFIO\nDO DIA", done ? std::string("Vencido! Amanhã há outro") : "Hoje: classe " + std::string(ClassName(DailyClass())) + ". Só o ganhas uma vez, mas paga o triplo", TileIcon::CALENDAR, done ? tile::kCoal : tile::kGreen, MenuAction::DAILY);
+        add(rows[1], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
+        add(rows[2], "OS MEUS CARROS", cdef != nullptr ? "Vais com o " + cdef->name : std::string(), TileIcon::CAR, tile::kCoal, MenuAction::MY_CARS);
+    } else {
+        add(Middle(), "JOGOS GUARDADOS", TextFormat("Estás na gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots), TileIcon::NONE, tile::kCoal, MenuAction::SAVES, true);
+        add(LeftTile(0), "AJUDA", "Guia de afinação, problemas e soluções", TileIcon::QUESTION, tile::kRed, MenuAction::HELP);
+        add(LeftTile(1), "VELOCÍMETRO", HudRenderer::GetHudStyleName(save.hud_style), TileIcon::GAUGE, tile::kCoal, MenuAction::HUD);
+        const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
+        add(rows[0], news ? "NOVA\nVERSÃO!" : "ATUALIZAÇÕES", news ? "A versão " + OtaUpdater::Instance().Status().latest + " está pronta" : std::string("Tens a versão ") + OtaUpdater::kAppVersion, TileIcon::ARROW_DOWN, news ? tile::kGreen : tile::kCoal, MenuAction::UPDATES);
+        add(rows[1], "AJUDA DE TRAÇÃO", save.traction_help ? "Ligada: patinas menos, mas não aprendes a arrancar" : "Desligada: é tudo contigo", TileIcon::SLIDERS, tile::kCoal, MenuAction::TRACTION);
+        add(rows[2], "SAIR", "Grava e fecha o jogo", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
+    }
+
+    const int action = RunTiles(tiles, 100 + home_tab_, in, audio, window, [&](const Tile& t) {
+        const Rectangle r = t.rect;
+        auto caption = [&](int index, const std::string& name, const std::string& right) {
+            DrawClassBadge(index, r.x + 20.0f, r.y + 26.0f, 32.0f);
+            const float rw = right.empty() ? 0.0f : static_cast<float>(MeasureText(right.c_str(), 17)) + 14.0f;
+            DrawTextFit(name, r.x + 114.0f, r.y + 31.0f, 23, r.width - 136.0f - rw, RAYWHITE);
+            if (!right.empty()) DrawText(right.c_str(), static_cast<int>(r.x + r.width - 6.0f - rw), static_cast<int>(r.y + 34.0f), 17, Color{190, 204, 230, 255});
+        };
+        if (home_tab_ == 0) {
+            const OwnedCar shown = db.CreateStockOwnedCar(showcase, 0);
+            DrawCarInTile(car_renderer, db, shown, r, 0.68f);
+            caption(IndexOf(db, shown), showcase.name, FormatMoney(showcase.price));
+        } else if (home_tab_ == 1) {
+            DrawCarInTile(car_renderer, db, *active, r, 0.68f);
+            caption(IndexOf(db, *active), cdef != nullptr ? cdef->name : std::string(), save.garage.size() > 1 ? std::string(TextFormat("%zu carros", save.garage.size())) : std::string());
+        } else if (home_tab_ == 2) {
+            DrawCarInTile(car_renderer, db, rival_car, r, 0.66f);
+            caption(IndexOf(db, rival_car), rival_def != nullptr ? rival_def->name : std::string(), rival.is_boss ? "BOSS" : "");
+            DrawTextFit(std::string(career.ByClass() ? "Por classes" : "Sem limite") + "  |  " + career.name + "  |  tier " + std::to_string(tier.tier), r.x + 21.0f, r.y + 66.0f, 17, r.width - 40.0f, Color{230, 214, 216, 255});
+            const float cell = (r.width - 40.0f + 4.0f) / static_cast<float>(tier.rivals.size());
+            const int beaten = BeatenIn(save, tier);
+            for (size_t i = 0; i < tier.rivals.size(); ++i) {
+                DrawRectangleRec(Rectangle{r.x + 20.0f + cell * static_cast<float>(i), r.y + 92.0f, cell - 4.0f, 6.0f}, static_cast<int>(i) < beaten ? Color{92, 226, 134, 255} : Color{255, 255, 255, 60});
+            }
+        } else {
+            DrawTileIcon(TileIcon::DISK, Vector2{r.x + 92.0f, r.y + 104.0f}, 104.0f, Color{226, 234, 250, 255}, Color{24, 28, 38, 255});
+            const std::string lines[5] = {"Dinheiro: " + FormatMoney(save.money), TextFormat("Carros: %zu", save.garage.size()), TextFormat("Vitórias: %d", save.total_wins), TextFormat("Derrotas: %d", save.total_losses),
+                                          TextFormat("Pink slips ganhos: %d", save.pinkslips_won)};
+            for (int i = 0; i < 5; ++i) DrawTextFit(lines[i], r.x + 176.0f, r.y + 44.0f + static_cast<float>(i) * 31.0f, 22, r.width - 200.0f, i == 0 ? Color{108, 242, 146, 255} : Color{226, 234, 248, 255});
+            DrawTextWrapped(CareerProgress(db, save), Rectangle{r.x + 24.0f, r.y + 236.0f, r.width - 48.0f, 60.0f}, 16, Color{198, 212, 236, 255});
+        }
+    });
+
+    // ---- Foot of the page ------------------------------------------------------------------------------------------
+    const Rectangle foot{kLeftX, 664.0f, 1280.0f - kLeftX * 2.0f, 42.0f};
+    DrawPanel(foot);
+    const std::string progress = CareerProgress(db, save) + TextFormat("  |  Vitórias: %d", save.total_wins);
+    DrawTextFit(news ? "Há uma versão nova do jogo: " + OtaUpdater::Instance().Status().latest : progress, foot.x + 16.0f, foot.y + 13.0f, 16, foot.width * 0.62f, news ? Color{104, 240, 140, 255} : Color{182, 196, 222, 255});
+    if (in.using_gamepad) {
+        const char* const keys = news ? "[A] Escolher   [Y] Atualizar" : "[A] Escolher   [L] [R] Separadores";
+        DrawText(keys, static_cast<int>(foot.x + foot.width - 16.0f) - MeasureText(keys, 16), static_cast<int>(foot.y + 13.0f), 16, Color{222, 230, 246, 255});
+    } else if (news && !window && DrawInteractiveButton(Rectangle{foot.x + foot.width - 190.0f, foot.y + 5.0f, 180.0f, 32.0f}, "Atualizar", true, Color{38, 155, 85, 255})) {
+        DoAction(MenuAction::UPDATES, db, save, save_mgr, dyno_sim, quit_req);
+    }
+
+    if (window) DrawUpdateModal(in, audio, sw, sh, quit_req);
+    else if (in.y_pressed) DoAction(MenuAction::UPDATES, db, save, save_mgr, dyno_sim, quit_req);
+    else if (in.x_pressed) DoAction(MenuAction::SETUPS, db, save, save_mgr, dyno_sim, quit_req);
+    else DoAction(static_cast<MenuAction>(action), db, save, save_mgr, dyno_sim, quit_req);
+}
+
+void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer,
+                                  TrackRenderer& track_renderer, DynoSimulator& dyno_sim, float dt, int sw, int sh, bool& quit_req) {
+    const OwnedCar* active = GetActiveCar(save);
+    if (active == nullptr) {
+        screen_ = AppScreen::DEALERSHIP;
+        return;
+    }
+    track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+    DrawRectangle(0, 54, sw, sh - 54, Color{7, 9, 14, 172});
+    DrawTopHeader(db, save, "MELHORIAS E AFINAÇÃO", in.using_gamepad, sw);
+    if (screen_ != AppScreen::UPGRADES_HUB) return;
+    if (in.cancel && !show_auto_build_) {
+        screen_ = AppScreen::GARAGE_HUB;
+        audio.TriggerUiClick();
+        return;
+    }
+    const CarDef* cdef = db.FindCar(active->car_id);
+    const EngineDef* engine = db.FindEngine(active->engine_id);
+    const ComputedCarStats stats = db.ComputeCarStats(*active);
+    RevEngine(db, *active, stats, in, audio, dt, true);
+
+    std::vector<Tile> tiles;
+    auto add = [&](Rectangle r, const char* title, const std::string& hint, TileIcon icon, Color color, MenuAction action, bool stage = false) {
+        tiles.push_back(Tile{r, title, hint, icon, color, static_cast<int>(action), stage});
+    };
+    DrawRibbon(cdef != nullptr ? cdef->name : std::string(), kLeftX, 66.0f, 36.0f);
+    add(Middle(), "MECÂNICA", "Escolhe as peças uma a uma", TileIcon::NONE, tile::kRed, MenuAction::MECH, true);
+    add(LeftTile(0), "MELHORIA\nAUTOMÁTICA", "Escolhes a classe, o jogo escolhe as peças", TileIcon::MAGIC, tile::kCoal, MenuAction::AUTO_UPGRADE);
+    add(LeftTile(1), "KITS E\nCARROÇARIA", "Para-choques, capô, aileron e interior", TileIcon::WING, tile::kSteel, MenuAction::BODYKITS);
+    const std::vector<Rectangle> rows = RightColumn({2.0f, 1, 1, 1});
+    add(rows[0], "AFINAÇÃO", "Caixa, motor, chassis e luzes de mudança", TileIcon::SLIDERS, tile::kGreen, MenuAction::TUNING);
+    add(rows[1], "TROCAR DE MOTOR", engine != nullptr ? "Agora: " + engine->code + ", " + engine->name : std::string(), TileIcon::GEARS, tile::kCoal, MenuAction::SWAP);
+    add(rows[2], "BANCO DE POTÊNCIA", TextFormat("%.0f CV e %.0f Nm", stats.peak_hp, stats.peak_torque_nm), TileIcon::GAUGE, tile::kCoal, MenuAction::DYNO);
+    add(rows[3], "SETUPS GUARDADOS", "Guarda este carro e repete-o noutro igual", TileIcon::FOLDER, tile::kCoal, MenuAction::SETUPS);
+
+    const int action = RunTiles(tiles, 110, in, audio, show_auto_build_, [&](const Tile& t) {
+        const Rectangle r = t.rect;
+        DrawCarInTile(car_renderer, db, *active, r, 0.70f);
+        DrawClassBadge(IndexOf(db, *active), r.x + 20.0f, r.y + 26.0f, 32.0f);
+        if (engine != nullptr) DrawTextFit(EngineSummary(*engine), r.x + 21.0f, r.y + 68.0f, 16, r.width - 42.0f, Color{236, 222, 222, 255});
+        DrawTextFit(engine != nullptr ? engine->code : std::string(), r.x + 114.0f, r.y + 31.0f, 23, r.width - 136.0f, RAYWHITE);
+    });
+
+    const Rectangle foot{kLeftX, 664.0f, 1280.0f - kLeftX * 2.0f, 42.0f};
+    DrawPanel(foot);
+    DrawTextFit(TextFormat("%.0f CV às %.0f rpm  |  %.0f Nm às %.0f rpm  |  %.0f kg  |  passagens em %.0f ms", stats.peak_hp, stats.peak_hp_rpm, stats.peak_torque_nm, stats.peak_torque_rpm, stats.total_weight_kg, stats.shift_duration_sec * 1000.0f),
+                foot.x + 16.0f, foot.y + 13.0f, 16, foot.width - 340.0f, Color{182, 196, 222, 255});
+    if (in.using_gamepad) {
+        const char* const keys = "[A] Escolher   [B] Voltar";
+        DrawText(keys, static_cast<int>(foot.x + foot.width - 16.0f) - MeasureText(keys, 16), static_cast<int>(foot.y + 13.0f), 16, Color{222, 230, 246, 255});
+    }
+    if (show_auto_build_) DrawAutoBuild(db, save, in, audio, sw, sh);
+    else DoAction(static_cast<MenuAction>(action), db, save, save_mgr, dyno_sim, quit_req);
+}
+
+}  // namespace drag

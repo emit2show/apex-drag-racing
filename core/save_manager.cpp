@@ -431,8 +431,9 @@ bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out
         loaded.pinkslips_lost = j.value("pinkslips_lost", 0);
         loaded.traction_help = j.value("traction_help", false);
         loaded.last_career = j.value("last_career", loaded.last_career);
+        loaded.daily_done = j.value("daily_done", 0);
         loaded.bracket_round = std::max(0, j.value("bracket_round", 0));
-        loaded.hud_style = static_cast<HudStyle>(std::clamp(j.value("hud_style", 0), 0, 3));
+        loaded.hud_style = static_cast<HudStyle>(std::clamp(j.value("hud_style", 0), 0, kHudStyles - 1));
 
         if (j.contains("defeated_rivals") && j["defeated_rivals"].is_array()) {
             for (const auto& r : j["defeated_rivals"]) {
@@ -480,6 +481,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["choosing_starter"] = save_data.choosing_starter;
         j["traction_help"] = save_data.traction_help;
         j["last_career"] = save_data.last_career;
+        j["daily_done"] = save_data.daily_done;
         j["bracket_round"] = save_data.bracket_round;
         j["hud_style"] = static_cast<int>(save_data.hud_style);
         j["defeated_rivals"] = nlohmann::json::array();

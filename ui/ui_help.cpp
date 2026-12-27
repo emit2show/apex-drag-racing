@@ -40,7 +40,7 @@ void UiScreens::HandleHelp(const GameDatabase& db, const PlayerSaveData& save, c
     if (help_tab_ == 0) {
         const OwnedCar* car = GetActiveCar(const_cast<PlayerSaveData&>(save));
         const Rectangle page{20.0f, 114.0f, 1240.0f, 590.0f};
-        DrawRectangleRounded(page, 0.03f, 6, Color{14, 18, 27, 242});
+        DrawRectangleRec(page, Color{14, 18, 27, 242});
         if (car == nullptr) return;
         const CarDef* def = db.FindCar(car->car_id);
         DrawTextFit("O que mais ajudava: " + (def != nullptr ? def->name : std::string()), page.x + 24.0f, page.y + 18.0f, 24, page.width - 48.0f, Color{250, 210, 60, 255});
@@ -51,8 +51,8 @@ void UiScreens::HandleHelp(const GameDatabase& db, const PlayerSaveData& save, c
             const Color c = a.level == Advice::Level::DANGER ? Color{255, 92, 76, 255} : (a.level == Advice::Level::IMPROVE ? Color{255, 200, 72, 255} : Color{92, 240, 134, 255});
             const char* const tag = a.level == Advice::Level::DANGER ? "Resolver já" : (a.level == Advice::Level::IMPROVE ? "Podes melhorar" : "Tudo bem");
             const Rectangle r{page.x + 20.0f, y, page.width - 40.0f, 78.0f};
-            DrawRectangleRounded(r, 0.12f, 6, Color{24, 31, 46, 250});
-            DrawRectangleRounded(Rectangle{r.x, r.y, 8.0f, r.height}, 0.8f, 4, c);
+            DrawRectangleRec(r, Color{24, 31, 46, 250});
+            DrawRectangleRec(Rectangle{r.x, r.y, 8.0f, r.height}, c);
             DrawText(tag, static_cast<int>(r.x + 24.0f), static_cast<int>(r.y + 10.0f), 16, c);
             DrawTextWrapped(a.text, Rectangle{r.x + 24.0f, r.y + 31.0f, r.width - 48.0f, 44.0f}, 18, Color{226, 234, 248, 255}, 14);
             y += 86.0f;
@@ -73,8 +73,8 @@ void UiScreens::HandleHelp(const GameDatabase& db, const PlayerSaveData& save, c
     }
     const HelpTopic& topic = section.topics[static_cast<size_t>(help_topic_)];
     const Rectangle page{436.0f, 114.0f, 824.0f, 590.0f};
-    DrawRectangleRounded(page, 0.04f, 6, Color{14, 18, 27, 244});
-    DrawRectangleRoundedLinesEx(page, 0.04f, 6, 1.5f, Color{70, 100, 150, 220});
+    DrawRectangleRec(page, Color{14, 18, 27, 244});
+    DrawRectangleLinesEx(page, 1.5f, Color{70, 100, 150, 220});
     DrawTextFit(topic.title, page.x + 28.0f, page.y + 24.0f, 27, page.width - 56.0f, Color{250, 210, 60, 255});
     DrawTextWrapped(topic.text, Rectangle{page.x + 28.0f, page.y + 74.0f, page.width - 56.0f, page.height - 96.0f}, 21, Color{226, 234, 248, 255}, 15);
 }

@@ -47,6 +47,8 @@ public:
         return static_cast<int>(rects_.size()) - 1 == focus_;
     }
     bool Press() const { return press_; }
+    int Focus() const { return focus_; }
+    void SetFocus(int i) { focus_ = i; }
 
 private:
     void Move(float dx, float dy) {

@@ -1,5 +1,6 @@
 // Tuning screen: gearbox, engine map, chassis and shift lights, each setting with an explanation beside it
 #include "ui_screens.h"
+#include "mech_illustrations.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 #include "../physics/auto_tune.h"
@@ -75,7 +76,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (in.cancel || header_back_clicked_) {
         header_back_clicked_ = false;
         save_mgr.Save(save);
-        screen_ = AppScreen::GARAGE_HUB;
+        screen_ = parent_;
         audio.TriggerUiClick();
         return;
     }
@@ -123,7 +124,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
     }
     const Rectangle guess{24.0f, 112.0f, 606.0f, 34.0f};
-    DrawRectangleRounded(guess, 0.3f, 6, Color{12, 16, 25, 235});
+    DrawRectangleRec(guess, Color{12, 16, 25, 235});
     if (tune_wait_ > 0.0f) {
         DrawTextFit("A simular a corrida...", 40.0f, 120.0f, 17, 560.0f, Color{170, 186, 214, 255});
     } else {
@@ -134,8 +135,8 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     const Rectangle card{24.0f, 410.0f, 606.0f, 294.0f};
-    DrawRectangleRounded(card, 0.07f, 6, Color{12, 16, 25, 240});
-    DrawRectangleRoundedLinesEx(card, 0.07f, 6, 1.5f, Color{65, 84, 118, 220});
+    DrawRectangleRec(card, Color{12, 16, 25, 240});
+    DrawRectangleLinesEx(card, 1.5f, Color{65, 84, 118, 220});
     if (tune_tab_ == 1) DrawEngineMapCard(db, *car, stats, card);
     else if (tune_tab_ == 2) DrawChassisCard(db, *car, stats, card);
     else DrawGearChart(db, *car, stats, card);
@@ -154,14 +155,10 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
     if (DrawInteractiveButton(Rectangle{card.x + 306.0f, card.y + 248.0f, 284.0f, 36.0f}, pad ? "[+] Ir à mecânica" : "Ir à mecânica", false, Color{48, 92, 168, 255}) || in.plus_pressed) {
         save_mgr.Save(save);
-        const int shop[4] = {12, 4, 15, 12};
-        mech_tab_idx_ = shop[tune_tab_];
-        mech_item_idx_ = 0;
-        draft_car_ = *car;
-        draft_car_uid_ = car->uid;
-        show_cart_modal_ = false;
-        header_back_clicked_ = false;
-        screen_ = AppScreen::MECH_UPGRADES;
+        // The parts behind each tab: gearbox, ECU, suspension
+        const int category[4] = {2, 0, 1, 2};
+        const int slot[4] = {kGearbox, kEcu, kSuspension, kGearbox};
+        OpenShop(*car, category[tune_tab_], slot[tune_tab_], AppScreen::UPGRADES_HUB);
         audio.TriggerUiClick();
         return;
     }
@@ -181,7 +178,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     const Rectangle panel{645.0f, 112.0f, 615.0f, 592.0f};
-    DrawRectangleRounded(panel, 0.04f, 6, Color{14, 18, 26, 238});
+    DrawRectangleRec(panel, Color{14, 18, 26, 238});
     const Rectangle help{panel.x + 12.0f, panel.y + panel.height - 148.0f, panel.width - 24.0f, 136.0f};
 
     const int gears = static_cast<int>(tune.gear_ratios.size());
@@ -209,7 +206,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         const bool sel = tune_row_idx_ == row;
         const Rectangle r = box();
         if (locked != nullptr) {
-            DrawRectangleRounded(r, 0.18f, 4, Color{20, 24, 32, 220});
+            DrawRectangleRec(r, Color{20, 24, 32, 220});
             DrawTextFit(TextFormat("%s:  %s", name, locked), r.x + 14.0f, r.y + r.height * 0.5f - 8.0f, 16, r.width - 28.0f, Color{128, 138, 158, 255});
             if (sel) DrawFocusRow(r);
             if (CheckCollisionPointRec(GetMousePosition(), r) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) tune_row_idx_ = row;
@@ -343,8 +340,8 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
     }
 
-    DrawRectangleRounded(help, 0.09f, 6, Color{22, 30, 46, 250});
-    DrawRectangleRoundedLinesEx(help, 0.09f, 6, 1.4f, Color{70, 128, 190, 220});
+    DrawRectangleRec(help, Color{22, 30, 46, 250});
+    DrawRectangleLinesEx(help, 1.4f, Color{70, 128, 190, 220});
     DrawTextFit(tip->title, help.x + 14.0f, help.y + 9.0f, 18, help.width - 28.0f, Color{120, 214, 255, 255});
     std::string text = tip->text;
     if (!note.empty()) text += " " + note;

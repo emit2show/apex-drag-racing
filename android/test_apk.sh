@@ -41,7 +41,8 @@ adb logcat -c
 open_game
 sleep 20; shot carro_inicial; alive arranque
 tap 640 683; sleep 4; shot garagem
-tap 997 99; sleep 5; shot carreira
+tap 755 83; sleep 2; shot lets_race
+tap 574 384; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista
 hold 1190 398 7000 & sleep 4; shot aquecimento; wait $!
 hold 1190 398 14000 & sleep 5; shot corrida_1; sleep 4; shot corrida_2; wait $!
@@ -52,15 +53,35 @@ open_game; sleep 5; shot voltar_ao_jogo; alive "voltar ao jogo"
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot botao_voltar; alive "botão voltar"
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10; shot segundo_arranque; alive "segundo arranque"
-PAGES=(pista_livre garagem mecanica visual afinacao dyno concessionario)
-for i in "${!PAGES[@]}"; do
-    tap 1140 $((160 + i * 73)); sleep 4; shot "${PAGES[$i]}"
-    tap 1104 27; sleep 2
-done
-alive menus
-tap 160 86; sleep 8; shot atualizacoes; alive atualizacoes
+# The tiles of the main menu, one page at a time. "back" is the button of the header
+back() { tap 1104 27; sleep 2; }
+page() { tap "$1" "$2"; sleep 4; shot "$3"; }
+page 574 384 garagem; back
+page 162 520 pintura; back
+page 1050 250 dyno; back
+page 162 250 melhorias
+page 1050 200 afinacao; back
+page 162 250 melhoria_automatica; tap 640 520; sleep 2
+page 574 384 loja
+page 100 190 loja_motor
+page 100 140 loja_admissao
+page 286 160 loja_peca; back; back; back; sleep 1; shot loja_carrinho
+tap 640 598; sleep 2; shot depois_da_loja; back; back
+tap 755 83; sleep 2
+page 162 250 desafio
+page 800 623 desafio_pista
+tap 1211 75; sleep 2; shot desafio_pausa
 adb shell input keyevent KEYCODE_BACK; sleep 2
-tap 1190 680; sleep 6; alive "depois de sair"; shot sair
+alive desafio
+adb shell am force-stop $APP; sleep 1
+open_game; sleep 10
+tap 283 83; sleep 2; shot comprar
+page 574 384 concessionario; back
+tap 991 83; sleep 2; shot opcoes
+alive menus
+page 1050 250 atualizacoes; alive atualizacoes
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap 1050 600; sleep 6; alive "depois de sair"; shot sair
 open_game; sleep 10; shot reabrir; alive reabrir
 
 adb logcat -d -v time > "$OUT/logcat.txt" 2>&1

@@ -1,10 +1,15 @@
-**Novo na V0.2**
+**Novo na V0.3**
 
-- Os carros deixam de se gastar: cada corrida começa com tudo novo e já não há reparações para pagar
-- Se perderes uma corrida da carreira, podes tentar outra vez logo ali
-- O menu principal mostra o teu próximo rival, e a carreira abre logo nele
-- Quando vences um boss, a carreira segue para o tier que abriste
-- Android: toques muito rápidos já não se perdem
+- Menu principal novo, por mosaicos: Comprar e vender, Garagem, Let's Race e Opções
+- Loja de peças nova: vês cada peça, o que ela dá, e a curva de potência antes e depois
+- Separador Conversão: troca o motor, mete um turbo, dois ou um compressor, ou muda a tração. Depois melhoras o turbo no separador Motor
+- Melhoria Automática: escolhes a classe e o jogo escolhe as peças que mais rendem pelo teu dinheiro
+- Desafio Aleatório: escolhes a classe e a distância, a sorte dá-te o carro e o rival
+- Desafio do Dia: igual para toda a gente e paga o triplo, uma vez por dia
+- 10 velocímetros novos (agora são 14): Muscle Anos 70, Rali, Fibra de Carbono, Arcade, Caça, Arco Branco, Tacómetro de Drag, Fluorescente Anos 80, Preto e Ouro e Três Manómetros
+- Três turbos e compressores novos, de tamanho médio
+- O concessionário mostra os carros por classe
+- Janelas, botões e cores redesenhados em todo o jogo
 
 **O jogo**
 
@@ -30,6 +35,7 @@ Corridas de arranque para Nintendo Switch (homebrew), Android e Windows.
 - Página de Ajuda com guia de afinação, problemas e soluções, e conselhos para o teu carro
 - Pneus que rebentam, embraiagens que queimam e motores que estouram quando aquecem demais; intercooler e radiadores para os proteger
 - Rateres no escape dos carros modificados e até 4 garrafas de nitro
+- Desafios com carros emprestados, com um diferente todos os dias
 - Garagem para escolheres o carro que usas e venderes os outros
 - Cinco jogos guardados e setups de carros para repetir noutro igual
 - Luzes de mudança por cima do velocímetro, automáticas ou à tua medida

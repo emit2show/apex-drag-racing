@@ -629,7 +629,7 @@
     {
       "id": "intercooler_s2",
       "category": "intercooler",
-      "name": "Intercooler Barra e Placa 600x300",
+      "name": "Intercooler Barra e Placa",
       "stage": 2,
       "price": 3600,
       "torque_mult": 1.0,
@@ -846,8 +846,22 @@
       "max_hp": 480
     },
     {
+      "id": "fi_single_sport",
+      "name": "Single Turbo Sport 62mm",
+      "type": "SINGLE_TURBO",
+      "price": 14800,
+      "max_boost_bar": 1.8,
+      "spool_rate": 2.8,
+      "min_spool_rpm_ratio": 0.42,
+      "efficiency": 0.58,
+      "weight_kg": 21,
+      "heat_factor": 1.22,
+      "whistle_gain": 0.8,
+      "max_hp": 820
+    },
+    {
       "id": "fi_single_pro",
-      "name": "Big Single Turbo Precision 88mm",
+      "name": "Big Single Turbo 88mm",
       "type": "SINGLE_TURBO",
       "price": 24500,
       "max_boost_bar": 2.4,
@@ -872,6 +886,20 @@
       "heat_factor": 1.16,
       "whistle_gain": 0.72,
       "max_hp": 680
+    },
+    {
+      "id": "fi_twin_sport",
+      "name": "Twin-Turbo Sport de Resposta Rápida",
+      "type": "TWIN_TURBO",
+      "price": 22500,
+      "max_boost_bar": 2.0,
+      "spool_rate": 4.2,
+      "min_spool_rpm_ratio": 0.3,
+      "efficiency": 0.6,
+      "weight_kg": 24,
+      "heat_factor": 1.25,
+      "whistle_gain": 0.86,
+      "max_hp": 1080
     },
     {
       "id": "fi_twin_pro",
@@ -900,6 +928,20 @@
       "heat_factor": 1.15,
       "whistle_gain": 0.75,
       "max_hp": 780
+    },
+    {
+      "id": "fi_sc_sport",
+      "name": "Supercharger Twin-Screw Sport 2.3L",
+      "type": "SUPERCHARGER",
+      "price": 15800,
+      "max_boost_bar": 1.5,
+      "spool_rate": 15.0,
+      "min_spool_rpm_ratio": 0.13,
+      "efficiency": 0.515,
+      "weight_kg": 30,
+      "heat_factor": 1.2,
+      "whistle_gain": 0.84,
+      "max_hp": 940
     },
     {
       "id": "fi_sc_pro",

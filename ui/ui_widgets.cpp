@@ -21,9 +21,12 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
                    static_cast<unsigned char>(accent.g * 0.65f),
                    static_cast<unsigned char>(accent.b * 0.65f), 240};
     }
-    DrawRectangleRounded(rect, 0.22f, 6, bg);
-    DrawRectangleRoundedLinesEx(rect, 0.22f, 6, active ? 2.2f : 1.2f,
-                                active ? RAYWHITE : Color{75, 86, 110, 200});
+    // Flat, lit from above, with the colour of the action at the foot
+    const Color top{static_cast<unsigned char>(std::min(255, bg.r * 118 / 100)), static_cast<unsigned char>(std::min(255, bg.g * 118 / 100)), static_cast<unsigned char>(std::min(255, bg.b * 118 / 100)), bg.a};
+    const Color low{static_cast<unsigned char>(bg.r * 78 / 100), static_cast<unsigned char>(bg.g * 78 / 100), static_cast<unsigned char>(bg.b * 78 / 100), bg.a};
+    DrawRectangleGradientV(static_cast<int>(rect.x), static_cast<int>(rect.y), static_cast<int>(rect.width), static_cast<int>(rect.height), top, low);
+    if (!active) DrawRectangleRec(Rectangle{rect.x, rect.y + rect.height - 2.0f, rect.width, 2.0f}, Color{accent.r, accent.g, accent.b, 150});
+    DrawRectangleLinesEx(rect, active ? 2.0f : 1.0f, active ? Color{250, 250, 252, 235} : Color{78, 90, 116, 190});
 
     // Labels always stay inside their button, whatever the language or the car name
     int font_sz = (rect.height >= 40.0f) ? 19 : 16;
@@ -36,7 +39,7 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
 
     if (focused) {
         const Rectangle ring{rect.x - 4.0f, rect.y - 4.0f, rect.width + 8.0f, rect.height + 8.0f};
-        DrawRectangleRoundedLinesEx(ring, 0.24f, 6, 3.0f, Color{255, 214, 64, 255});
+        DrawRectangleLinesEx(ring, 3.0f, Color{255, 190, 40, 255});
     }
     return (hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || (focused && g_pad_menu.Press());
 }
@@ -44,7 +47,7 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
 uint8_t ToByte(float unit) { return static_cast<uint8_t>(std::lround(std::clamp(unit, 0.0f, 1.0f) * 255.0f)); }
 
 void DrawFocusRow(Rectangle r) {
-    DrawRectangleRoundedLinesEx(Rectangle{r.x - 5.0f, r.y - 5.0f, r.width + 10.0f, r.height + 10.0f}, 0.24f, 6, 3.0f, Color{255, 214, 64, 255});
+    DrawRectangleLinesEx(Rectangle{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f}, 3.0f, Color{255, 190, 40, 255});
 }
 
 bool DrawSliderRow(Rectangle rect,
@@ -56,18 +59,18 @@ bool DrawSliderRow(Rectangle rect,
                    Color bar_col) {
     Vector2 mp = GetMousePosition();
     bool hovered = !g_pointer_blocked && CheckCollisionPointRec(mp, rect);
-    DrawRectangleRounded(rect, 0.18f, 4, (selected || hovered) ? Color{34, 42, 58, 242} : Color{20, 24, 34, 225});
+    DrawRectangleRec(rect, (selected || hovered) ? Color{34, 42, 58, 242} : Color{20, 24, 34, 225});
     if (selected) {
-        DrawRectangleRoundedLinesEx(rect, 0.18f, 4, 2.0f, bar_col);
+        DrawRectangleLinesEx(rect, 2.0f, bar_col);
     }
 
     DrawText(label, static_cast<int>(rect.x + 12), static_cast<int>(rect.y + 9), 15, Color{225, 232, 245, 255});
 
     Rectangle bar{rect.x + rect.width * 0.44f, rect.y + 11.0f, rect.width * 0.34f, 12.0f};
-    DrawRectangleRounded(bar, 0.4f, 4, Color{12, 15, 22, 255});
+    DrawRectangleRec(bar, Color{12, 15, 22, 255});
     float clamped = std::clamp(norm_val, 0.0f, 1.0f);
     if (clamped > 0.005f) {
-        DrawRectangleRounded(Rectangle{bar.x, bar.y, bar.width * clamped, bar.height}, 0.4f, 4, bar_col);
+        DrawRectangleRec(Rectangle{bar.x, bar.y, bar.width * clamped, bar.height}, bar_col);
     }
     DrawCircleV(Vector2{bar.x + bar.width * clamped, bar.y + 6.0f}, 7.0f, RAYWHITE);
 
@@ -109,8 +112,8 @@ float DrawClassBadge(int index, float x, float y, float height) {
     const float w = height * 2.55f;
     const float letter = height * 1.15f;
     const int size = static_cast<int>(height * 0.70f);
-    DrawRectangleRounded(Rectangle{x, y, w, height}, 0.28f, 5, Color{240, 243, 248, 255});
-    DrawRectangleRounded(Rectangle{x, y, letter + height * 0.2f, height}, 0.28f, 5, Color{k.r, k.g, k.b, 255});
+    DrawRectangleRec(Rectangle{x, y, w, height}, Color{240, 243, 248, 255});
+    DrawRectangleRec(Rectangle{x, y, letter + height * 0.2f, height}, Color{k.r, k.g, k.b, 255});
     DrawRectangleRec(Rectangle{x + letter, y, height * 0.2f, height}, Color{240, 243, 248, 255});
     DrawTextCentered(ClassName(c), x + letter * 0.5f, y + height * 0.16f, size, letter - 4.0f, RAYWHITE);
     DrawTextCentered(std::to_string(index), x + letter + (w - letter) * 0.5f, y + height * 0.16f, size, w - letter - 6.0f, Color{18, 22, 32, 255});

@@ -22,8 +22,19 @@ enum class HudStyle : int {
     ANALOG_CLASSIC = 0,
     DIGITAL_JDM = 1,
     RACING_MINIMAL = 2,
-    NEON_CYBERPUNK = 3
+    NEON_CYBERPUNK = 3,
+    MUSCLE_70S = 4,
+    RALLY = 5,
+    CARBON = 6,
+    ARCADE = 7,
+    FIGHTER = 8,
+    WHITE_ARC = 9,
+    DRAG_TACH = 10,
+    EIGHTIES = 11,
+    GRAND_TOURER = 12,
+    THREE_PODS = 13
 };
+inline constexpr int kHudStyles = 14;
 
 struct RGBAColor {
     uint8_t r = 200;
@@ -597,6 +608,7 @@ struct PlayerSaveData {
     int active_car_uid = 1;
     int next_uid = 2;
     std::map<std::string, int> career_tier;  // career id -> highest open tier
+    int daily_done = 0;                         // day of the last daily challenge that was won
     std::string last_career = "class_quarter";  // the career page opens where it was left
     int total_wins = 0;
     int total_losses = 0;

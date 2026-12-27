@@ -1,4 +1,5 @@
 #include "hud_renderer.h"
+#include "hud_styles.h"
 #include "ui_text.h"
 #include "../render/fx_textures.h"
 
@@ -14,6 +15,16 @@ const char* HudRenderer::GetHudStyleName(HudStyle style) {
         case HudStyle::DIGITAL_JDM:    return "Digital JDM";
         case HudStyle::RACING_MINIMAL: return "Racing Minimalista";
         case HudStyle::NEON_CYBERPUNK: return "Neon Cyberpunk";
+        case HudStyle::MUSCLE_70S:     return "Muscle Anos 70";
+        case HudStyle::RALLY:          return "Rali";
+        case HudStyle::CARBON:         return "Fibra de Carbono";
+        case HudStyle::ARCADE:         return "Arcade";
+        case HudStyle::FIGHTER:        return "Caça";
+        case HudStyle::WHITE_ARC:      return "Arco Branco";
+        case HudStyle::DRAG_TACH:      return "Tacómetro de Drag";
+        case HudStyle::EIGHTIES:       return "Fluorescente Anos 80";
+        case HudStyle::GRAND_TOURER:   return "Preto e Ouro";
+        case HudStyle::THREE_PODS:     return "Três Manómetros";
     }
     return "Analógico Clássico";
 }
@@ -225,7 +236,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     DrawRectangleRoundedLinesEx(mode_box, 0.2f, 6, 1.4f, edge);
     if (session.HasOpponent()) {
         DrawTextFit(opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{255, 200, 72, 255});
-        DrawTextFit(is_pink_slips ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : std::string("Aposta: ") + FormatMoney(cash_stake), 28.0f, 41.0f, 16, 254.0f,
+        DrawTextFit(is_pink_slips ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
                     is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
         DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
@@ -391,6 +402,10 @@ void HudRenderer::DrawShiftLights(HudStyle style, const VehicleSimState& st, boo
     if (style == HudStyle::DIGITAL_JDM) c = Vector2{static_cast<float>(sw - 225), static_cast<float>(sh - 182)};
     else if (style == HudStyle::RACING_MINIMAL) c = Vector2{static_cast<float>(sw - 274), static_cast<float>(sh - 198)};
     else if (style == HudStyle::NEON_CYBERPUNK) c = Vector2{static_cast<float>(sw - 165), static_cast<float>(sh - 268)};
+    else if (style > HudStyle::NEON_CYBERPUNK) {
+        const Rectangle r = HudStyleBox(style, sw, sh);
+        c = Vector2{r.x + r.width * 0.5f, r.y - 28.0f};
+    }
     if (using_touch) c = Vector2{static_cast<float>(sw - 90), 172.0f};  // clear of the buttons on the screen
 
     const Rectangle box{c.x - 74.0f, c.y - 21.0f, 148.0f, 42.0f};
@@ -438,6 +453,9 @@ void HudRenderer::DrawStyle(HudStyle style, const VehicleSimState& st, const Com
             break;
         case HudStyle::NEON_CYBERPUNK:
             DrawNeonCyberpunk(st, stats, screen_w, screen_h);
+            break;
+        default:
+            DrawHudStyle(style, st, stats, screen_w, screen_h);
             break;
     }
 }

@@ -21,13 +21,13 @@ std::string ColorName(const GameDatabase& db, RGBAColor c) {
 
 bool DrawColorRow(Rectangle row, const char* label, const std::string& value, RGBAColor color, bool selected) {
     const bool hover = !g_pointer_blocked && CheckCollisionPointRec(GetMousePosition(), row);
-    DrawRectangleRounded(row, 0.18f, 4, (selected || hover) ? Color{34, 42, 58, 242} : Color{20, 24, 34, 225});
+    DrawRectangleRec(row, (selected || hover) ? Color{34, 42, 58, 242} : Color{20, 24, 34, 225});
     if (selected) DrawFocusRow(row);
     DrawText(label, static_cast<int>(row.x + 14.0f), static_cast<int>(row.y + row.height * 0.5f - 8.0f), 16, RAYWHITE);
     DrawTextFit(value, row.x + row.width * 0.42f, row.y + row.height * 0.5f - 8.0f, 16, row.width * 0.40f, Color{250, 214, 82, 255});
     const Rectangle chip{row.x + row.width - 84.0f, row.y + 6.0f, 72.0f, row.height - 12.0f};
-    DrawRectangleRounded(chip, 0.3f, 5, Color{color.r, color.g, color.b, 255});
-    DrawRectangleRoundedLinesEx(chip, 0.3f, 5, 1.5f, Color{210, 218, 232, 255});
+    DrawRectangleRec(chip, Color{color.r, color.g, color.b, 255});
+    DrawRectangleLinesEx(chip, 1.5f, Color{210, 218, 232, 255});
     return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
@@ -67,12 +67,12 @@ void ColorPicker::Draw(const GameDatabase& db, const InputState& in, EngineAudio
         }
     }
 
-    DrawRectangleRounded(panel, 0.05f, 6, Color{14, 18, 26, 250});
-    DrawRectangleRoundedLinesEx(panel, 0.05f, 6, 1.8f, Color{80, 155, 245, 235});
+    DrawRectangleRec(panel, Color{14, 18, 26, 250});
+    DrawRectangleLinesEx(panel, 1.8f, Color{80, 155, 245, 235});
     DrawTextFit(title_, panel.x + 18.0f, panel.y + 14.0f, 20, panel.width - 130.0f, Color{250, 210, 60, 255});
     const Rectangle now{panel.x + panel.width - 98.0f, panel.y + 10.0f, 80.0f, 28.0f};
-    DrawRectangleRounded(now, 0.3f, 5, Color{color.r, color.g, color.b, 255});
-    DrawRectangleRoundedLinesEx(now, 0.3f, 5, 1.5f, RAYWHITE);
+    DrawRectangleRec(now, Color{color.r, color.g, color.b, 255});
+    DrawRectangleLinesEx(now, 1.5f, RAYWHITE);
 
     // Pages
     static constexpr const char* kPages[3] = {"Cores prontas", "RGB", "Matiz e brilho"};
@@ -127,8 +127,8 @@ void ColorPicker::Draw(const GameDatabase& db, const InputState& in, EngineAudio
         for (int i = 0; i < n; ++i) {
             const Rectangle r{x + static_cast<float>(i % kCols) * cell + 3.0f, y + static_cast<float>(i / kCols) * ch + 3.0f, cell - 6.0f, ch - 6.0f};
             const RGBAColor c = colors[static_cast<size_t>(i)].color;
-            DrawRectangleRounded(r, 0.22f, 6, Color{c.r, c.g, c.b, 255});
-            DrawRectangleRoundedLinesEx(r, 0.22f, 6, 1.2f, Color{90, 102, 126, 255});
+            DrawRectangleRec(r, Color{c.r, c.g, c.b, 255});
+            DrawRectangleLinesEx(r, 1.2f, Color{90, 102, 126, 255});
             if (i == cursor_) DrawFocusRow(r);
             if (!g_pointer_blocked && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), r)) {
                 cursor_ = i;
