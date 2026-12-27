@@ -9,46 +9,38 @@ permissions:
   contents: write
 
 jobs:
-  build-android:
+  # Android only updates a game signed with the key of the installed one, and that key never leaves the author's computer.
+  # So the apk is not built here: it is the one that computer built and tested, kept alone in the "apk" branch
+  android:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
         with:
-          distribution: temurin
-          java-version: '21'
+          ref: apk
+          path: signed
 
-      - name: Install Android NDK
-        run: |
-          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" >/dev/null || true
-
-      # Android only updates a game signed with the key of the installed one. The key is the android/debug.keystore of the
-      # author's computer: COPIAR_CHAVE.bat copies it, to be pasted in the ANDROID_KEYSTORE secret of the repository
-      - name: Build Signed drag_racing.apk
+      - name: Check the version and the signature of drag_racing.apk
         env:
-          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           SIGNER_SHA256: f35cdaa63a9395d8aa6cea12e1da7fa782e135dca67a7c4f32aab445b3f8c4b1
         run: |
-          if [ -z "$ANDROID_KEYSTORE" ]; then
-            echo "::error::Falta o segredo ANDROID_KEYSTORE (ver COPIAR_CHAVE.bat)"
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          WANTED=$(sed -n 's/.*kAppVersion = "V\(.*\)";.*/\1/p' core/ota_updater.h)
+          FOUND=$("${TOOLS}aapt2" dump badging signed/drag_racing.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          if [ "$FOUND" != "$WANTED" ]; then
+            echo "::error::O ramo apk tem a versão $FOUND e o código é a $WANTED: falta enviar o apk novo"
             exit 1
           fi
-          printf '%s' "$ANDROID_KEYSTORE" | base64 -d > android/debug.keystore
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          chmod +x android/build_apk.sh
-          ./android/build_apk.sh
-          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
-          "$APKSIGNER" verify --print-certs drag_racing.apk | grep -q "SHA-256 digest: $SIGNER_SHA256" || {
+          if ! "${TOOLS}apksigner" verify --print-certs signed/drag_racing.apk | grep "SHA-256 digest: $SIGNER_SHA256"; then
             echo "::error::O apk não foi assinado com a chave certa: ninguém o conseguia instalar por cima"
             exit 1
-          }
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: drag_racing.apk
+          path: signed/drag_racing.apk
 
   build-switch:
     runs-on: ubuntu-24.04
@@ -98,7 +90,7 @@ jobs:
 
   # Publishes the version written in core/ota_updater.h (kAppVersion), once: raise it to release a new one
   publish-release:
-    needs: [ build-android, build-switch, build-windows ]
+    needs: [ android, build-switch, build-windows ]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
