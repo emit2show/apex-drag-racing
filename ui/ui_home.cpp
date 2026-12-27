@@ -440,7 +440,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
     };
     DrawRibbon(cdef != nullptr ? cdef->name : std::string(), kLeftX, 66.0f, 36.0f);
     add(Middle(), "MECÂNICA", "Escolhe as peças uma a uma", TileIcon::NONE, tile::kRed, MenuAction::MECH, true);
-    add(LeftTile(0), "MELHORIA\nAUTOMÁTICA", "Escolhes a classe, o jogo escolhe as peças", TileIcon::MAGIC, tile::kCoal, MenuAction::AUTO_UPGRADE);
+    add(LeftTile(0), "MELHORIA\nAUTOMÁTICA", "Sobe ou desce de classe, o jogo escolhe as peças", TileIcon::MAGIC, tile::kCoal, MenuAction::AUTO_UPGRADE);
     add(LeftTile(1), "KITS E\nCARROÇARIA", "Para-choques, capô, aileron e interior", TileIcon::WING, tile::kSteel, MenuAction::BODYKITS);
     const std::vector<Rectangle> rows = RightColumn({2.0f, 1, 1, 1});
     add(rows[0], "AFINAÇÃO", "Caixa, motor, chassis e luzes de mudança", TileIcon::SLIDERS, tile::kGreen, MenuAction::TUNING);

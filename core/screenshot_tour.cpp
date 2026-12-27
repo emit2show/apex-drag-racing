@@ -106,7 +106,8 @@ constexpr const char* kScript[] = {
     // Engine swap: the parts of the old engine must not follow
     "r", ".", "03m_motores.png", "R", "R", "R", "R", "R", ".", "03n_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03o_motores_vtec.png", "A", ".", "03p_aviso_motor.png", "A", ".", "03q_motor_novo.png", "-", ".", "03r_orcamento.png", "B", "+", "B", "B", "B",
     // The build made by the game, seen and thrown away
-    ".", "@AUTO_UPGRADE", ".", "03s_automatica.png", "R", "R", "A", ".", ".", "03t_a_escolher.png", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03u_escolhidas.png", "B", ".", "03v_loja_nova.png", "-", "L", "A", ".", "B",
+    ".", "@AUTO_UPGRADE", ".", "03s_automatica.png", "R", "R", "A", ".", ".", "03t_a_escolher.png", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03u_escolhidas.png", "B", ".", "03v_loja_nova.png", "-", "L", "A", ".",
+    "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
     "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",

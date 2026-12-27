@@ -47,4 +47,7 @@ struct Tile {
 void DrawTileBack(const Tile& t, bool focused);
 void DrawTileFront(const Tile& t, bool focused, float time);
 
+// Green tick for what has already been bought
+void DrawOwnedTick(Vector2 centre);
+
 }  // namespace drag

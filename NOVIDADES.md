@@ -1,3 +1,10 @@
+**Novo na V0.3.1**
+
+- Switch: os botões do ecrã tátil já não aparecem quando jogas com os comandos
+- Setups guardados mostram a classe e os números do carro
+- Melhoria Automática também desce de classe, sem gastar nada
+- Visto verde nas peças, motores e jantes que já compraste
+
 **Novo na V0.3**
 
 - Menu principal novo, por mosaicos: Comprar e vender, Garagem, Let's Race e Opções

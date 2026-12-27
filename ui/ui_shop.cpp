@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <initializer_list>
 
 namespace drag {
 
@@ -854,7 +855,9 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 DrawShopTile(r, sel, e.in_draft);
                 const std::string tag = e.in_draft ? "MONTADO" : (e.owned ? "JÁ TEU" : FormatMoney(e.price));
                 const float tag_w = static_cast<float>(MeasureText(tag.c_str(), 17));
-                DrawTextFit(e.label, r.x + 14.0f, r.y + 5.0f, 18, r.width - 42.0f - tag_w, RAYWHITE);
+                const float tick = e.owned && e.price > 0 ? 24.0f : 0.0f;
+                if (tick > 0.0f) DrawOwnedTick(Vector2{r.x + 19.0f, r.y + 14.0f});
+                DrawTextFit(e.label, r.x + 14.0f + tick, r.y + 5.0f, 18, r.width - 42.0f - tag_w - tick, RAYWHITE);
                 DrawText(tag.c_str(), static_cast<int>(r.x + r.width - 14.0f - tag_w), static_cast<int>(r.y + 6.0f), 17, e.in_draft || e.owned ? tile::kAmber : (save.money >= e.price ? kUp : kDown));
                 if (eng != nullptr) DrawTextFit(EngineSummary(*eng), r.x + 14.0f, r.y + 27.0f, 14, r.width - 28.0f, Color{198, 210, 234, 255});
                 DrawShopFrame(r, sel);
@@ -876,6 +879,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 const bool sel = mech_item_idx_ == i;
                 DrawShopTile(r, sel, e.in_draft);
                 DrawPartPicture(Rectangle{r.x + 8.0f, r.y + 14.0f, r.width - 16.0f, h - 44.0f}, mech_tab_idx_, db, e.id);
+                if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 15.0f, r.y + 15.0f});
                 DrawTextCentered(e.label, r.x + r.width * 0.5f, r.y + h - 20.0f, 14, r.width - 10.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
                 const Gain gain = GainOf(db, mech_tab_idx_, e.id, draft_car_, draft_stats, e.car, db.ComputeCarStats(e.car));
                 if (e.in_draft) DrawChip("MONTADA", r.x + r.width - 5.0f, r.y + 5.0f, tile::kAmber, tile::kInk);
@@ -921,21 +925,79 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     if (leave) screen_ = shop_back_;
 }
 
+void DrawRatingsLine(const GameDatabase& db, const OwnedCar& car, float x, float y, float width, bool dim) {
+    const std::array<Rating, 6> all = RatingsOf(db, car, db.ComputeCarStats(car));
+    const float step = width / static_cast<float>(all.size());
+    for (size_t i = 0; i < all.size(); ++i) {
+        const float at = x + step * static_cast<float>(i);
+        DrawText(all[i].name, static_cast<int>(at), static_cast<int>(y), 14, dim ? Color{100, 110, 130, 255} : kSoft);
+        DrawText(TextFormat("%.1f", all[i].value), static_cast<int>(at) + MeasureText(all[i].name, 14) + 7, static_cast<int>(y) - 1, 16, dim ? Color{130, 140, 160, 255} : RAYWHITE);
+    }
+}
+
 // ---- The build made by the game ------------------------------------------------------------------------------------
 
-void AutoBuild::Start(const OwnedCar& car, int limit, long long budget) {
+void AutoBuild::Start(const OwnedCar& car, int index, int limit, long long budget) {
     saved = car;
     draft = car;
     limit_index = limit;
-    money = budget;
+    lowering = limit < index;
+    money = lowering ? 0 : budget;   // going down is free: only what is already in the garage
     steps = 0;
     working = true;
     done = false;
     short_of_money = false;
 }
 
+void AutoBuild::StepDown(const GameDatabase& db) {
+    const int now = PerformanceIndex(db, draft);
+    if (now <= limit_index) {
+        lowering = false;
+        return;
+    }
+    // The car just under the limit if one change is enough; otherwise the change that takes the most away. Tyres and brakes
+    // are the last to go: a car that grips is nicer to drive
+    OwnedCar best;
+    int best_index = -1;
+    auto consider = [&](const OwnedCar& c) {
+        const int index = PerformanceIndex(db, c);
+        if (index >= now || CartTotal(db, saved, c) > 0) return;
+        const bool fits = index <= limit_index;
+        const bool best_fits = best_index >= 0 && best_index <= limit_index;
+        if (best_index >= 0 && (fits != best_fits ? best_fits : (fits ? index <= best_index : index >= best_index))) return;
+        best = c;
+        best_index = index;
+    };
+    auto look_at = [&](std::initializer_list<int> slots) {
+        for (int slot : slots) {
+            if (slot == kBooster && !Boosted(db, draft)) continue;
+            for (const ShopEntry& e : EntriesOf(db, saved, draft, slot, 0, 0, 0)) {
+                if (!e.in_draft && (e.owned || e.price == 0)) consider(e.car);
+            }
+        }
+    };
+    look_at({kIntake, kExhaust, kCams, kInternals, kEcu, kBooster, kAspiration, kNitro, kGearbox, kWeight});
+    if (best_index < 0) look_at({kClutch, kDifferential, kTires});
+    if (best_index < 0) {
+        // Nothing left to take off but the engine itself
+        const CarDef* def = db.FindCar(draft.car_id);
+        const EngineDef* stock = def != nullptr ? db.FindEngine(def->stock_engine_id) : nullptr;
+        if (stock != nullptr && stock->id != draft.engine_id) consider(WithEngine(db, saved, draft, *stock));
+    }
+    if (best_index < 0 || ++steps >= 40) {
+        working = false;
+        done = true;
+        return;
+    }
+    draft = best;
+}
+
 void AutoBuild::Step(const GameDatabase& db) {
     if (!working) return;
+    if (lowering) {
+        StepDown(db);
+        return;
+    }
     const int now = PerformanceIndex(db, draft);
     const int spent = CartTotal(db, saved, draft);
     OwnedCar best;
@@ -1001,7 +1063,8 @@ void UiScreens::DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save
         DrawTextCentered("A escolher as peças que mais rendem...", md.x + 380.0f, md.y + 150.0f, 22, 700.0f, RAYWHITE);
         const Rectangle bar{md.x + 80.0f, md.y + 210.0f, 600.0f, 14.0f};
         DrawRectangleRec(bar, Color{42, 50, 68, 255});
-        const float k = std::clamp(static_cast<float>(now - index) / static_cast<float>(std::max(1, auto_build_.limit_index - index)), 0.03f, 1.0f);
+        const float way = static_cast<float>(auto_build_.limit_index - index);
+        const float k = std::clamp(static_cast<float>(now - index) / (std::abs(way) < 1.0f ? 1.0f : way), 0.03f, 1.0f);
         DrawRectangleRec(Rectangle{bar.x, bar.y, bar.width * k, bar.height}, tile::kAmber);
         DrawClassBadge(now, md.x + 380.0f - 51.0f, md.y + 250.0f, 40.0f);
         return;
@@ -1010,20 +1073,26 @@ void UiScreens::DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save
         show_auto_build_ = false;
         const int now = IndexOf(db, auto_build_.draft);
         const int cost = CartTotal(db, *car, auto_build_.draft);
-        if (now - index < 2) {
+        if (now > auto_build_.limit_index) {
+            ShowToast(TextFormat("Nem com as peças de origem este carro desce à classe %s.", ClassName(ClassOf(auto_build_.limit_index))), Color{255, 190, 90, 255});
+            auto_build_ = AutoBuild{};
+            return;
+        }
+        if (now >= index && now - index < 2) {
             ShowToast(auto_build_.short_of_money ? "O dinheiro não chega para nenhuma peça que ajude." : "Este carro já está no máximo que dá nessa classe.", Color{255, 190, 90, 255});
             auto_build_ = AutoBuild{};
             return;
         }
         OpenShop(*car, -1, -1, AppScreen::UPGRADES_HUB);
         draft_car_ = auto_build_.draft;
-        show_cart_modal_ = true;
-        ShowToast(TextFormat("De %s %d para %s %d por %s%s", ClassName(ClassOf(index)), index, ClassName(ClassOf(now)), now, FormatMoney(cost).c_str(), auto_build_.short_of_money ? ", o que o teu dinheiro dá" : ""));
+        show_cart_modal_ = cost > 0;
+        const std::string change = TextFormat("De %s %d para %s %d", ClassName(ClassOf(index)), index, ClassName(ClassOf(now)), now);
+        ShowToast(cost > 0 ? change + " por " + FormatMoney(cost) + (auto_build_.short_of_money ? ", o que o teu dinheiro dá" : "") : change + ", sem gastar nada. Se gostares, guarda.");
         auto_build_ = AutoBuild{};
         return;
     }
 
-    DrawTextWrapped("Escolhe até que classe queres levar o carro. O jogo procura as peças que mais rendem por cada dólar, sem passar o limite da classe nem o teu dinheiro. No fim vês a lista e só pagas se quiseres.",
+    DrawTextWrapped("Escolhe até que classe queres levar o carro. Para subir, o jogo procura as peças que mais rendem pelo teu dinheiro. Para descer, tira peças até caber na classe, sem gastar nada: as que já compraste continuam a ser tuas.",
                     Rectangle{md.x + 28.0f, md.y + 74.0f, md.width - 56.0f, 90.0f}, 18, Color{204, 214, 234, 255});
     g_pad_menu.Begin(in, 11, static_cast<int>(ClassOf(index)));
     int picked = -1;
@@ -1031,20 +1100,22 @@ void UiScreens::DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save
     for (int c = 0; c < kCarClasses; ++c) {
         const CarClass k = static_cast<CarClass>(c);
         const RGBAColor col = ClassColor(k);
-        const bool open = ClassLimit(k) >= index;
+        const bool down = ClassLimit(k) < index;
         const Rectangle r{md.x + 28.0f + w * static_cast<float>(c), md.y + 178.0f, w - 8.0f, 122.0f};
-        const Color back = open ? Color{static_cast<unsigned char>(col.r * 0.8f), static_cast<unsigned char>(col.g * 0.8f), static_cast<unsigned char>(col.b * 0.8f), 255} : Color{40, 44, 54, 255};
-        if (DrawInteractiveButton(r, "", false, back) && open) picked = c;
+        const float light = down ? 0.5f : 0.8f;
+        const Color back{static_cast<unsigned char>(col.r * light), static_cast<unsigned char>(col.g * light), static_cast<unsigned char>(col.b * light), 255};
+        if (DrawInteractiveButton(r, "", false, back)) picked = c;
         DrawRectangleRec(Rectangle{r.x + 8.0f, r.y + 8.0f, r.width - 16.0f, 64.0f}, back);
-        DrawTextCentered(ClassName(k), r.x + r.width * 0.5f, r.y + 20.0f, 42, r.width - 20.0f, open ? RAYWHITE : Color{120, 126, 140, 255});
-        DrawTextCentered(open ? TextFormat("até %d", ClassLimit(k)) : "já passou", r.x + r.width * 0.5f, r.y + 88.0f, 16, r.width - 12.0f, open ? Color{220, 228, 242, 255} : Color{120, 126, 140, 255});
+        DrawTextCentered(ClassName(k), r.x + r.width * 0.5f, r.y + 20.0f, 42, r.width - 20.0f, RAYWHITE);
+        DrawTextCentered(TextFormat("até %d", ClassLimit(k)), r.x + r.width * 0.5f, r.y + 78.0f, 16, r.width - 12.0f, Color{220, 228, 242, 255});
+        DrawTextCentered(down ? "descer" : (ClassOf(index) == k ? "a tua" : "subir"), r.x + r.width * 0.5f, r.y + 98.0f, 14, r.width - 12.0f, down ? Color{255, 190, 120, 255} : Color{140, 240, 170, 255});
     }
     DrawTextFit("Tens " + FormatMoney(save.money), md.x + 28.0f, md.y + 320.0f, 20, 400.0f, kUp);
     const bool back = DrawInteractiveButton(Rectangle{md.x + 28.0f, md.y + 366.0f, md.width - 56.0f, 54.0f}, in.using_gamepad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
     g_pad_menu.End();
     if (picked >= 0) {
         audio.TriggerUiClick();
-        auto_build_.Start(*car, ClassLimit(static_cast<CarClass>(picked)), save.money);
+        auto_build_.Start(*car, index, ClassLimit(static_cast<CarClass>(picked)), save.money);
     } else if (back || in.cancel) {
         audio.TriggerUiClick();
         show_auto_build_ = false;

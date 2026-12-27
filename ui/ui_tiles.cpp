@@ -333,4 +333,11 @@ void DrawTileFront(const Tile& t, bool focused, float time) {
     }
 }
 
+void DrawOwnedTick(Vector2 c) {
+    DrawCircleV(c, 11.0f, Color{8, 12, 14, 220});
+    DrawCircleV(c, 9.5f, Color{38, 176, 88, 255});
+    DrawLineEx(Vector2{c.x - 4.8f, c.y + 0.2f}, Vector2{c.x - 1.2f, c.y + 4.0f}, 2.8f, RAYWHITE);
+    DrawLineEx(Vector2{c.x - 1.9f, c.y + 4.2f}, Vector2{c.x + 5.2f, c.y - 4.0f}, 2.8f, RAYWHITE);
+}
+
 }  // namespace drag

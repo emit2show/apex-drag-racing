@@ -194,16 +194,29 @@ void InputManager::Poll(float dt) {
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_2)) s.subtab_next = true;
     }
 
-    int touch_cnt = GetTouchPointCount();
-    if (touch_cnt > 0) s.using_touch = true;
+    // Fingers or gamepad: whatever was used last. The screen keeps reporting an old touch now and then, so a touch only
+    // counts when it starts or moves
+    const int touch_cnt = GetTouchPointCount();
+    const Vector2 finger = touch_cnt > 0 ? GetTouchPosition(0) : Vector2{0.0f, 0.0f};
+    const bool touched = touch_cnt > last_touch_count_ || (touch_cnt > 0 && std::abs(finger.x - last_finger_.x) + std::abs(finger.y - last_finger_.y) > 2.0f);
+    last_touch_count_ = touch_cnt;
+    last_finger_ = finger;
+    bool pad_used = false;
+    if (gp >= 0) {
+        for (int b = GAMEPAD_BUTTON_LEFT_FACE_UP; b <= GAMEPAD_BUTTON_RIGHT_THUMB; ++b) pad_used = pad_used || IsGamepadButtonPressed(gp, b);
+        for (int a = GAMEPAD_AXIS_LEFT_X; a <= GAMEPAD_AXIS_RIGHT_Y; ++a) pad_used = pad_used || std::abs(GetGamepadAxisMovement(gp, a)) > 0.5f;
+    }
+    if (touched) touch_mode_ = true;
+    else if (pad_used) touch_mode_ = false;
 #ifdef __ANDROID__
-    s.using_touch = touch_cnt > 0 || gp < 0;
+    if (gp < 0) touch_mode_ = true;
     // The finger is gone: without this the last button touched would stay lit
     if (touch_cnt == 0 && !IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) SetMousePosition(-1000, -1000);
 #endif
+    s.using_touch = touch_mode_;
 
     bool t_up = false, t_down = false, t_stage = false, t_hud = false, t_pause = false;
-    if (race_touch_active_ && touch_cnt > 0) {
+    if (race_touch_active_ && touch_mode_) {
         for (int i = 0; i < touch_cnt; ++i) {
             Vector2 tp = GetTouchPosition(i);
             if (CheckCollisionPointRec(tp, RaceTouchLayout::kThrottle)) s.throttle = 1.0f;
