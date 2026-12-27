@@ -923,11 +923,13 @@ void UiScreens::DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveMan
         mini.headlights_on = false;
         car_renderer.DrawCar(db, s.car, mini);
         const Color ink = fits ? RAYWHITE : Color{130, 140, 160, 255};
-        DrawTextFit(s.name, r.x + 230.0f, r.y + 14.0f, 22, r.width - 480.0f, ink);
+        DrawClassBadge(IndexOf(db, s.car), r.x + 230.0f, r.y + 9.0f, 26.0f);
+        DrawTextFit(s.name, r.x + 322.0f, r.y + 11.0f, 22, r.width - 560.0f, ink);
         const EngineDef* e = db.FindEngine(s.car.engine_id);
         const ComputedCarStats st = db.ComputeCarStats(s.car);
-        DrawTextFit(TextFormat("%s  |  %s  |  %.0f CV  |  %.0f kg", e != nullptr ? e->code.c_str() : "", s.car.Drive(*sd).c_str(), st.peak_hp, st.total_weight_kg), r.x + 230.0f, r.y + 48.0f, 17,
-                    r.width - 480.0f, fits ? Color{190, 204, 228, 255} : Color{110, 120, 140, 255});
+        DrawTextFit(TextFormat("%s  |  %s  |  %.0f CV  |  %.0f kg", e != nullptr ? e->code.c_str() : "", s.car.Drive(*sd).c_str(), st.peak_hp, st.total_weight_kg), r.x + 230.0f, r.y + 41.0f, 16,
+                    r.width - 460.0f, fits ? Color{190, 204, 228, 255} : Color{110, 120, 140, 255});
+        DrawRatingsLine(db, s.car, r.x + 230.0f, r.y + 66.0f, 680.0f, !fits);
         std::string cost = "Só para outro modelo";
         if (fits) {
             int total = 0;
@@ -967,7 +969,9 @@ void UiScreens::DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveMan
         const Rectangle md{sw * 0.5f - 390.0f, 70.0f, 780.0f, 590.0f};
         DrawRectangleRec(md, Color{15, 20, 30, 252});
         DrawRectangleLinesEx(md, 2.0f, Color{80, 155, 245, 245});
-        DrawTextCentered("APLICAR: " + s.name, md.x + 390.0f, md.y + 20.0f, 24, 740.0f, Color{250, 210, 60, 255});
+        DrawTextCentered("APLICAR: " + s.name, md.x + 390.0f, md.y + 20.0f, 24, 500.0f, Color{250, 210, 60, 255});
+        DrawClassBadge(IndexOf(db, *car), md.x + 22.0f, md.y + 18.0f, 28.0f);
+        DrawClassBadge(IndexOf(db, s.car), md.x + md.width - 107.0f, md.y + 18.0f, 28.0f);
         DrawTextCentered(items.empty() ? "Já tens todas as peças deste setup." : "Peças que faltam neste carro:", md.x + 390.0f, md.y + 58.0f, 18, 740.0f, Color{190, 204, 228, 255});
         constexpr int kRows = 10;
         for (int i = 0; i < static_cast<int>(items.size()) && i < kRows; ++i) {

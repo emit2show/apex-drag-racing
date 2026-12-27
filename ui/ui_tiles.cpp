@@ -1,7 +1,7 @@
 #include "ui_tiles.h"
 #include "ui_text.h"
+#include "../render/icon_art.h"
 
-#include <rlgl.h>
 #include <algorithm>
 #include <cmath>
 
@@ -14,213 +14,12 @@ Color Lit(Color c, float k) {
     return Color{ch(c.r), ch(c.g), ch(c.b), c.a};
 }
 
-void Gear(Vector2 c, float r, int teeth, Color fg, Color bg) {
-    for (int i = 0; i < teeth; ++i) {
-        const float a = 6.2831853f * static_cast<float>(i) / static_cast<float>(teeth);
-        const Vector2 d{std::cos(a), std::sin(a)};
-        DrawLineEx(Vector2{c.x + d.x * r * 0.7f, c.y + d.y * r * 0.7f}, Vector2{c.x + d.x * r * 1.18f, c.y + d.y * r * 1.18f}, r * 0.36f, fg);
-    }
-    DrawCircleV(c, r, fg);
-    DrawCircleV(c, r * 0.42f, bg);
-}
-
 }  // namespace
 
-void DrawTileIcon(TileIcon icon, Vector2 centre, float size, Color fg, Color bg) {
-    // Everything below is drawn in a box from -50 to 50
-    rlPushMatrix();
-    rlTranslatef(centre.x, centre.y, 0.0f);
-    rlScalef(size / 100.0f, size / 100.0f, 1.0f);
-    auto line = [](float x0, float y0, float x1, float y1, float w, Color c) { DrawLineEx(Vector2{x0, y0}, Vector2{x1, y1}, w, c); };
-    auto dot = [](float x, float y, float r, Color c) { DrawCircleV(Vector2{x, y}, r, c); };
-    auto box = [](float x, float y, float w, float h, float, Color c) { DrawRectangleRec(Rectangle{x, y, w, h}, c); };
-    switch (icon) {
-        case TileIcon::WRENCH:
-            line(-28.0f, 28.0f, 16.0f, -16.0f, 17.0f, fg);
-            dot(-30.0f, 30.0f, 13.0f, fg);
-            dot(-30.0f, 30.0f, 5.0f, bg);
-            dot(22.0f, -22.0f, 23.0f, fg);
-            line(24.0f, -24.0f, 48.0f, -48.0f, 19.0f, bg);
-            break;
-        case TileIcon::BRUSH:
-            line(42.0f, -44.0f, 2.0f, 2.0f, 13.0f, fg);
-            line(8.0f, -4.0f, -8.0f, 12.0f, 24.0f, fg);
-            line(-4.0f, -6.0f, 10.0f, 8.0f, 4.0f, bg);
-            dot(-22.0f, 26.0f, 17.0f, fg);
-            line(-30.0f, 34.0f, -46.0f, 44.0f, 9.0f, fg);
-            break;
-        case TileIcon::CAR:
-            DrawTriangle(Vector2{-14.0f, -22.0f}, Vector2{-34.0f, 2.0f}, Vector2{-14.0f, 2.0f}, fg);
-            box(-15.0f, -22.0f, 26.0f, 26.0f, 0.1f, fg);
-            DrawTriangle(Vector2{10.0f, -22.0f}, Vector2{10.0f, 2.0f}, Vector2{30.0f, 2.0f}, fg);
-            box(-48.0f, 0.0f, 96.0f, 22.0f, 0.45f, fg);
-            for (float x : {-26.0f, 27.0f}) {
-                dot(x, 22.0f, 14.0f, bg);
-                dot(x, 22.0f, 10.0f, fg);
-            }
-            break;
-        case TileIcon::GAUGE:
-            DrawRing(Vector2{0.0f, 8.0f}, 34.0f, 44.0f, 150.0f, 390.0f, 30, fg);
-            line(0.0f, 8.0f, 22.0f, -18.0f, 8.0f, fg);
-            dot(0.0f, 8.0f, 9.0f, fg);
-            break;
-        case TileIcon::FOLDER:
-            box(-42.0f, -30.0f, 40.0f, 20.0f, 0.3f, fg);
-            box(-42.0f, -20.0f, 84.0f, 54.0f, 0.12f, fg);
-            line(-28.0f, 0.0f, 28.0f, 0.0f, 6.0f, bg);
-            line(-28.0f, 15.0f, 10.0f, 15.0f, 6.0f, bg);
-            break;
-        case TileIcon::BULB:
-            dot(0.0f, -12.0f, 28.0f, fg);
-            box(-14.0f, 8.0f, 28.0f, 20.0f, 0.1f, fg);
-            line(-13.0f, 34.0f, 13.0f, 34.0f, 6.0f, fg);
-            line(-8.0f, 43.0f, 8.0f, 43.0f, 6.0f, fg);
-            line(-9.0f, -14.0f, 0.0f, -4.0f, 5.0f, bg);
-            line(9.0f, -14.0f, 0.0f, -4.0f, 5.0f, bg);
-            break;
-        case TileIcon::CART:
-            line(-46.0f, -32.0f, -30.0f, -32.0f, 8.0f, fg);
-            line(-31.0f, -33.0f, -18.0f, 16.0f, 8.0f, fg);
-            DrawTriangle(Vector2{-27.0f, -20.0f}, Vector2{-19.0f, 12.0f}, Vector2{36.0f, 12.0f}, fg);
-            DrawTriangle(Vector2{-27.0f, -20.0f}, Vector2{36.0f, 12.0f}, Vector2{44.0f, -20.0f}, fg);
-            dot(-10.0f, 32.0f, 9.0f, fg);
-            dot(28.0f, 32.0f, 9.0f, fg);
-            break;
-        case TileIcon::TAG:
-            DrawPoly(Vector2{-16.0f, 0.0f}, 3, 34.0f, 180.0f, fg);
-            box(-18.0f, -29.0f, 62.0f, 58.0f, 0.12f, fg);
-            dot(-22.0f, 0.0f, 8.0f, bg);
-            line(0.0f, -10.0f, 32.0f, -10.0f, 6.0f, bg);
-            line(0.0f, 9.0f, 22.0f, 9.0f, 6.0f, bg);
-            break;
-        case TileIcon::FLAG:
-            line(-34.0f, -44.0f, -34.0f, 46.0f, 8.0f, fg);
-            for (int y = 0; y < 4; ++y) {
-                for (int x = 0; x < 5; ++x) DrawRectangleRec(Rectangle{-30.0f + static_cast<float>(x) * 15.0f, -40.0f + static_cast<float>(y) * 13.0f, 15.0f, 13.0f}, (x + y) % 2 == 0 ? fg : bg);
-            }
-            break;
-        case TileIcon::DICE:
-            box(-38.0f, -38.0f, 76.0f, 76.0f, 0.22f, fg);
-            for (float x : {-19.0f, 19.0f}) {
-                dot(x, -19.0f, 8.0f, bg);
-                dot(x, 19.0f, 8.0f, bg);
-            }
-            dot(0.0f, 0.0f, 8.0f, bg);
-            break;
-        case TileIcon::ROAD:
-            DrawTriangle(Vector2{-10.0f, -42.0f}, Vector2{-44.0f, 42.0f}, Vector2{44.0f, 42.0f}, fg);
-            DrawTriangle(Vector2{-10.0f, -42.0f}, Vector2{44.0f, 42.0f}, Vector2{10.0f, -42.0f}, fg);
-            line(0.0f, -34.0f, 0.0f, -20.0f, 5.0f, bg);
-            line(0.0f, -8.0f, 0.0f, 10.0f, 7.0f, bg);
-            line(0.0f, 21.0f, 0.0f, 42.0f, 9.0f, bg);
-            break;
-        case TileIcon::CALENDAR:
-            box(-40.0f, -34.0f, 80.0f, 74.0f, 0.14f, fg);
-            line(-34.0f, -10.0f, 34.0f, -10.0f, 5.0f, bg);
-            line(-20.0f, -44.0f, -20.0f, -26.0f, 9.0f, fg);
-            line(20.0f, -44.0f, 20.0f, -26.0f, 9.0f, fg);
-            line(-14.0f, 14.0f, -3.0f, 25.0f, 8.0f, bg);
-            line(-3.0f, 25.0f, 18.0f, 3.0f, 8.0f, bg);
-            break;
-        case TileIcon::CLOCK:
-            DrawRing(Vector2{0.0f, 5.0f}, 29.0f, 38.0f, 0.0f, 360.0f, 36, fg);
-            line(0.0f, -46.0f, 0.0f, -32.0f, 10.0f, fg);
-            line(-10.0f, -46.0f, 10.0f, -46.0f, 7.0f, fg);
-            line(0.0f, 6.0f, 0.0f, -14.0f, 7.0f, fg);
-            line(0.0f, 6.0f, 14.0f, 12.0f, 7.0f, fg);
-            break;
-        case TileIcon::PISTON:
-            box(-22.0f, -44.0f, 44.0f, 34.0f, 0.14f, fg);
-            line(-22.0f, -33.0f, 22.0f, -33.0f, 4.0f, bg);
-            line(-22.0f, -25.0f, 22.0f, -25.0f, 4.0f, bg);
-            line(0.0f, -14.0f, 0.0f, 24.0f, 14.0f, fg);
-            dot(0.0f, 30.0f, 17.0f, fg);
-            dot(0.0f, 30.0f, 8.0f, bg);
-            break;
-        case TileIcon::BRAKE:
-            dot(0.0f, 0.0f, 42.0f, fg);
-            DrawRing(Vector2{0.0f, 0.0f}, 17.0f, 20.0f, 0.0f, 360.0f, 30, bg);
-            for (int i = 0; i < 10; ++i) {
-                const float a = static_cast<float>(i) * 0.6283185f;
-                dot(std::cos(a) * 30.0f, std::sin(a) * 30.0f, 3.6f, bg);
-            }
-            dot(0.0f, 0.0f, 6.0f, bg);
-            DrawRing(Vector2{0.0f, 0.0f}, 24.0f, 50.0f, 140.0f, 220.0f, 16, bg);
-            DrawRing(Vector2{0.0f, 0.0f}, 27.0f, 48.0f, 145.0f, 215.0f, 16, fg);
-            break;
-        case TileIcon::AXLE:
-            for (float s : {-1.0f, 1.0f}) {
-                box(s * 38.0f - 9.0f, -28.0f, 18.0f, 56.0f, 0.4f, fg);
-                line(0.0f, 0.0f, s * 32.0f, 0.0f, 9.0f, fg);
-            }
-            dot(0.0f, 0.0f, 16.0f, fg);
-            dot(0.0f, 0.0f, 6.0f, bg);
-            line(0.0f, -16.0f, 0.0f, -42.0f, 9.0f, fg);
-            break;
-        case TileIcon::TYRE:
-            dot(0.0f, 0.0f, 44.0f, fg);
-            dot(0.0f, 0.0f, 29.0f, bg);
-            for (int i = 0; i < 5; ++i) {
-                const float a = static_cast<float>(i) * 1.2566371f - 1.5707963f;
-                line(0.0f, 0.0f, std::cos(a) * 27.0f, std::sin(a) * 27.0f, 8.0f, fg);
-            }
-            dot(0.0f, 0.0f, 9.0f, fg);
-            break;
-        case TileIcon::WING:
-            line(-44.0f, -10.0f, 40.0f, -24.0f, 12.0f, fg);
-            line(-46.0f, -20.0f, -42.0f, 8.0f, 7.0f, fg);
-            line(41.0f, -34.0f, 45.0f, -6.0f, 7.0f, fg);
-            line(-16.0f, -12.0f, -10.0f, 28.0f, 8.0f, fg);
-            line(16.0f, -18.0f, 16.0f, 28.0f, 8.0f, fg);
-            line(-36.0f, 31.0f, 40.0f, 31.0f, 9.0f, fg);
-            break;
-        case TileIcon::GEARS:
-            Gear(Vector2{-14.0f, 10.0f}, 24.0f, 8, fg, bg);
-            Gear(Vector2{25.0f, -23.0f}, 15.0f, 7, fg, bg);
-            break;
-        case TileIcon::SLIDERS:
-            for (int i = 0; i < 3; ++i) {
-                const float y = -28.0f + static_cast<float>(i) * 28.0f;
-                const float knob[3] = {16.0f, -18.0f, 6.0f};
-                line(-42.0f, y, 42.0f, y, 7.0f, fg);
-                dot(knob[i], y, 13.0f, bg);
-                dot(knob[i], y, 9.5f, fg);
-            }
-            break;
-        case TileIcon::MAGIC:
-            line(-38.0f, 38.0f, 10.0f, -10.0f, 11.0f, fg);
-            for (const Vector2 c : {Vector2{24.0f, -24.0f}, Vector2{-12.0f, -34.0f}, Vector2{36.0f, 14.0f}}) {
-                const float r = c.y == -24.0f ? 21.0f : 11.0f;
-                line(c.x - r, c.y, c.x + r, c.y, r * 0.28f, fg);
-                line(c.x, c.y - r, c.x, c.y + r, r * 0.28f, fg);
-                line(c.x - r * 0.5f, c.y - r * 0.5f, c.x + r * 0.5f, c.y + r * 0.5f, r * 0.22f, fg);
-                line(c.x - r * 0.5f, c.y + r * 0.5f, c.x + r * 0.5f, c.y - r * 0.5f, r * 0.22f, fg);
-            }
-            break;
-        case TileIcon::DISK:
-            box(-38.0f, -38.0f, 76.0f, 76.0f, 0.12f, fg);
-            DrawRectangleRec(Rectangle{-20.0f, -38.0f, 40.0f, 24.0f}, bg);
-            DrawRectangleRec(Rectangle{5.0f, -34.0f, 9.0f, 16.0f}, fg);
-            DrawRectangleRec(Rectangle{-25.0f, 2.0f, 50.0f, 36.0f}, bg);
-            line(-16.0f, 14.0f, 16.0f, 14.0f, 5.0f, fg);
-            line(-16.0f, 26.0f, 16.0f, 26.0f, 5.0f, fg);
-            break;
-        case TileIcon::QUESTION:
-            dot(0.0f, 0.0f, 43.0f, fg);
-            DrawText("?", -MeasureText("?", 66) / 2, -33, 66, bg);
-            break;
-        case TileIcon::ARROW_DOWN:
-            line(0.0f, -42.0f, 0.0f, 4.0f, 16.0f, fg);
-            DrawTriangle(Vector2{-28.0f, -4.0f}, Vector2{0.0f, 26.0f}, Vector2{28.0f, -4.0f}, fg);
-            line(-38.0f, 40.0f, 38.0f, 40.0f, 9.0f, fg);
-            break;
-        case TileIcon::POWER:
-            DrawRing(Vector2{0.0f, 4.0f}, 27.0f, 37.0f, -50.0f, 230.0f, 34, fg);
-            line(0.0f, -44.0f, 0.0f, -2.0f, 10.0f, fg);
-            break;
-        case TileIcon::NONE: break;
-    }
-    rlPopMatrix();
+void DrawTileIcon(TileIcon icon, Vector2 centre, float size) {
+    static constexpr const char* kPictures[] = {"",         "ui_wrench",    "ui_brush", "ui_car",       "ui_gauge",  "ui_folder", "ui_bulb",  "ui_tag",  "ui_flag",  "ui_dice", "ui_road",     "ui_calendar",
+                                                "ui_clock", "internals_s2", "brakes_s2", "gearbox_s6_seq", "tires_s3", "ui_wing",   "eng_v8",   "ui_sliders", "ui_magic", "ui_disk", "ui_question", "ui_down", "ui_power"};
+    DrawIconArt(kPictures[static_cast<size_t>(icon)], Rectangle{centre.x - size * 0.5f, centre.y - size * 0.5f, size, size});
 }
 
 void DrawSlanted(Rectangle r, float slant, Color c) {
@@ -298,8 +97,8 @@ void DrawTileFront(const Tile& t, bool focused, float time) {
     } else if (row) {
         float x = r.x + 16.0f;
         if (t.icon != TileIcon::NONE) {
-            const float s = std::min(46.0f, r.height - 22.0f);
-            DrawTileIcon(t.icon, Vector2{x + s * 0.5f, r.y + r.height * 0.5f}, s, focused ? tile::kAmber : ink, Lit(t.color, 0.8f));
+            const float s = std::min(68.0f, r.height - 12.0f);
+            DrawTileIcon(t.icon, Vector2{x + s * 0.5f, r.y + r.height * 0.5f}, s);
             x += s + 15.0f;
         }
         const float room = r.x + r.width - 14.0f - x;
@@ -307,13 +106,14 @@ void DrawTileFront(const Tile& t, bool focused, float time) {
         DrawTextFit(lines.front(), x, r.y + r.height * 0.5f - (two ? 21.0f : 11.0f), 22, room, ink);
         if (two) DrawTextFit(t.hint, x, r.y + r.height * 0.5f + 6.0f, 14, room, Color{198, 210, 230, 255});
     } else {
-        const float s = big ? 78.0f : std::min(52.0f, r.height * 0.36f);
-        const Vector2 at{r.x + 20.0f + s * 0.5f, r.y + 18.0f + s * 0.5f};
-        if (t.icon != TileIcon::NONE) DrawTileIcon(t.icon, at, s, focused ? tile::kAmber : ink, Lit(t.color, focused ? 1.28f : 1.0f));
         const int size = big ? 32 : 23;
         const float step = big ? 32.0f : 24.0f;
         const float hint_h = t.hint.empty() ? 0.0f : (big ? 46.0f : 22.0f);
-        float y = r.y + r.height - 14.0f - hint_h - step * static_cast<float>(lines.size());
+        const float text_top = r.height - 14.0f - hint_h - step * static_cast<float>(lines.size());
+        const float s = std::min(big ? 118.0f : 64.0f, text_top - 18.0f);
+        const Vector2 at{r.x + 16.0f + s * 0.5f, r.y + 14.0f + s * 0.5f};
+        if (t.icon != TileIcon::NONE) DrawTileIcon(t.icon, at, s);
+        float y = r.y + text_top;
         for (const std::string& l : lines) {
             DrawTextFit(l, r.x + 20.0f, y, size, inner - 6.0f, ink);
             y += step;
@@ -331,6 +131,13 @@ void DrawTileFront(const Tile& t, bool focused, float time) {
     } else {
         DrawRectangleLinesEx(r, 1.0f, Color{255, 255, 255, 26});
     }
+}
+
+void DrawOwnedTick(Vector2 c) {
+    DrawCircleV(c, 11.0f, Color{8, 12, 14, 220});
+    DrawCircleV(c, 9.5f, Color{38, 176, 88, 255});
+    DrawLineEx(Vector2{c.x - 4.8f, c.y + 0.2f}, Vector2{c.x - 1.2f, c.y + 4.0f}, 2.8f, RAYWHITE);
+    DrawLineEx(Vector2{c.x - 1.9f, c.y + 4.2f}, Vector2{c.x + 5.2f, c.y - 4.0f}, 2.8f, RAYWHITE);
 }
 
 }  // namespace drag

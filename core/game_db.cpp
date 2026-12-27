@@ -336,7 +336,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             }
         }
 
-        // 2c. Vinyl catalogue and the ready-made colours
+        // 2c. Vinyl catalogue, icons and the ready-made colours
         {
             nlohmann::json j;
             if (!load_json_doc("vinyls.json", j)) return false;
@@ -348,6 +348,11 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 vinyls_.shapes.push_back(VinylShapeDef{js.at("id").get<std::string>(), js.at("name").get<std::string>(), js.at("category").get<std::string>(),
                                                        js.at("cell").get<int>(), js.at("width_m").get<float>(), js.at("height_m").get<float>()});
             }
+            nlohmann::json ji;
+            if (!load_json_doc("icons.json", ji)) return false;
+            icons_.cell = ji.at("cell").get<int>();
+            icons_.columns = ji.at("columns").get<int>();
+            for (const auto& name : ji.at("icons")) icons_.index.emplace(name.get<std::string>(), static_cast<int>(icons_.index.size()));
             nlohmann::json jp;
             if (!load_json_doc("palette.json", jp)) return false;
             for (const auto& c : jp.at("colors")) palette_.push_back(NamedColor{c.at("name").get<std::string>(), ParseRGBArray(c.at("rgb"))});

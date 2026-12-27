@@ -119,7 +119,7 @@ void UiScreens::DrawRimPicker(const GameDatabase& db, OwnedCar& car, const Owned
         const int style = (vp.style_index == 0 && cdef != nullptr) ? ArtRimForCar(cdef->number) : vp.style_index;
         CarRenderer::DrawWheelShowcase(Vector2{box.x + box.width * 0.5f, box.y + box.height * 0.5f}, box.width * 0.43f, 0.72f, style,
                                        style >= kFirstArtRim ? Color{255, 255, 255, 0} : Color{196, 200, 208, 255}, Color{70, 74, 84, 255}, 0.0f, false);
-        if (owned) DrawCircleV(Vector2{box.x + box.width - 10.0f, box.y + 10.0f}, 5.0f, Color{80, 235, 130, 255});
+        if (owned) DrawOwnedTick(Vector2{box.x + 13.0f, box.y + 13.0f});
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), box)) rim_cursor_ = k;
     }
     if (rim_cursor_ != before) audio.TriggerUiClick();

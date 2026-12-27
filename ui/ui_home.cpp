@@ -387,7 +387,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 DrawRectangleRec(Rectangle{r.x + 20.0f + cell * static_cast<float>(i), r.y + 92.0f, cell - 4.0f, 6.0f}, static_cast<int>(i) < beaten ? Color{92, 226, 134, 255} : Color{255, 255, 255, 60});
             }
         } else {
-            DrawTileIcon(TileIcon::DISK, Vector2{r.x + 92.0f, r.y + 104.0f}, 104.0f, Color{226, 234, 250, 255}, Color{24, 28, 38, 255});
+            DrawTileIcon(TileIcon::DISK, Vector2{r.x + 92.0f, r.y + 112.0f}, 150.0f);
             const std::string lines[5] = {"Dinheiro: " + FormatMoney(save.money), TextFormat("Carros: %zu", save.garage.size()), TextFormat("Vitórias: %d", save.total_wins), TextFormat("Derrotas: %d", save.total_losses),
                                           TextFormat("Pink slips ganhos: %d", save.pinkslips_won)};
             for (int i = 0; i < 5; ++i) DrawTextFit(lines[i], r.x + 176.0f, r.y + 44.0f + static_cast<float>(i) * 31.0f, 22, r.width - 200.0f, i == 0 ? Color{108, 242, 146, 255} : Color{226, 234, 248, 255});
@@ -440,7 +440,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
     };
     DrawRibbon(cdef != nullptr ? cdef->name : std::string(), kLeftX, 66.0f, 36.0f);
     add(Middle(), "MECÂNICA", "Escolhe as peças uma a uma", TileIcon::NONE, tile::kRed, MenuAction::MECH, true);
-    add(LeftTile(0), "MELHORIA\nAUTOMÁTICA", "Escolhes a classe, o jogo escolhe as peças", TileIcon::MAGIC, tile::kCoal, MenuAction::AUTO_UPGRADE);
+    add(LeftTile(0), "MELHORIA\nAUTOMÁTICA", "Sobe ou desce de classe, o jogo escolhe as peças", TileIcon::MAGIC, tile::kCoal, MenuAction::AUTO_UPGRADE);
     add(LeftTile(1), "KITS E\nCARROÇARIA", "Para-choques, capô, aileron e interior", TileIcon::WING, tile::kSteel, MenuAction::BODYKITS);
     const std::vector<Rectangle> rows = RightColumn({2.0f, 1, 1, 1});
     add(rows[0], "AFINAÇÃO", "Caixa, motor, chassis e luzes de mudança", TileIcon::SLIDERS, tile::kGreen, MenuAction::TUNING);

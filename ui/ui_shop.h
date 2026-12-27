@@ -14,19 +14,27 @@ namespace drag {
 void RenderDraftCheckoutUi(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, OwnedCar& saved_car, OwnedCar& draft_car, bool& show_cart_modal, bool& exit_to_garage,
                            EngineAudioSynth& audio, std::string& out_toast, Color& out_toast_col, const InputState& in, int sw, int sh);
 
-// Picks parts one by one, always the one that gives more for the money, up to the limit of a class. One step per frame
+// The six numbers of a car (speed, grip off the line, shifts...) in one line of text
+void DrawRatingsLine(const GameDatabase& db, const OwnedCar& car, float x, float y, float width, bool dim);
+
+// Picks parts one by one, always the one that gives more for the money, up to the limit of a class. If the car is already
+// over that limit it takes parts off first, and then it only uses what the player has. One step per frame
 struct AutoBuild {
     OwnedCar saved;
     OwnedCar draft;
     int limit_index = 0;
     long long money = 0;
     int steps = 0;
+    bool lowering = false;       // still over the limit
     bool working = false;
     bool done = false;
     bool short_of_money = false;
 
-    void Start(const OwnedCar& car, int limit, long long budget);
+    void Start(const OwnedCar& car, int index, int limit, long long budget);
     void Step(const GameDatabase& db);
+
+private:
+    void StepDown(const GameDatabase& db);
 };
 
 }  // namespace drag

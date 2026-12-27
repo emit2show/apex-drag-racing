@@ -85,6 +85,9 @@ private:
     int last_stick_x_ = 0;
     int last_stick_y_ = 0;
     bool race_touch_active_ = false;
+    bool touch_mode_ = false;       // the last thing used was the screen, not the gamepad
+    int last_touch_count_ = 0;
+    Vector2 last_finger_{0.0f, 0.0f};
     bool prev_touch_shift_up_ = false;
     bool prev_touch_shift_down_ = false;
     bool prev_touch_stage_ = false;
