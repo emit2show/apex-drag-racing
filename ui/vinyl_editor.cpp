@@ -260,9 +260,10 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
     DrawText("ESCOLHE O VINIL", static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, Color{250, 210, 60, 255});
     const char* hint = in.using_gamepad ? "[L] / [R] categoria" : "";
     DrawText(hint, static_cast<int>(panel.x + panel.width - 18.0f - MeasureText(hint, 15)), static_cast<int>(panel.y + 18), 15, Color{150, 164, 190, 255});
-    const float tw = (panel.width - 28.0f) / 3.0f;
+    const int per_row = (categories + 1) / 2;
+    const float tw = (panel.width - 28.0f) / static_cast<float>(per_row);
     for (int i = 0; i < categories; ++i) {
-        const Rectangle r{panel.x + 14.0f + tw * static_cast<float>(i % 3), panel.y + 44.0f + 36.0f * static_cast<float>(i / 3), tw - 6.0f, 31.0f};
+        const Rectangle r{panel.x + 14.0f + tw * static_cast<float>(i % per_row), panel.y + 44.0f + 36.0f * static_cast<float>(i / per_row), tw - 6.0f, 31.0f};
         if (DrawInteractiveButton(r, catalog.categories[static_cast<size_t>(i)].second.c_str(), i == category_)) category_ = i;
     }
     if (category_ != before) {

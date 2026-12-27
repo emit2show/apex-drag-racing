@@ -128,10 +128,23 @@ void UiScreens::DrawHudEditor(const GameDatabase& db, const OwnedCar& car, Playe
     if (hud_piece_ == 1) l.lights_on = true;
     const Rectangle boxes[3] = {l.gauge, l.lights, l.cam};
 
-    // ---- The panel stays on the half that is free --------------------------------------------------------------------------
-    const float middle = boxes[hud_piece_].y + boxes[hud_piece_].height * 0.5f;
-    if (!hud_drag_) hud_panel_low_ = middle < static_cast<float>(sh) * 0.5f;
-    const Rectangle panel{150.0f, hud_panel_low_ ? static_cast<float>(sh) - 232.0f : 12.0f, 980.0f, 220.0f};
+    // ---- The panel goes where it covers the least ----------------------------------------------------------------------------
+    if (!hud_drag_) {
+        float least = 1.0e9f;
+        for (const float y : {12.0f, (static_cast<float>(sh) - 220.0f) * 0.5f, static_cast<float>(sh) - 232.0f}) {
+            float hidden = 0.0f;
+            for (int i = 0; i < 3; ++i) {
+                const Rectangle over = GetCollisionRec(Rectangle{150.0f, y, 980.0f, 220.0f}, boxes[i]);
+                // The one in hand counts more, and the small ones as much as the big one
+                hidden += over.width * over.height / std::max(1.0f, boxes[i].width * boxes[i].height) * (i == hud_piece_ ? 4.0f : (i == 0 || l.lights_on ? 1.5f : 0.5f));
+            }
+            if (hidden < least - 0.02f) {
+                least = hidden;
+                hud_panel_y_ = y;
+            }
+        }
+    }
+    const Rectangle panel{150.0f, hud_panel_y_, 980.0f, 220.0f};
 
     // ---- Moving ------------------------------------------------------------------------------------------------------------
     const Vector2 mouse = GetMousePosition();

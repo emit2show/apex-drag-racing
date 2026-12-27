@@ -326,7 +326,7 @@ private:
     bool edit_hud_ = false;         // placing the gauge and its lights
     int hud_piece_ = 0;             // 0 gauge, 1 lights, 2 VTEC
     bool hud_drag_ = false;
-    bool hud_panel_low_ = false;
+    float hud_panel_y_ = 12.0f;
 
     // Lets the player hear a car that stands still: idle, and up to the limiter with the throttle
     void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
