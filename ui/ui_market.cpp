@@ -116,16 +116,20 @@ void UiScreens::FillMarket(const GameDatabase& db, const PlayerSaveData& save) {
     for (const CarDef& c : db.Cars()) {
         const float price = static_cast<float>(c.price);
         if (price < reach * 3.0f && price > reach * 0.10f) pool.push_back(&c);
-        if (price < reach * 4.0f && price > reach * 0.60f) wrecks.push_back(&c);
+        if (price < reach * 4.0f && price > reach * 0.40f) wrecks.push_back(&c);
     }
     static const char* const kCategories[] = {"intake", "exhaust", "camshaft", "ecu", "weight_reduction", "brakes", "clutch", "tires", "intercooler", "suspension", "differential", "internals"};
     static std::string OwnedCar::*const kParts[] = {&OwnedCar::intake_id, &OwnedCar::exhaust_id, &OwnedCar::camshaft_id, &OwnedCar::ecu_id, &OwnedCar::weight_id, &OwnedCar::brakes_id, &OwnedCar::clutch_id,
                                                     &OwnedCar::tires_id, &OwnedCar::intercooler_id, &OwnedCar::suspension_id, &OwnedCar::diff_id, &OwnedCar::internals_id};
+    // Whoever is starting finds cars with a part or two, not whole builds
+    const int most_level = std::min(3, 1 + best / 3);
     for (int n = 0; n < kOffers; ++n) {
         const bool wreck = n >= kOffers - kWrecks;
         if (wreck) pool.swap(wrecks);
         if (pool.empty()) break;
-        const size_t pick = Roll(x) % pool.size();
+        // Every other one is among the cheapest, so there is always something within reach
+        std::sort(pool.begin(), pool.end(), [](const CarDef* a, const CarDef* b) { return a->price != b->price ? a->price < b->price : a->id < b->id; });
+        const size_t pick = Roll(x) % (n % 2 == 0 ? std::max<size_t>(1, pool.size() / 4) : pool.size());
         const CarDef& def = *pool[pick];
         pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(pick));
         if (wreck) {
@@ -136,8 +140,8 @@ void UiScreens::FillMarket(const GameDatabase& db, const PlayerSaveData& save) {
         u.key = key + "/" + std::to_string(n);
         u.car = db.CreateStockOwnedCar(def, 0);
         // Between a couple of parts and a whole build
-        const int level = 1 + static_cast<int>(Roll(x) % 3u);
-        const int chance = 25 + static_cast<int>(Roll(x) % 45u);
+        const int level = 1 + static_cast<int>(Roll(x) % static_cast<uint32_t>(most_level));
+        const int chance = most_level == 1 ? 6 + static_cast<int>(Roll(x) % 16u) : 25 + static_cast<int>(Roll(x) % 45u);
         for (size_t i = 0; i < std::size(kCategories); ++i) {
             if (static_cast<int>(Roll(x) % 100u) >= chance) continue;
             const MechPartDef* fitted = db.FindMechPart(u.car.*kParts[i]);
@@ -148,7 +152,7 @@ void UiScreens::FillMarket(const GameDatabase& db, const PlayerSaveData& save) {
                 }
             }
         }
-        if (Roll(x) % 100u < 30u) {
+        if (Roll(x) % 100u < (most_level == 1 ? 8u : 30u)) {
             static const char* const kTurbos[] = {"fi_single_street", "fi_twin_street", "fi_sc_roots", "fi_single_sport"};
             u.car.fi_id = kTurbos[Roll(x) % (level > 1 ? 4u : 3u)];
             const ComputedCarStats st = db.ComputeCarStats(u.car);
