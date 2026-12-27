@@ -25,6 +25,49 @@ RGBAColor JsonToColor(const nlohmann::json& j, RGBAColor fallback = RGBAColor{18
     return c;
 }
 
+nlohmann::json VinylsToJson(const std::vector<VinylLayer>& layers) {
+    nlohmann::json out = nlohmann::json::array();
+    for (const VinylLayer& vl : layers) {
+        nlohmann::json jv;
+        jv["shape"] = vl.shape;
+        jv["mirrored"] = vl.mirrored;
+        jv["erase"] = vl.erase;
+        jv["pos_x"] = vl.pos_x;
+        jv["pos_y"] = vl.pos_y;
+        jv["scale_x"] = vl.scale_x;
+        jv["scale_y"] = vl.scale_y;
+        jv["rotation_deg"] = vl.rotation_deg;
+        jv["color"] = ColorToJson(vl.color);
+        out.push_back(jv);
+    }
+    return out;
+}
+
+std::vector<VinylLayer> JsonToVinyls(const nlohmann::json& list) {
+    std::vector<VinylLayer> out;
+    for (const auto& jv : list) {
+        VinylLayer vl;
+        const auto shape = jv.find("shape");
+        if (shape != jv.end() && shape->is_number_integer()) {
+            // The first eight vinyls, from before the catalogue
+            static const char* const kOld[8] = {"bar", "twin", "bolt", "tribal_a", "numberdisc", "checker", "sun", "chevrons"};
+            vl.shape = kOld[std::clamp(shape->get<int>(), 0, 7)];
+        } else {
+            vl.shape = jv.value("shape", std::string("bar"));
+        }
+        vl.mirrored = jv.value("mirrored", false);
+        vl.erase = jv.value("erase", false);
+        vl.pos_x = jv.value("pos_x", 0.5f);
+        vl.pos_y = jv.value("pos_y", 0.42f);
+        vl.scale_x = jv.value("scale_x", 0.35f);
+        vl.scale_y = jv.value("scale_y", 0.16f);
+        vl.rotation_deg = jv.value("rotation_deg", 0.0f);
+        if (jv.contains("color")) vl.color = JsonToColor(jv["color"], vl.color);
+        out.push_back(vl);
+    }
+    return out;
+}
+
 bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_uid, OwnedCar& oc) {
     std::string cid = jc.value("car_id", "");
     const CarDef* cdef = db.FindCar(cid);
@@ -69,28 +112,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.neon_enabled = jc.value("neon_enabled", false);
     if (jc.contains("neon_color")) oc.neon_color = JsonToColor(jc["neon_color"], oc.neon_color);
 
-    if (jc.contains("vinyls") && jc["vinyls"].is_array()) {
-        oc.vinyls.clear();
-        for (const auto& jv : jc["vinyls"]) {
-            VinylLayer vl;
-            const auto shape = jv.find("shape");
-            if (shape != jv.end() && shape->is_number_integer()) {
-                // The first eight vinyls, from before the catalogue
-                static const char* const kOld[8] = {"bar", "twin", "bolt", "tribal_a", "numberdisc", "checker", "sun", "chevrons"};
-                vl.shape = kOld[std::clamp(shape->get<int>(), 0, 7)];
-            } else {
-                vl.shape = jv.value("shape", std::string("bar"));
-            }
-            vl.mirrored = jv.value("mirrored", false);
-            vl.pos_x = jv.value("pos_x", 0.5f);
-            vl.pos_y = jv.value("pos_y", 0.42f);
-            vl.scale_x = jv.value("scale_x", 0.35f);
-            vl.scale_y = jv.value("scale_y", 0.16f);
-            vl.rotation_deg = jv.value("rotation_deg", 0.0f);
-            if (jv.contains("color")) vl.color = JsonToColor(jv["color"], vl.color);
-            oc.vinyls.push_back(vl);
-        }
-    }
+    if (const auto jv = jc.find("vinyls"); jv != jc.end() && jv->is_array()) oc.vinyls = JsonToVinyls(*jv);
 
     if (jc.contains("tuning")) {
         const auto& jt = jc["tuning"];
@@ -199,19 +221,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["neon_enabled"] = oc.neon_enabled;
     jc["neon_color"] = ColorToJson(oc.neon_color);
 
-    jc["vinyls"] = nlohmann::json::array();
-    for (const auto& vl : oc.vinyls) {
-        nlohmann::json jv;
-        jv["shape"] = vl.shape;
-        jv["mirrored"] = vl.mirrored;
-        jv["pos_x"] = vl.pos_x;
-        jv["pos_y"] = vl.pos_y;
-        jv["scale_x"] = vl.scale_x;
-        jv["scale_y"] = vl.scale_y;
-        jv["rotation_deg"] = vl.rotation_deg;
-        jv["color"] = ColorToJson(vl.color);
-        jc["vinyls"].push_back(jv);
-    }
+    jc["vinyls"] = VinylsToJson(oc.vinyls);
 
     nlohmann::json jt;
     jt["gear_ratios"] = oc.tuning.gear_ratios;
@@ -498,6 +508,19 @@ bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out
         if (const auto jl = j.find("liveries"); jl != j.end() && jl->is_array()) {
             for (const auto& l : *jl) loaded.liveries.insert(l.get<std::string>());
         }
+        if (const auto jl = j.find("own_liveries"); jl != j.end() && jl->is_array()) {
+            for (const auto& jp : *jl) {
+                LiveryDef l;
+                l.id = "own";
+                l.name = jp.value("name", std::string("Pintura"));
+                l.free = true;
+                if (jp.contains("color")) l.paint = JsonToColor(jp["color"]);
+                if (jp.contains("pearl")) l.pearl = JsonToColor(jp["pearl"]);
+                l.finish = static_cast<PaintFinish>(std::clamp(jp.value("finish", 1), 0, 3));
+                if (jp.contains("vinyls") && jp["vinyls"].is_array()) l.layers = JsonToVinyls(jp["vinyls"]);
+                loaded.own_liveries.push_back(std::move(l));
+            }
+        }
         if (j.contains("defeated_rivals") && j["defeated_rivals"].is_array()) {
             for (const auto& r : j["defeated_rivals"]) {
                 loaded.defeated_rivals.insert(r.get<std::string>());
@@ -572,6 +595,10 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
                     {"gauge", spot(h.gauge)}, {"lights", spot(h.lights)}, {"cam", spot(h.cam)}, {"colors", nlohmann::json::array()}};
         for (const HudColors& c : h.colors) j["hud"]["colors"].push_back({c.ink, c.accent, c.face});
         j["liveries"] = save_data.liveries;
+        j["own_liveries"] = nlohmann::json::array();
+        for (const LiveryDef& l : save_data.own_liveries) {
+            j["own_liveries"].push_back({{"name", l.name}, {"color", ColorToJson(l.paint)}, {"pearl", ColorToJson(l.pearl)}, {"finish", static_cast<int>(l.finish)}, {"vinyls", VinylsToJson(l.layers)}});
+        }
         j["defeated_rivals"] = nlohmann::json::array();
         for (const auto& r : save_data.defeated_rivals) {
             j["defeated_rivals"].push_back(r);

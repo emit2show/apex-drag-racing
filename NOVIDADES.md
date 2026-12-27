@@ -1,7 +1,9 @@
 **Novo na V0.7.1**
 
 - 20 pinturas completas livres, sem teres de ganhar a ninguém: Pintura e Design, Vinis, Pinturas completas
-- 10 vinis novos na categoria Laterais: gráficos grandes, da roda de trás à da frente
+- 24 vinis novos: 10 laterais, da roda de trás à da frente, e 14 autocolantes de marcas inventadas
+- Borracha: qualquer vinil pode apagar os que estão por baixo e deixar ver a pintura do carro
+- Minhas pinturas: guarda até 20 e põe-nas noutros carros
 - As categorias do catálogo de vinis voltam a caber todas no ecrã
 - No editor de posições, o painel já não tapa o velocímetro
 

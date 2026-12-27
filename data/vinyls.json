@@ -1,7 +1,7 @@
 {
  "cell": 160,
  "columns": 12,
- "rows": 12,
+ "rows": 13,
  "margin": 9,
  "categories": [
   {
@@ -31,6 +31,10 @@
   {
    "id": "icons",
    "name": "Ícones"
+  },
+  {
+   "id": "stickers",
+   "name": "Autocolantes"
   },
   {
    "id": "text",
@@ -855,10 +859,122 @@
    "height_m": 0.56
   },
   {
+   "id": "st_octana",
+   "name": "Octana Cem",
+   "category": "stickers",
+   "cell": 102,
+   "width_m": 0.95,
+   "height_m": 0.26
+  },
+  {
+   "id": "st_mola",
+   "name": "Mola Baixa",
+   "category": "stickers",
+   "cell": 103,
+   "width_m": 0.9,
+   "height_m": 0.24
+  },
+  {
+   "id": "st_faisca",
+   "name": "Faísca",
+   "category": "stickers",
+   "cell": 104,
+   "width_m": 0.7,
+   "height_m": 0.28
+  },
+  {
+   "id": "st_raposa",
+   "name": "Raposa Pneus",
+   "category": "stickers",
+   "cell": 105,
+   "width_m": 0.9,
+   "height_m": 0.3
+  },
+  {
+   "id": "st_norte",
+   "name": "Turbo Norte",
+   "category": "stickers",
+   "cell": 106,
+   "width_m": 0.6,
+   "height_m": 0.44
+  },
+  {
+   "id": "st_oficina",
+   "name": "Oficina 9",
+   "category": "stickers",
+   "cell": 107,
+   "width_m": 0.62,
+   "height_m": 0.34
+  },
+  {
+   "id": "st_barras",
+   "name": "Código de barras",
+   "category": "stickers",
+   "cell": 108,
+   "width_m": 0.46,
+   "height_m": 0.28
+  },
+  {
+   "id": "st_aviso",
+   "name": "Aviso",
+   "category": "stickers",
+   "cell": 109,
+   "width_m": 0.34,
+   "height_m": 0.4
+  },
+  {
+   "id": "st_reboque",
+   "name": "Gancho de reboque",
+   "category": "stickers",
+   "cell": 110,
+   "width_m": 0.3,
+   "height_m": 0.26
+  },
+  {
+   "id": "st_corte",
+   "name": "Corta-corrente",
+   "category": "stickers",
+   "cell": 111,
+   "width_m": 0.3,
+   "height_m": 0.36
+  },
+  {
+   "id": "st_devagar",
+   "name": "Baixo e Devagar",
+   "category": "stickers",
+   "cell": 112,
+   "width_m": 0.85,
+   "height_m": 0.22
+  },
+  {
+   "id": "st_clube",
+   "name": "Clube da Reta",
+   "category": "stickers",
+   "cell": 113,
+   "width_m": 0.56,
+   "height_m": 0.42
+  },
+  {
+   "id": "st_fita",
+   "name": "Fita de ferramenta",
+   "category": "stickers",
+   "cell": 114,
+   "width_m": 0.5,
+   "height_m": 0.3
+  },
+  {
+   "id": "st_equipa",
+   "name": "Equipa Madrugada",
+   "category": "stickers",
+   "cell": 115,
+   "width_m": 1.0,
+   "height_m": 0.24
+  },
+  {
    "id": "char_0",
    "name": "0",
    "category": "text",
-   "cell": 102,
+   "cell": 116,
    "width_m": 0.229,
    "height_m": 0.4
   },
@@ -866,7 +982,7 @@
    "id": "char_1",
    "name": "1",
    "category": "text",
-   "cell": 103,
+   "cell": 117,
    "width_m": 0.13,
    "height_m": 0.4
   },
@@ -874,7 +990,7 @@
    "id": "char_2",
    "name": "2",
    "category": "text",
-   "cell": 104,
+   "cell": 118,
    "width_m": 0.234,
    "height_m": 0.4
   },
@@ -882,7 +998,7 @@
    "id": "char_3",
    "name": "3",
    "category": "text",
-   "cell": 105,
+   "cell": 119,
    "width_m": 0.224,
    "height_m": 0.4
   },
@@ -890,7 +1006,7 @@
    "id": "char_4",
    "name": "4",
    "category": "text",
-   "cell": 106,
+   "cell": 120,
    "width_m": 0.262,
    "height_m": 0.4
   },
@@ -898,7 +1014,7 @@
    "id": "char_5",
    "name": "5",
    "category": "text",
-   "cell": 107,
+   "cell": 121,
    "width_m": 0.225,
    "height_m": 0.4
   },
@@ -906,7 +1022,7 @@
    "id": "char_6",
    "name": "6",
    "category": "text",
-   "cell": 108,
+   "cell": 122,
    "width_m": 0.223,
    "height_m": 0.4
   },
@@ -914,7 +1030,7 @@
    "id": "char_7",
    "name": "7",
    "category": "text",
-   "cell": 109,
+   "cell": 123,
    "width_m": 0.229,
    "height_m": 0.4
   },
@@ -922,7 +1038,7 @@
    "id": "char_8",
    "name": "8",
    "category": "text",
-   "cell": 110,
+   "cell": 124,
    "width_m": 0.222,
    "height_m": 0.4
   },
@@ -930,7 +1046,7 @@
    "id": "char_9",
    "name": "9",
    "category": "text",
-   "cell": 111,
+   "cell": 125,
    "width_m": 0.222,
    "height_m": 0.4
   },
@@ -938,7 +1054,7 @@
    "id": "char_A",
    "name": "A",
    "category": "text",
-   "cell": 112,
+   "cell": 126,
    "width_m": 0.289,
    "height_m": 0.4
   },
@@ -946,7 +1062,7 @@
    "id": "char_B",
    "name": "B",
    "category": "text",
-   "cell": 113,
+   "cell": 127,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -954,7 +1070,7 @@
    "id": "char_C",
    "name": "C",
    "category": "text",
-   "cell": 114,
+   "cell": 128,
    "width_m": 0.245,
    "height_m": 0.4
   },
@@ -962,7 +1078,7 @@
    "id": "char_D",
    "name": "D",
    "category": "text",
-   "cell": 115,
+   "cell": 129,
    "width_m": 0.246,
    "height_m": 0.4
   },
@@ -970,7 +1086,7 @@
    "id": "char_E",
    "name": "E",
    "category": "text",
-   "cell": 116,
+   "cell": 130,
    "width_m": 0.233,
    "height_m": 0.4
   },
@@ -978,7 +1094,7 @@
    "id": "char_F",
    "name": "F",
    "category": "text",
-   "cell": 117,
+   "cell": 131,
    "width_m": 0.233,
    "height_m": 0.4
   },
@@ -986,7 +1102,7 @@
    "id": "char_G",
    "name": "G",
    "category": "text",
-   "cell": 118,
+   "cell": 132,
    "width_m": 0.245,
    "height_m": 0.4
   },
@@ -994,7 +1110,7 @@
    "id": "char_H",
    "name": "H",
    "category": "text",
-   "cell": 119,
+   "cell": 133,
    "width_m": 0.246,
    "height_m": 0.4
   },
@@ -1002,7 +1118,7 @@
    "id": "char_I",
    "name": "I",
    "category": "text",
-   "cell": 120,
+   "cell": 134,
    "width_m": 0.065,
    "height_m": 0.4
   },
@@ -1010,7 +1126,7 @@
    "id": "char_J",
    "name": "J",
    "category": "text",
-   "cell": 121,
+   "cell": 135,
    "width_m": 0.241,
    "height_m": 0.4
   },
@@ -1018,7 +1134,7 @@
    "id": "char_K",
    "name": "K",
    "category": "text",
-   "cell": 122,
+   "cell": 136,
    "width_m": 0.265,
    "height_m": 0.4
   },
@@ -1026,7 +1142,7 @@
    "id": "char_L",
    "name": "L",
    "category": "text",
-   "cell": 123,
+   "cell": 137,
    "width_m": 0.231,
    "height_m": 0.4
   },
@@ -1034,7 +1150,7 @@
    "id": "char_M",
    "name": "M",
    "category": "text",
-   "cell": 124,
+   "cell": 138,
    "width_m": 0.287,
    "height_m": 0.4
   },
@@ -1042,7 +1158,7 @@
    "id": "char_N",
    "name": "N",
    "category": "text",
-   "cell": 125,
+   "cell": 139,
    "width_m": 0.263,
    "height_m": 0.4
   },
@@ -1050,7 +1166,7 @@
    "id": "char_O",
    "name": "O",
    "category": "text",
-   "cell": 126,
+   "cell": 140,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -1058,7 +1174,7 @@
    "id": "char_P",
    "name": "P",
    "category": "text",
-   "cell": 127,
+   "cell": 141,
    "width_m": 0.25,
    "height_m": 0.4
   },
@@ -1066,7 +1182,7 @@
    "id": "char_Q",
    "name": "Q",
    "category": "text",
-   "cell": 128,
+   "cell": 142,
    "width_m": 0.211,
    "height_m": 0.4
   },
@@ -1074,7 +1190,7 @@
    "id": "char_R",
    "name": "R",
    "category": "text",
-   "cell": 129,
+   "cell": 143,
    "width_m": 0.25,
    "height_m": 0.4
   },
@@ -1082,7 +1198,7 @@
    "id": "char_S",
    "name": "S",
    "category": "text",
-   "cell": 130,
+   "cell": 144,
    "width_m": 0.244,
    "height_m": 0.4
   },
@@ -1090,7 +1206,7 @@
    "id": "char_T",
    "name": "T",
    "category": "text",
-   "cell": 131,
+   "cell": 145,
    "width_m": 0.258,
    "height_m": 0.4
   },
@@ -1098,7 +1214,7 @@
    "id": "char_U",
    "name": "U",
    "category": "text",
-   "cell": 132,
+   "cell": 146,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -1106,7 +1222,7 @@
    "id": "char_V",
    "name": "V",
    "category": "text",
-   "cell": 133,
+   "cell": 147,
    "width_m": 0.275,
    "height_m": 0.4
   },
@@ -1114,7 +1230,7 @@
    "id": "char_W",
    "name": "W",
    "category": "text",
-   "cell": 134,
+   "cell": 148,
    "width_m": 0.412,
    "height_m": 0.4
   },
@@ -1122,7 +1238,7 @@
    "id": "char_X",
    "name": "X",
    "category": "text",
-   "cell": 135,
+   "cell": 149,
    "width_m": 0.271,
    "height_m": 0.4
   },
@@ -1130,7 +1246,7 @@
    "id": "char_Y",
    "name": "Y",
    "category": "text",
-   "cell": 136,
+   "cell": 150,
    "width_m": 0.265,
    "height_m": 0.4
   },
@@ -1138,7 +1254,7 @@
    "id": "char_Z",
    "name": "Z",
    "category": "text",
-   "cell": 137,
+   "cell": 151,
    "width_m": 0.234,
    "height_m": 0.4
   }

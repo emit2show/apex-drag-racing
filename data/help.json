@@ -36,6 +36,10 @@
           "text": "Em Opções, Velocímetro: 21 à escolha, de ponteiro, digitais, projetados no vidro e experimentais. Cada um guarda as suas cores: números, ponteiro e fundo.\nEm Posição, tamanho e luzes mudas de sítio o velocímetro, as luzes de rotação e a luz do VTEC, com o dedo ou com o analógico esquerdo.\nAs luzes têm quatro formas e seis combinações de cores. Em Verde: muda já, passas quando ficam todas verdes. Em Competição enchem de verde a vermelho e passas quando ficam todas azuis. Se piscarem, já vais tarde.\nO que o velocímetro já mostra, como o nitro ou a temperatura, deixa de aparecer na barra de baixo."
         },
         {
+          "title": "Vinis, borracha e pinturas",
+          "text": "Em Pintura e Design, Vinis: cada carro leva até 40 camadas, e a de cima fica à frente.\nBorracha: escolhe uma forma e carrega em Usar para apagar. Ela recorta todos os vinis que estão por baixo e deixa ver a pintura do carro. Os que puseres depois, por cima, não são apagados.\nPodes trocar um vinil normal por borracha, e ao contrário, enquanto o colocas.\nPara guardares uma pintura tua: Pinturas completas, Minhas, Guardar a deste carro. Leva a cor, o acabamento e os vinis, e serve em qualquer carro."
+        },
+        {
           "title": "Carros usados, fotografias e códigos",
           "text": "Carros usados: em Comprar e Vender. Trazem peças montadas e custam menos do que novos. A montra muda a cada quatro corridas.\nCarros estragados: são os últimos da lista. Custam muito menos, mas passam primeiro pela oficina. Cada avaria demora um certo número de corridas, feitas com outro carro e de qualquer tipo com rival. A oficina leva dois de cada vez, e o arranjo já está no preço.\nFotografia: na Garagem. Escolhes a pista, a hora, o tempo e o que o carro está a fazer.\nCódigos: em Troféus e Partilha. O código leva as peças e a afinação do teu carro. Quem o escrever fica com o setup guardado e só paga as peças que lhe faltarem."
         }
@@ -198,7 +202,7 @@
         },
         {
           "title": "Bosses e pinturas",
-          "text": "No Arranque Lançado há 70 bosses, dez por classe. Só aceitam carros da classe deles, e cada um só corre contigo depois de venceres o anterior.\nNão há aposta. Quem ganha leva o prémio e a pintura do boss: cor e vinis de uma vez.\nPara a usar: Pintura e Design, Vinis, Pinturas completas. Serve em qualquer carro teu, e depois podes mudar cada camada. Em Livres há mais 20 que já são tuas.\nPodes voltar a correr contra um boss vencido por metade do prémio."
+          "text": "No Arranque Lançado há 70 bosses, dez por classe. Só aceitam carros da classe deles, e cada um só corre contigo depois de venceres o anterior.\nNão há aposta. Quem ganha leva o prémio e a pintura do boss: cor e vinis de uma vez.\nPara a usar: Pintura e Design, Vinis, Pinturas completas. Serve em qualquer carro teu, e depois podes mudar cada camada. Em Livres há mais 20 que já são tuas, e em Minhas guardas as que fizeres.\nPodes voltar a correr contra um boss vencido por metade do prémio."
         },
         {
           "title": "Carreira por classes",
