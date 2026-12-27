@@ -100,6 +100,8 @@ adb shell am force-stop $APP; sleep 1
 open_game; sleep 10
 tap 283 83; sleep 2; shot comprar
 page 574 384 concessionario; back
+page 1050 148 usados
+tap 240 660; sleep 2; shot estragado; back
 tap 991 83; sleep 2; shot opcoes
 alive menus
 page 1050 465 definicoes

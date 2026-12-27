@@ -515,6 +515,18 @@ bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out
             }
         }
 
+        if (const auto js = j.find("workshop"); js != j.end() && js->is_array()) {
+            for (const auto& jw : *js) {
+                WorkshopCar w;
+                if (!jw.contains("car") || !CarFromJson(db, jw["car"], loaded.next_uid++, w.car)) continue;
+                loaded.next_uid = std::max(loaded.next_uid, w.car.uid + 1);
+                for (const auto& f : jw.at("faults")) w.faults.push_back(f.get<std::string>());
+                w.races_total = std::max(1, jw.value("total", 1));
+                w.races_left = std::clamp(jw.value("left", 0), 0, w.races_total);
+                loaded.workshop.push_back(std::move(w));
+            }
+        }
+
         if (j.contains("setups") && j["setups"].is_array()) {
             for (const auto& js : j["setups"]) {
                 SavedSetup setup;
@@ -566,6 +578,9 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         for (const auto& oc : save_data.garage) {
             j["garage"].push_back(CarToJson(oc));
         }
+
+        j["workshop"] = nlohmann::json::array();
+        for (const WorkshopCar& w : save_data.workshop) j["workshop"].push_back({{"car", CarToJson(w.car)}, {"faults", w.faults}, {"left", w.races_left}, {"total", w.races_total}});
 
         j["setups"] = nlohmann::json::array();
         for (const auto& setup : save_data.setups) j["setups"].push_back({{"name", setup.name}, {"car", CarToJson(setup.car)}});

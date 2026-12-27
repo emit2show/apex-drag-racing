@@ -631,6 +631,14 @@ struct TrophyDef {
     int prize = 0;
 };
 
+// Something broken in a car that is bought as a wreck, and how many races the workshop needs for it
+struct FaultDef {
+    std::string id;
+    std::string text;
+    int races = 1;
+    bool needs_boost = false;           // only cars with a turbo or a blower
+};
+
 // Best run of a class over a distance
 struct ClassRecord {
     float et_sec = 0.0f;
@@ -652,6 +660,14 @@ struct GameSettings {
     bool chutes = true;             // the quickest classes carry a parachute
     bool manual_staging = false;    // creep into the beams instead of being taken there
     std::array<TouchSpot, kTouchButtons> touch{};
+};
+
+// A wreck in the workshop: it joins the garage when enough races have been run
+struct WorkshopCar {
+    OwnedCar car;
+    std::vector<std::string> faults;
+    int races_left = 0;
+    int races_total = 0;
 };
 
 struct PlayerSaveData {
@@ -676,6 +692,7 @@ struct PlayerSaveData {
     int bracket_round = 0;          // rounds won in a row in the handicap races
     std::set<std::string> defeated_rivals;
     std::vector<OwnedCar> garage;
+    std::vector<WorkshopCar> workshop;          // not in the garage yet, so they cannot be raced, sold or lost
     std::vector<SavedSetup> setups;
 
     int UnlockedTier(const std::string& career_id) const {

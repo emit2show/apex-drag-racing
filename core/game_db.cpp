@@ -128,6 +128,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
     places_.clear();
     help_.clear();
     trophies_.clear();
+    faults_.clear();
     street_rivals_.clear();
     careers_.clear();
     starters_.clear();
@@ -260,6 +261,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 t.prize = jt.at("prize").get<int>();
                 trophies_.push_back(std::move(t));
             }
+            for (const auto& jf : j.at("faults")) faults_.push_back(FaultDef{jf.at("id").get<std::string>(), jf.at("text").get<std::string>(), jf.at("races").get<int>(), jf.contains("needs")});
             for (const auto& jr : j.at("street")) street_rivals_.push_back(ParseRival(jr));
         }
 

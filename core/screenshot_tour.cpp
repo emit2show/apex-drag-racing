@@ -131,7 +131,7 @@ constexpr const char* kScript[] = {
     "@STREET", "w6", "31a_clandestinas.png", "D", "D", "D", "R", "R", "R", "R", ".", "31b_carro_contra_carro.png", "L", "L", "L", "U", "U", "U", "A", "~", ".", "31c_clandestinas_folha.png", "A", ".", "B", ".", ".",
     // From a rolling start
     "@ROLL", "w6", "32a_lancado.png", "R", ".", "A", "w22", "32b_buzinas.png", "w36", "32c_lancado.png", "&", "w9", "32d_paraquedas.png", "~", ".", "32e_lancado_folha.png", "A", ".", "B", ".", ".",
-    "@USED_CARS", "w6", "33a_usados.png", "D", ".", "A", ".", "33b_comprado.png", "B", ".", ".",
+    "@USED_CARS", "w6", "33a_usados.png", "D", ".", "A", ".", "33b_comprado.png", "U", "U", ".", "33c_estragado.png", "A", ".", ".", "33d_na_oficina.png", "B", ".", ".", "@MY_CARS", "D", "D", "D", ".", "33e_garagem_oficina.png", "B", ".", ".", "@CHALLENGE", "w5", "A", "~", ".", "33f_folha_oficina.png", "B", ".", "B", ".", ".",
     "@RECORDS", "w6", "34a_trofeus.png", "r", ".", "34b_recordes.png", "r", ".", "A", "R", "A", "D", "A", ".", "34c_codigos.png", "B", "B", "B", "B", ".", ".",
     "@PHOTO", "w9", "35a_foto_parado.png", "D", "D", "D", "R", "w9", "35b_foto_burnout.png", "R", "w9", "35c_foto_arranque.png", "R", "R", "w9", "35d_foto_nitro.png", "Y", ".", "35e_foto_sem_menus.png", "Y", ".", "A", ".", ".", "35f_foto_guardada.png", "B", ".", ".",
     // The options, the buttons of the touch screen, and into the beams by hand

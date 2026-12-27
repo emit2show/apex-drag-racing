@@ -1,3 +1,9 @@
+**Novo na V0.5.1**
+
+- Carros estragados à venda nos Carros Usados, muito mais baratos. Vão para a oficina e ficam prontos ao fim de algumas corridas: um farol partido é uma, um chassis torto são sete
+- Na Garagem vês o que falta a cada um, e a ferrugem vai saindo à medida que o arranjo avança
+- Dois troféus novos
+
 **Novo na V0.5**
 
 - Torneios: oito carros, três rondas. O calor do motor passa de uma para a outra e o nitro gasto não volta

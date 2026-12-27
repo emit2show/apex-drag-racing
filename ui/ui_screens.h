@@ -418,7 +418,12 @@ private:
         int price = 0;
         int worth = 0;              // new, with the same parts
         std::string story;
+        std::vector<std::string> faults;   // a wreck, when there are any
+        int races = 0;                     // in the workshop before it can be used
     };
+    static constexpr int kWorkshopBays = 2;
+    static OwnedCar WornCar(const OwnedCar& car, float wear);
+    void DeliverRepairs(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr);
     std::string market_key_;
     std::vector<UsedCar> market_;
     int market_idx_ = 0;

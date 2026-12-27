@@ -1490,6 +1490,13 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
 
         const Rectangle tip{slip.x + 22.0f, slip.y + slip.height - 134.0f, slip.width - 44.0f, 58.0f};
+        if (times && race_session.HasOpponent() && !test_drive_ && !save.workshop.empty()) {
+            const WorkshopCar& w = *std::min_element(save.workshop.begin(), save.workshop.end(), [](const WorkshopCar& a, const WorkshopCar& b) { return a.races_left < b.races_left; });
+            const CarDef* wreck = db.FindCar(w.car.car_id);
+            const std::string name = wreck != nullptr ? wreck->name : std::string("carro");
+            DrawTextFit(w.races_left == 0 ? "Oficina: o " + name + " está pronto!" : "Oficina: o " + name + (w.races_left == 1 ? " fica pronto na próxima corrida" : TextFormat(" fica pronto daqui a %d corridas", w.races_left)),
+                        tip.x + 6.0f, tip.y - 30.0f, 17, tip.width - 12.0f, w.races_left == 0 ? Color{104, 240, 140, 255} : Color{250, 208, 84, 255});
+        }
         if (times) DrawRectangleRec(tip, Color{24, 34, 52, 250});
         if (times) DrawTextWrapped("Dica: " + AdviseRun(race_session), Rectangle{tip.x + 14.0f, tip.y + 8.0f, tip.width - 28.0f, tip.height - 12.0f}, 16, Color{255, 220, 120, 255});
 
@@ -1624,6 +1631,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
 
     DrawCurtain(dt, screen_w, screen_h);
     if (!racing || reward_summary_.settled) {
+        if (screen_ != AppScreen::RACE_ACTIVE) DeliverRepairs(db, save, save_mgr);
         CheckTrophies(db, save, save_mgr);
         DrawTrophyBanner(dt, screen_w);
     }
