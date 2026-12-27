@@ -1,3 +1,9 @@
+**Novo na V0.7.2**
+
+- Grupos de vinis: junta várias camadas e mexe, roda, copia, sobe ou apaga todas de uma vez
+- Borracha com alvo: cada uma pode apagar tudo o que está por baixo ou só um grupo, sem tocar nos outros
+- Um grupo inteiro também pode servir de borracha
+
 **Novo na V0.7.1**
 
 - 20 pinturas completas livres, sem teres de ganhar a ninguém: Pintura e Design, Vinis, Pinturas completas

@@ -365,6 +365,9 @@ struct CarDef {
 };
 
 struct VinylLayer {
+    static constexpr int kMaxGroups = 9;
+    static constexpr int kMaxCuts = 8;  // layers that may rub out the same group
+
     std::string shape = "bar";  // VinylShapeDef::id
     float pos_x = 0.50f;        // centre, as a share of the body length
     float pos_y = 0.42f;        // centre, as a share of the body height (0 = ground)
@@ -372,7 +375,9 @@ struct VinylLayer {
     float scale_y = 0.16f;
     float rotation_deg = 0.0f;
     bool mirrored = false;
-    bool erase = false;         // rubs out the layers under it and shows the paint of the car
+    int group = 0;              // layers with the same number are handled together; 0 = none
+    bool erase = false;         // rubs out the layers under it
+    int erase_group = 0;        // which ones: 0 = all of them, showing the paint of the car; else only those of this group
     RGBAColor color{240, 240, 240, 255};
 };
 

@@ -62,6 +62,18 @@ void UnloadVinylArt() {
 
 bool HasVinylAtlas() { return g_atlas.id != 0; }
 
+VinylCell FindVinylCell(const std::string& shape) {
+    VinylCell out;
+    const VinylShapeDef* def = g_catalog.Find(shape);
+    if (def == nullptr || g_atlas.id == 0) return out;
+    const float cell = static_cast<float>(g_catalog.cell);
+    const float w = static_cast<float>(g_atlas.width);
+    const float h = static_cast<float>(g_atlas.height);
+    out.uv = Rectangle{static_cast<float>(def->cell % g_catalog.columns) * cell / w, static_cast<float>(def->cell / g_catalog.columns) * cell / h, cell / w, cell / h};
+    out.grow = cell / (cell - 2.0f * static_cast<float>(g_catalog.margin));
+    return out;
+}
+
 void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color) {
     const VinylShapeDef* def = g_catalog.Find(shape);
     if (def == nullptr || g_atlas.id == 0) return;

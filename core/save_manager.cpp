@@ -31,7 +31,9 @@ nlohmann::json VinylsToJson(const std::vector<VinylLayer>& layers) {
         nlohmann::json jv;
         jv["shape"] = vl.shape;
         jv["mirrored"] = vl.mirrored;
+        jv["group"] = vl.group;
         jv["erase"] = vl.erase;
+        jv["erase_group"] = vl.erase_group;
         jv["pos_x"] = vl.pos_x;
         jv["pos_y"] = vl.pos_y;
         jv["scale_x"] = vl.scale_x;
@@ -56,7 +58,9 @@ std::vector<VinylLayer> JsonToVinyls(const nlohmann::json& list) {
             vl.shape = jv.value("shape", std::string("bar"));
         }
         vl.mirrored = jv.value("mirrored", false);
+        vl.group = std::clamp(jv.value("group", 0), 0, VinylLayer::kMaxGroups);
         vl.erase = jv.value("erase", false);
+        vl.erase_group = std::clamp(jv.value("erase_group", 0), 0, VinylLayer::kMaxGroups);
         vl.pos_x = jv.value("pos_x", 0.5f);
         vl.pos_y = jv.value("pos_y", 0.42f);
         vl.scale_x = jv.value("scale_x", 0.35f);

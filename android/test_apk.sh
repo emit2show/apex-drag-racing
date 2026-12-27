@@ -58,9 +58,10 @@ adb shell am force-stop $APP; sleep 1
 open_game; sleep 10; shot segundo_arranque; alive "segundo arranque"
 # The tiles of the main menu, one page at a time. "back" is the button of the header
 back() { tap 1104 27; sleep 2; }
+key_back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 page() { tap "$1" "$2"; sleep 4; shot "$3"; }
 page 574 384 garagem; back
-page 162 520 pintura; back
+page 162 520 pintura; page 792 80 vinis; tap 1118 175; sleep 3; shot pinturas_completas; key_back; tap 856 175; sleep 3; shot catalogo; tap 829 610; sleep 3; shot colocar; tap 896 683; sleep 2; key_back; back
 page 1050 250 dyno; back
 page 1050 516 fotografia
 tap 220 672; sleep 3; shot fotografia_guardada; tap 1174 672; sleep 2
@@ -106,8 +107,8 @@ tap 991 83; sleep 2; shot opcoes
 alive menus
 page 1050 465 definicoes
 page 303 576 botoes_do_ecra; tap 800 154; sleep 2
-page 977 576 luzes; tap 240 45; sleep 2; shot posicao; back
-shot velocimetro; back
+page 977 576 luzes; tap 240 283; sleep 2; shot posicao; key_back
+shot velocimetro; key_back
 alive velocimetro
 page 1050 250 atualizacoes; alive atualizacoes
 adb shell input keyevent KEYCODE_BACK; sleep 2
