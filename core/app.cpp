@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -257,6 +258,25 @@ int DragRacingApp::RunHeadlessValidation() {
         if (!good) {
             std::fprintf(stderr, "[FAIL] Parts of %s\n", slot.category);
             return 10;
+        }
+    }
+
+    // The bosses of the rolling starts: each in a car of its class, and each with a livery that nobody else gives
+    std::set<std::string> given;
+    for (const RollClassDef& c : db_.RollClasses()) {
+        for (const RollBossDef& b : c.bosses) {
+            const int index = PerformanceIndex(db_, db_.BuildRivalOwnedCar(b.rival));
+            if (db_.FindLivery(b.rival.livery) == nullptr || !given.insert(b.rival.livery).second || db_.FindCar(b.rival.car_id) == nullptr || ClassOf(index) != ClassFromName(c.class_name)) {
+                std::fprintf(stderr, "[FAIL] Boss %s: index %d, livery %s\n", b.rival.id.c_str(), index, b.rival.livery.c_str());
+                return 11;
+            }
+        }
+    }
+    for (const LiveryDef& l : db_.Liveries()) {
+        const bool drawn = std::all_of(l.layers.begin(), l.layers.end(), [&](const VinylLayer& v) { return db_.Vinyls().Find(v.shape) != nullptr; });
+        if (!drawn || given.count(l.id) == 0 || l.layers.size() > static_cast<size_t>(VinylEditor::kMaxLayers)) {
+            std::fprintf(stderr, "[FAIL] Livery %s\n", l.id.c_str());
+            return 12;
         }
     }
 

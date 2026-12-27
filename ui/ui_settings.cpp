@@ -80,13 +80,17 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
         }
         y += 92.0f;
     }
-    if (DrawInteractiveButton(Rectangle{140.0f, y + 4.0f, 492.0f, 56.0f}, "Botões do ecrã tátil", false, tile::kSteel)) {
+    if (DrawInteractiveButton(Rectangle{140.0f, y + 4.0f, 326.0f, 56.0f}, "Botões do ecrã tátil", false, tile::kSteel)) {
         edit_touch_ = true;
         touch_sel_ = RaceTouchLayout::THROTTLE;
         audio.TriggerUiClick();
     }
-    if (DrawInteractiveButton(Rectangle{648.0f, y + 4.0f, 492.0f, 56.0f}, "Velocímetro", false, tile::kSteel)) {
+    const bool gauge = DrawInteractiveButton(Rectangle{477.0f, y + 4.0f, 326.0f, 56.0f}, "Velocímetro e cores", false, tile::kSteel);
+    const bool lights = DrawInteractiveButton(Rectangle{814.0f, y + 4.0f, 326.0f, 56.0f}, "Luzes, VTEC e posições", false, tile::kSteel);
+    if (gauge || lights) {
         show_hud_picker_ = true;
+        edit_hud_ = lights;
+        hud_piece_ = 1;
         home_tab_ = 3;
         screen_ = AppScreen::GARAGE_HUB;
         audio.TriggerUiClick();

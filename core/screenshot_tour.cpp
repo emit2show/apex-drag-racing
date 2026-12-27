@@ -111,7 +111,7 @@ constexpr const char* kScript[] = {
     "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
     "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
-    "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
+    "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "r", ".", "04m_rodas.png", "B", ".",
     // Keep the setup of this car and look at its price again
     "@SETUPS", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
@@ -131,11 +131,12 @@ constexpr const char* kScript[] = {
     // The night races, for money
     "@STREET", "w6", "31a_clandestinas.png", "D", "D", "D", "R", "R", "R", "R", ".", "31b_carro_contra_carro.png", "L", "L", "L", "U", "U", "U", "A", "~", ".", "31c_clandestinas_folha.png", "A", ".", "B", ".", ".",
     // From a rolling start
-    "@ROLL", "w6", "32a_lancado.png", "R", ".", "A", "w22", "32b_buzinas.png", "w36", "32c_lancado.png", "&", "w9", "32d_paraquedas.png", "~", ".", "32e_lancado_folha.png", "A", ".", "B", ".", ".",
+    "@ROLL", "w6", "32f_bosses.png", "l", ".", "32g_bosses.png", "l", "l", "D", "D", "D", ".", "32h_bosses.png", "r", "r", "r", "A", "w22", "32i_boss_pista.png", "~", ".", "32j_boss_folha.png", "A", ".", "X", "w6", "32a_lancado.png", "R", ".", "A", "w22", "32b_buzinas.png", "w36", "32c_lancado.png", "&", "w9", "32d_paraquedas.png", "~", ".", "32e_lancado_folha.png", "A", ".", "B", ".", ".",
     "@USED_CARS", "w6", "33a_usados.png", "D", ".", "A", ".", "33b_comprado.png", "U", "U", ".", "33c_estragado.png", "A", ".", ".", "33d_na_oficina.png", "B", ".", ".", "@MY_CARS", "D", "D", "D", ".", "33e_garagem_oficina.png", "B", ".", ".", "@CHALLENGE", "w5", "A", "~", ".", "33f_folha_oficina.png", "B", ".", "B", ".", ".",
     "@RECORDS", "w6", "34a_trofeus.png", "r", ".", "34b_recordes.png", "r", ".", "A", "R", "A", "D", "A", ".", "34c_codigos.png", "B", "B", "B", "B", ".", ".",
     "@PHOTO", "w9", "35a_foto_parado.png", "D", "D", "D", "R", "w9", "35b_foto_burnout.png", "R", "w9", "35c_foto_arranque.png", "R", "R", "w9", "35d_foto_nitro.png", "Y", ".", "35e_foto_sem_menus.png", "Y", ".", "A", ".", ".", "35f_foto_guardada.png", "B", ".", ".",
     // The options, the buttons of the touch screen, and into the beams by hand
+    "@HUD", "w6", "37a_velocimetro.png", "l", "l", "l", ".", "R", "R", "D", "R", "R", "R", "D", "R", "R", ".", "37b_cores.png", "X", ".", "37c_posicao.png", "r", ".", "37d_luzes.png", "R", "R", "U", "U", "U", "U", "U", "U", "Z", "z", ".", "37e_luzes.png", "r", ".", "37f_vtec.png", "-", "l", "-", "A", ".", "D", "L", "L", "U", "L", "L", "L", "U", "L", "L", "r", "r", "r", "A", ".",
     "@SETTINGS", "w6", "36a_definicoes.png", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
     // Saved games, and out through the menu
     "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
@@ -145,7 +146,7 @@ MenuAction TileNamed(const std::string& name) {
         {"@MY_CARS", MenuAction::MY_CARS}, {"@DEALER", MenuAction::DEALER}, {"@UPGRADES", MenuAction::UPGRADES}, {"@MECH", MenuAction::MECH}, {"@AUTO_UPGRADE", MenuAction::AUTO_UPGRADE},
         {"@PAINT", MenuAction::PAINT}, {"@SETUPS", MenuAction::SETUPS}, {"@TUNING", MenuAction::TUNING}, {"@CHALLENGE", MenuAction::CHALLENGE}, {"@DAILY", MenuAction::DAILY},
         {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
-        {"@RECORDS", MenuAction::RECORDS}, {"@PHOTO", MenuAction::PHOTO}, {"@SETTINGS", MenuAction::SETTINGS}, {"@QUIT", MenuAction::QUIT}};
+        {"@RECORDS", MenuAction::RECORDS}, {"@PHOTO", MenuAction::PHOTO}, {"@SETTINGS", MenuAction::SETTINGS}, {"@HUD", MenuAction::HUD}, {"@QUIT", MenuAction::QUIT}};
     for (const auto& [key, action] : names) {
         if (name == key) return action;
     }
@@ -283,6 +284,8 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
     save_.active_car_uid = 1;
     save_.last_career = "quarter";
     save_.money = 250000;
+    save_.liveries = {"d01", "d02", "d05", "b10", "s201"};
+    save_.defeated_rivals = {"roll_d01", "roll_d02", "roll_s201"};
     ui_.Initialize(db_, save_);
 
     const float frame_dt = 1.0f / 60.0f;
@@ -609,18 +612,18 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         ExportFrame(out_dir, TextFormat("%02d_catalogo_%d.png", 17 + s, s + 1));
     }
 
-    // 25. Every gauge that has no picture of its own in the race, four to a sheet
-    for (int first = 4; first < kHudStyles; first += 4) {
+    // 25. Every gauge, four to a sheet, then all of them in other colours
+    for (int first = 0; first < kHudStyles; first += 4) {
         BeginDrawing();
         ClearBackground(Color{70, 76, 90, 255});
         const ComputedCarStats stats = db_.ComputeCarStats(save_.garage.back());
         for (int i = first; i < std::min(kHudStyles, first + 4); ++i) {
             const int k = i - first;
-            hud_renderer_.DrawStylePreview(static_cast<HudStyle>(i), stats, k % 2 == 0 ? 1.1f : 6.25f, (k % 2 + 1) * 640, (k / 2 + 1) * 360);
-            DrawText(HudRenderer::GetHudStyleName(static_cast<HudStyle>(i)), (k % 2) * 640 + 16, (k / 2) * 360 + 14, 20, RAYWHITE);
+            hud_renderer_.DrawStylePreview(static_cast<HudStyle>(i), stats, HudSettings{}, k % 2 == 0 ? 5.2f : 7.05f, Vector2{static_cast<float>(k % 2) * 640.0f + 320.0f, static_cast<float>(k / 2) * 360.0f + 186.0f}, 1.24f);
+            DrawText(GaugeName(static_cast<HudStyle>(i)), (k % 2) * 640 + 8, (k / 2) * 360 + 6, 16, RAYWHITE);
         }
         EndDrawing();
-        ExportFrame(out_dir, TextFormat("25_velocimetros_%d.png", first / 4));
+        ExportFrame(out_dir, TextFormat("25_velocimetros_%d.png", first / 4 + 1));
     }
 
     // 23. Body kits: a spread of cars and kits on wheels, the film and game kits first

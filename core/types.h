@@ -19,22 +19,76 @@ enum class PaintFinish : int {
 };
 
 enum class HudStyle : int {
-    ANALOG_CLASSIC = 0,
-    DIGITAL_JDM = 1,
-    RACING_MINIMAL = 2,
-    NEON_CYBERPUNK = 3,
-    MUSCLE_70S = 4,
-    RALLY = 5,
-    CARBON = 6,
-    ARCADE = 7,
-    FIGHTER = 8,
-    WHITE_ARC = 9,
-    DRAG_TACH = 10,
-    EIGHTIES = 11,
-    GRAND_TOURER = 12,
-    THREE_PODS = 13
+    PRO_DRAG = 0,
+    PERFORMANCE,
+    RACE_DASH,
+    NEO_TUNER,
+    MUSCLE,
+    TUNER,
+    LCD_DASH,
+    HYPERCAR,
+    GLASS_DRAG,      // these four are projected, with nothing behind but a thin glass
+    GLASS_JET,
+    GLASS_TUNER,
+    GLASS_MINIMAL,
+    THERMAL,
+    WAVE,
+    FLUID,
+    RIBBON,
+    VTWELVE,
+    TOURER,
+    TRACK,
+    ANGULAR,
+    EIGHTIES
 };
-inline constexpr int kHudStyles = 14;
+inline constexpr int kHudStyles = 21;
+
+// How the player wants each gauge. 0 = as it comes, otherwise one of the colours of HudRenderer
+struct HudColors {
+    int ink = 0;                    // numbers and marks
+    int accent = 0;                 // needle, bar and gear
+    int face = 0;                   // what is behind
+};
+
+// Where a piece of the race screen goes. Until the player moves it, it follows the gauge
+struct HudSpot {
+    bool moved = false;
+    float x = 0.0f;                 // its middle, on a screen of 1280 x 720
+    float y = 0.0f;
+    float scale = 1.0f;
+};
+
+inline constexpr float kHudMinScale = 0.6f;
+inline constexpr float kHudMaxScale = 1.4f;
+
+enum class LightStyle : int { THREE = 0, ROW, TO_MIDDLE, LAMP };
+inline constexpr int kLightStyles = 4;
+enum class LightsShown : int { AUTO = 0, ALWAYS, NEVER };  // AUTO: only when the gauge has none of its own
+
+struct HudSettings {
+    std::array<HudColors, kHudStyles> colors{};
+    HudSpot gauge, lights, cam;
+    LightStyle light_style = LightStyle::THREE;
+    LightsShown shown = LightsShown::AUTO;
+    int light_colors = 0;
+    int cam_color = 0;
+};
+
+// Pictures of the gauges and where each piece is (data/hud.json)
+struct HudGlyph {
+    float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+    float ox = 0.0f, oy = 0.0f, advance = 0.0f;
+    float gx = 0.0f, gy = 0.0f, gw = 0.0f, gh = 0.0f;   // its blurred copy, for the light round it
+};
+struct HudFont {
+    float tall = 1.0f;
+    std::map<int, HudGlyph> glyphs;
+};
+struct HudSheet {
+    std::map<std::string, std::array<float, 4>> cases, parts;
+    std::map<std::string, int> sheet;   // where each housing is, when not in the first sheet: 1 = with the parts, 2 = second sheet
+    std::map<std::string, HudFont> fonts;
+};
 
 struct RGBAColor {
     uint8_t r = 200;
@@ -329,6 +383,17 @@ struct VinylShapeDef {
     int cell = 0;
     float width_m = 0.4f;       // size when it is first placed
     float height_m = 0.4f;
+};
+
+// A whole car painted at once: its paint and the layers over it (data/liveries.json)
+struct LiveryDef {
+    std::string id;
+    std::string name;
+    std::string text;
+    RGBAColor paint;
+    PaintFinish finish = PaintFinish::METALLIC;
+    RGBAColor pearl;
+    std::vector<VinylLayer> layers;
 };
 
 struct VinylCatalog {
@@ -629,6 +694,7 @@ struct RivalDef {
     bool is_boss = false;
     std::string car_id;
     std::string car_name;         // of a one-off, empty = the name of the model
+    std::string livery;           // LiveryDef::id, won by whoever beats this rival
     std::string engine_swap_id;
     std::string gearbox_id;
     float final_drive = 0.0f;     // 0 = whatever the gearbox brings
@@ -648,6 +714,22 @@ struct RivalDef {
     int cash_bet = 1000;
     int cash_reward = 2000;
     float ai_skill = 0.80f;
+};
+
+// The bosses of the rolling starts, a ladder for each class (data/roll.json)
+struct RollBossDef {
+    RivalDef rival;
+    float distance_m = 804.672f;
+    float roll_kmh = 60.0f;
+};
+
+struct RollClassDef {
+    std::string class_name;
+    std::string name;
+    std::string description;
+    std::vector<std::string> places;  // ids of the roads they use
+    bool night = false;             // and only after dark
+    std::vector<RollBossDef> bosses;
 };
 
 struct CareerTierDef {
@@ -730,6 +812,7 @@ struct GameSettings {
     bool chutes = true;             // the quickest classes carry a parachute
     bool manual_staging = false;    // creep into the beams instead of being taken there
     std::array<TouchSpot, kTouchButtons> touch{};
+    HudSettings hud;
 };
 
 // A wreck in the workshop: it joins the garage when enough races have been run
@@ -752,7 +835,7 @@ struct PlayerSaveData {
     int total_losses = 0;
     int pinkslips_won = 0;
     int pinkslips_lost = 0;
-    HudStyle hud_style = HudStyle::ANALOG_CLASSIC;
+    HudStyle hud_style = HudStyle::PRO_DRAG;
     bool traction_help = false;     // the driver aid that eases off the throttle when the tyres let go
     GameSettings settings;
     std::map<std::string, int> counters;        // what the trophies look at
@@ -761,6 +844,7 @@ struct PlayerSaveData {
     std::set<std::string> market_bought;        // used cars that are no longer for sale
     int bracket_round = 0;          // rounds won in a row in the handicap races
     std::set<std::string> defeated_rivals;
+    std::set<std::string> liveries;             // the ones already won
     std::vector<OwnedCar> garage;
     std::vector<WorkshopCar> workshop;          // not in the garage yet, so they cannot be raced, sold or lost
     std::vector<SavedSetup> setups;

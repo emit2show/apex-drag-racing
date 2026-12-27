@@ -92,7 +92,9 @@ set(DRAG_SOURCES
     ui/ui_photo.cpp
     ui/ui_settings.cpp
     ui/ui_tiles.cpp
-    ui/hud_styles.cpp
+    ui/hud_art.cpp
+    ui/hud_gauges.cpp
+    ui/ui_hud_editor.cpp
     ui/ui_setup_screens.cpp
     ui/ui_tuning.cpp
     ui/ui_help.cpp

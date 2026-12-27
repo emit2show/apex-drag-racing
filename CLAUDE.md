@@ -36,13 +36,14 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - `core/car_care.cpp` — Condições do dia, octanas em falta (`KnockExcess`).
 - `ui/ui_tiles.*` — Cores e mosaicos dos menus. `ui/ui_home.cpp` — Menu principal (4 separadores) e Melhorias e Afinação: cada mosaico leva uma `MenuAction`, tratada em `DoAction`.
 - `ui/ui_shop.*` — Loja de peças em três níveis (categorias, sítios do carro, peças; os sítios são `ShopSlot`), orçamento, aviso de troca de motor e melhoria automática (`AutoBuild`).
-- `ui/hud_styles.cpp` — Os velocímetros 5 a 14; os 4 primeiros estão em `ui/hud_renderer.cpp`. Cada um cabe em `HudStyleBox`, para não tapar os botões do ecrã tátil.
+- `ui/hud_gauges.cpp` — Os 21 velocímetros, as luzes de rotação e a luz do VTEC, desenhados numa tela de 480 x 270 com as peças de `ui/hud_art.*`. `HudRenderer::Place` diz onde fica cada coisa no ecrã, `GaugeInfo` o que o velocímetro já mostra (e sai da barra de baixo). A página de escolha e o editor de posições estão em `ui/ui_hud_editor.cpp`.
+  As caixas, o metal, o vidro e os algarismos saem de `tools/hud/build_hud.py` (`data/assets/hud_*.png`, `data/hud.json`); as medidas de cada caixa são as mesmas nos dois sítios.
 - `ui/ui_challenge.cpp` — Desafio aleatório e desafio do dia, com carros emprestados (builds das carreiras por classes). O prémio é pequeno de propósito.
 - `ui/ui_replay.cpp` — Fantasma da Pista Livre (guardado em `fantasmas_N.json` por `SaveManager`), corrida guiada (`RaceRules::coached`, com `RaceSpeed()` a abrandar a física) e repetição (`physics/run_recorder.*`).
 - `ui/ui_tuning.cpp`, `ui/ui_help.cpp` — Afinação por separadores e Ajuda (textos em `data/help.json`).
 - `audio/` — Sintetizador de áudio procedural em tempo real via `AudioStream` do Raylib (harmónicos de 4 cil, 5 cil, 6 em linha, Boxer, V6, V8, V10, V12, W16 e Rotativo, escape desportivo, turbo spool, blow-off valve, screech de pneus e estouros de backfire).
 - `render/` — Renderizador vetorial/procedural 2.5D por camadas (suportando sprites PNG opcionais em `assets/`), pintura (sólida, metálica, perolada, mate), vinis multi-camada, néons com reflexo no asfalto, travões, interior/bancos/roll cage, transferência de peso/wheelie, fumo volumétrico, chamas de backfire/nitro e pista de drag detalhada.
-- `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 14 estilos de HUD selecionáveis.
+- `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 21 velocímetros selecionáveis.
 
 ## Arte dos carros, kits e jantes
 - As imagens em `data/assets/cars/` e `data/assets/wheels.png`, e os ficheiros `data/car_anchors.json` e `data/wheels.json`, são gerados por `tools/build_sheet_art.py` a partir das folhas de fundo verde em `art/sheets/`. Não editar à mão.
@@ -59,6 +60,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - Assinatura do apk: tem de ser sempre a de `android/debug.keystore`, que só existe no PC e nunca vai para o repositório. Sem ela, o telemóvel recusa atualizar. Por isso o GitHub não compila o apk: publica o que está no ramo `apk` (só esse ficheiro, sem histórico). Antes de cada versão, enviar para lá o apk gerado e testado no PC. O `versionCode` sai de `kAppVersion`.
 - Ícones e peças: `tools/icons/parts.py` modela-os em Blender (`pip install bpy`; as imagens saem em `/tmp/icons`) e `tools/icons/pack.py /tmp/icons` junta-os em `data/assets/icons.png` e `data/icons.json`. O nome de cada imagem é o `id` da peça; os do menu começam por `ui_`.
 - Vinis: `tools/build_vinyls.py` gera `data/assets/vinyls.png` (campos de distância) e `data/vinyls.json`. O editor está em `ui/vinyl_editor.cpp` e as cores prontas em `data/palette.json`.
+- Bosses do arranque lançado: `data/roll.json` (dez por classe) sai de `tools/career/build_roll.py <tabela>` e as pinturas que dão, `data/liveries.json`, de `tools/build_liveries.py`. São desenhos nossos, no espírito de cada género: não copiar a pintura, a marca nem o nome de um carro ou piloto conhecido. `--validate` confirma que cada boss está na sua classe e tem uma pintura só dele.
 - Carreiras: `data/career.json` é gerado. Depois de mexer na física, nos carros ou nas peças, compilar `tools/career/times.cpp`, guardar a saída numa tabela e correr `python3 tools/career/build_career.py <tabela>`.
   São seis carreiras: `quarter`, `half` e `mile` aceitam qualquer carro (e têm de vir primeiro, por esta ordem); as `class_*` têm `"class"` em cada tier e só aceitam carros dessa classe.
 - Classes: `physics/car_class.cpp` dá o índice (100 a 999) por uma corrida ideal. Conta peças, pressão, mapa e combustível; não conta afinação de caixa, suspensão nem pressão dos pneus. Os menus usam `IndexOf()`, que guarda os resultados. Se mudar, refazer a tabela e a carreira.
@@ -72,6 +74,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder. No guião, `@NOME` vai até um mosaico e abre-o; se mudares o menu, acerta também os toques de `android/test_apk.sh`.
 
 ## Próximos passos aprovados pelo dono do jogo (27/12)
+- Feito na V0.7: bosses do arranque lançado com pinturas para ganhar, 21 velocímetros com cores, e editor de posições do velocímetro, das luzes e do VTEC.
 - Feito na V0.4: fantasma, corrida guiada e repetição.
 - Depois: animações entre páginas, música nos menus, conquistas e objetivos por carro, rivais com personalidade, torneios de 8, vibração do comando, mais supercarros, elétricos, carrinhas, pickups e dragsters, carros raros ganhos aos bosses.
 - A física fica como está: alinhamento à linha, pneus que esticam e direção não são para fazer.

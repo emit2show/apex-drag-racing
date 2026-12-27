@@ -1,7 +1,7 @@
 {
  "cell": 160,
  "columns": 12,
- "rows": 10,
+ "rows": 11,
  "margin": 9,
  "categories": [
   {
@@ -15,6 +15,10 @@
   {
    "id": "fire",
    "name": "Fogo e tribal"
+  },
+  {
+   "id": "wrap",
+   "name": "Padrões"
   },
   {
    "id": "shapes",
@@ -631,10 +635,146 @@
    "height_m": 0.36
   },
   {
+   "id": "sweep",
+   "name": "Vaga",
+   "category": "wrap",
+   "cell": 75,
+   "width_m": 4.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "brush",
+   "name": "Pincelada",
+   "category": "wrap",
+   "cell": 76,
+   "width_m": 2.4,
+   "height_m": 0.8
+  },
+  {
+   "id": "shards",
+   "name": "Estilhaços",
+   "category": "wrap",
+   "cell": 77,
+   "width_m": 2.6,
+   "height_m": 0.9
+  },
+  {
+   "id": "camo",
+   "name": "Camuflado",
+   "category": "wrap",
+   "cell": 78,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "tiger",
+   "name": "Tigre",
+   "category": "wrap",
+   "cell": 79,
+   "width_m": 2.8,
+   "height_m": 0.9
+  },
+  {
+   "id": "honey",
+   "name": "Favos",
+   "category": "wrap",
+   "cell": 80,
+   "width_m": 2.2,
+   "height_m": 0.9
+  },
+  {
+   "id": "mud",
+   "name": "Lama",
+   "category": "wrap",
+   "cell": 81,
+   "width_m": 4.4,
+   "height_m": 0.6
+  },
+  {
+   "id": "topo",
+   "name": "Curvas de nível",
+   "category": "wrap",
+   "cell": 82,
+   "width_m": 2.6,
+   "height_m": 0.9
+  },
+  {
+   "id": "seawaves",
+   "name": "Ondas de leque",
+   "category": "wrap",
+   "cell": 83,
+   "width_m": 2.6,
+   "height_m": 0.7
+  },
+  {
+   "id": "circuit",
+   "name": "Circuito",
+   "category": "wrap",
+   "cell": 84,
+   "width_m": 2.4,
+   "height_m": 0.8
+  },
+  {
+   "id": "pixels",
+   "name": "Pixéis",
+   "category": "wrap",
+   "cell": 85,
+   "width_m": 2.2,
+   "height_m": 0.8
+  },
+  {
+   "id": "cut",
+   "name": "Corte diagonal",
+   "category": "wrap",
+   "cell": 86,
+   "width_m": 2.6,
+   "height_m": 1.0
+  },
+  {
+   "id": "arcs",
+   "name": "Arcos",
+   "category": "wrap",
+   "cell": 87,
+   "width_m": 1.8,
+   "height_m": 0.9
+  },
+  {
+   "id": "pines",
+   "name": "Pinhal",
+   "category": "wrap",
+   "cell": 88,
+   "width_m": 4.4,
+   "height_m": 0.46
+  },
+  {
+   "id": "skyline",
+   "name": "Cidade",
+   "category": "wrap",
+   "cell": 89,
+   "width_m": 4.4,
+   "height_m": 0.46
+  },
+  {
+   "id": "crack",
+   "name": "Fendas",
+   "category": "wrap",
+   "cell": 90,
+   "width_m": 2.6,
+   "height_m": 0.9
+  },
+  {
+   "id": "fan",
+   "name": "Leque de luz",
+   "category": "wrap",
+   "cell": 91,
+   "width_m": 2.6,
+   "height_m": 0.9
+  },
+  {
    "id": "char_0",
    "name": "0",
    "category": "text",
-   "cell": 75,
+   "cell": 92,
    "width_m": 0.229,
    "height_m": 0.4
   },
@@ -642,7 +782,7 @@
    "id": "char_1",
    "name": "1",
    "category": "text",
-   "cell": 76,
+   "cell": 93,
    "width_m": 0.13,
    "height_m": 0.4
   },
@@ -650,7 +790,7 @@
    "id": "char_2",
    "name": "2",
    "category": "text",
-   "cell": 77,
+   "cell": 94,
    "width_m": 0.234,
    "height_m": 0.4
   },
@@ -658,7 +798,7 @@
    "id": "char_3",
    "name": "3",
    "category": "text",
-   "cell": 78,
+   "cell": 95,
    "width_m": 0.224,
    "height_m": 0.4
   },
@@ -666,7 +806,7 @@
    "id": "char_4",
    "name": "4",
    "category": "text",
-   "cell": 79,
+   "cell": 96,
    "width_m": 0.262,
    "height_m": 0.4
   },
@@ -674,7 +814,7 @@
    "id": "char_5",
    "name": "5",
    "category": "text",
-   "cell": 80,
+   "cell": 97,
    "width_m": 0.225,
    "height_m": 0.4
   },
@@ -682,7 +822,7 @@
    "id": "char_6",
    "name": "6",
    "category": "text",
-   "cell": 81,
+   "cell": 98,
    "width_m": 0.223,
    "height_m": 0.4
   },
@@ -690,7 +830,7 @@
    "id": "char_7",
    "name": "7",
    "category": "text",
-   "cell": 82,
+   "cell": 99,
    "width_m": 0.229,
    "height_m": 0.4
   },
@@ -698,7 +838,7 @@
    "id": "char_8",
    "name": "8",
    "category": "text",
-   "cell": 83,
+   "cell": 100,
    "width_m": 0.222,
    "height_m": 0.4
   },
@@ -706,7 +846,7 @@
    "id": "char_9",
    "name": "9",
    "category": "text",
-   "cell": 84,
+   "cell": 101,
    "width_m": 0.222,
    "height_m": 0.4
   },
@@ -714,7 +854,7 @@
    "id": "char_A",
    "name": "A",
    "category": "text",
-   "cell": 85,
+   "cell": 102,
    "width_m": 0.289,
    "height_m": 0.4
   },
@@ -722,7 +862,7 @@
    "id": "char_B",
    "name": "B",
    "category": "text",
-   "cell": 86,
+   "cell": 103,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -730,7 +870,7 @@
    "id": "char_C",
    "name": "C",
    "category": "text",
-   "cell": 87,
+   "cell": 104,
    "width_m": 0.245,
    "height_m": 0.4
   },
@@ -738,7 +878,7 @@
    "id": "char_D",
    "name": "D",
    "category": "text",
-   "cell": 88,
+   "cell": 105,
    "width_m": 0.246,
    "height_m": 0.4
   },
@@ -746,7 +886,7 @@
    "id": "char_E",
    "name": "E",
    "category": "text",
-   "cell": 89,
+   "cell": 106,
    "width_m": 0.233,
    "height_m": 0.4
   },
@@ -754,7 +894,7 @@
    "id": "char_F",
    "name": "F",
    "category": "text",
-   "cell": 90,
+   "cell": 107,
    "width_m": 0.233,
    "height_m": 0.4
   },
@@ -762,7 +902,7 @@
    "id": "char_G",
    "name": "G",
    "category": "text",
-   "cell": 91,
+   "cell": 108,
    "width_m": 0.245,
    "height_m": 0.4
   },
@@ -770,7 +910,7 @@
    "id": "char_H",
    "name": "H",
    "category": "text",
-   "cell": 92,
+   "cell": 109,
    "width_m": 0.246,
    "height_m": 0.4
   },
@@ -778,7 +918,7 @@
    "id": "char_I",
    "name": "I",
    "category": "text",
-   "cell": 93,
+   "cell": 110,
    "width_m": 0.065,
    "height_m": 0.4
   },
@@ -786,7 +926,7 @@
    "id": "char_J",
    "name": "J",
    "category": "text",
-   "cell": 94,
+   "cell": 111,
    "width_m": 0.241,
    "height_m": 0.4
   },
@@ -794,7 +934,7 @@
    "id": "char_K",
    "name": "K",
    "category": "text",
-   "cell": 95,
+   "cell": 112,
    "width_m": 0.265,
    "height_m": 0.4
   },
@@ -802,7 +942,7 @@
    "id": "char_L",
    "name": "L",
    "category": "text",
-   "cell": 96,
+   "cell": 113,
    "width_m": 0.231,
    "height_m": 0.4
   },
@@ -810,7 +950,7 @@
    "id": "char_M",
    "name": "M",
    "category": "text",
-   "cell": 97,
+   "cell": 114,
    "width_m": 0.287,
    "height_m": 0.4
   },
@@ -818,7 +958,7 @@
    "id": "char_N",
    "name": "N",
    "category": "text",
-   "cell": 98,
+   "cell": 115,
    "width_m": 0.263,
    "height_m": 0.4
   },
@@ -826,7 +966,7 @@
    "id": "char_O",
    "name": "O",
    "category": "text",
-   "cell": 99,
+   "cell": 116,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -834,7 +974,7 @@
    "id": "char_P",
    "name": "P",
    "category": "text",
-   "cell": 100,
+   "cell": 117,
    "width_m": 0.25,
    "height_m": 0.4
   },
@@ -842,7 +982,7 @@
    "id": "char_Q",
    "name": "Q",
    "category": "text",
-   "cell": 101,
+   "cell": 118,
    "width_m": 0.211,
    "height_m": 0.4
   },
@@ -850,7 +990,7 @@
    "id": "char_R",
    "name": "R",
    "category": "text",
-   "cell": 102,
+   "cell": 119,
    "width_m": 0.25,
    "height_m": 0.4
   },
@@ -858,7 +998,7 @@
    "id": "char_S",
    "name": "S",
    "category": "text",
-   "cell": 103,
+   "cell": 120,
    "width_m": 0.244,
    "height_m": 0.4
   },
@@ -866,7 +1006,7 @@
    "id": "char_T",
    "name": "T",
    "category": "text",
-   "cell": 104,
+   "cell": 121,
    "width_m": 0.258,
    "height_m": 0.4
   },
@@ -874,7 +1014,7 @@
    "id": "char_U",
    "name": "U",
    "category": "text",
-   "cell": 105,
+   "cell": 122,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -882,7 +1022,7 @@
    "id": "char_V",
    "name": "V",
    "category": "text",
-   "cell": 106,
+   "cell": 123,
    "width_m": 0.275,
    "height_m": 0.4
   },
@@ -890,7 +1030,7 @@
    "id": "char_W",
    "name": "W",
    "category": "text",
-   "cell": 107,
+   "cell": 124,
    "width_m": 0.412,
    "height_m": 0.4
   },
@@ -898,7 +1038,7 @@
    "id": "char_X",
    "name": "X",
    "category": "text",
-   "cell": 108,
+   "cell": 125,
    "width_m": 0.271,
    "height_m": 0.4
   },
@@ -906,7 +1046,7 @@
    "id": "char_Y",
    "name": "Y",
    "category": "text",
-   "cell": 109,
+   "cell": 126,
    "width_m": 0.265,
    "height_m": 0.4
   },
@@ -914,7 +1054,7 @@
    "id": "char_Z",
    "name": "Z",
    "category": "text",
-   "cell": 110,
+   "cell": 127,
    "width_m": 0.234,
    "height_m": 0.4
   }

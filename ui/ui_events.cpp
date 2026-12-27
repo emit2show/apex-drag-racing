@@ -194,6 +194,7 @@ bool UiScreens::SettleEvent(const GameDatabase& db, PlayerSaveData& save, SaveMa
             reward_summary_.note = "PAGASTE " + FormatMoney(street_bet_);
         }
     } else {
+        const LiveryDef* livery = db.FindLivery(active_rival_.livery);
         if (won) {
             ++save.counters["roll_wins"];
             reward_summary_.cash_delta = roll_.prize;
@@ -201,6 +202,14 @@ bool UiScreens::SettleEvent(const GameDatabase& db, PlayerSaveData& save, SaveMa
             reward_summary_.note = "PRÉMIO: " + FormatMoney(roll_.prize);
         }
         reward_summary_.headline = won ? "VITÓRIA NO ARRANQUE LANÇADO!" : (why != nullptr ? why : "PERDESTE O ARRANQUE LANÇADO");
+        if (won && livery != nullptr) {
+            save.defeated_rivals.insert(active_rival_.id);
+            if (save.liveries.insert(livery->id).second) {
+                save.counters["liveries"] = static_cast<int>(save.liveries.size());
+                reward_summary_.headline = "GANHASTE A PINTURA DELE!";
+                reward_summary_.note = "«" + livery->name + "» já está em Pintura e Design  +  " + FormatMoney(roll_.prize);
+            }
+        }
         roll_.stamp = -1.0f;
         roll_seed_ = roll_seed_ * 1664525u + 1013904223u;
     }
@@ -498,11 +507,165 @@ void UiScreens::HandleStreet(GameDatabase& db, PlayerSaveData& save, const Input
 
 // ---- Rolling start -----------------------------------------------------------------------------------------------------
 
+void UiScreens::DrawRollBosses(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, DragRaceSession& race_session, ParticleSystem& particles) {
+    const std::vector<RollClassDef>& classes = db.RollClasses();
+    const OwnedCar* mine = GetActiveCar(save);
+    if (classes.empty() || mine == nullptr) return;
+    const int total = static_cast<int>(classes.size());
+    const int my_index = IndexOf(db, *mine);
+    auto beaten = [&](const RollBossDef& b) { return save.defeated_rivals.count(b.rival.id) > 0; };
+    // They only accept a race from whoever has beaten the one before
+    auto next_in = [&](int c) {
+        const std::vector<RollBossDef>& all = classes[static_cast<size_t>(c)].bosses;
+        const auto it = std::find_if_not(all.begin(), all.end(), beaten);
+        return static_cast<int>(it - all.begin());
+    };
+    int want = roll_class_ < 0 ? std::clamp(static_cast<int>(ClassOf(my_index)), 0, total - 1) : roll_class_;
+    if (in.tab_prev || in.nav_left) want = (want + total - 1) % total;
+    if (in.tab_next || in.nav_right) want = (want + 1) % total;
+    const float tw = 1224.0f / static_cast<float>(total);
+    for (int c = 0; c < total; ++c) {
+        const RollClassDef& k = classes[static_cast<size_t>(c)];
+        const Rectangle b{28.0f + tw * static_cast<float>(c), 64.0f, tw - 6.0f, 46.0f};
+        const Color ink = ClassColor(ClassFromName(k.class_name)).ToRaylib();
+        if (DrawInteractiveButton(b, (k.class_name + ":  " + k.name).c_str(), want == c, ink)) want = c;
+        const float cell = (b.width - 12.0f) / static_cast<float>(k.bosses.size());
+        const int down = next_in(c);
+        for (size_t i = 0; i < k.bosses.size(); ++i) DrawRectangleRec(Rectangle{b.x + 6.0f + cell * static_cast<float>(i), b.y + b.height - 6.0f, cell - 2.0f, 3.0f}, static_cast<int>(i) < down ? kGood : Color{255, 255, 255, 60});
+    }
+    const std::vector<RollBossDef>& bosses = classes[static_cast<size_t>(want)].bosses;
+    const int count = static_cast<int>(bosses.size());
+    const int open = std::min(next_in(want), count - 1);
+    if (want != roll_class_) {
+        if (roll_class_ >= 0) audio.TriggerUiClick();
+        roll_class_ = want;
+        roll_boss_ = open;
+    }
+    if (in.nav_up) roll_boss_ = (roll_boss_ + count - 1) % count;
+    if (in.nav_down) roll_boss_ = (roll_boss_ + 1) % count;
+    if (in.nav_up || in.nav_down) audio.TriggerUiClick();
+    roll_boss_ = std::clamp(roll_boss_, 0, count - 1);
+
+    // ---- The ladder ------------------------------------------------------------------------------------------------------
+    for (int i = 0; i < count; ++i) {
+        const RollBossDef& b = bosses[static_cast<size_t>(i)];
+        const Rectangle r{28.0f, 120.0f + 53.8f * static_cast<float>(i), 372.0f, 49.0f};
+        const bool sel = i == roll_boss_;
+        const bool over = CheckCollisionPointRec(GetMousePosition(), r);
+        DrawRectangleRec(r, sel ? Color{86, 60, 18, 252} : (over ? Color{38, 42, 56, 250} : Color{19, 23, 33, 250}));
+        DrawRectangleRec(Rectangle{r.x, r.y, 5.0f, r.height}, i < open || beaten(b) ? kGood : (i == open ? tile::kAmber : Color{70, 78, 98, 255}));
+        DrawCarIn(car_renderer, db, db.BuildRivalOwnedCar(b.rival), Rectangle{r.x + 6.0f, r.y, 104.0f, r.height}, 0.84f, 34.0f);
+        if (i > open) DrawRectangleRec(Rectangle{r.x + 6.0f, r.y, 106.0f, r.height}, Color{19, 23, 33, 150});
+        DrawTextFit(TextFormat("%d. %s", i + 1, b.rival.name.c_str()), r.x + 118.0f, r.y + 6.0f, 18, 214.0f, i > open ? Color{146, 156, 178, 255} : RAYWHITE);
+        const LiveryDef* l = db.FindLivery(b.rival.livery);
+        DrawTextFit(l != nullptr ? l->name : std::string(), r.x + 118.0f, r.y + 27.0f, 14, 214.0f, i > open ? Color{110, 120, 142, 255} : Color{250, 208, 84, 255});
+        if (beaten(b)) DrawOwnedTick(Vector2{r.x + r.width - 20.0f, r.y + 24.0f});
+        if (over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !sel) {
+            roll_boss_ = i;
+            audio.TriggerUiClick();
+        }
+    }
+
+    // ---- The boss ----------------------------------------------------------------------------------------------------------
+    const RollBossDef& boss = bosses[static_cast<size_t>(roll_boss_)];
+    const RivalDef& r = boss.rival;
+    const RollClassDef& cls = classes[static_cast<size_t>(roll_class_)];
+    const CarClass needed = ClassFromName(cls.class_name);
+    const bool right_class = ClassOf(my_index) == needed;
+    const float stamp = CarStamp(*mine, db.ComputeCarStats(*mine)) + 50000.0f + static_cast<float>(roll_class_ * 100 + roll_boss_) * 11.0f + static_cast<float>(save.total_wins + save.total_losses) * 0.37f;
+    if (std::abs(stamp - roll_.stamp) > 0.001f) {
+        roll_ = RollSetup{};
+        roll_.stamp = stamp;
+        roll_.rival = r;
+        // Each class has its own roads. The last one is always waiting at night
+        const uint32_t day = DayOf(save, r.id);
+        const bool night = cls.night || roll_boss_ == count - 1;
+        for (uint32_t i = 0; i < 400; ++i) {
+            roll_.conditions = db.RollConditions(day + i * 977u);
+            if (std::find(cls.places.begin(), cls.places.end(), roll_.conditions.scene) != cls.places.end() && (!night || roll_.conditions.hour == Hour::NIGHT)) break;
+        }
+        roll_.prize = beaten(boss) ? r.cash_reward / 2 : r.cash_reward;
+        const float mps = boss.roll_kmh / 3.6f;
+        roll_.theirs = RollTime(db, db.BuildRivalOnDay(r, roll_.conditions), roll_.conditions, boss.distance_m, r.ai_skill, mps);
+        if (right_class) roll_.mine = RollTime(db, *mine, roll_.conditions, boss.distance_m, 0.88f, mps);
+    }
+    const OwnedCar theirs = db.BuildRivalOnDay(r, roll_.conditions);
+    const Rectangle stage{416.0f, 120.0f, 836.0f, 286.0f};
+    TrackRenderer::DrawPostcard(car_renderer, roll_.conditions, stage, true);
+    DrawRectangleRec(stage, Color{8, 8, 14, 96});
+    DrawCarIn(car_renderer, db, theirs, Rectangle{stage.x + 60.0f, stage.y, stage.width - 120.0f, stage.height}, 0.82f, 112.0f);
+    DrawRibbon(r.name, stage.x + 14.0f, stage.y + 14.0f, 36.0f, ClassColor(needed).ToRaylib(), RAYWHITE);
+    DrawTextFit(r.title, stage.x + 24.0f, stage.y + 58.0f, 17, 460.0f, Color{226, 232, 246, 255});
+    DrawClassBadge(IndexOf(db, theirs), stage.x + stage.width - 104.0f, stage.y + 14.0f, 34.0f);
+    const LiveryDef* livery = db.FindLivery(r.livery);
+    DrawRectangleRec(Rectangle{stage.x, stage.y + stage.height - 36.0f, stage.width, 36.0f}, Color{8, 10, 16, 214});
+    if (livery != nullptr) DrawTextFit((beaten(boss) ? "A pintura já é tua:  " : "Em jogo, a pintura:  ") + livery->name + ".  " + livery->text + ".", stage.x + 16.0f, stage.y + stage.height - 27.0f, 18, stage.width - 32.0f, beaten(boss) ? kGood : tile::kAmber);
+
+    const Rectangle spec{416.0f, 412.0f, 836.0f, 92.0f};
+    DrawPanel(spec);
+    const ComputedCarStats st = db.ComputeCarStats(theirs);
+    const CarDef* def = db.FindCar(theirs.car_id);
+    if (def != nullptr) DrawTextFit(def->name + TextFormat("  |  %.0f CV  |  %.0f kg  |  %s", st.peak_hp, st.total_weight_kg, theirs.Drive(*def).c_str()), spec.x + 16.0f, spec.y + 10.0f, 19, spec.width - 32.0f, RAYWHITE);
+    DrawTextFit(TextFormat("%s, a partir dos %.0f km/h", boss.distance_m > 1000.0f ? "1 milha" : "1/2 milha", boss.roll_kmh), spec.x + 16.0f, spec.y + 37.0f, 17, 330.0f, kSoft);
+    DrawTextFit("Prémio: " + FormatMoney(roll_.prize) + (beaten(boss) ? "  (desforra: metade)" : ""), spec.x + 16.0f, spec.y + 62.0f, 18, 330.0f, kGood);
+    DrawTextFit("Tu", spec.x + 372.0f, spec.y + 50.0f, 17, 30.0f, kSoft);
+    DrawClassBadge(my_index, spec.x + 400.0f, spec.y + 43.0f, 30.0f);
+    if (!right_class) {
+        DrawTextFit(TextFormat("Esta escada é da classe %s, de %d a %d.", cls.class_name.c_str(), ClassFloor(needed), ClassLimit(needed)), spec.x + 494.0f, spec.y + 50.0f, 17, 330.0f, Color{255, 196, 96, 255});
+    } else if (roll_.mine <= 0.0f) {
+        DrawTextFit("O teu carro não chega ao fim desta distância.", spec.x + 494.0f, spec.y + 50.0f, 17, 330.0f, kBad);
+    } else {
+        const float gap = roll_.theirs - roll_.mine;
+        const char* const verdict = gap > 0.45f ? "És o favorito" : (gap > -0.30f ? "Corrida equilibrada" : (gap > -1.2f ? "Vai ser difícil" : "Precisas de mais carro"));
+        DrawTextFit(TextFormat("%.2f s contra %.2f s", roll_.mine, roll_.theirs), spec.x + 494.0f, spec.y + 38.0f, 20, 330.0f, RAYWHITE);
+        DrawTextFit(verdict, spec.x + 494.0f, spec.y + 64.0f, 17, 330.0f, gap > 0.45f ? kGood : (gap > -0.30f ? Color{255, 208, 84, 255} : kBad));
+    }
+    DrawConditions(roll_.conditions, Rectangle{416.0f, 510.0f, 836.0f, 54.0f});
+
+    std::string go = std::string(in.using_gamepad ? "[A] " : "") + "Ir para a estrada";
+    const bool locked = roll_boss_ > open;
+    if (locked) go = "Só aceita depois de venceres " + bosses[static_cast<size_t>(open)].rival.name;
+    else if (!right_class) go = std::string(in.using_gamepad ? "[A] " : "") + "Escolher na Garagem um carro da classe " + cls.class_name;
+    const Rectangle button{416.0f, 576.0f, 836.0f, 78.0f};
+    if (!DrawInteractiveButton(button, go.c_str(), true, locked ? Color{75, 75, 85, 255} : (right_class ? tile::kRed : Color{58, 92, 165, 255})) && !in.confirm) return;
+    if (locked) {
+        ShowToast(go + ".", Color{255, 190, 90, 255});
+        return;
+    }
+    audio.TriggerUiClick();
+    if (!right_class) {
+        AskForClassCar(db, save, cls.class_name);
+        return;
+    }
+    RaceRules rules;
+    rules.conditions = roll_.conditions;
+    rules.roll_mps = boss.roll_kmh / 3.6f;
+    StartEvent(db, save, race_session, particles, RaceEvent::ROLL, r, boss.distance_m, rules);
+}
+
 void UiScreens::HandleRoll(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                            DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
     if (!PageHeader(db, save, "ARRANQUE LANÇADO", in, audio, track_renderer, sw, sh)) return;
     const OwnedCar* mine = GetActiveCar(save);
     if (mine == nullptr) return;
+
+    // ---- The bosses, or a race with anybody --------------------------------------------------------------------------------
+    bool quick = roll_quick_;
+    for (int i = 0; i < 2; ++i) {
+        const std::string label = std::string(in.using_gamepad && (i == 1) != roll_quick_ ? "[X] " : "") + (i == 0 ? "Bosses e pinturas" : "Corrida rápida");
+        if (DrawInteractiveButton(Rectangle{28.0f + 616.0f * static_cast<float>(i), 664.0f, 608.0f, 42.0f}, label.c_str(), roll_quick_ == (i == 1), tile::kAmber)) quick = i == 1;
+    }
+    if (in.x_pressed) quick = !quick;
+    if (quick != roll_quick_) {
+        audio.TriggerUiClick();
+        roll_quick_ = quick;
+        roll_.stamp = -1.0f;
+        return;
+    }
+    if (!roll_quick_) {
+        DrawRollBosses(db, save, in, audio, car_renderer, race_session, particles);
+        return;
+    }
 
     int distance = roll_distance_;
     int speed = roll_speed_;

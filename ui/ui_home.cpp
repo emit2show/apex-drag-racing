@@ -265,7 +265,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         return;
     }
     if (show_hud_picker_) {
-        if (const OwnedCar* shown = GetActiveCar(save)) DrawHudPicker(db, *shown, save, save_mgr, in, audio, hud_renderer, sw, sh);
+        if (const OwnedCar* shown = GetActiveCar(save)) DrawHudPicker(db, *shown, save, save_mgr, in, audio, hud_renderer, dt, sw, sh);
         else show_hud_picker_ = false;
         return;
     }
@@ -375,7 +375,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     } else {
         add(Middle(), "JOGOS GUARDADOS", TextFormat("Estás na gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots), TileIcon::NONE, tile::kCoal, MenuAction::SAVES, true);
         add(LeftTile(0), "AJUDA", "Guia de afinação, problemas e soluções", TileIcon::QUESTION, tile::kRed, MenuAction::HELP);
-        add(LeftTile(1), "VELOCÍMETRO", HudRenderer::GetHudStyleName(save.hud_style), TileIcon::GAUGE, tile::kCoal, MenuAction::HUD);
+        add(LeftTile(1), "VELOCÍMETRO", GaugeName(save.hud_style), TileIcon::GAUGE, tile::kCoal, MenuAction::HUD);
         const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
         add(rows[0], news ? "NOVA\nVERSÃO!" : "ATUALIZAÇÕES", news ? "A versão " + OtaUpdater::Instance().Status().latest + " está pronta" : std::string("Tens a versão ") + OtaUpdater::kAppVersion, TileIcon::ARROW_DOWN, news ? tile::kGreen : tile::kCoal, MenuAction::UPDATES);
         add(rows[1], "DEFINIÇÕES", "Música, vibração, ajudas e botões do ecrã", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);

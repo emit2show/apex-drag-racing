@@ -572,7 +572,10 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     const bool in_window = picking_color || (vis_tab_idx_ == 2 && vinyl_editor_.HandlesBack());
     bool want_back = (in.cancel && !in_window) || header_back_clicked_;
     header_back_clicked_ = false;
-    if (want_back) color_picker_.Close();
+    if (want_back) {
+        color_picker_.Close();
+        vinyl_editor_.DropTrial(*car);
+    }
     const bool picking_rims = show_rim_picker_;
     if (want_back && picking_rims) {
         show_rim_picker_ = false;
@@ -615,6 +618,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     for (int t = 0; t < 4; ++t) {
         if (DrawInteractiveButton(Rectangle{20.0f + t * 312.0f, 62.0f, 298.0f, 36.0f}, tabs[t], vis_tab_idx_ == t) && !show_cart_modal_ && !picking_rims) {
             color_picker_.Close();
+            vinyl_editor_.DropTrial(*car);
             vinyl_editor_.Reset();
             vis_tab_idx_ = t;
             vis_row_idx_ = 0;
@@ -792,7 +796,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         DrawTextFit("O reflexo só aparece no acabamento PEROLADA.", x + 4.0f, panel.y + 280.0f, 15, w, Color{165, 180, 205, 255});
     } else if (vis_tab_idx_ == 2) {
-        vinyl_editor_.DrawPanel(db, *car, in, audio, panel);
+        vinyl_editor_.DrawPanel(db, *car, save.liveries, in, audio, car_renderer, panel);
     } else {
         constexpr int kRows = 7;
         if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + kRows - 1) % kRows; audio.TriggerUiClick(); }
@@ -1217,13 +1221,13 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         return;
     }
     if (show_hud_picker_) {
-        DrawHudPicker(db, race_car_, save, save_mgr, in, audio, hud_renderer, sw, sh);
+        DrawHudPicker(db, race_car_, save, save_mgr, in, audio, hud_renderer, dt, sw, sh);
         return;
     }
     if (in.hud_cycle_pressed) {
         save.hud_style = static_cast<HudStyle>((static_cast<int>(save.hud_style) + 1) % kHudStyles);
         save_mgr.Save(save);
-        ShowToast(std::string("Velocímetro: ") + HudRenderer::GetHudStyleName(save.hud_style));
+        ShowToast(std::string("Velocímetro: ") + GaugeName(save.hud_style));
     }
 
     // Allow instant staging skip during Burnout via Enter / touch ALINHAR
@@ -1268,7 +1272,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     std::string opp_lbl = race_session.HasOpponent() ? (active_rival_.name + " (" + active_rival_.title + ")") : (test_drive_ ? "TESTE DO CONCESSIONÁRIO" : "");
     hud_renderer.DrawRaceHud(race_session, race_car_,
-                             opp_lbl, save.hud_style, in.using_gamepad, in.using_touch && !in.using_gamepad,
+                             opp_lbl, save.hud_style, save.settings.hud, in.using_gamepad, in.using_touch && !in.using_gamepad,
                              active_race_is_career_ && career_pink_slips_,
                              active_race_is_bracket_ ? BracketPrize(save) : active_race_is_challenge_ ? ChallengePrize(save) : race_event_ == RaceEvent::CUP ? cup_.prize : race_event_ == RaceEvent::ROLL ? roll_.prize : race_event_ == RaceEvent::STREET ? (street_bet_ > 0 ? street_bet_ : -1) : active_rival_.cash_bet, sw, sh);
 
