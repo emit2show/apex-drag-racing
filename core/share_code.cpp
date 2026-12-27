@@ -2,13 +2,15 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 namespace drag {
 
 namespace {
 
-constexpr uint32_t kVersion = 1;
+constexpr uint32_t kFirstParts = 1;   // only the parts there were at first
+constexpr uint32_t kAllParts = 2;
 
 // Writes numbers bit by bit, or reads them back in the same order: one function describes the code both ways
 class Bits {
@@ -63,9 +65,13 @@ void Choice(Bits& bits, std::string& id, const List& list, int width, bool& ok, 
 
 bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
     bool ok = true;
-    uint32_t version = kVersion;
+    // The short code is enough while none of the newer parts is fitted
+    uint32_t version = kFirstParts;
+    for (size_t i = kFirstMechSlots; i < std::size(kMechSlots); ++i) {
+        if (db.PartStage(car.*kMechSlots[i].car) > 0) version = kAllParts;
+    }
     bits.Field(version, 3);
-    if (version != kVersion) return false;
+    if (version != kFirstParts && version != kAllParts) return false;
 
     const auto own_id = [](const auto& x) { return x.id; };
     Choice(bits, car.car_id, db.Cars(), 8, ok, own_id);
@@ -78,14 +84,8 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
         car.car_id = id;
     }
     Choice(bits, car.engine_id, db.Engines(), 8, ok, own_id);
-    struct Slot {
-        const char* category;
-        std::string OwnedCar::*part;
-    };
-    const Slot slots[] = {{"intake", &OwnedCar::intake_id}, {"exhaust", &OwnedCar::exhaust_id}, {"camshaft", &OwnedCar::camshaft_id}, {"internals", &OwnedCar::internals_id}, {"ecu", &OwnedCar::ecu_id},
-                          {"weight_reduction", &OwnedCar::weight_id}, {"brakes", &OwnedCar::brakes_id}, {"clutch", &OwnedCar::clutch_id}, {"tires", &OwnedCar::tires_id}, {"intercooler", &OwnedCar::intercooler_id},
-                          {"oil_cooler", &OwnedCar::oil_cooler_id}, {"fuel_cooler", &OwnedCar::fuel_cooler_id}, {"differential", &OwnedCar::diff_id}, {"suspension", &OwnedCar::suspension_id}, {"wheelie_bar", &OwnedCar::wheelie_id}};
-    for (const Slot& s : slots) Choice(bits, car.*s.part, db.GetMechPartsByCategory(s.category), 3, ok, [](const MechPartDef* p) { return p->id; });
+    const size_t slots = version == kFirstParts ? kFirstMechSlots : std::size(kMechSlots);
+    for (size_t i = 0; i < slots; ++i) Choice(bits, car.*kMechSlots[i].car, db.GetMechPartsByCategory(kMechSlots[i].category), 3, ok, [](const MechPartDef* p) { return p->id; });
     Choice(bits, car.fi_id, db.ForcedInductions(), 4, ok, own_id);
     Choice(bits, car.nos_id, db.NitrousKits(), 3, ok, own_id);
     uint32_t bottles = static_cast<uint32_t>(std::clamp(car.nos_bottles, 1, GameDatabase::kMaxBottles) - 1);

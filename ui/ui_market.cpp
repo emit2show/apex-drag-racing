@@ -118,9 +118,6 @@ void UiScreens::FillMarket(const GameDatabase& db, const PlayerSaveData& save) {
         if (price < reach * 3.0f && price > reach * 0.10f) pool.push_back(&c);
         if (price < reach * 4.0f && price > reach * 0.40f) wrecks.push_back(&c);
     }
-    static const char* const kCategories[] = {"intake", "exhaust", "camshaft", "ecu", "weight_reduction", "brakes", "clutch", "tires", "intercooler", "suspension", "differential", "internals"};
-    static std::string OwnedCar::*const kParts[] = {&OwnedCar::intake_id, &OwnedCar::exhaust_id, &OwnedCar::camshaft_id, &OwnedCar::ecu_id, &OwnedCar::weight_id, &OwnedCar::brakes_id, &OwnedCar::clutch_id,
-                                                    &OwnedCar::tires_id, &OwnedCar::intercooler_id, &OwnedCar::suspension_id, &OwnedCar::diff_id, &OwnedCar::internals_id};
     // Whoever is starting finds cars with a part or two, not whole builds
     const int most_level = std::min(3, 1 + best / 3);
     for (int n = 0; n < kOffers; ++n) {
@@ -141,13 +138,16 @@ void UiScreens::FillMarket(const GameDatabase& db, const PlayerSaveData& save) {
         u.car = db.CreateStockOwnedCar(def, 0);
         // Between a couple of parts and a whole build
         const int level = 1 + static_cast<int>(Roll(x) % static_cast<uint32_t>(most_level));
-        const int chance = most_level == 1 ? 6 + static_cast<int>(Roll(x) % 16u) : 25 + static_cast<int>(Roll(x) % 45u);
-        for (size_t i = 0; i < std::size(kCategories); ++i) {
-            if (static_cast<int>(Roll(x) % 100u) >= chance) continue;
-            const MechPartDef* fitted = db.FindMechPart(u.car.*kParts[i]);
-            for (const MechPartDef* p : db.GetMechPartsByCategory(kCategories[i])) {
+        const bool turbocharged = db.ComputeCarStats(u.car).has_turbo;
+        const int chance = most_level == 1 ? 4 + static_cast<int>(Roll(x) % 10u) : 16 + static_cast<int>(Roll(x) % 38u);
+        for (const MechSlot& slot : kMechSlots) {
+            // Nobody sells a car with what only a turbo needs and no turbo
+            const std::string place = slot.category;
+            if (static_cast<int>(Roll(x) % 100u) >= chance || place == "wheelie_bar" || ((place == "wastegate" || place == "water_meth" || place == "intercooler") && !turbocharged)) continue;
+            const MechPartDef* fitted = db.FindMechPart(u.car.*slot.car);
+            for (const MechPartDef* p : db.GetMechPartsByCategory(slot.category)) {
                 if (p->stage <= level && (fitted == nullptr || p->stage > fitted->stage)) {
-                    u.car.*kParts[i] = p->id;
+                    u.car.*slot.car = p->id;
                     fitted = p;
                 }
             }
@@ -165,8 +165,8 @@ void UiScreens::FillMarket(const GameDatabase& db, const PlayerSaveData& save) {
         if (Roll(x) % 100u < 45u) u.car.rims_style = 1 + static_cast<int>(Roll(x) % 110u);
         if (Roll(x) % 100u < 35u) u.car.bodykit_preset = static_cast<int>(Roll(x) % 5u);
         if (def.visual.kits.count(u.car.bodykit_preset) == 0) u.car.bodykit_preset = 0;
-        for (const std::string& id : {u.car.weight_id, u.car.brakes_id, u.car.clutch_id, u.car.tires_id, u.car.suspension_id, u.car.diff_id}) u.car.unlocked_items.insert(id);
-        for (const std::string& id : {u.car.intake_id, u.car.exhaust_id, u.car.camshaft_id, u.car.ecu_id, u.car.internals_id, u.car.fi_id, u.car.intercooler_id}) u.car.unlocked_items.insert(OwnedCar::EnginePartKey(u.car.engine_id, id));
+        for (const MechSlot& slot : kMechSlots) u.car.unlocked_items.insert(slot.kit != nullptr ? OwnedCar::EnginePartKey(u.car.engine_id, u.car.*slot.car) : u.car.*slot.car);
+        u.car.unlocked_items.insert(OwnedCar::EnginePartKey(u.car.engine_id, u.car.fi_id));
 
         // Cheaper than new with the same parts, and always dearer than what the garage pays for it
         int base = 0, parts = 0;

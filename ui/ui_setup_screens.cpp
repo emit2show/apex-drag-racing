@@ -33,14 +33,8 @@ OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
 
     out.engine_id = setup.engine_id;
     out.SetKit(setup.Kit());
-    out.weight_id = setup.weight_id;
-    out.brakes_id = setup.brakes_id;
-    out.clutch_id = setup.clutch_id;
-    out.tires_id = setup.tires_id;
+    for (const MechSlot& slot : kMechSlots) out.*slot.car = setup.*slot.car;
     out.gearbox_id = setup.gearbox_id;
-    out.diff_id = setup.diff_id;
-    out.suspension_id = setup.suspension_id;
-    out.wheelie_id = setup.wheelie_id;
     out.drive = setup.drive;
     out.nos_id = setup.nos_id;
     out.nos_bottles = setup.nos_bottles;

@@ -112,6 +112,14 @@ struct MechPartDef {
     float airflow_mult = 1.0f;      // how much heat the moving air takes away
     float diff_lock = 0.0f;         // most a differential can tie both wheels together
     float wet_grip = 0.80f;         // share of its grip a tyre keeps in the rain
+    float slide_bonus = 0.0f;       // grip won by a tyre that is already spinning
+    float spool_mult = 1.0f;        // how fast the turbo wakes up
+    float spool_lag = 1.0f;         // share of the revs it needs before that
+    float octane_bonus = 0.0f;      // knock it keeps away, as octane
+    float drag_mult = 1.0f;
+    float driveline_mult = 1.0f;    // share of the power that is not lost on the way to the wheels
+    float power_cut_mult = 1.0f;    // drive lost in each shift
+    std::string text;               // empty = described by the shop
 };
 
 struct FuelDef {
@@ -440,6 +448,12 @@ struct EngineKit {
     std::string intercooler_id = "intercooler_stock";
     std::string oil_cooler_id = "oil_cooler_stock";
     std::string fuel_cooler_id = "fuel_cooler_stock";
+    std::string head_id = "head_stock";
+    std::string stroke_id = "stroke_stock";
+    std::string ignition_id = "ignition_stock";
+    std::string pulleys_id = "pulleys_stock";
+    std::string wastegate_id = "wastegate_stock";
+    std::string water_id = "water_meth_stock";
 };
 
 struct OwnedCar {
@@ -469,6 +483,17 @@ struct OwnedCar {
     std::string intercooler_id = "intercooler_stock";
     std::string oil_cooler_id = "oil_cooler_stock";
     std::string fuel_cooler_id = "fuel_cooler_stock";
+
+    std::string head_id = "head_stock";
+    std::string stroke_id = "stroke_stock";
+    std::string ignition_id = "ignition_stock";
+    std::string pulleys_id = "pulleys_stock";
+    std::string wastegate_id = "wastegate_stock";
+    std::string water_id = "water_meth_stock";
+    std::string driveshaft_id = "driveshaft_stock";
+    std::string bars_id = "bars_stock";
+    std::string undertray_id = "undertray_stock";
+    std::string shifter_id = "shifter_stock";
 
     // Forced induction & nitrous
     std::string fi_id = "fi_stock";
@@ -524,18 +549,8 @@ struct OwnedCar {
     static std::string EnginePartKey(const std::string& engine, const std::string& part) { return engine + "/" + part; }
     bool OwnsEnginePart(const std::string& engine, const std::string& part) const { return unlocked_items.count(EnginePartKey(engine, part)) > 0; }
 
-    EngineKit Kit() const { return EngineKit{intake_id, exhaust_id, camshaft_id, internals_id, ecu_id, fi_id, intercooler_id, oil_cooler_id, fuel_cooler_id}; }
-    void SetKit(const EngineKit& k) {
-        intake_id = k.intake_id;
-        exhaust_id = k.exhaust_id;
-        camshaft_id = k.camshaft_id;
-        internals_id = k.internals_id;
-        ecu_id = k.ecu_id;
-        fi_id = k.fi_id;
-        intercooler_id = k.intercooler_id;
-        oil_cooler_id = k.oil_cooler_id;
-        fuel_cooler_id = k.fuel_cooler_id;
-    }
+    EngineKit Kit() const;
+    void SetKit(const EngineKit& k);
     // The kit an engine has when it goes into this car: the one it was taken out with, or stock
     EngineKit KitOf(const std::string& engine) const {
         if (engine == engine_id) return Kit();
@@ -551,6 +566,61 @@ struct OwnedCar {
     float best_mile_sec = 0.0f;
     float best_trap_kmh = 0.0f;
 };
+
+// Every place that takes one part of data/parts.json. Whatever has to go through all the parts of a car uses this list.
+// The share codes write the parts in this order: new places go at the end
+struct MechSlot {
+    const char* category;
+    const char* key;                  // in the save
+    const char* label;
+    std::string OwnedCar::*car;
+    std::string EngineKit::*kit;      // null = it belongs to the car and not to the engine
+};
+
+inline constexpr MechSlot kMechSlots[] = {
+    {"intake", "intake_id", "Admissão", &OwnedCar::intake_id, &EngineKit::intake_id},
+    {"exhaust", "exhaust_id", "Escape", &OwnedCar::exhaust_id, &EngineKit::exhaust_id},
+    {"camshaft", "camshaft_id", "Cames", &OwnedCar::camshaft_id, &EngineKit::camshaft_id},
+    {"internals", "internals_id", "Internos", &OwnedCar::internals_id, &EngineKit::internals_id},
+    {"ecu", "ecu_id", "ECU", &OwnedCar::ecu_id, &EngineKit::ecu_id},
+    {"weight_reduction", "weight_id", "Peso", &OwnedCar::weight_id, nullptr},
+    {"brakes", "brakes_id", "Travões", &OwnedCar::brakes_id, nullptr},
+    {"clutch", "clutch_id", "Embraiagem", &OwnedCar::clutch_id, nullptr},
+    {"tires", "tires_id", "Pneus", &OwnedCar::tires_id, nullptr},
+    {"intercooler", "intercooler_id", "Intercooler", &OwnedCar::intercooler_id, &EngineKit::intercooler_id},
+    {"oil_cooler", "oil_cooler_id", "Radiador óleo", &OwnedCar::oil_cooler_id, &EngineKit::oil_cooler_id},
+    {"fuel_cooler", "fuel_cooler_id", "Rad. combustível", &OwnedCar::fuel_cooler_id, &EngineKit::fuel_cooler_id},
+    {"differential", "diff_id", "Diferencial", &OwnedCar::diff_id, nullptr},
+    {"suspension", "suspension_id", "Suspensão", &OwnedCar::suspension_id, nullptr},
+    {"wheelie_bar", "wheelie_id", "Anti-cavalinho", &OwnedCar::wheelie_id, nullptr},
+    {"head", "head_id", "Cabeça", &OwnedCar::head_id, &EngineKit::head_id},
+    {"stroke", "stroke_id", "Cilindrada", &OwnedCar::stroke_id, &EngineKit::stroke_id},
+    {"ignition", "ignition_id", "Ignição", &OwnedCar::ignition_id, &EngineKit::ignition_id},
+    {"pulleys", "pulleys_id", "Acessórios", &OwnedCar::pulleys_id, &EngineKit::pulleys_id},
+    {"wastegate", "wastegate_id", "Coletor do turbo", &OwnedCar::wastegate_id, &EngineKit::wastegate_id},
+    {"water_meth", "water_id", "Água-metanol", &OwnedCar::water_id, &EngineKit::water_id},
+    {"driveshaft", "driveshaft_id", "Veios", &OwnedCar::driveshaft_id, nullptr},
+    {"traction_bars", "bars_id", "Barras de tração", &OwnedCar::bars_id, nullptr},
+    {"undertray", "undertray_id", "Fundo", &OwnedCar::undertray_id, nullptr},
+    {"shifter", "shifter_id", "Comando da caixa", &OwnedCar::shifter_id, nullptr},
+};
+inline constexpr size_t kFirstMechSlots = 15;   // the ones that share codes knew at first
+
+inline EngineKit OwnedCar::Kit() const {
+    EngineKit k;
+    k.fi_id = fi_id;
+    for (const MechSlot& s : kMechSlots) {
+        if (s.kit != nullptr) k.*s.kit = this->*s.car;
+    }
+    return k;
+}
+
+inline void OwnedCar::SetKit(const EngineKit& k) {
+    fi_id = k.fi_id;
+    for (const MechSlot& s : kMechSlots) {
+        if (s.kit != nullptr) this->*s.car = k.*s.kit;
+    }
+}
 
 struct RivalDef {
     std::string id;
@@ -740,6 +810,9 @@ struct ComputedCarStats {
     float boost_heat_mult = 1.0f;
     float airflow_mult = 1.0f;
     float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust
+    float drag_mult = 1.0f;
+    float spool_mult = 1.0f;
+    float spool_lag = 1.0f;
     float front_weight_shift = 0.0f;    // % moved to the front axle by a drivetrain conversion
 };
 

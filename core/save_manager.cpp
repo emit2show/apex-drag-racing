@@ -35,22 +35,8 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     std::string eid = jc.value("engine_id", cdef->stock_engine_id);
     if (db.FindEngine(eid) != nullptr) oc.engine_id = eid;
 
-    oc.intake_id = jc.value("intake_id", oc.intake_id);
-    oc.exhaust_id = jc.value("exhaust_id", oc.exhaust_id);
-    oc.camshaft_id = jc.value("camshaft_id", oc.camshaft_id);
-    oc.internals_id = jc.value("internals_id", oc.internals_id);
-    oc.ecu_id = jc.value("ecu_id", oc.ecu_id);
-    oc.weight_id = jc.value("weight_id", oc.weight_id);
-    oc.brakes_id = jc.value("brakes_id", oc.brakes_id);
-    oc.clutch_id = jc.value("clutch_id", oc.clutch_id);
-    oc.tires_id = jc.value("tires_id", oc.tires_id);
+    for (const MechSlot& m : kMechSlots) oc.*m.car = jc.value(m.key, oc.*m.car);
     oc.fi_id = jc.value("fi_id", oc.fi_id);
-    oc.intercooler_id = jc.value("intercooler_id", oc.intercooler_id);
-    oc.oil_cooler_id = jc.value("oil_cooler_id", oc.oil_cooler_id);
-    oc.fuel_cooler_id = jc.value("fuel_cooler_id", oc.fuel_cooler_id);
-    oc.diff_id = jc.value("diff_id", oc.diff_id);
-    oc.suspension_id = jc.value("suspension_id", oc.suspension_id);
-    oc.wheelie_id = jc.value("wheelie_id", oc.wheelie_id);
     oc.nos_id = jc.value("nos_id", oc.nos_id);
     oc.nos_bottles = std::clamp(jc.value("nos_bottles", 1), 1, GameDatabase::kMaxBottles);
     const bool has_gearbox = jc.contains("gearbox_id");
@@ -160,15 +146,10 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         for (const auto& [engine, jk] : jc["engine_kits"].items()) {
             if (db.FindEngine(engine) == nullptr) continue;
             EngineKit k;
-            k.intake_id = jk.value("intake_id", k.intake_id);
-            k.exhaust_id = jk.value("exhaust_id", k.exhaust_id);
-            k.camshaft_id = jk.value("camshaft_id", k.camshaft_id);
-            k.internals_id = jk.value("internals_id", k.internals_id);
-            k.ecu_id = jk.value("ecu_id", k.ecu_id);
             k.fi_id = jk.value("fi_id", k.fi_id);
-            k.intercooler_id = jk.value("intercooler_id", k.intercooler_id);
-            k.oil_cooler_id = jk.value("oil_cooler_id", k.oil_cooler_id);
-            k.fuel_cooler_id = jk.value("fuel_cooler_id", k.fuel_cooler_id);
+            for (const MechSlot& m : kMechSlots) {
+                if (m.kit != nullptr) k.*m.kit = jk.value(m.key, k.*m.kit);
+            }
             oc.engine_kits[engine] = k;
         }
     }
@@ -188,22 +169,8 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["car_id"] = oc.car_id;
     if (!oc.nickname.empty()) jc["nickname"] = oc.nickname;
     jc["engine_id"] = oc.engine_id;
-    jc["intake_id"] = oc.intake_id;
-    jc["exhaust_id"] = oc.exhaust_id;
-    jc["camshaft_id"] = oc.camshaft_id;
-    jc["internals_id"] = oc.internals_id;
-    jc["ecu_id"] = oc.ecu_id;
-    jc["weight_id"] = oc.weight_id;
-    jc["brakes_id"] = oc.brakes_id;
-    jc["clutch_id"] = oc.clutch_id;
-    jc["tires_id"] = oc.tires_id;
+    for (const MechSlot& m : kMechSlots) jc[m.key] = oc.*m.car;
     jc["fi_id"] = oc.fi_id;
-    jc["intercooler_id"] = oc.intercooler_id;
-    jc["oil_cooler_id"] = oc.oil_cooler_id;
-    jc["fuel_cooler_id"] = oc.fuel_cooler_id;
-    jc["diff_id"] = oc.diff_id;
-    jc["suspension_id"] = oc.suspension_id;
-    jc["wheelie_id"] = oc.wheelie_id;
     jc["nos_id"] = oc.nos_id;
     jc["nos_bottles"] = oc.nos_bottles;
     jc["gearbox_id"] = oc.gearbox_id;
@@ -277,9 +244,11 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
 
     jc["engine_kits"] = nlohmann::json::object();
     for (const auto& [engine, k] : oc.engine_kits) {
-        jc["engine_kits"][engine] = {{"intake_id", k.intake_id},       {"exhaust_id", k.exhaust_id}, {"camshaft_id", k.camshaft_id},
-                                     {"internals_id", k.internals_id}, {"ecu_id", k.ecu_id},         {"fi_id", k.fi_id},
-                                     {"intercooler_id", k.intercooler_id}, {"oil_cooler_id", k.oil_cooler_id}, {"fuel_cooler_id", k.fuel_cooler_id}};
+        nlohmann::json& jk = jc["engine_kits"][engine];
+        jk["fi_id"] = k.fi_id;
+        for (const MechSlot& m : kMechSlots) {
+            if (m.kit != nullptr) jk[m.key] = k.*m.kit;
+        }
     }
 
     jc["wins"] = oc.wins;

@@ -297,6 +297,14 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.airflow_mult = jm.value("airflow_mult", 1.0f);
                 m.diff_lock = jm.value("diff_lock", 0.0f);
                 m.wet_grip = jm.value("wet_grip", 0.80f);
+                m.slide_bonus = jm.value("slide_bonus", 0.0f);
+                m.spool_mult = jm.value("spool_mult", 1.0f);
+                m.spool_lag = jm.value("spool_lag", 1.0f);
+                m.octane_bonus = jm.value("octane_bonus", 0.0f);
+                m.drag_mult = jm.value("drag_mult", 1.0f);
+                m.driveline_mult = jm.value("driveline_mult", 1.0f);
+                m.power_cut_mult = jm.value("power_cut_mult", 1.0f);
+                m.text = jm.value("text", "");
                 if (jm.contains("caliper_color")) {
                     m.caliper_color = ParseRGBArray(jm.at("caliper_color"));
                 }
@@ -636,7 +644,7 @@ void GameDatabase::InstallGearbox(OwnedCar& car, const std::string& gearbox_id) 
     if (box->stall_max > 0.0f) car.tuning.stall_rpm = std::round(std::clamp(st.peak_torque_rpm * 0.88f, 2200.0f, box->stall_max) / 50.0f) * 50.0f;
     const float area = 0.82f * def->chassis.width_m * def->chassis.height_m;
     const float watts = st.peak_hp * 735.5f * st.driveline_efficiency;
-    const float v_max = std::cbrt(watts / (0.5f * 1.20f * def->drag_cd * area)) * 0.97f;
+    const float v_max = std::cbrt(watts / (0.5f * 1.20f * def->drag_cd * st.drag_mult * area)) * 0.97f;
     const size_t g = static_cast<size_t>(std::clamp(box->top_speed_gear, 1, static_cast<int>(box->ratios.size())) - 1);
     const float wheel_rpm = v_max / def->chassis.tire_radius_m * 9.5492966f;
     car.tuning.final_drive = std::clamp(st.peak_hp_rpm / std::max(1.0f, wheel_rpm * box->ratios[g]), 2.0f, 6.5f);
@@ -845,17 +853,13 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     float clutch_mult = 1.0f;
     float flywheel_mult = 1.0f;
 
-    const std::string part_ids[] = {
-        owned.intake_id, owned.exhaust_id, owned.camshaft_id,
-        owned.internals_id, owned.ecu_id, owned.weight_id,
-        owned.brakes_id, owned.clutch_id, owned.tires_id,
-        owned.intercooler_id, owned.oil_cooler_id, owned.fuel_cooler_id,
-        owned.diff_id, owned.suspension_id, owned.wheelie_id
-    };
     float diff_lock = 0.0f;
+    float slide_bonus = 0.0f;
+    float driveline_mult = 1.0f;
+    float power_cut_mult = 1.0f;
 
-    for (const auto& pid : part_ids) {
-        const MechPartDef* mp = FindMechPart(pid);
+    for (const MechSlot& slot : kMechSlots) {
+        const MechPartDef* mp = FindMechPart(owned.*slot.car);
         if (mp == nullptr) continue;
         weight += mp->weight_delta_kg;
         weight_mult *= mp->weight_mult;
@@ -872,6 +876,13 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         }
         st.boost_heat_mult *= mp->boost_heat_mult;
         st.airflow_mult *= mp->airflow_mult;
+        st.drag_mult *= mp->drag_mult;
+        st.spool_mult *= mp->spool_mult;
+        st.spool_lag *= mp->spool_lag;
+        slide_bonus += mp->slide_bonus;
+        driveline_mult *= mp->driveline_mult;
+        power_cut_mult *= mp->power_cut_mult;
+        flywheel_mult *= mp->flywheel_mult;
         if (mp->category == "differential") diff_lock = mp->diff_lock * (mp->stage >= 3 ? 1.0f : std::clamp(owned.tuning.diff_lock, 0.0f, 1.0f));
         // It takes an open exhaust to hear it, and a remapped ECU to throw fuel at it
         if (mp->category == "exhaust") st.crackle += mp->exhaust_bass * 0.62f;
@@ -879,10 +890,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
             st.traction_control = std::max(mp->traction_control, car->traction_control);
             st.crackle += static_cast<float>(mp->stage) * 0.16f;
         }
-        if (mp->category == "clutch") {
-            clutch_mult = mp->clutch_capacity_mult;
-            flywheel_mult = mp->flywheel_mult;
-        }
+        if (mp->category == "clutch") clutch_mult = mp->clutch_capacity_mult;
         brake_mult *= mp->brake_force_mult;
         exhaust_bass += mp->exhaust_bass;
     }
@@ -924,8 +932,9 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     st.max_rpm = eng->max_rpm + rpm_bonus;
     st.max_safe_temp_c = eng->max_temp_c + max_temp_bonus;
     st.shift_duration_sec = std::max(0.03f, shift_time * shift_mult);
-    st.shift_power_cut = power_cut;
-    st.driveline_efficiency = box_eff;
+    st.shift_power_cut = power_cut * power_cut_mult;
+    st.driveline_efficiency = std::min(0.985f, box_eff * driveline_mult);
+    st.tire_slide_ratio = std::min(0.95f, st.tire_slide_ratio + slide_bonus);
     st.base_tire_grip = 0.97f + grip_bonus;
 
     // A factory clutch carries the factory engine with a safety margin; big power needs a stronger one
@@ -1003,13 +1012,15 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
 
     float mech_torque_mult = 1.0f;
     float rpm_bonus = 0.0f;
-    const std::string part_ids[] = {
-        owned.intake_id, owned.exhaust_id, owned.camshaft_id,
-        owned.internals_id, owned.ecu_id, owned.clutch_id
-    };
-    for (const auto& pid : part_ids) {
-        const MechPartDef* mp = FindMechPart(pid);
+    float denser = 0.0f;
+    // Runs for every step of a race: the stock parts change nothing, so they are not even looked up
+    const auto stock = [](const std::string& id) { return id.size() > 6 && id.compare(id.size() - 6, 6, "_stock") == 0; };
+    for (const MechSlot& slot : kMechSlots) {
+        const std::string& id = owned.*slot.car;
+        if ((slot.kit == nullptr && slot.car != &OwnedCar::clutch_id) || stock(id)) continue;
+        const MechPartDef* mp = FindMechPart(id);
         if (mp != nullptr) {
+            denser += mp->boost_torque;
             mech_torque_mult *= mp->torque_mult;
             rpm_bonus += mp->rpm_bonus;
         }
@@ -1033,7 +1044,7 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
         fi_mult = 1.0f + std::max(0.0f, current_boost_bar) * 0.58f;
     }
 
-    if (const MechPartDef* ic = FindMechPart(owned.intercooler_id)) fi_mult *= 1.0f + ic->boost_torque * std::clamp(current_boost_bar, 0.0f, 1.5f);
+    fi_mult *= 1.0f + denser * std::clamp(current_boost_bar, 0.0f, 1.5f);
     float final_tq = na_base_tq * fi_mult * mech_torque_mult;
 
     // Spark and mixture: each has one best point, and the factory map stays short of it to be safe

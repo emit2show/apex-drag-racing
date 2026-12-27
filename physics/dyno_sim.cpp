@@ -56,6 +56,7 @@ void DynoSimulator::StepFixed(const GameDatabase& db, float dt) {
     float target_boost = std::clamp(car_.tuning.boost_target_bar, 0.0f, stats_.max_boost_bar);
     if (target_boost > 0.01f) {
         float min_ratio = (fi != nullptr && fi->type != "STOCK") ? fi->min_spool_rpm_ratio : 0.26f;
+        min_ratio *= stats_.spool_lag;
         float spool_start = stats_.idle_rpm + (stats_.redline_rpm - stats_.idle_rpm) * min_ratio;
         float norm = std::clamp((current_rpm_ - spool_start) / std::max(700.0f, stats_.redline_rpm * 0.35f), 0.0f, 1.0f);
         if (stats_.has_supercharger) {
@@ -63,7 +64,7 @@ void DynoSimulator::StepFixed(const GameDatabase& db, float dt) {
             norm = 0.3f + 0.7f * norm;
         }
         float desired = target_boost * norm;
-        current_boost_ += (desired - current_boost_) * std::min(1.0f, dt * 6.5f);
+        current_boost_ += (desired - current_boost_) * std::min(1.0f, dt * 6.5f * stats_.spool_mult);
     }
 
     bool nos_active = test_with_nitro_ && (car_.nos_id != "nos_none") && (current_rpm_ >= stats_.idle_rpm + 1400.0f);

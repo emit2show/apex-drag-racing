@@ -1,5 +1,10 @@
-**Novo na V0.5.1**
+**Novo na V0.6**
 
+- 30 peças novas na Mecânica, em 10 sítios do carro, todas com ícone próprio
+- Motor: cabeça trabalhada, mais cilindrada, ignição, e polias e bomba de água elétrica
+- Turbo: coletor e wastegate, para acordar mais cedo, e água-metanol, para aguentar mais pressão
+- Transmissão: veios mais leves e comando da caixa mais rápido
+- Chassis: barras de tração para o arranque e fundo plano para a milha
 - Carros estragados à venda nos Carros Usados, muito mais baratos. Vão para a oficina e ficam prontos ao fim de algumas corridas: um farol partido é uma, um chassis torto são sete
 - Na Garagem vês o que falta a cada um, e a ferrugem vai saindo à medida que o arranjo avança
 - Dois troféus novos

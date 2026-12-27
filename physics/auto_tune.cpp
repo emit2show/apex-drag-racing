@@ -213,6 +213,7 @@ std::vector<Advice> AdviseCar(const GameDatabase& db, const OwnedCar& car) {
 
     // Heat
     if (boost > 1.2f && db.PartStage(car.intercooler_id) == 0) out.push_back({Level::IMPROVE, "Com esta pressão, um intercooler maior arrefece o ar: menos calor e menos risco de detonação."});
+    if (boost > 1.5f && st.has_turbo && db.PartStage(car.wastegate_id) == 0) out.push_back({Level::IMPROVE, "Um turbo grande demora a acordar. Um coletor de turbo melhor fá-lo carregar mais cedo."});
     if (drive == "RWD" && t.suspension_stiffness > 0.75f) out.push_back({Level::IMPROVE, "A suspensão está dura: num carro de tração atrás, mais macia ajuda a carregar as rodas traseiras no arranque."});
     if (drive == "FWD" && t.suspension_stiffness < 0.60f) out.push_back({Level::IMPROVE, "Num carro de tração à frente, a suspensão mais dura e baixa evita que o peso fuja das rodas motrizes."});
 

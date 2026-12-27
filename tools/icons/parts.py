@@ -390,11 +390,163 @@ def rims(m,l=0):
         lathe([(1.0,-0.42),(0.95,-0.46),(0.90,-0.40),(0.84,-0.10),(0.80,0.30),(0.92,0.42),(1.0,0.44),(1.0,0.38),(0.90,0.30),(0.90,-0.30),(1.0,-0.36),(1.0,-0.42)],(cx,cy,cz),m=ma if ma==m.steel else m.alu,rot=r90)
         for i in range(k): a=2*PI*i/k; extrude([(0.10,-0.12),(0.86,-0.075 if k>6 else -0.13),(0.86,0.075 if k>6 else 0.13),(0.10,0.12)],0.09,(cx,cy-0.12,cz),ma,0.025,(PI/2,-a,0))
         cyl(0.22,0.18,(cx,cy-0.16,cz),'y',ma,0.03); cyl(0.11,0.20,(cx,cy-0.20,cz),'y',m.dark,0.03); [cyl(0.035,0.16,(cx+0.165*math.cos(a),cy-0.18,cz+0.165*math.sin(a)),'y',m.dark,0.005,6) for a in[2*PI*i/5 for i in range(5)]]
+def head(m,l):
+    ma=[m.iron,m.cast,m.alu,m.steel][l]; sp=[m.dark,m.steel,m.red,m.gold][l]; v=[m.dark,m.steel,m.steel,m.gold][l]
+    box((3.0,1.15,0.62),(0,0,0),ma,0.05); box((3.05,1.2,0.07),(0,0,-0.34),m.copper if l<2 else m.dark,0.01); box((3.0,0.10,0.34),(0,-0.60,0.30),ma,0.03); box((3.0,0.10,0.34),(0,0.60,0.30),ma,0.03)
+    R=0.20+0.02*l
+    for i in range(4):
+        x=-1.08+i*0.72; cyl(R+0.05,0.14,(x,-0.60,-0.02),'y',[m.iron,m.copper,m.copper,m.gold][l],0.015); cyl(R,0.16,(x,-0.61,-0.02),'y',m.black,0)
+        for y in(-0.26,0.26):
+            for k in range(5): tor(0.135,0.026,(x,y,0.36+k*0.062),'z',sp)
+            cyl(0.13,0.05,(x,y,0.69),'z',v,0.012,40); cyl(0.045,0.08,(x,y,0.74),'z',m.steel,0.01,24)
+    if l>=2:
+        for y in(-0.26,0.26):
+            cyl(0.075,3.2,(0,y,0.86),'x',m.steel,0.01)
+            for i in range(4): extrude([(0.13*math.cos(a)+(0.07 if math.cos(a)>0.6 else 0),0.13*math.sin(a)) for a in[2*PI*q/28 for q in range(28)]],0.15,(-1.08+i*0.72,y,0.88),m.steel,0.012,(PI/2+i*1.3,0,PI/2))
+    if l==3:
+        for i in range(7): box((0.05,1.18,0.03),(-1.32+i*0.44,0,-0.10),m.dark,0)
+def stroke(m,l):
+    ma=[m.iron,m.cast,m.dark,m.alu][l]; lin=[m.dark,m.steel,m.steel,m.gold][l]; R=0.27+0.018*l
+    box((3.0,1.10,1.15),(0,0,-0.2),ma,0.05); box((3.05,1.30,0.16),(0,0,-0.82),ma,0.03)
+    for i in range(4):
+        x=-1.08+i*0.72; tor(R+0.015,0.03,(x,0,0.385),'z',lin); cyl(R,0.02,(x,0,0.38),'z',m.black,0); box((0.50,0.06,0.62),(x,-0.56,-0.18),[m.dark,m.dark,m.red,m.steel][l],0.03); cyl(0.05,0.08,(x,-0.60,0.02),'y',m.steel,0.01,6); cyl(0.05,0.08,(x,-0.60,-0.38),'y',m.steel,0.01,6)
+        if l>0 and i in((1,) if l==1 else (0,2) if l==2 else (0,1,2,3)):
+            h=0.46+(0.30 if i%2==0 or l==1 else 0.10)*(1 if l<3 else 1.15); cyl(R-0.02,0.44,(x,0,h),'z',m.alu,0.03); [tor(R-0.025,0.013,(x,0,h+0.05+q*0.06),'z',m.dark) for q in range(3)]
+    cyl(0.36,0.16,(-1.58,0,-0.42),'x',m.steel,0.02); cyl(0.13,0.24,(-1.62,0,-0.42),'x',m.gold if l>1 else m.dark,0.02,24)
+def plug(m,x,y,s,tip,rot=(0.0,0.42,0)):
+    D=Matrix.Rotation(rot[1],3,'Y'); P=lambda z:tuple(Vector((x,y,0))+D@Vector((0,0,z*s)))
+    lathe([(a*s,b*s) for a,b in[(0,1.35),(0.09,1.35),(0.12,1.28),(0.12,1.12),(0.17,1.08),(0.19,0.90),(0.17,0.84),(0.20,0.78),(0.18,0.72),(0.22,0.66),(0.20,0.60),(0.25,0.30),(0,0.30)]],(x,y,0),m=m.white,rot=rot); cyl(0.13*s,0.26*s,P(1.36),m=m.steel,bevel=0.02,rot=rot,v=32)
+    cyl(0.40*s,0.34*s,P(0.16),m=m.steel,bevel=0.03,rot=rot,v=6); cyl(0.33*s,0.12*s,P(-0.06),m=m.steel,bevel=0.02,rot=rot); [tor(0.235*s,0.03*s,P(-0.18-k*0.075),m=m.cast,rot=rot) for k in range(8)]; cyl(0.23*s,0.62*s,P(-0.44),m=m.cast,bevel=0,rot=rot)
+    cyl(0.07*s,0.16*s,P(-0.80),m=tip,bevel=0.01,rot=rot,v=24); tube([P(-0.74+0.0)[:0] or tuple(Vector((x,y,0))+D@Vector((0.20*s,0,-0.72*s))),tuple(Vector((x,y,0))+D@Vector((0.21*s,0,-0.92*s))),tuple(Vector((x,y,0))+D@Vector((0.12*s,0,-1.00*s))),tuple(Vector((x,y,0))+D@Vector((-0.04*s,0,-1.00*s)))],0.04*s,m.steel)
+def ignition(m,l):
+    if l==0: plug(m,0,0,1.0,m.dark)
+    elif l==1: plug(m,-0.42,0.2,1.0,m.gold); plug(m,0.42,-0.2,1.0,m.gold)
+    elif l==2:
+        for x,y in((-0.62,0.35),(0.10,0.0),(0.82,-0.35)):
+            box((0.62,0.52,0.42),(x,y,0.85),m.black,0.07); box((0.44,0.34,0.10),(x,y,1.08),m.red,0.03); cyl(0.17,0.95,(x,y,0.18),'z',m.black,0.03); [tor(0.175,0.028,(x,y,0.42-k*0.14),'z',m.rubber) for k in range(5)]; cyl(0.12,0.22,(x,y,-0.38),'z',m.steel,0.02,6); box((0.20,0.22,0.18),(x+0.28,y-0.22,0.86),m.dark,0.02)
+    else:
+        box((2.1,1.3,0.55),(0,0,0),m.red,0.08); [box((0.05,1.22,0.10),(-0.88+i*0.22,0,0.31),m.red,0.015) for i in range(9)]; box((2.3,1.34,0.08),(0,0,-0.28),m.steel,0.02)
+        for i,c in enumerate((m.yellow,m.blue,m.white,m.red)): x=-0.60+i*0.40; cyl(0.10,0.14,(x,-0.70,-0.02),'y',m.black,0.02); tube([(x,-0.72,-0.02),(x,-1.05,-0.02),(x-0.12,-1.25,-0.35),(x-0.35,-1.35,-0.62),(x-0.75,-1.38,-0.66)],0.055,c)
+        cyl(0.06,0.04,(0.88,-0.66,0.12),'y',m.led,0.01,20)
+def ribbed(m,c,r,w,ma,hub,spokes=5):
+    lathe([(r*0.80,-w/2),(r*1.03,-w/2),(r*1.03,-w*0.42),*[(r*(1.0 if k%2 else 0.94),-w*0.40+w*0.80*k/10) for k in range(11)],(r*1.03,w*0.42),(r*1.03,w/2),(r*0.80,w/2),(r*0.80,-w/2)],c,m=ma,rot=(PI/2,0,0))
+    for i in range(spokes): a=2*PI*i/spokes; extrude([(0,-r*0.13),(r*0.86,-r*0.10),(r*0.86,r*0.10),(0,r*0.13)],w*0.45,c,ma,0.012,(PI/2,-a,0))
+    cyl(r*0.30,w*0.9,c,'y',hub,0.02); cyl(r*0.12,w*1.05,c,'y',m.dark,0.01,6)
+def belt(m,cs):
+    """Outer tangent loop around circles given clockwise as (x,z,r)"""
+    pts=[]
+    n=len(cs)
+    for i in range(n):
+        x0,z0,r0=cs[i-1]; x1,z1,r1=cs[i]; x2,z2,r2=cs[(i+1)%n]
+        def tang(ax,az,ar,bx,bz,br): d=math.hypot(bx-ax,bz-az); return math.atan2(bz-az,bx-ax)+PI/2+math.asin((br-ar)/d) if d else 0
+        a=tang(x0,z0,r0,x1,z1,r1); b=tang(x1,z1,r1,x2,z2,r2)
+        while b>a: b-=2*PI
+        for k in range(17): t=a+(b-a)*k/16; pts.append((x1+r1*math.cos(t),0,z1+r1*math.sin(t)))
+    for q in range(-2,3):
+        o=tube([(x,q*0.065,z) for x,y,z in pts],0.04,m.rubber,cyclic=True,res=2)
+def pulleys(m,l):
+    if l<2:
+        ma=m.dark if l==0 else m.alu; hub=m.iron if l==0 else m.blue; c=((-0.55,-0.45,0.72),(0.10,0.80,0.42),(0.95,0.05,0.36))
+        for x,z,r in c: ribbed(m,(x,0,z),r,0.34,ma,hub,5 if l else 3)
+        belt(m,[(x,z,r*1.02) for x,z,r in c])
+    elif l==2:
+        lathe([(0,0.36),(0.62,0.36),(0.74,0.28),(0.78,0.10),(0.78,-0.16),(0.70,-0.26),(0,-0.26)],(0,0,0),m=m.alu,rot=(PI/2,0,0)); cyl(0.26,0.62,(0.62,0,0.42),'z',m.alu,0.03); cyl(0.30,0.12,(0.62,0,0.72),'z',m.alu,0.03); cyl(0.21,0.02,(0.62,0,0.785),'z',m.black,0); cyl(0.26,0.46,(0,-0.52,0),'y',m.alu,0.03); cyl(0.20,0.02,(0,-0.755,0),'y',m.black,0)
+        cyl(0.46,0.75,(0,0.60,0),'y',m.black,0.06); cyl(0.47,0.12,(0,0.42,0),'y',m.blue,0.02); [cyl(0.06,0.10,(0.64*math.cos(a),-0.36,0.64*math.sin(a)),'y',m.steel,0.01,6) for a in[2*PI*i/6 for i in range(6)]]; tube([(-0.2,0.85,0.38),(-0.55,0.9,0.75),(-1.05,0.6,0.7),(-1.15,0.2,0.35)],0.05,m.red)
+    else:
+        box((1.75,1.0,1.05),(0,0,0),m.black,0.07); box((1.78,1.03,0.20),(0,0,0.56),m.carbon,0.05); box((1.2,0.03,0.42),(0,-0.51,-0.05),m.yellow,0.01); extrude([(-0.10,0.24),(0.14,0.24),(0.02,0.03),(0.16,0.03),(-0.12,-0.26),(-0.03,-0.04),(-0.16,-0.04)],0.03,(0,-0.535,-0.05),m.black,0.004,(PI/2,0,0))
+        for x,c in((-0.58,m.red),(0.58,m.blue)): cyl(0.12,0.20,(x,-0.1,0.74),'z',m.steel,0.02); box((0.34,0.34,0.13),(x,-0.1,0.80),c,0.03); tube([(x,-0.1,0.84),(x*1.25,-0.2,1.15),(x*1.9,-0.3,1.05),(x*2.1,-0.35,0.5)],0.07,c)
+def gate(m,c,s,ma,cap):
+    P=lambda z:(c[0],c[1],c[2]+z*s)
+    cyl(0.30*s,0.40*s,P(-0.45),'z',m.steel,0.02); cyl(0.44*s,0.10*s,P(-0.66),'z',m.steel,0.02); cyl(0.22*s,0.50*s,(c[0]+0.34*s,c[1],c[2]-0.42*s),'x',m.steel,0.02); cyl(0.32*s,0.08*s,(c[0]+0.60*s,c[1],c[2]-0.42*s),'x',m.steel,0.02); cyl(0.16*s,0.02,(c[0]+0.645*s,c[1],c[2]-0.42*s),'x',m.black,0)
+    for k in range(4): cyl(0.40*s,0.035*s,P(-0.20+k*0.085),'z',ma,0.006)
+    cyl(0.30*s,0.34*s,P(-0.06),'z',ma,0); cyl(0.52*s,0.22*s,P(0.26),'z',ma,0.04); lathe([(0.52*s,0.0),(0.50*s,0.20*s),(0.36*s,0.34*s),(0,0.36*s)],P(0.37),m=cap); [cyl(0.05*s,0.12*s,(c[0]+0.45*s*math.cos(a),c[1]+0.45*s*math.sin(a),c[2]+0.40*s),'z',m.dark,0.006,6) for a in[2*PI*i/6 for i in range(6)]]
+def runners(m,ma,flange,r=0.15,twin=False):
+    box((3.0,0.10,0.55),(0,0.55,0),flange,0.03)
+    ends=[]
+    for i in range(4):
+        x=-1.08+i*0.72; a=PI/4+i*PI/2; e=((0.36 if (i in(0,2)) else -0.36) if twin else 0.14*math.cos(a),-1.02,-0.92) if twin else (0.15*(1 if i in(0,3) else -1)*(1 if i<2 else -1)*(-1)**i if False else 0.16*(1 if i>1 else -1),-1.02+(0.14 if i%3==0 else -0.14),-0.95)
+        if twin: e=((0.30 if i in(1,2) else -0.30)+(0.12 if i>1 else -0.12),-1.0,-0.95)
+        cyl(r*1.35,0.12,(x,0.48,0),'y',ma,0.02); tube([(x,0.5,0),(x,-0.05,0.02),(x*0.95,-0.62,0.10 if i in(1,2) else 0.22),(x*0.55,-1.0,-0.05),(e[0],e[1],-0.52),e],r,ma)
+def wastegate(m,l):
+    if l==0:
+        box((3.0,0.10,0.55),(0,0.55,0),m.iron,0.03); tube([(-1.25,-0.05,0),(-0.5,-0.12,0),(0.5,-0.12,0),(1.25,-0.05,0)],0.27,m.iron)
+        for i in range(4): cyl(0.21,0.55,(-1.08+i*0.72,0.25,0),'y',m.iron,0.03)
+        cyl(0.27,0.50,(0,-0.25,-0.30),'z',m.iron,0.03); box((0.85,0.75,0.12),(0,-0.25,-0.56),m.iron,0.04); cyl(0.20,0.02,(0,-0.25,-0.63),'z',m.black,0)
+    elif l==1: gate(m,(0,0,0),1.5,m.alu,m.blue)
+    elif l==2: runners(m,m.burnt,m.steel); box((0.85,0.80,0.12),(0,-1.02,-1.0),m.steel,0.03); gate(m,(0.95,-0.85,-0.45),0.62,m.dark,m.red)
+    else: runners(m,m.steel,m.steel,0.155,True); box((1.35,0.62,0.13),(0,-1.0,-1.02),m.gold,0.03); [gate(m,(x,-1.0,-0.42),0.58,m.alu,m.gold) for x in(-1.15,1.15)]
+def water(m,l):
+    if l==0: cyl(0.55,1.2,(0,0,0),'z',m.dark,0.12); cyl(0.24,0.20,(0,0,0.70),'z',m.black,0.03); box((0.7,0.05,0.12),(0,-0.55,0.05),m.iron,0.02,(0,0.7,0)); box((0.7,0.05,0.12),(0,-0.56,0.05),m.iron,0.02,(0,-0.7,0)); return
+    box((1.35,0.95,1.35),(-0.25,0.15,0),m.blue,0.16); cyl(0.25,0.18,(-0.45,0.15,0.76),'z',m.black,0.03); [box((1.38,0.98,0.04),(-0.25,0.15,z),m.white,0.02) for z in(-0.30,0.10)]
+    lathe([(0,0.40),(0.10,0.24),(0.20,0.04),(0.23,-0.10),(0.18,-0.24),(0,-0.31)],(-0.25,-0.36,0.02),m=m.white,rot=(0,0,0))
+    if l==1: tube([(0.35,-0.1,-0.5),(0.85,-0.2,-0.55),(1.05,-0.4,0.0),(0.95,-0.6,0.55)],0.06,m.dark); cyl(0.12,0.34,(0.95,-0.62,0.72),'z',m.gold,0.02,6); cyl(0.07,0.22,(0.95,-0.62,0.98),'z',m.gold,0.02)
+    elif l==2: cyl(0.30,0.95,(1.0,-0.2,-0.15),'z',m.dark,0.05); cyl(0.31,0.16,(1.0,-0.2,0.18),'z',m.gold,0.02); cyl(0.20,0.18,(1.0,-0.2,0.42),'z',m.steel,0.03); tube([(0.45,0.0,-0.55),(0.75,-0.25,-0.85),(1.0,-0.2,-0.75),(1.0,-0.2,-0.55)],0.07,m.red); tube([(1.0,-0.2,0.5),(1.0,-0.25,0.95),(0.55,-0.4,1.15),(0.15,-0.6,1.0)],0.06,m.red); cyl(0.11,0.30,(0.02,-0.65,0.92),'x',m.gold,0.02,6)
+    else:
+        cyl(0.11,2.7,(0.1,-0.85,-0.35),'x',m.gold,0.03)
+        for i in range(4): x=-0.95+i*0.70; cyl(0.13,0.16,(x,-0.85,-0.50),'z',m.steel,0.02,6); cyl(0.08,0.34,(x,-0.85,-0.72),'z',m.steel,0.02); cyl(0.045,0.12,(x,-0.85,-0.94),'z',m.led,0.01,20)
+        tube([(0.45,0.0,0.4),(1.2,-0.1,0.5),(1.65,-0.5,0.2),(1.45,-0.85,-0.35)],0.06,m.red)
+def joint(m,x,ma,s=1):
+    for q in(-1,1): extrude([(-0.30*s,-0.16*s),(0.12*s,-0.16*s),(0.12*s,0.16*s),(-0.30*s,0.16*s)],0.08*s,(x,q*0.27*s,0),ma,0.02,(PI/2,0,0))
+    cyl(0.10*s,0.72*s,(x,0,0),'y',m.steel,0.02,32); cyl(0.10*s,0.62*s,(x,0,0),'z',m.steel,0.02,32)
+def driveshaft(m,l):
+    if l==1:
+        for y,z in((0.0,0.0),):
+            cyl(0.13,2.3,(0,y,z),'x',m.steel,0.02)
+            for q in(-1,1):
+                lathe([(0.16,0.0),(0.30,0.05),(0.24,0.12),(0.36,0.19),(0.29,0.26),(0.42,0.34),(0.35,0.41),(0.46,0.50),(0,0.50)],(q*0.75,y,z),m=m.rubber,rot=(0,q*PI/2,0)); cyl(0.48,0.42,(q*1.45,y,z),'x',m.steel,0.05); cyl(0.17,0.60,(q*1.85,y,z),'x',m.steel,0.02); [box((0.50,0.03,0.05),(q*1.90,y+0.17*math.cos(a),z+0.17*math.sin(a)),m.dark,0,(a,0,0)) for a in[2*PI*i/14 for i in range(14)]]
+        return
+    ma=[m.iron,None,m.steel,m.carbon][l]; e=[m.iron,None,m.gold,m.alu][l]; r=[0.24,0,0.30,0.36][l]
+    cyl(r,2.7,(0,0,0),'x',ma,0.02); [cyl(r*1.08,0.22,(q*1.32,0,0),'x',e,0.03) for q in(-1,1)]; [cyl(r*0.9,0.30,(q*1.50,0,0),'x',e,0.05,64,r*1.0) for q in(-1,1)]
+    if l==3: [tor(r+0.002,0.012,(-1.1+i*0.2,0,0),'x',m.dark,rot=(0,PI/2,0.35*(1 if i%2 else -1))) for i in range(12)]
+    for q in(-1,1): joint(m,q*1.88,e,0.95); extrude(ring(0.42,48),0.12,(q*2.18,0,0),e,0.02,(0,PI/2,0),[ring(0.12,24)])
+def rodend(m,p,d,s,c):
+    p=Vector(p); d=Vector(d).normalized(); q=d.to_track_quat('Z','Y').to_euler(); cyl(0.09*s,0.40*s,tuple(p+d*0.30*s),m=m.steel,bevel=0.01,rot=q,v=24); extrude(ring(0.24*s,40),0.16*s,tuple(p),c,0.03,(PI/2,0,0),[ring(0.13*s,30)]); cyl(0.15*s,0.24*s,tuple(p),'y',m.steel,0.05,32); cyl(0.06*s,0.27*s,tuple(p),'y',m.black,0,20)
+def bars(m,l):
+    if l<2:
+        for (x,y,z),s in(((-0.45,0.3,-0.1),1.0),((0.55,-0.3,0.1),1.0)):
+            extrude(ring(0.62*s,72),0.78*s,(x,y,z),m.iron if l==0 else m.steel,0.04,(PI/2,0,0),[ring(0.52*s,72)]); extrude(ring(0.53*s,72),0.88*s,(x,y,z),m.rubber if l==0 else m.red,0.05,(PI/2,0,0),[ring(0.24*s,48)]); extrude(ring(0.25*s,48),1.0*s,(x,y,z),m.cast if l==0 else m.gold,0.02,(PI/2,0,0),[ring(0.13*s,32)])
+    elif l==2:
+        for y in(-0.45,0.45):
+            tube([(-1.5,y,0.32),(1.4,y,0.0)],0.11,m.red); tube([(-1.5,y,-0.42),(1.4,y,0.0)],0.11,m.red); tube([(-0.6,y,0.22),(-0.6,y,-0.26)],0.08,m.red); box((0.14,0.20,1.05),(-1.55,y,-0.05),m.steel,0.03); rodend(m,(1.75,y,0),(-1,0,0),1.1,m.gold)
+    else:
+        for y,z,c in((-0.55,-0.45,m.blue),(0.45,-0.45,m.blue),(-0.35,0.42,m.blue),(0.60,0.42,m.blue)):
+            tube([(-1.2,y,z),(1.2,y,z)],0.13,c); rodend(m,(-1.72,y,z),(1,0,0),1.15,m.gold); rodend(m,(1.72,y,z),(-1,0,0),1.15,m.gold)
+        for y in(-0.42,): box((0.10,1.5,1.35),(1.98,0.05,0),m.steel,0.04)
+def undertray(m,l):
+    R=(0,0,0); ma=[m.iron,m.black,m.alu,m.carbon][l]
+    if l==0:
+        for y in(-0.75,0.75): box((3.2,0.16,0.14),(0,y,0),m.iron,0.03)
+        for x in(-1.3,-0.3,0.9): box((0.16,1.6,0.12),(x,0,0),m.iron,0.03)
+        tube([(-1.6,0.25,0.16),(-0.6,0.2,0.16),(0.3,-0.2,0.18),(1.5,-0.2,0.18)],0.11,m.cast); cyl(0.26,0.75,(-1.05,0.25,0.18),'x',m.cast,0.05); return
+    pl=[(-1.7,-0.95),(1.15,-0.95),(1.70,-0.55),(1.70,0.55),(1.15,0.95),(-1.7,0.95)]
+    if l==1:
+        extrude([(-0.3,-0.95),(1.15,-0.95),(1.70,-0.55),(1.70,0.55),(1.15,0.95),(-0.3,0.95)],0.07,(-0.6,0,0),ma,0.02)
+        for i in range(5): box((0.10,1.05,0.10),(-0.45+i*0.26,0,0.07),m.dark,0.03,(0,0.5,0))
+        [cyl(0.06,0.06,(x-0.6,y,0.06),'z',m.steel,0.01,6) for x,y in((-0.15,-0.8),(-0.15,0.8),(1.05,-0.8),(1.05,0.8),(1.55,0))]
+    else:
+        extrude(pl,0.06,(0,0,0),ma,0.02); [cyl(0.05,0.05,(x,y,0.05),'z',m.steel if l==3 else m.dark,0.01,20) for x in(-1.5,-0.9,-0.3,0.3,0.9) for y in(-0.83,0.83)]
+        if l==2: [box((2.5,0.05,0.05),(-0.25,y,0.05),m.steel,0.02) for y in(-0.45,-0.15,0.15,0.45)]
+        else:
+            box((0.95,1.90,0.06),(-2.12,0,0.20),ma,0.02,(0,0.42,0)); [extrude([(-2.60,0.40),(-1.55,-0.02),(-1.55,0.16),(-2.60,0.78)],0.04,(0,y,0),m.red if abs(y)>0.9 else m.carbon,0.01,(PI/2,0,0)) for y in(-0.95,-0.48,0,0.48,0.95)]; extrude([(1.0,-0.35),(1.45,0.0),(1.0,0.35),(1.18,0.0)],0.03,(-0.5,0,0.05),m.red,0.005)
+def shifter(m,l):
+    box((1.15,0.85,0.20),(0,0,-1.0),[m.dark,m.alu,m.dark,m.carbon][l],0.05); [cyl(0.06,0.08,(x,y,-0.88),'z',m.steel,0.01,6) for x in(-0.46,0.46) for y in(-0.30,0.30)]
+    if l==0:
+        lathe([(0.42,-0.90),(0.36,-0.72),(0.40,-0.62),(0.29,-0.48),(0.32,-0.38),(0.20,-0.24),(0.22,-0.16),(0.09,-0.06)],m=m.rubber); cyl(0.065,1.7,(0,0,0.15),'z',m.iron,0.01,32); lathe([(0,1.42),(0.16,1.38),(0.26,1.24),(0.28,1.10),(0.22,0.94),(0.12,0.86),(0,0.86)],m=m.black)
+    elif l==1:
+        lathe([(0.40,-0.90),(0.40,-0.62),(0.24,-0.50),(0.10,-0.44)],m=m.steel); cyl(0.075,1.0,(0,0,-0.10),'z',m.steel,0.01,32); lathe([(0.27*math.sin(PI*i/24),0.62-0.27*math.cos(PI*i/24)) for i in range(25)],m=m.red); cyl(0.14,0.12,(0,0,0.34),'z',m.gold,0.02,40)
+    elif l==2:
+        box((0.75,0.55,0.55),(0,0,-0.68),m.steel,0.06); cyl(0.08,1.1,(0.02,0,0.0),'z',m.steel,0.01,32,rot=(0,0.12,0)); extrude([(-0.20,0.30),(0.18,0.30),(0.26,1.15),(0.50,1.28),(0.46,1.50),(-0.05,1.52),(-0.22,1.30)],0.30,(0,0,0),m.black,0.07,(PI/2,0,0)); cyl(0.09,0.12,(0.10,0,1.56),'z',m.red,0.02,32); tube([(0.0,0.1,0.30),(-0.35,0.15,0.1),(-0.5,0.1,-0.5),(-0.75,0.0,-0.9)],0.045,m.yellow)
+    else:
+        box((0.75,0.55,0.55),(0,0,-0.68),m.steel,0.06); cyl(0.08,1.2,(0,0,0.05),'z',m.steel,0.01,32); cyl(0.17,0.55,(0,0,0.85),'z',m.black,0.07); cyl(0.08,0.10,(0,0,1.15),'z',m.red,0.02,32)
+        cyl(0.17,0.85,(0.62,-0.1,-0.30),'x',m.blue,0.04); [cyl(0.19,0.09,(0.62+q*0.40,-0.1,-0.30),'x',m.steel,0.02) for q in(-1,1)]; cyl(0.05,0.5,(0.12,-0.05,-0.30),'x',m.steel,0,20)
+        cyl(0.28,1.05,(-0.95,0.1,-0.35),'z',m.red,0.10); cyl(0.12,0.22,(-0.95,0.1,0.28),'z',m.gold,0.02,24); tube([(-0.95,0.1,0.40),(-0.9,0,0.65),(-0.3,-0.35,0.45),(0.3,-0.25,0.0),(0.35,-0.12,-0.12)],0.04,m.steel)
 S=(-34,20); F=(-26,14)
 ALL={}
 def add(n,f,*a,v=S): ALL[n]=(lambda m,f=f,a=a:f(m,*a),v)
 for i,s in enumerate(('stock','s1','s2','s3')):
     add('intake_'+s,intake,i,v=(-38,20)); add('exhaust_'+s,exhaust,i,v=(-28,20)); add('cam_'+s,cams,i,v=(-32,26)); add('internals_'+s,internals,i,v=(-32,16) if i<3 else (-38,20)); add('ecu_'+s,ecu,i,v=(-28,42)); add('weight_'+s,weight,i,v=(-36,20)); add('brakes_'+s,brakes,i,v=(-32,14)); add('clutch_'+s,clutch,i,v=(-38,16)); add('intercooler_'+s,cooler,i,v=(-24,18)); add('oil_cooler_'+s,oil,i,v=(-26,18)); add('fuel_cooler_'+s,fuel,i,v=(-28,24)); add('diff_'+s,diff,i,v=(-36,22))
+for i,s in enumerate(('stock','s1','s2','s3')):
+    add('head_'+s,head,i,v=(-30,30)); add('stroke_'+s,stroke,i,v=(-30,30)); add('ignition_'+s,ignition,i,v=(-20,14) if i<2 else (-28,22)); add('pulleys_'+s,pulleys,i,v=(-24,14) if i<2 else (-30,20)); add('wastegate_'+s,wastegate,i,v=(-30,24)); add('water_meth_'+s,water,i,v=(-22,18)); add('driveshaft_'+s,driveshaft,i,v=(-30,20)); add('bars_'+s,bars,i,v=(-32,20)); add('undertray_'+s,undertray,i,v=(-36,38)); add('shifter_'+s,shifter,i,v=(-28,14))
 for i,s in enumerate(('susp_stock','susp_s1','susp_s2')): add(s,coil,i,v=(-30,14))
 add('wheelie_none',wheelie,0,v=(-40,24)); add('wheelie_s1',wheelie,1,v=(-40,24))
 for i,s in enumerate(('tires_stock','tires_wet','tires_s1','tires_s2','tires_s3','tires_s4')): add(s,tyre,i,v=(-42,14))

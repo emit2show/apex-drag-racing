@@ -35,7 +35,7 @@ VehicleSetup VehicleSetup::Build(const GameDatabase& db, const OwnedCar& car, co
     s.front_share = std::clamp((ch.front_weight_pct + stats.front_weight_shift) / 100.0f, 0.30f, 0.70f);
     const float cg = ch.height_m * 0.385f + car.tuning.ride_height_offset_mm * 0.001f;
     s.cg_over_wb = cg / std::max(1.8f, ch.wheelbase_m);
-    s.cda = def->drag_cd * 0.82f * ch.width_m * ch.height_m;
+    s.cda = def->drag_cd * stats.drag_mult * 0.82f * ch.width_m * ch.height_m;
     const CarTuning& t = car.tuning;
     const int shocks = db.PartStage(car.suspension_id);
     const float front = shocks > 0 ? t.damper_front : 0.45f;

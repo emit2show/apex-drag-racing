@@ -87,11 +87,13 @@ bool DrawSliderRow(Rectangle rect,
 int IndexOf(const GameDatabase& db, const OwnedCar& car) {
     static std::unordered_map<std::string, int> known;
     std::string key;
-    key.reserve(320);
-    for (const std::string* part : {&car.car_id, &car.engine_id, &car.intake_id, &car.exhaust_id, &car.camshaft_id, &car.internals_id, &car.ecu_id, &car.weight_id, &car.brakes_id,
-                                    &car.clutch_id, &car.tires_id, &car.gearbox_id, &car.drive, &car.diff_id, &car.suspension_id, &car.wheelie_id, &car.intercooler_id,
-                                    &car.oil_cooler_id, &car.fuel_cooler_id, &car.fi_id, &car.nos_id, &car.tuning.fuel_id}) {
+    key.reserve(560);
+    for (const std::string* part : {&car.car_id, &car.engine_id, &car.gearbox_id, &car.drive, &car.fi_id, &car.nos_id, &car.tuning.fuel_id}) {
         key += *part;
+        key += '|';
+    }
+    for (const MechSlot& slot : kMechSlots) {
+        key += car.*slot.car;
         key += '|';
     }
     for (int style : {car.nos_bottles, car.bodykit_preset, car.front_bumper_style, car.rear_bumper_style, car.side_skirt_style, car.hood_style, car.spoiler_style, car.interior_style,
