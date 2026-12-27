@@ -384,9 +384,12 @@ void SaveManager::ResetToNewGame(PlayerSaveData& out_save) const {
 void SaveManager::StartNewGame(const GameDatabase& db, const StarterDef& starter, PlayerSaveData& out_save) const {
     const CarDef* def = db.FindCar(starter.car_id);
     if (def == nullptr) return;
+    // How the player likes the screen is not part of a career
     const HudStyle hud = out_save.hud_style;
+    const GameSettings settings = out_save.settings;
     out_save = PlayerSaveData{};
     out_save.hud_style = hud;
+    out_save.settings = settings;
     out_save.money = starter.money;
     out_save.next_uid = 2;
     out_save.active_car_uid = 1;
@@ -467,8 +470,34 @@ bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out
         }
         loaded.daily_done = j.value("daily_done", 0);
         loaded.bracket_round = std::max(0, j.value("bracket_round", 0));
-        loaded.hud_style = static_cast<HudStyle>(std::clamp(j.value("hud_style", 0), 0, kHudStyles - 1));
+        if (const auto jh = j.find("hud"); jh != j.end() && jh->is_object()) {
+            HudSettings& h = loaded.settings.hud;
+            loaded.hud_style = static_cast<HudStyle>(std::clamp(jh->value("style", 0), 0, kHudStyles - 1));
+            h.light_style = static_cast<LightStyle>(std::clamp(jh->value("light_style", 0), 0, kLightStyles - 1));
+            h.shown = static_cast<LightsShown>(std::clamp(jh->value("lights_shown", 0), 0, 2));
+            h.light_colors = std::max(0, jh->value("light_colors", 0));
+            h.cam_color = std::max(0, jh->value("cam_color", 0));
+            auto spot = [&](const char* name, HudSpot& to) {
+                const auto it = jh->find(name);
+                if (it == jh->end() || !it->is_object()) return;
+                to = HudSpot{it->value("moved", false), it->value("x", 0.0f), it->value("y", 0.0f), std::clamp(it->value("scale", 1.0f), kHudMinScale, kHudMaxScale)};
+            };
+            spot("gauge", h.gauge);
+            spot("lights", h.lights);
+            spot("cam", h.cam);
+            if (const auto jc = jh->find("colors"); jc != jh->end() && jc->is_array()) {
+                for (size_t i = 0; i < std::min(jc->size(), h.colors.size()); ++i) {
+                    const std::array<int, 3> c = jc->at(i).get<std::array<int, 3>>();
+                    h.colors[i] = HudColors{std::max(0, c[0]), std::max(0, c[1]), std::max(0, c[2])};
+                }
+            }
+        } else if (j.value("hud_style", 0) == 11) {
+            loaded.hud_style = HudStyle::EIGHTIES;  // the only gauge of the old versions that is still here
+        }
 
+        if (const auto jl = j.find("liveries"); jl != j.end() && jl->is_array()) {
+            for (const auto& l : *jl) loaded.liveries.insert(l.get<std::string>());
+        }
         if (j.contains("defeated_rivals") && j["defeated_rivals"].is_array()) {
             for (const auto& r : j["defeated_rivals"]) {
                 loaded.defeated_rivals.insert(r.get<std::string>());
@@ -537,7 +566,12 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         for (const auto& [key, r] : save_data.records) j["records"][key] = {{"et", r.et_sec}, {"kmh", r.speed_kmh}, {"car", r.car}};
         j["daily_done"] = save_data.daily_done;
         j["bracket_round"] = save_data.bracket_round;
-        j["hud_style"] = static_cast<int>(save_data.hud_style);
+        const HudSettings& h = save_data.settings.hud;
+        auto spot = [](const HudSpot& p) { return nlohmann::json{{"moved", p.moved}, {"x", p.x}, {"y", p.y}, {"scale", p.scale}}; };
+        j["hud"] = {{"style", static_cast<int>(save_data.hud_style)}, {"light_style", static_cast<int>(h.light_style)}, {"lights_shown", static_cast<int>(h.shown)}, {"light_colors", h.light_colors}, {"cam_color", h.cam_color},
+                    {"gauge", spot(h.gauge)}, {"lights", spot(h.lights)}, {"cam", spot(h.cam)}, {"colors", nlohmann::json::array()}};
+        for (const HudColors& c : h.colors) j["hud"]["colors"].push_back({c.ink, c.accent, c.face});
+        j["liveries"] = save_data.liveries;
         j["defeated_rivals"] = nlohmann::json::array();
         for (const auto& r : save_data.defeated_rivals) {
             j["defeated_rivals"].push_back(r);

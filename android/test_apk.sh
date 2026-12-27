@@ -105,7 +105,10 @@ tap 240 660; sleep 2; shot estragado; back
 tap 991 83; sleep 2; shot opcoes
 alive menus
 page 1050 465 definicoes
-page 384 576 botoes_do_ecra; tap 800 154; sleep 2; back
+page 303 576 botoes_do_ecra; tap 800 154; sleep 2
+page 977 576 luzes; tap 240 45; sleep 2; shot posicao; back
+shot velocimetro; back
+alive velocimetro
 page 1050 250 atualizacoes; alive atualizacoes
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap 1050 600; sleep 6; alive "depois de sair"; shot sair

@@ -177,6 +177,30 @@
    "prize": 4000
   },
   {
+   "id": "livery1",
+   "name": "Pintura de guerra",
+   "text": "Ganha a pintura de um boss do Arranque Lançado",
+   "counter": "liveries",
+   "at_least": 1,
+   "prize": 800
+  },
+  {
+   "id": "livery20",
+   "name": "Oficina de pintura",
+   "text": "Junta 20 pinturas de bosses",
+   "counter": "liveries",
+   "at_least": 20,
+   "prize": 8000
+  },
+  {
+   "id": "livery70",
+   "name": "Galeria completa",
+   "text": "Ganha as 70 pinturas dos bosses",
+   "counter": "liveries",
+   "at_least": 70,
+   "prize": 60000
+  },
+  {
    "id": "daily5",
    "name": "Todos os dias",
    "text": "Vence 5 desafios do dia",

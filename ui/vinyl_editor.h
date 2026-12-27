@@ -3,6 +3,9 @@
 #include "../render/car_renderer.h"
 #include "color_picker.h"
 
+#include <set>
+#include <string>
+
 namespace drag {
 
 // Vinyls the way big racing games do them: pick a shape from a catalogue with pictures, then move, turn and stretch it
@@ -16,17 +19,20 @@ public:
     bool HandlesBack() const { return mode_ != Mode::LAYERS; }
 
     // Side panel: the list of layers or the catalogue
-    void DrawPanel(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawPanel(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel);
+    // Leaving the page with a livery on trial: the car gets back what it had
+    void DropTrial(OwnedCar& car);
     // Outline of the chosen layer over the preview of the car
     void DrawSelection(const OwnedCar& car, const CarRenderAnchors& at) const;
     // Full screen view where the layer is placed by hand
     void DrawPlacement(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, float dt, int sw, int sh);
 
 private:
-    enum class Mode { LAYERS, CATALOG, PLACE };
+    enum class Mode { LAYERS, CATALOG, PLACE, LIVERIES };
 
     void DrawLayers(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
     void DrawCatalog(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel);
     void DrawLayerStrip(const GameDatabase& db, const OwnedCar& car, Rectangle area) const;
     void StartPlacing(const OwnedCar& car, bool is_new);
 
@@ -37,6 +43,9 @@ private:
     int cursor_ = 0;
     bool placing_new_ = false;
     std::vector<VinylLayer> before_;
+    LiveryDef was_;          // the paint before trying liveries on
+    int livery_class_ = 0;
+    int livery_ = 0;
     ColorPicker color_;
     Vector2 drag_{0.0f, 0.0f};
     bool dragging_ = false;

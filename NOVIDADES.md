@@ -1,3 +1,17 @@
+**Novo na V0.7**
+
+- Velocímetros refeitos: 21 com aspeto a sério, com aros de metal, vidro, carbono, ponteiros com sombra e números iluminados. De ponteiro, digitais, projetados no vidro, de supercarro, o fluorescente dos anos 80 e quatro experimentais: fogo, onda, plasma e fita panorâmica
+- Quase todos com as luzes de rotação embutidas
+- Cores à escolha em cada um: números, ponteiro e fundo
+- Luzes de rotação com quatro formas e seis combinações de cores
+- O velocímetro, as luzes e a luz do VTEC mudam de sítio e de tamanho, com o dedo ou com o comando
+- O VTEC passou a ser uma luz de aviso do quadrante, à direita das luzes de rotação
+- O que o velocímetro já mostra, como o nitro, deixa de aparecer na barra de baixo
+- Arranque lançado com 70 bosses, dez por classe: a rua, o rali, a montanha, a cidade, o músculo, o circuito e a fuga
+- Cada boss vencido dá-te a pintura dele: cor e vinis de uma só vez, para usar em qualquer carro
+- 17 vinis novos no catálogo, na categoria Padrões
+- Três troféus novos
+
 **Novo na V0.6**
 
 - 30 peças novas na Mecânica, em 10 sítios do carro, todas com ícone próprio

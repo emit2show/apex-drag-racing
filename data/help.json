@@ -5,7 +5,7 @@
       "topics": [
         {
           "title": "Uma corrida, passo a passo",
-          "text": "1. Aquece os pneus: travão (ZL) e acelerador (ZR) ao mesmo tempo, até a barra dos pneus ficar verde.\n2. Larga o travão: o carro avança sozinho até à linha.\n3. Segura a embraiagem (L) e o acelerador. O motor fica preso na rotação do launch control.\n4. Larga a embraiagem quando a última luz amarela está a apagar. Se largares cedo demais, é falsa partida.\n5. Sobe de mudança quando acender a luz verde por cima do velocímetro."
+          "text": "1. Aquece os pneus: travão (ZL) e acelerador (ZR) ao mesmo tempo, até a barra dos pneus ficar verde.\n2. Larga o travão: o carro avança sozinho até à linha.\n3. Segura a embraiagem (L) e o acelerador. O motor fica preso na rotação do launch control.\n4. Larga a embraiagem quando a última luz amarela está a apagar. Se largares cedo demais, é falsa partida.\n5. Sobe de mudança quando as luzes de rotação ficarem verdes."
         },
         {
           "title": "Corrida guiada, fantasma e repetição",
@@ -30,6 +30,10 @@
         {
           "title": "Definições e vibração",
           "text": "Em Opções, Definições: música, vibração, ajuda de tração, paraquedas e alinhar à mão.\nNo telemóvel, em Botões do ecrã tátil, arrasta cada botão para onde te dá jeito e muda-lhe o tamanho."
+        },
+        {
+          "title": "Velocímetro, cores e luzes",
+          "text": "Em Opções, Velocímetro: 21 à escolha, de ponteiro, digitais, projetados no vidro e experimentais. Cada um guarda as suas cores: números, ponteiro e fundo.\nEm Posição, tamanho e luzes mudas de sítio o velocímetro, as luzes de rotação e a luz do VTEC, com o dedo ou com o analógico esquerdo.\nAs luzes têm quatro formas e seis combinações de cores. Em Verde: muda já, passas quando ficam todas verdes. Em Competição enchem de verde a vermelho e passas quando ficam todas azuis. Se piscarem, já vais tarde.\nO que o velocímetro já mostra, como o nitro ou a temperatura, deixa de aparecer na barra de baixo."
         },
         {
           "title": "Carros usados, fotografias e códigos",
@@ -191,6 +195,10 @@
         {
           "title": "Arranque lançado",
           "text": "Os dois carros vão lado a lado a 60 ou a 100 km/h. À terceira buzina, a fundo.\nEscolhe a mudança antes: o motor deve ir a meio das rotações ou acima. Carregar no acelerador antes da buzina acorda o turbo.\nÉ onde os carros potentes com tração à frente ou atrás brilham, porque não têm de arrancar parados."
+        },
+        {
+          "title": "Bosses e pinturas",
+          "text": "No Arranque Lançado há 70 bosses, dez por classe. Só aceitam carros da classe deles, e cada um só corre contigo depois de venceres o anterior.\nNão há aposta. Quem ganha leva o prémio e a pintura do boss: cor e vinis de uma vez.\nPara a usar: Pintura e Design, Vinis, Pinturas completas. Serve em qualquer carro teu, e depois podes mudar cada camada.\nPodes voltar a correr contra um boss vencido por metade do prémio."
         },
         {
           "title": "Carreira por classes",

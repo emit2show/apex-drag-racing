@@ -319,7 +319,14 @@ private:
     void AskForClassCar(const GameDatabase& db, const PlayerSaveData& save, const std::string& class_name);
 
     void DrawHudPicker(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
-                       EngineAudioSynth& audio, const HudRenderer& hud_renderer, int sw, int sh);
+                       EngineAudioSynth& audio, const HudRenderer& hud_renderer, float dt, int sw, int sh);
+    void DrawHudEditor(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+                       EngineAudioSynth& audio, const HudRenderer& hud_renderer, float dt, int sw, int sh);
+    int hud_row_ = 0;               // colours of the gauge: numbers, needle or background
+    bool edit_hud_ = false;         // placing the gauge and its lights
+    int hud_piece_ = 0;             // 0 gauge, 1 lights, 2 VTEC
+    bool hud_drag_ = false;
+    bool hud_panel_low_ = false;
 
     // Lets the player hear a car that stands still: idle, and up to the limiter with the throttle
     void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
@@ -411,6 +418,10 @@ private:
         int prize = 0;
     };
     RollSetup roll_;
+    bool roll_quick_ = false;       // a race with anybody instead of the bosses
+    int roll_class_ = -1;           // -1 = that of the car in use
+    int roll_boss_ = 0;
+    void DrawRollBosses(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, DragRaceSession& race_session, ParticleSystem& particles);
 
     struct UsedCar {
         std::string key;

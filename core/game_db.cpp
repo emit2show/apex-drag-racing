@@ -80,6 +80,7 @@ RivalDef ParseRival(const nlohmann::json& jr) {
     r.cash_reward = jr.at("cash_reward").get<int>();
     r.ai_skill = jr.at("ai_skill").get<float>();
     r.car_name = jr.value("car_name", "");
+    r.livery = jr.value("livery", "");
     return r;
 }
 
@@ -121,6 +122,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
     visual_parts_.clear();
     body_kits_.clear();
     vinyls_ = VinylCatalog{};
+    liveries_.clear();
+    roll_classes_.clear();
     palette_.clear();
     drivetrains_.clear();
     bottle_prices_.clear();
@@ -414,11 +417,58 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 vinyls_.shapes.push_back(VinylShapeDef{js.at("id").get<std::string>(), js.at("name").get<std::string>(), js.at("category").get<std::string>(),
                                                        js.at("cell").get<int>(), js.at("width_m").get<float>(), js.at("height_m").get<float>()});
             }
+            nlohmann::json jl;
+            if (!load_json_doc("liveries.json", jl)) return false;
+            for (const auto& jp : jl.at("liveries")) {
+                LiveryDef l;
+                l.id = jp.at("id").get<std::string>();
+                l.name = jp.at("name").get<std::string>();
+                l.text = jp.at("text").get<std::string>();
+                l.paint = ParseRGBArray(jp.at("color"));
+                l.finish = ParsePaintFinish(jp.at("finish").get<std::string>());
+                l.pearl = ParseRGBArray(jp.at("pearl"));
+                for (const auto& jv : jp.at("layers")) {
+                    VinylLayer v;
+                    v.shape = jv.at(0).get<std::string>();
+                    v.pos_x = jv.at(1).get<float>();
+                    v.pos_y = jv.at(2).get<float>();
+                    v.scale_x = jv.at(3).get<float>();
+                    v.scale_y = jv.at(4).get<float>();
+                    v.rotation_deg = jv.at(5).get<float>();
+                    v.mirrored = jv.at(6).get<int>() != 0;
+                    v.color = ParseRGBArray(jv.at(7));
+                    l.layers.push_back(v);
+                }
+                liveries_.push_back(std::move(l));
+            }
+            nlohmann::json jr;
+            if (!load_json_doc("roll.json", jr)) return false;
+            for (const auto& jc : jr.at("classes")) {
+                RollClassDef c{jc.at("class").get<std::string>(), jc.at("name").get<std::string>(), jc.at("description").get<std::string>(), jc.at("places").get<std::vector<std::string>>(), jc.at("night").get<bool>(), {}};
+                for (const auto& jb : jc.at("bosses")) c.bosses.push_back(RollBossDef{ParseRival(jb), jb.at("distance_m").get<float>(), jb.at("roll_kmh").get<float>()});
+                roll_classes_.push_back(std::move(c));
+            }
             nlohmann::json ji;
             if (!load_json_doc("icons.json", ji)) return false;
             icons_.cell = ji.at("cell").get<int>();
             icons_.columns = ji.at("columns").get<int>();
             for (const auto& name : ji.at("icons")) icons_.index.emplace(name.get<std::string>(), static_cast<int>(icons_.index.size()));
+            nlohmann::json jh;
+            if (!load_json_doc("hud.json", jh)) return false;
+            for (const auto& [name, r] : jh.at("cases").items()) {
+                hud_.cases[name] = {r.at(0).get<float>(), r.at(1).get<float>(), r.at(2).get<float>(), r.at(3).get<float>()};
+                if (r.size() > 4) hud_.sheet[name] = r.at(4).get<int>();
+            }
+            for (const auto& [name, r] : jh.at("parts").items()) hud_.parts[name] = r.get<std::array<float, 4>>();
+            for (const auto& [name, f] : jh.at("fonts").items()) {
+                HudFont& font = hud_.fonts[name];
+                font.tall = f.at("tall").get<float>();
+                for (const auto& [letter, g] : f.at("glyphs").items()) {
+                    const std::array<float, 11> v = g.get<std::array<float, 11>>();
+                    int bytes = 0;
+                    font.glyphs[GetCodepointNext(letter.c_str(), &bytes)] = HudGlyph{v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10]};
+                }
+            }
             nlohmann::json jp;
             if (!load_json_doc("palette.json", jp)) return false;
             for (const auto& c : jp.at("colors")) palette_.push_back(NamedColor{c.at("name").get<std::string>(), ParseRGBArray(c.at("rgb"))});
@@ -733,6 +783,18 @@ OwnedCar GameDatabase::CreateStockOwnedCar(const CarDef& car_def, int uid) const
     return oc;
 }
 
+const LiveryDef* GameDatabase::FindLivery(const std::string& id) const {
+    const auto it = std::find_if(liveries_.begin(), liveries_.end(), [&](const LiveryDef& l) { return l.id == id; });
+    return it != liveries_.end() ? &*it : nullptr;
+}
+
+void GameDatabase::PaintWith(OwnedCar& car, const LiveryDef& livery) {
+    car.paint_color = livery.paint;
+    car.paint_finish = livery.finish;
+    car.pearl_color = livery.pearl;
+    car.vinyls = livery.layers;
+}
+
 OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     const CarDef* cdef = FindCar(rival.car_id);
     if (cdef == nullptr && !cars_.empty()) {
@@ -780,7 +842,9 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.window_tint = 0.55f;
 
     oc.nickname = rival.car_name;
-    if (rival.is_boss) {
+    if (const LiveryDef* livery = FindLivery(rival.livery)) {
+        PaintWith(oc, *livery);
+    } else if (rival.is_boss) {
         VinylLayer stripe;
         stripe.shape = "bolt";
         stripe.pos_x = 0.50f;

@@ -6,7 +6,6 @@
 #include "ui_widgets.h"
 #include "../physics/auto_tune.h"
 
-#include <rlgl.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -593,48 +592,6 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const
         rules.player_dial_sec = bracket_.my_time;
         rules.opponent_dial_sec = bracket_.rival_time;
         StartRun(db, save, race_session, particles, *player_car, &bracket_.rival, kDistances[free_run_dist_idx_].meters, false, rules);
-    }
-}
-
-void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
-                              EngineAudioSynth& audio, const HudRenderer& hud_renderer, int sw, int sh) {
-    constexpr int kCols = 5;
-    const ComputedCarStats stats = db.ComputeCarStats(car);
-    DrawRectangleGradientV(0, 0, sw, sh, Color{20, 25, 38, 255}, Color{34, 38, 48, 255});
-    DrawRectangle(0, static_cast<int>(sh * 0.72f), sw, sh, Color{30, 32, 38, 255});
-    DrawRibbon("ESCOLHE O VELOCÍMETRO", 14.0f, 10.0f, 34.0f);
-    DrawTextFit("É este que aparece durante as corridas. Também podes mudar com [-] a meio da corrida.", 400.0f, 19.0f, 17, sw - 430.0f, Color{180, 196, 222, 255});
-
-    const int before = static_cast<int>(save.hud_style);
-    int style = before;
-    if (in.nav_left || in.tab_prev) style = (style + kHudStyles - 1) % kHudStyles;
-    if (in.nav_right || in.tab_next || in.hud_cycle_pressed) style = (style + 1) % kHudStyles;
-    if (in.nav_up && style >= kCols) style -= kCols;
-    if (in.nav_down) style = std::min(kHudStyles - 1, style + kCols);
-    const float w = 238.0f;
-    for (int i = 0; i < kHudStyles; ++i) {
-        const Rectangle r{28.0f + static_cast<float>(i % kCols) * (w + 8.0f), 66.0f + static_cast<float>(i / kCols) * 52.0f, w, 44.0f};
-        if (DrawInteractiveButton(r, HudRenderer::GetHudStyleName(static_cast<HudStyle>(i)), style == i, tile::kRed)) style = i;
-    }
-    if (style != before) {
-        save.hud_style = static_cast<HudStyle>(style);
-        audio.TriggerUiClick();
-    }
-
-    // The gauge itself, a size up, going through the gears
-    rlPushMatrix();
-    rlTranslatef(static_cast<float>(sw), static_cast<float>(sh), 0.0f);
-    rlScalef(1.45f, 1.45f, 1.0f);
-    rlTranslatef(static_cast<float>(-sw), static_cast<float>(-sh), 0.0f);
-    hud_renderer.DrawStylePreview(save.hud_style, stats, static_cast<float>(GetTime()), sw, sh);
-    rlPopMatrix();
-    DrawTextFit("Na corrida fica neste canto, um pouco mais pequeno.", 60.0f, static_cast<float>(sh) - 134.0f, 18, 400.0f, RAYWHITE);
-
-    const bool done = DrawInteractiveButton(Rectangle{60.0f, static_cast<float>(sh) - 96.0f, 420.0f, 58.0f}, in.using_gamepad ? "[A] Usar este" : "Usar este", true, Color{38, 155, 85, 255});
-    if (done || in.confirm || in.cancel || in.pause_pressed) {
-        show_hud_picker_ = false;
-        save_mgr.Save(save);
-        audio.TriggerUiClick();
     }
 }
 

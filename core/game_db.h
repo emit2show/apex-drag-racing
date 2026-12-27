@@ -28,6 +28,7 @@ public:
     void InstallGearbox(OwnedCar& car, const std::string& gearbox_id) const;
     const WheelArtSheet& WheelArt() const { return wheel_art_; }
     const IconSheet& Icons() const { return icons_; }
+    const HudSheet& Hud() const { return hud_; }
     const std::vector<VisualPartDef>& VisualParts(const std::string& category) const;
     const BodyKitDef* FindBodyKit(int style) const;
     const std::vector<DrivetrainDef>& Drivetrains() const { return drivetrains_; }
@@ -61,6 +62,10 @@ public:
         return total;
     }
     const VinylCatalog& Vinyls() const { return vinyls_; }
+    const std::vector<LiveryDef>& Liveries() const { return liveries_; }
+    const LiveryDef* FindLivery(const std::string& id) const;
+    static void PaintWith(OwnedCar& car, const LiveryDef& livery);
+    const std::vector<RollClassDef>& RollClasses() const { return roll_classes_; }
     const std::vector<NamedColor>& Palette() const { return palette_; }
     const VisualPartDef* FindVisualPart(const std::string& category, int style_index) const;
 
@@ -107,9 +112,12 @@ private:
     std::vector<FaultDef> faults_;
     std::vector<RivalDef> street_rivals_;
     VinylCatalog vinyls_;
+    std::vector<LiveryDef> liveries_;
+    std::vector<RollClassDef> roll_classes_;
     std::vector<NamedColor> palette_;
     WheelArtSheet wheel_art_;
     IconSheet icons_;
+    HudSheet hud_;
 
     std::unordered_map<std::string, size_t> car_index_;
     std::unordered_map<std::string, size_t> engine_index_;

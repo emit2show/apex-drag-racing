@@ -1,5 +1,6 @@
 #include "car_renderer.h"
 #include "icon_art.h"
+#include "../ui/hud_art.h"
 #include "vinyl_art.h"
 #include "wheel_art.h"
 #include "fx_textures.h"
@@ -258,6 +259,7 @@ void CarRenderer::UnloadCachedTextures() {
     UnloadWheelArt();
     UnloadVinylArt();
     UnloadIconArt();
+    UnloadHudArt();
     atlases_checked_ = false;
 }
 
@@ -276,6 +278,8 @@ void CarRenderer::EnsureAtlases(const GameDatabase& db) {
     if (const Texture2D wheels = take("assets/wheels.png"); wheels.id != 0) SetWheelAtlas(wheels, db.WheelArt());
     if (const Texture2D vinyls = take("assets/vinyls.png"); vinyls.id != 0) SetVinylAtlas(vinyls, db.Vinyls());
     if (const Texture2D icons = take("assets/icons.png"); icons.id != 0) SetIconAtlas(icons, db.Icons());
+    const Texture2D cases = take("assets/hud_cases.png");
+    if (const Texture2D parts = take("assets/hud_parts.png"); cases.id != 0 && parts.id != 0) SetHudArt(cases, parts, take("assets/hud_cases_2.png"), db.Hud());
 }
 
 void CarRenderer::BeginFrame() {

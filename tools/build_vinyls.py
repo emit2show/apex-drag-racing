@@ -342,8 +342,107 @@ def _(p): p.poly(spline([(0, .5), (.25, .24), (.5, .16), (.75, .24), (1, .5)]) +
 @shape("icons", "target", "Alvo", .36)
 def _(p): p.disc(.5, .5, .5); p.disc(.5, .5, .38, 0); p.disc(.5, .5, .26); p.disc(.5, .5, .13, 0)
 
+# ---------------------------------------------------------------- padroes: grandes, para pintar um carro inteiro
+@shape("wrap", "sweep", "Vaga", M, .90)
+def _(p): p.poly([(0, 1)] + spline([(0, .10), (.22, .06), (.50, .34), (.76, .70), (1, .82)]) + [(1, 1)])
+@shape("wrap", "brush", "Pincelada", 2.4, .80)
+def _(p):
+    r = random.Random(12); p.rect(0, .04, .42, .96)
+    for k in range(22):
+        y = .04 + .92 * k / 22; p.poly([(.30, y - .012), (.30, y + .054), (r.uniform(.50, 1.0), y + .030), (r.uniform(.46, .72), y - .004)])
+    for _i in range(9): y = r.uniform(.08, .9); a = r.uniform(.46, .60); p.poly([(a - .2, y), (a + .25, y + .008), (a - .16, y + .016)], 0)
+@shape("wrap", "shards", "Estilhaços", 2.6, .90)
+def _(p):
+    r = random.Random(41)
+    for _i in range(26):
+        x, y = r.uniform(.05, .98), r.uniform(.05, .95); q = .05 + .13 * x; a = r.uniform(-.5, .1)
+        p.poly([(x, y), (x - q * 2.2 * math.cos(a), y - q * 2.0 * math.sin(a) + q * .3), (x - q * .9, y + q * r.uniform(.7, 1.3))])
+@shape("wrap", "camo", "Camuflado", 2.4, .90)
+def _(p):
+    r = random.Random(77); y, x = np.mgrid[0:W, 0:W]; f = np.zeros((W, W))
+    for _i in range(16): f += np.sin(x / W * r.choice((-1, 1)) * r.uniform(9, 26) + y / W * r.uniform(-17, 17) + r.uniform(0, 6.28))
+    p.im.paste(Image.fromarray(((f > 1.3) * 255).astype(np.uint8)), (PAD, PAD))
+@shape("wrap", "tiger", "Tigre", 2.8, .90)
+def _(p):
+    r = random.Random(5)
+    for k in range(9):
+        x = .04 + .115 * k; s = r.uniform(-.05, .05)
+        p.blade([(x + .06, -.02), (x + s, .22), (x + .045, .40), (x + .01, .56 + s)], .085, .0); p.blade([(x + .02, 1.02), (x + .08 + s, .84), (x + .03, .70), (x + .075, .52 + s)], .075, .0)
+@shape("wrap", "honey", "Favos", 2.2, .90)
+def _(p):
+    for i in range(11):
+        for j in range(10):
+            q = .054 * min(1, (i + 1.5) / 9); p.poly(ngon(6, q, 0, ((i + .55) * .091, (j + (.35 if i % 2 else .85)) * .1005)))
+@shape("wrap", "mud", "Lama", M, .60)
+def _(p):
+    r = random.Random(9); p.poly([(0, 1)] + spline([(k / 26, .80 + r.uniform(-.09, .09)) for k in range(27)]) + [(1, 1)])
+    for _i in range(170):
+        h = r.random() ** 2.2; p.disc(r.uniform(.02, .98), .84 - .80 * h, .006 + .024 * (1 - h) * r.random())
+    for _i in range(26): x = r.uniform(.04, .9); h = r.uniform(.3, .7); p.blade([(x, .86), (x - .03, .86 - h * .5), (x - .08, .86 - h)], .030, .004)
+@shape("wrap", "topo", "Curvas de nível", 2.6, .90)
+def _(p):
+    r = random.Random(21); y, x = np.mgrid[0:W, 0:W]; f = np.zeros((W, W))
+    for _i in range(7): f += np.sin(x / W * r.uniform(-8, 8) + y / W * r.uniform(-6, 6) + r.uniform(0, 6.28))
+    gy, gx = np.gradient(f); g = np.hypot(gx, gy) + 1e-4
+    p.im.paste(Image.fromarray(((np.abs((f / .75 + .5) % 1 - .5) * .75 / g < W * .0068) * 255).astype(np.uint8)), (PAD, PAD))
+@shape("wrap", "seawaves", "Ondas de leque", 2.6, .70)
+def _(p):
+    R = .125
+    for j in range(11):
+        for i in range(-1, 6):
+            c = (i * 2 * R + (R if j % 2 else 0), .06 + j * R * .80 + .06)
+            for q, on in ((1, 0), (.93, 1), (.72, 0), (.56, 1), (.34, 0), (.18, 1)): p.disc(c[0], c[1], R * q, on)
+@shape("wrap", "circuit", "Circuito", 2.4, .80)
+def _(p):
+    r = random.Random(31)
+    for k in range(13):
+        y = .05 + .9 * k / 12; x = r.uniform(.1, .35); pts = [(0, y), (x, y)]
+        for _j in range(2):
+            d = r.choice((-1, 1)) * r.choice((.075, .15)); x2 = x + abs(d); y2 = min(.97, max(.03, y + d)); pts += [(x2, y2)]; x = min(.93, x2 + r.uniform(.08, .28)); y = y2; pts += [(x, y)]
+        p.line(pts, .017); p.disc(x, y, .026); p.disc(x, y, .011, 0)
+@shape("wrap", "pixels", "Pixéis", 2.2, .80)
+def _(p):
+    r = random.Random(14)
+    for i in range(20):
+        for j in range(16):
+            if r.random() < (i / 19) ** 1.25: p.rect(i / 20, j / 16, (i + 1) / 20, (j + 1) / 16)
+@shape("wrap", "cut", "Corte diagonal", 2.6, 1.0)
+def _(p): p.poly([(0, 0), (.72, 0), (1, 1), (0, 1)])
+@shape("wrap", "arcs", "Arcos", 1.8, .90)
+def _(p):
+    for k in range(5): p.disc(0, 1, 1 - .19 * k); p.disc(0, 1, .89 - .19 * k, 0)
+@shape("wrap", "pines", "Pinhal", M, .46)
+def _(p):
+    r = random.Random(17); p.rect(0, .84, 1, 1)
+    for k in range(15):
+        x = .03 + .94 * k / 14 + r.uniform(-.012, .012); h = r.uniform(.45, .92); w = .042
+        for q in range(4): p.poly([(x, 1 - h + q * h * .17), (x - w * (.45 + .2 * q), 1 - h + (q + 1.75) * h * .17), (x + w * (.45 + .2 * q), 1 - h + (q + 1.75) * h * .17)])
+        p.rect(x - .004, .7, x + .004, .9)
+@shape("wrap", "skyline", "Cidade", M, .46)
+def _(p):
+    r = random.Random(6); x = 0
+    while x < 1:
+        w = r.uniform(.025, .065); h = r.uniform(.30, .92); p.rect(x, 1 - h, min(1, x + w), 1)
+        if h > .7: p.rect(x + w * .45, 1 - h - .07, x + w * .55, 1 - h)
+        for i in range(2):
+            for j in range(int(h / .10) - 1):
+                if r.random() < .55 and x + w < 1: a = x + w * (.18 + .38 * i); p.rect(a, 1 - h + .04 + .1 * j, a + w * .24, 1 - h + .08 + .1 * j, 0)
+        x += w
+@shape("wrap", "crack", "Fendas", 2.6, .90)
+def _(p):
+    r = random.Random(28)
+    def go(x, y, a, w, n):
+        for _i in range(n):
+            x2, y2 = x + .085 * math.cos(a), y + .085 * math.sin(a); p.poly([(x - w * math.sin(a), y + w * math.cos(a)), (x + w * math.sin(a), y - w * math.cos(a)), (x2 + w * .8 * math.sin(a), y2 - w * .8 * math.cos(a)), (x2 - w * .8 * math.sin(a), y2 + w * .8 * math.cos(a))])
+            if w > .006 and r.random() < .75: go(x2, y2, a + r.choice((-1, 1)) * r.uniform(.6, 1.1), w * .62, max(2, n - 3))
+            x, y, w, a = x2, y2, w * .86, a * .55 + r.uniform(-.75, .75)
+    for y in (.22, .55, .85): go(0, y, 0, .026, 11)
+@shape("wrap", "fan", "Leque de luz", 2.6, .90)
+def _(p):
+    for k in range(8): a, b = math.radians(-90 + 12 * k), math.radians(-90 + 12 * k + 6.5); p.poly([(0, 1), (1.5 * math.cos(a), 1 + 1.5 * math.sin(a)), (1.5 * math.cos(b), 1 + 1.5 * math.sin(b))])
+
 FONT = os.path.join(ROOT, "data/assets/fonts")
-CATEGORIES = [("stripes", "Riscas"), ("race", "Corrida"), ("fire", "Fogo e tribal"), ("shapes", "Formas"), ("icons", "Ícones"), ("text", "Letras e números")]
+CATEGORIES = [("stripes", "Riscas"), ("race", "Corrida"), ("fire", "Fogo e tribal"), ("wrap", "Padrões"), ("shapes", "Formas"), ("icons", "Ícones"), ("text", "Letras e números")]
 
 
 def main():
@@ -357,6 +456,10 @@ def main():
         pen = Pen()
         fn(pen)
         m = np.array(pen.im) > 127
+        if cat == "wrap":  # nada passa para a celula do lado
+            keep = np.zeros_like(m)
+            keep[PAD:PAD + W, PAD:PAD + W] = m[PAD:PAD + W, PAD:PAD + W]
+            m = keep
         if cat == "text":  # as letras nao enchem a celula: guarda-se a largura certa
             xs, ys = np.where(m.any(0))[0], np.where(m.any(1))[0]
             w = round(h * (xs[-1] - xs[0]) / (ys[-1] - ys[0]), 3)
