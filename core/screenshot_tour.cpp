@@ -112,7 +112,8 @@ constexpr const char* kScript[] = {
     // Paint, vinyls and wheels
     "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
-    "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png", "r", ".", "04m_rodas.png", "B", ".",
+    "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png",
+    "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "B", ".",
     // Keep the setup of this car and look at its price again
     "@SETUPS", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
     // Tuning: every tab, then the automatic one

@@ -633,6 +633,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
 
     // 6. Layered Vinyls / Decals (Move, Scale, Rotate, Color — applied onto painted bodywork, underneath trim/glass!)
     for (const auto& vl : owned.vinyls) {
+        if (vl.erase && vl.erase_group > 0) continue;
         Vector2 vcenter = to_screen(std::clamp(vl.pos_x, 0.08f, 0.92f), std::clamp(vl.pos_y, 0.18f, 0.85f));
         float vw = vl.scale_x * len_px;
         float vh = vl.scale_y * hgt_px;

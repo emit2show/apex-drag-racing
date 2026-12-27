@@ -18,6 +18,64 @@ std::string ShapeName(const GameDatabase& db, const std::string& id) {
     return s != nullptr ? s->name : id;
 }
 
+Color GroupColor(int group) {
+    static constexpr Color kTones[VinylLayer::kMaxGroups] = {{255, 196, 60, 255}, {70, 190, 255, 255}, {120, 226, 120, 255}, {255, 112, 160, 255}, {186, 140, 255, 255},
+                                                             {255, 142, 70, 255}, {70, 226, 206, 255}, {226, 226, 110, 255}, {200, 206, 220, 255}};
+    return kTones[static_cast<size_t>(std::clamp(group, 1, VinylLayer::kMaxGroups) - 1)];
+}
+
+int CountGroup(const std::vector<VinylLayer>& layers, int group) {
+    return static_cast<int>(std::count_if(layers.begin(), layers.end(), [&](const VinylLayer& v) { return v.group == group; }));
+}
+
+// The lowest number that neither a layer nor a rubber is using, 0 when all are taken
+int FreeGroup(const std::vector<VinylLayer>& layers) {
+    for (int g = 1; g <= VinylLayer::kMaxGroups; ++g) {
+        if (std::none_of(layers.begin(), layers.end(), [&](const VinylLayer& v) { return v.group == g || (v.erase && v.erase_group == g); })) return g;
+    }
+    return 0;
+}
+
+std::string RubText(const std::vector<VinylLayer>& layers, const VinylLayer& vl) {
+    if (vl.erase_group == 0) return "Apaga tudo por baixo";
+    return TextFormat(CountGroup(layers, vl.erase_group) > 0 ? "Apaga só o grupo %d" : "O grupo %d já não existe", vl.erase_group);
+}
+
+// Normal layer, rubs out everything, rubs out only group 1, 2... and back to normal
+void NextRub(const std::vector<VinylLayer>& layers, VinylLayer& vl, int step) {
+    std::vector<int> stops{-1, 0};
+    for (int g = 1; g <= VinylLayer::kMaxGroups; ++g) {
+        if (CountGroup(layers, g) > 0) stops.push_back(g);
+    }
+    const auto now = std::find(stops.begin(), stops.end(), vl.erase ? vl.erase_group : -1);
+    const int count = static_cast<int>(stops.size());
+    const int at = now == stops.end() ? 0 : static_cast<int>(now - stops.begin());
+    const int next = stops[static_cast<size_t>((at + step + count) % count)];
+    vl.erase = next >= 0;
+    vl.erase_group = std::max(0, next);
+}
+
+bool SameColor(const RGBAColor& a, const RGBAColor& b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; }
+
+void DrawOutline(const VinylLayer& vl, const CarRenderAnchors& at, Color tone, bool handles) {
+    const Vector2 c{at.body_origin.x + vl.pos_x * at.body_size.x, at.body_origin.y - vl.pos_y * at.body_size.y};
+    const float a = vl.rotation_deg * DEG2RAD;
+    const float hw = vl.scale_x * at.body_size.x * 0.5f + 5.0f;
+    const float hh = vl.scale_y * at.body_size.y * 0.5f + 5.0f;
+    Vector2 p[4];
+    for (int i = 0; i < 4; ++i) {
+        const float x = (i == 0 || i == 3) ? -hw : hw;
+        const float y = i < 2 ? -hh : hh;
+        p[i] = Vector2{c.x + x * std::cos(a) - y * std::sin(a), c.y + x * std::sin(a) + y * std::cos(a)};
+    }
+    for (int i = 0; i < 4; ++i) {
+        DrawLineEx(p[i], p[(i + 1) % 4], handles ? 4.0f : 3.0f, Color{10, 12, 18, 150});
+        DrawLineEx(p[i], p[(i + 1) % 4], handles ? 2.0f : 1.4f, tone);
+    }
+    if (!handles) return;
+    for (const Vector2& q : p) DrawCircleV(q, 4.0f, Color{tone.r, tone.g, tone.b, 255});
+}
+
 void DrawChip(const OwnedCar& car, const VinylLayer& layer, Rectangle r) {
     // One that rubs out shows the paint of the car through a grey sheet
     DrawRectangleRec(r, layer.erase ? Color{128, 134, 148, 255} : OnPaint(car));
@@ -28,6 +86,19 @@ void DrawChip(const OwnedCar& car, const VinylLayer& layer, Rectangle r) {
     }
     DrawVinylIcon(layer.shape, Rectangle{r.x + 5.0f, r.y + 4.0f, r.width - 10.0f, r.height - 8.0f}, layer.erase ? OnPaint(car) : layer.color.ToRaylib());
     DrawRectangleLinesEx(r, 1.2f, Color{120, 132, 158, 255});
+    if (layer.group > 0) DrawRectangleRec(Rectangle{r.x - 6.0f, r.y, 5.0f, r.height}, GroupColor(layer.group));
+}
+
+// One line of a list of choices
+bool DrawChoice(Rectangle r, const std::string& text, const std::string& value, bool chosen, Color accent) {
+    const bool hover = !g_pointer_blocked && CheckCollisionPointRec(GetMousePosition(), r);
+    DrawRectangleRec(r, chosen ? Color{36, 56, 88, 245} : (hover ? Color{30, 38, 54, 240} : Color{21, 26, 37, 232}));
+    DrawRectangleRec(Rectangle{r.x, r.y, 4.0f, r.height}, accent);
+    if (chosen) DrawFocusRow(r);
+    const float left = value.empty() ? r.width - 32.0f : r.width * 0.46f;
+    DrawTextFit(text, r.x + 18.0f, r.y + r.height * 0.5f - 9.0f, 18, left, RAYWHITE);
+    if (!value.empty()) DrawTextFit(value, r.x + r.width * 0.46f + 24.0f, r.y + r.height * 0.5f - 8.0f, 16, r.width * 0.54f - 36.0f, Color{255, 206, 110, 255});
+    return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
 }  // namespace
@@ -38,13 +109,58 @@ void VinylEditor::Reset() {
     color_.Close();
 }
 
-void VinylEditor::StartPlacing(const OwnedCar& car, bool is_new) {
+void VinylEditor::StartPlacing(const OwnedCar& car, bool is_new, int group) {
     mode_ = Mode::PLACE;
+    moving_ = group;
+    frame_ready_ = false;
     fresh_ = true;
     placing_new_ = is_new;
     dragging_ = false;
     before_ = car.vinyls;
     if (is_new) before_.pop_back();
+}
+
+// Every group in one piece, at the place of its front layer; the chosen layer stays chosen
+void VinylEditor::GatherGroups(OwnedCar& car) {
+    std::vector<size_t> order;  // from the front to the back
+    for (size_t i = car.vinyls.size(); i-- > 0;) {
+        if (std::find(order.begin(), order.end(), i) != order.end()) continue;
+        order.push_back(i);
+        for (size_t k = i; car.vinyls[i].group > 0 && k-- > 0;) {
+            if (car.vinyls[k].group == car.vinyls[i].group) order.push_back(k);
+        }
+    }
+    std::vector<VinylLayer> sorted;
+    int chosen = -1;
+    for (size_t i = order.size(); i-- > 0;) {
+        if (static_cast<int>(order[i]) == selected_) chosen = static_cast<int>(sorted.size());
+        sorted.push_back(car.vinyls[order[i]]);
+    }
+    car.vinyls = sorted;
+    selected_ = chosen;
+}
+
+// Swaps the block of the chosen layer (its group, or itself) with the one over it (+1) or under it (-1)
+bool VinylEditor::MoveBlock(OwnedCar& car, int step) {
+    const int count = static_cast<int>(car.vinyls.size());
+    auto grown = [&](int i, int way) {
+        const int g = car.vinyls[static_cast<size_t>(i)].group;
+        while (g > 0 && i + way >= 0 && i + way < count && car.vinyls[static_cast<size_t>(i + way)].group == g) i += way;
+        return i;
+    };
+    const int lo = grown(selected_, -1), hi = grown(selected_, +1);
+    if (step > 0 ? hi + 1 >= count : lo == 0) return false;
+    const auto from = car.vinyls.begin();
+    if (step > 0) {
+        const int end = grown(hi + 1, +1);
+        std::rotate(from + lo, from + hi + 1, from + end + 1);
+        selected_ += end - hi;
+    } else {
+        const int start = grown(lo - 1, -1);
+        std::rotate(from + start, from + lo, from + hi + 1);
+        selected_ -= lo - start;
+    }
+    return true;
 }
 
 void VinylEditor::DropTrial(OwnedCar& car) {
@@ -175,6 +291,8 @@ void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std:
 void VinylEditor::DrawPanel(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, std::vector<LiveryDef>& own, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel) {
     if (mode_ == Mode::LIVERIES) DrawLiveries(db, car, won, own, in, audio, renderer, panel);
     else if (mode_ == Mode::CATALOG) DrawCatalog(db, car, in, audio, panel);
+    else if (mode_ == Mode::GROUP) DrawGroup(car, in, audio, panel);
+    else if (mode_ == Mode::PICK) DrawPick(db, car, in, audio, panel);
     else DrawLayers(db, car, in, audio, panel);
 }
 
@@ -201,7 +319,7 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
     bool open_catalog = DrawInteractiveButton(add, "+ NOVO VINIL", selected_ < 0, Color{38, 155, 85, 255});
     if (selected_ < 0) DrawFocusRow(add);
 
-    constexpr int kVisible = 7;
+    constexpr int kVisible = 6;
     const int current = selected_ < 0 ? 0 : count - 1 - selected_;
     const int first = std::clamp(current - kVisible / 2, 0, std::max(0, count - kVisible));
     for (int i = 0; i < kVisible && first + i < count; ++i) {
@@ -214,7 +332,7 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         DrawChip(car, vl, Rectangle{r.x + 7.0f, r.y + 5.0f, 76.0f, 37.0f});
         DrawText(TextFormat("%d", first + i + 1), static_cast<int>(r.x + 96), static_cast<int>(r.y + 15), 17, Color{150, 164, 190, 255});
         DrawTextFit(ShapeName(db, vl.shape), r.x + 126.0f, r.y + 14.0f, 18, 210.0f, RAYWHITE);
-        DrawTextFit(vl.erase ? std::string("Apaga os de baixo") : ColorName(db, vl.color), r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
+        DrawTextFit(vl.erase ? RubText(car.vinyls, vl) : ColorName(db, vl.color), r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             selected_ = layer;
             audio.TriggerUiClick();
@@ -232,6 +350,9 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
 
     // Actions on the chosen layer
     const float by = panel.y + panel.height - 58.0f;
+    const int group = selected_ >= 0 ? car.vinyls[static_cast<size_t>(selected_)].group : 0;
+    const std::string group_text = (in.using_gamepad ? "[>] " : "") + (group > 0 ? std::string(TextFormat("Grupo %d: %d camadas", group, CountGroup(car.vinyls, group))) : std::string("Juntar em grupo"));
+    const bool open_group = selected_ >= 0 && (DrawInteractiveButton(Rectangle{panel.x + 14.0f, by - 48.0f, panel.width - 34.0f, 40.0f}, group_text.c_str(), false, group > 0 ? GroupColor(group) : Color{44, 118, 226, 255}) || in.nav_right);
     const float bw = (panel.width - 28.0f) / 5.0f;
     const bool pad = in.using_gamepad;
     const bool has = selected_ >= 0;
@@ -265,7 +386,16 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
     }
     if (!has) return;
     const size_t at = static_cast<size_t>(selected_);
-    if (edit || in.confirm) {
+    if (open_group) {
+        if (group > 0) {
+            mode_ = Mode::GROUP;
+            choice_ = 0;
+        } else if (!StartPicking(car, FreeGroup(car.vinyls))) {
+            return;
+        }
+        fresh_ = true;
+        audio.TriggerUiClick();
+    } else if (edit || in.confirm) {
         StartPlacing(car, false);
         audio.TriggerUiClick();
     } else if ((copy || in.x_pressed) && count < kMaxLayers) {
@@ -279,15 +409,193 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         car.vinyls.erase(car.vinyls.begin() + selected_);
         selected_ = std::min(selected_, static_cast<int>(car.vinyls.size()) - 1);
         audio.TriggerUiClick();
-    } else if ((forward || in.subtab_prev) && selected_ + 1 < count) {
-        std::swap(car.vinyls[at], car.vinyls[at + 1]);
+    } else if (forward || in.subtab_prev || back || in.subtab_next) {
+        // Inside its group a layer changes places with the next one; alone, it steps over whole groups
+        const int step = (forward || in.subtab_prev) ? 1 : -1;
+        const int next = selected_ + step;
+        if (group > 0) {
+            if (next < 0 || next >= count || car.vinyls[static_cast<size_t>(next)].group != group) return;
+            std::swap(car.vinyls[at], car.vinyls[static_cast<size_t>(next)]);
+            selected_ = next;
+        } else if (!MoveBlock(car, step)) {
+            return;
+        }
+        audio.TriggerUiClick();
+    }
+}
+
+bool VinylEditor::StartPicking(const OwnedCar& car, int group) {
+    if (group == 0) return false;
+    mode_ = Mode::PICK;
+    group_ = group;
+    picked_.assign(car.vinyls.size(), false);
+    for (size_t i = 0; i < car.vinyls.size(); ++i) picked_[i] = car.vinyls[i].group == group;
+    if (selected_ >= 0) picked_[static_cast<size_t>(selected_)] = true;
+    return true;
+}
+
+void VinylEditor::DrawPick(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel) {
+    const int count = static_cast<int>(car.vinyls.size());
+    if (count == 0 || picked_.size() != car.vinyls.size()) {
+        mode_ = Mode::LAYERS;
+        return;
+    }
+    selected_ = std::clamp(selected_, 0, count - 1);
+    DrawText(TextFormat("CAMADAS DO GRUPO %d", group_), static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, GroupColor(group_));
+    DrawTextFit("Marca as que queres juntas. Ficam seguidas, no lugar da que estiver mais acima.", panel.x + 18.0f, panel.y + 42.0f, 15, panel.width - 36.0f, Color{170, 184, 210, 255});
+    if (in.nav_up && selected_ + 1 < count) {
         ++selected_;
         audio.TriggerUiClick();
-    } else if ((back || in.subtab_next) && selected_ > 0) {
-        std::swap(car.vinyls[at], car.vinyls[at - 1]);
+    }
+    if (in.nav_down && selected_ > 0) {
         --selected_;
         audio.TriggerUiClick();
     }
+
+    constexpr int kVisible = 7;
+    const int first = std::clamp(count - 1 - selected_ - kVisible / 2, 0, std::max(0, count - kVisible));
+    int flip = -1;
+    for (int i = 0; i < kVisible && first + i < count; ++i) {
+        const int layer = count - 1 - (first + i);
+        const VinylLayer& vl = car.vinyls[static_cast<size_t>(layer)];
+        const bool on = picked_[static_cast<size_t>(layer)];
+        const Rectangle r{panel.x + 14.0f, panel.y + 72.0f + static_cast<float>(i) * 52.0f, panel.width - 28.0f, 47.0f};
+        const bool hover = !g_pointer_blocked && CheckCollisionPointRec(GetMousePosition(), r);
+        DrawRectangleRec(r, on ? Color{34, 62, 56, 245} : (hover ? Color{30, 38, 54, 240} : Color{21, 26, 37, 232}));
+        if (layer == selected_) DrawFocusRow(r);
+        DrawRectangleLinesEx(Rectangle{r.x + 12.0f, r.y + 12.0f, 23.0f, 23.0f}, 2.0f, on ? GroupColor(group_) : Color{120, 132, 158, 255});
+        if (on) DrawRectangleRec(Rectangle{r.x + 17.0f, r.y + 17.0f, 13.0f, 13.0f}, GroupColor(group_));
+        DrawChip(car, vl, Rectangle{r.x + 54.0f, r.y + 5.0f, 76.0f, 37.0f});
+        DrawTextFit(ShapeName(db, vl.shape), r.x + 146.0f, r.y + 14.0f, 18, 190.0f, RAYWHITE);
+        const std::string note = vl.group > 0 && vl.group != group_ ? std::string(TextFormat("Sai do grupo %d", vl.group)) : (vl.erase ? RubText(car.vinyls, vl) : ColorName(db, vl.color));
+        DrawTextFit(vl.group > 0 && vl.group != group_ && !on ? std::string(TextFormat("Está no grupo %d", vl.group)) : note, r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
+        if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            selected_ = layer;
+            flip = layer;
+        }
+    }
+
+    const float by = panel.y + panel.height - 58.0f;
+    const float bw = (panel.width - 28.0f) / 3.0f;
+    const bool pad = in.using_gamepad;
+    const bool mark = DrawInteractiveButton(Rectangle{panel.x + 14.0f, by, bw - 6.0f, 44.0f}, pad ? "[A] Marcar" : "Marcar", false, Color{44, 118, 226, 255});
+    const bool done = DrawInteractiveButton(Rectangle{panel.x + 14.0f + bw, by, bw - 6.0f, 44.0f}, pad ? "[X] Concluir" : "Concluir", true, Color{38, 155, 85, 255}) || in.x_pressed;
+    const bool leave = DrawInteractiveButton(Rectangle{panel.x + 14.0f + bw * 2.0f, by, bw - 6.0f, 44.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{62, 76, 102, 255}) || in.cancel;
+    if (fresh_) {
+        fresh_ = false;
+        return;
+    }
+    if (mark || in.confirm) flip = selected_;
+    if (flip >= 0) {
+        picked_[static_cast<size_t>(flip)] = !picked_[static_cast<size_t>(flip)];
+        audio.TriggerUiClick();
+    } else if (done) {
+        for (size_t i = 0; i < car.vinyls.size(); ++i) {
+            if (picked_[i]) car.vinyls[i].group = group_;
+            else if (car.vinyls[i].group == group_) car.vinyls[i].group = 0;
+        }
+        GatherGroups(car);
+        mode_ = Mode::LAYERS;
+        fresh_ = true;
+        audio.TriggerShift(0.4f);
+    } else if (leave) {
+        mode_ = Mode::LAYERS;
+        fresh_ = true;
+        audio.TriggerUiClick();
+    }
+}
+
+void VinylEditor::DrawGroup(OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel) {
+    const int group = selected_ >= 0 && selected_ < static_cast<int>(car.vinyls.size()) ? car.vinyls[static_cast<size_t>(selected_)].group : 0;
+    if (group == 0) {
+        mode_ = Mode::LAYERS;
+        return;
+    }
+    const int size = CountGroup(car.vinyls, group);
+    const Color tone = GroupColor(group);
+    const VinylLayer& first = *std::find_if(car.vinyls.begin(), car.vinyls.end(), [&](const VinylLayer& v) { return v.group == group; });
+    const bool all_rub = std::all_of(car.vinyls.begin(), car.vinyls.end(), [&](const VinylLayer& v) { return v.group != group || (v.erase && v.erase_group == first.erase_group); });
+    const bool none_rub = std::none_of(car.vinyls.begin(), car.vinyls.end(), [&](const VinylLayer& v) { return v.group == group && v.erase; });
+
+    DrawText(TextFormat("GRUPO %d", group), static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, tone);
+    const char* const amount = TextFormat(size == 1 ? "%d camada" : "%d camadas", size);
+    DrawText(amount, static_cast<int>(panel.x + panel.width - 18.0f) - MeasureText(amount, 16), static_cast<int>(panel.y + 17), 16, Color{190, 204, 228, 255});
+
+    enum : int { MOVE, MEMBERS, RUB, COPY, UP, DOWN, SPLIT, REMOVE, CHOICES };
+    const std::string names[CHOICES] = {"Mexer no grupo todo", "Escolher as camadas", "Usar como borracha", "Copiar o grupo", "Subir o grupo", "Descer o grupo", "Separar as camadas", "Apagar o grupo"};
+    const std::string rub = none_rub ? "Não" : (all_rub ? RubText(car.vinyls, first) : "Só algumas camadas");
+    if (in.nav_up) choice_ = (choice_ + CHOICES - 1) % CHOICES;
+    if (in.nav_down) choice_ = (choice_ + 1) % CHOICES;
+    if (in.nav_up || in.nav_down) audio.TriggerUiClick();
+    int go = -1;
+    for (int i = 0; i < CHOICES; ++i) {
+        const Rectangle r{panel.x + 14.0f, panel.y + 48.0f + static_cast<float>(i) * 48.0f, panel.width - 28.0f, 43.0f};
+        if (DrawChoice(r, names[i], i == RUB ? rub : std::string(), i == choice_, i == REMOVE ? Color{176, 46, 50, 255} : tone)) go = choice_ = i;
+    }
+    const float by = panel.y + panel.height - 58.0f;
+    const bool pad = in.using_gamepad;
+    const bool use = DrawInteractiveButton(Rectangle{panel.x + 14.0f, by, panel.width * 0.62f, 44.0f}, choice_ == RUB ? (pad ? "[A] Mudar o que apaga" : "Mudar o que apaga") : (pad ? "[A] Escolher" : "Escolher"), true, Color{38, 155, 85, 255});
+    const bool leave = DrawInteractiveButton(Rectangle{panel.x + 24.0f + panel.width * 0.62f, by, panel.width * 0.38f - 38.0f, 44.0f}, pad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
+    if (fresh_) {
+        fresh_ = false;
+        return;
+    }
+    if (leave || in.cancel) {
+        mode_ = Mode::LAYERS;
+        fresh_ = true;
+        audio.TriggerUiClick();
+        return;
+    }
+    if (use || in.confirm) go = choice_;
+    const int step = choice_ != RUB ? 0 : (in.nav_right || go == RUB ? 1 : (in.nav_left ? -1 : 0));
+    if (go < 0 && step == 0) return;
+    if (step != 0) {
+        VinylLayer model;
+        model.erase = all_rub;
+        model.erase_group = all_rub ? first.erase_group : 0;
+        NextRub(car.vinyls, model, step);
+        for (VinylLayer& v : car.vinyls) {
+            if (v.group != group) continue;
+            v.erase = model.erase;
+            v.erase_group = model.erase_group;
+        }
+    } else if (go == MOVE) {
+        StartPlacing(car, false, group);
+    } else if (go == MEMBERS) {
+        if (StartPicking(car, group)) fresh_ = true;
+    } else if (go == COPY) {
+        const int twin = FreeGroup(car.vinyls);
+        if (twin == 0 || static_cast<int>(car.vinyls.size()) + size > kMaxLayers) return;
+        std::vector<VinylLayer> copy;
+        size_t top = 0;
+        for (size_t i = 0; i < car.vinyls.size(); ++i) {
+            if (car.vinyls[i].group != group) continue;
+            copy.push_back(car.vinyls[i]);
+            copy.back().group = twin;
+            copy.back().pos_x += 0.03f;
+            copy.back().pos_y -= 0.04f;
+            if (copy.back().erase_group == group) copy.back().erase_group = twin;  // a rubber of its own keeps to its own
+            top = i;
+        }
+        car.vinyls.insert(car.vinyls.begin() + static_cast<std::ptrdiff_t>(top) + 1, copy.begin(), copy.end());
+        selected_ = static_cast<int>(top + copy.size());
+        mode_ = Mode::LAYERS;
+        fresh_ = true;
+    } else if (go == UP || go == DOWN) {
+        if (!MoveBlock(car, go == UP ? 1 : -1)) return;
+    } else if (go == SPLIT) {
+        for (VinylLayer& v : car.vinyls) {
+            if (v.group == group) v.group = 0;
+        }
+        mode_ = Mode::LAYERS;
+        fresh_ = true;
+    } else if (go == REMOVE) {
+        car.vinyls.erase(std::remove_if(car.vinyls.begin(), car.vinyls.end(), [&](const VinylLayer& v) { return v.group == group; }), car.vinyls.end());
+        selected_ = std::min(selected_, static_cast<int>(car.vinyls.size()) - 1);
+        mode_ = Mode::LAYERS;
+        fresh_ = true;
+    }
+    audio.TriggerUiClick();
 }
 
 void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel) {
@@ -384,23 +692,77 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
 
 void VinylEditor::DrawSelection(const OwnedCar& car, const CarRenderAnchors& at) const {
     if (selected_ < 0 || selected_ >= static_cast<int>(car.vinyls.size())) return;
-    const VinylLayer& vl = car.vinyls[static_cast<size_t>(selected_)];
-    const Vector2 c{at.body_origin.x + vl.pos_x * at.body_size.x, at.body_origin.y - vl.pos_y * at.body_size.y};
-    const float a = vl.rotation_deg * DEG2RAD;
-    const float hw = vl.scale_x * at.body_size.x * 0.5f + 5.0f;
-    const float hh = vl.scale_y * at.body_size.y * 0.5f + 5.0f;
-    Vector2 p[4];
-    for (int i = 0; i < 4; ++i) {
-        const float x = (i == 0 || i == 3) ? -hw : hw;
-        const float y = i < 2 ? -hh : hh;
-        p[i] = Vector2{c.x + x * std::cos(a) - y * std::sin(a), c.y + x * std::sin(a) + y * std::cos(a)};
-    }
     const unsigned char pulse = static_cast<unsigned char>(170.0f + 70.0f * std::sin(static_cast<float>(GetTime()) * 5.0f));
-    for (int i = 0; i < 4; ++i) {
-        DrawLineEx(p[i], p[(i + 1) % 4], 4.0f, Color{10, 12, 18, 150});
-        DrawLineEx(p[i], p[(i + 1) % 4], 2.0f, Color{255, 214, 64, pulse});
+    const int group = car.vinyls[static_cast<size_t>(selected_)].group;
+    const bool whole = mode_ == Mode::GROUP || (mode_ == Mode::PLACE && moving_ > 0);
+    for (size_t i = 0; i < car.vinyls.size(); ++i) {
+        const bool in_it = mode_ == Mode::PICK ? i < picked_.size() && picked_[i] : whole && car.vinyls[i].group == group;
+        const Color tone = GroupColor(mode_ == Mode::PICK ? group_ : group);
+        if (in_it) DrawOutline(car.vinyls[i], at, Color{tone.r, tone.g, tone.b, 200}, false);
     }
-    for (const Vector2& q : p) DrawCircleV(q, 4.0f, Color{255, 214, 64, 255});
+    if (mode_ == Mode::PLACE && moving_ > 0) DrawOutline(frame_, at, Color{255, 214, 64, pulse}, true);
+    else if (!whole) DrawOutline(car.vinyls[static_cast<size_t>(selected_)], at, Color{255, 214, 64, pulse}, true);
+}
+
+// A box around the whole group, that is moved, turned and stretched as if it were one layer
+void VinylEditor::FrameGroup(const OwnedCar& car, float length, float height) {
+    float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+    frame_ = VinylLayer{};
+    frame_.erase = true;
+    const VinylLayer* rubber = nullptr;
+    for (const VinylLayer& v : car.vinyls) {
+        if (v.group != moving_) continue;
+        const float c = std::abs(std::cos(v.rotation_deg * DEG2RAD)), n = std::abs(std::sin(v.rotation_deg * DEG2RAD));
+        const float hw = (v.scale_x * length * c + v.scale_y * height * n) * 0.5f;
+        const float hh = (v.scale_x * length * n + v.scale_y * height * c) * 0.5f;
+        x0 = std::min(x0, v.pos_x * length - hw);
+        x1 = std::max(x1, v.pos_x * length + hw);
+        y0 = std::min(y0, v.pos_y * height - hh);
+        y1 = std::max(y1, v.pos_y * height + hh);
+        if (!v.erase) {
+            frame_.erase = false;
+            frame_.color = v.color;
+        } else if (rubber == nullptr) {
+            rubber = &v;
+        }
+    }
+    if (frame_.erase && rubber != nullptr) frame_.erase_group = rubber->erase_group;
+    frame_.pos_x = (x0 + x1) * 0.5f / length;
+    frame_.pos_y = (y0 + y1) * 0.5f / height;
+    frame_.scale_x = (x1 - x0) / length;
+    frame_.scale_y = (y1 - y0) / height;
+    frame_was_ = frame_;
+    frame_ready_ = true;
+}
+
+void VinylEditor::ApplyFrame(OwnedCar& car, float length, float height) const {
+    const float kx = frame_.scale_x / frame_was_.scale_x, ky = frame_.scale_y / frame_was_.scale_y;
+    const float turn = frame_.rotation_deg * DEG2RAD;
+    const bool recolored = !SameColor(frame_.color, frame_was_.color);
+    const bool rub_changed = frame_.erase != frame_was_.erase || frame_.erase_group != frame_was_.erase_group;
+    for (size_t i = 0; i < car.vinyls.size() && i < before_.size(); ++i) {
+        if (before_[i].group != moving_) continue;
+        VinylLayer v = before_[i];
+        // In metres from the middle of the box, with y pointing down as rotations do
+        const float x = (v.pos_x - frame_was_.pos_x) * length * kx * (frame_.mirrored ? -1.0f : 1.0f);
+        const float y = -(v.pos_y - frame_was_.pos_y) * height * ky;
+        v.pos_x = frame_.pos_x + (x * std::cos(turn) - y * std::sin(turn)) / length;
+        v.pos_y = frame_.pos_y - (x * std::sin(turn) + y * std::cos(turn)) / height;
+        const float c = std::cos(v.rotation_deg * DEG2RAD), n = std::sin(v.rotation_deg * DEG2RAD);
+        v.scale_x *= std::hypot(kx * c, ky * n);
+        v.scale_y *= std::hypot(kx * n, ky * c);
+        if (frame_.mirrored) {
+            v.rotation_deg = -v.rotation_deg;
+            v.mirrored = !v.mirrored;
+        }
+        v.rotation_deg = std::remainder(v.rotation_deg + frame_.rotation_deg, 360.0f);
+        if (rub_changed) {
+            v.erase = frame_.erase;
+            v.erase_group = frame_.erase_group;
+        }
+        if (recolored && !v.erase) v.color = frame_.color;
+        car.vinyls[i] = v;
+    }
 }
 
 void VinylEditor::DrawLayerStrip(const GameDatabase& db, const OwnedCar& car, Rectangle area) const {
@@ -436,13 +798,16 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     pose.headlights_on = false;
     const CarRenderAnchors at = renderer.DrawCarShowroom(db, car, pose);
 
-    VinylLayer& vl = car.vinyls[static_cast<size_t>(selected_)];
+    const float length = cdef->visual.length_m, height = cdef->visual.height_m;
+    if (moving_ > 0 && !frame_ready_) FrameGroup(car, length, height);
+    VinylLayer& vl = moving_ > 0 ? frame_ : car.vinyls[static_cast<size_t>(selected_)];
     const bool picking = color_.IsOpen();
     DrawSelection(car, at);
     DrawLayerStrip(db, car, Rectangle{static_cast<float>(sw) - 156.0f, 70.0f, 140.0f, static_cast<float>(sh) - 200.0f});
 
     DrawRectangle(0, 0, sw, 54, Color{10, 13, 20, 235});
-    DrawTextFit((vl.erase ? "APAGAR COM: " : "COLOCAR VINIL: ") + ShapeName(db, vl.shape), 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
+    const std::string what = moving_ > 0 ? std::string(TextFormat("O GRUPO %d", moving_)) : ShapeName(db, vl.shape);
+    DrawTextFit((vl.erase ? "APAGAR COM: " : (moving_ > 0 ? "MEXER EM: " : "COLOCAR VINIL: ")) + what, 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
     const char* info = TextFormat("Tamanho %.0f x %.0f cm   Rotação %.0f°", vl.scale_x * cdef->visual.length_m * 100.0f, vl.scale_y * cdef->visual.height_m * 100.0f, vl.rotation_deg);
     DrawText(info, sw - 24 - MeasureText(info, 17), 19, 17, Color{190, 204, 228, 255});
 
@@ -458,7 +823,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     DrawTextCentered("rodar", 225.0f, by - 20.0f, 14, 130.0f, Color{170, 184, 210, 255});
     const bool mirror = DrawInteractiveButton(Rectangle{306.0f, by, 128.0f, 46.0f}, pad ? "[X] Espelhar" : "Espelhar", vl.mirrored, Color{44, 118, 226, 255});
     const bool recolor = DrawInteractiveButton(Rectangle{440.0f, by, 92.0f, 46.0f}, pad ? "[Y] Cor" : "Cor", false, vl.erase ? Color{50, 56, 68, 255} : Color{150, 70, 190, 255});
-    const bool rub = DrawInteractiveButton(Rectangle{538.0f, by, 146.0f, 46.0f}, pad ? "[+] Borracha" : "Borracha", vl.erase, Color{200, 112, 30, 255});
+    const bool rub = DrawInteractiveButton(Rectangle{538.0f, by, 146.0f, 46.0f}, ((pad ? "[+] Borracha" : "Borracha") + std::string(!vl.erase ? "" : (vl.erase_group == 0 ? ": tudo" : TextFormat(": grupo %d", vl.erase_group)))).c_str(), vl.erase, Color{200, 112, 30, 255});
     const bool level = DrawInteractiveButton(Rectangle{690.0f, by, 134.0f, 46.0f}, pad ? "[-] Endireitar" : "Endireitar", false, Color{70, 84, 116, 255});
     const bool undo = DrawInteractiveButton(Rectangle{830.0f, by, 134.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{176, 46, 50, 255});
     const bool done = DrawInteractiveButton(Rectangle{970.0f, by, 168.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
@@ -471,6 +836,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
 
     if (picking) {
         color_.Draw(db, in, audio, Rectangle{30.0f, 66.0f, 520.0f, 500.0f}, vl.color);
+        if (moving_ > 0) ApplyFrame(car, length, height);
         return;
     }
     if (fresh_) {
@@ -499,8 +865,8 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     if (vl.rotation_deg < -180.0f) vl.rotation_deg += 360.0f;
     const float wide = std::exp((size + (in.r_held ? 0.9f : 0.0f) - (in.l_held ? 0.9f : 0.0f)) * dt);
     const float tall = std::exp((size + (in.zr_held ? 0.9f : 0.0f) - (in.zl_held ? 0.9f : 0.0f)) * dt);
-    vl.scale_x = std::clamp(vl.scale_x * wide, 0.008f, 2.0f);
-    vl.scale_y = std::clamp(vl.scale_y * tall, 0.015f, 4.0f);
+    vl.scale_x = std::clamp(vl.scale_x * wide, 0.008f, moving_ > 0 ? std::max(2.0f, frame_was_.scale_x) : 2.0f);
+    vl.scale_y = std::clamp(vl.scale_y * tall, 0.015f, moving_ > 0 ? std::max(4.0f, frame_was_.scale_y) : 4.0f);
 
     // Dragging with a finger or the mouse
     const Vector2 mouse = GetMousePosition();
@@ -522,13 +888,14 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         audio.TriggerUiClick();
     }
     if (rub || in.plus_pressed) {
-        vl.erase = !vl.erase;
+        NextRub(car.vinyls, vl, 1);
         audio.TriggerUiClick();
     }
     if (level || in.minus_pressed) {
         vl.rotation_deg = std::round(vl.rotation_deg / 45.0f) * 45.0f;
         audio.TriggerUiClick();
     }
+    if (moving_ > 0) ApplyFrame(car, length, height);
     if ((recolor || in.y_pressed) && !vl.erase) {
         color_.Open("COR DO VINIL", vl.color, true);
         audio.TriggerUiClick();

@@ -13,6 +13,13 @@ bool HasVinylAtlas();
 // Raw quad centred on the origin of the current matrix; the caller's shader turns the distance field into an edge
 void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color);
 
+// Where the shape lives in the atlas (0..1) and how much larger than the shape its cell is
+struct VinylCell {
+    Rectangle uv{0.0f, 0.0f, 0.0f, 0.0f};
+    float grow = 1.0f;
+};
+VinylCell FindVinylCell(const std::string& shape);
+
 // The same with its own shader, for flat drawing
 void DrawVinylFlat(const std::string& shape, float width, float height, bool mirrored, Color color);
 

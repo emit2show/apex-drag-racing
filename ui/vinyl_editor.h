@@ -5,6 +5,7 @@
 
 #include <set>
 #include <string>
+#include <vector>
 
 namespace drag {
 
@@ -31,13 +32,20 @@ public:
     void DrawPlacement(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, float dt, int sw, int sh);
 
 private:
-    enum class Mode { LAYERS, CATALOG, PLACE, LIVERIES };
+    enum class Mode { LAYERS, CATALOG, PLACE, LIVERIES, GROUP, PICK };
 
     void DrawLayers(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
     void DrawCatalog(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
     void DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, std::vector<LiveryDef>& own, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel);
     void DrawLayerStrip(const GameDatabase& db, const OwnedCar& car, Rectangle area) const;
-    void StartPlacing(const OwnedCar& car, bool is_new);
+    void DrawGroup(OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawPick(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void StartPlacing(const OwnedCar& car, bool is_new, int group = 0);
+    bool StartPicking(const OwnedCar& car, int group);
+    void GatherGroups(OwnedCar& car);
+    bool MoveBlock(OwnedCar& car, int step);
+    void FrameGroup(const OwnedCar& car, float length, float height);
+    void ApplyFrame(OwnedCar& car, float length, float height) const;
 
     Mode mode_ = Mode::LAYERS;
     bool fresh_ = false;     // the button that opened a view must not also act in it
@@ -46,6 +54,13 @@ private:
     int cursor_ = 0;
     bool placing_new_ = false;
     std::vector<VinylLayer> before_;
+    int choice_ = 0;         // line of the menu of a group
+    int group_ = 0;          // the group whose layers are being ticked
+    std::vector<bool> picked_;
+    int moving_ = 0;         // the group being placed by hand, 0 = only the chosen layer
+    bool frame_ready_ = false;
+    VinylLayer frame_;       // box around that group, and how it was at the start
+    VinylLayer frame_was_;
     LiveryDef was_;          // the paint before trying liveries on
     int livery_class_ = 1;
     bool changed_ = false;

@@ -4,6 +4,7 @@
 #include "fx_textures.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -90,6 +91,9 @@ const char* kPaintFs =
 const char* kVinylFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex; uniform sampler2D paintTex;\n"
     "uniform vec2 uPivot; uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uRot; uniform float uMirrorY; uniform float uHideWing; uniform float uAmbient;\n"
+    "#ifndef RUB_OUT\n"
+    "uniform float uCuts; uniform vec4 uCutAt[MAX_CUTS]; uniform vec4 uCutSize[MAX_CUTS]; uniform vec4 uCutCell[MAX_CUTS];\n"  // the layers that rub out the group of this one
+    "#endif\n"
     "void main(){\n"
     "  vec2 q=fragPos; if(uMirrorY>0.0) q.y=2.0*uMirrorY-q.y;\n"
     "  vec2 d=q-uPivot; d=vec2(d.x*uRot.x+d.y*uRot.y, -d.x*uRot.y+d.y*uRot.x);\n"
@@ -101,6 +105,11 @@ const char* kVinylFs =
     "#ifdef RUB_OUT\n"
     "  OUT=vec4(paintAt(uv,p.r,uAmbient),a);\n"
     "#else\n"
+    "  for(int i=0;i<MAX_CUTS;i++) if(float(i)<uCuts){\n"
+    "    vec2 e=q-uCutAt[i].xy; e=vec2(e.x*uCutAt[i].z+e.y*uCutAt[i].w, -e.x*uCutAt[i].w+e.y*uCutAt[i].z)*uCutSize[i].xy+0.5;\n"
+    "    vec2 in01=step(0.0,e)*step(e,vec2(1.0));\n"
+    "    a*=1.0-vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*uCutSize[i].z*in01.x*in01.y;\n"
+    "  }\n"
     "  float shade=min(p.r*1.8214,1.20);\n"
     "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"
     "#endif\n"
@@ -192,7 +201,7 @@ void CarRenderer::EnsureShaders() {
     const char* vs = es2 ? kVs100 : kVs330;
     const std::string head = es2 ? kFsHead100 : kFsHead330;
     paint_sh_ = LoadShaderFromMemory(vs, (head + kPaintColour + kPaintFs).c_str());
-    vinyl_sh_ = LoadShaderFromMemory(vs, (head + kVinylEdgeGlsl + kVinylFs).c_str());
+    vinyl_sh_ = LoadShaderFromMemory(vs, (head + TextFormat("#define MAX_CUTS %d\n", VinylLayer::kMaxCuts) + kVinylEdgeGlsl + kVinylFs).c_str());
     rub_sh_ = LoadShaderFromMemory(vs, (head + "#define RUB_OUT\n" + kPaintColour + kVinylEdgeGlsl + kVinylFs).c_str());
     trim_sh_ = LoadShaderFromMemory(vs, (head + kTrimFs).c_str());
     glass_sh_ = LoadShaderFromMemory(vs, (head + kGlassFs).c_str());
@@ -532,7 +541,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     EndShaderMode();
 
     if (!owned.vinyls.empty() && HasVinylAtlas()) {
-        const bool rubs = std::any_of(owned.vinyls.begin(), owned.vinyls.end(), [](const VinylLayer& v) { return v.erase; });
+        const bool rubs = std::any_of(owned.vinyls.begin(), owned.vinyls.end(), [](const VinylLayer& v) { return v.erase && v.erase_group == 0; });
         for (const Shader* sh : {&vinyl_sh_, &rub_sh_}) {
             if (sh == &rub_sh_ && !rubs) continue;
             SetV2(*sh, "uPivot", rear_w);
@@ -544,8 +553,34 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             SetF(*sh, "uAmbient", pose.ambient);
         }
         if (rubs) set_paint(rub_sh_);
+        // The layers over number `k` that rub out its group, handed to the shader
+        auto set_cuts = [&](size_t k) {
+            std::array<Vector4, VinylLayer::kMaxCuts> where{}, size{}, cell{};
+            size_t n = 0;
+            for (size_t e = k + 1; e < owned.vinyls.size() && n < where.size() && owned.vinyls[k].group > 0; ++e) {
+                const VinylLayer& cut = owned.vinyls[e];
+                if (!cut.erase || cut.erase_group != owned.vinyls[k].group) continue;
+                const VinylCell c = FindVinylCell(cut.shape);
+                const Vector2 at = P(cut.pos_x, cut.pos_y);
+                const float turn = (cut.rotation_deg - pose.chassis_pitch_deg) * DEG2RAD;
+                where[n] = Vector4{at.x, at.y, std::cos(turn), std::sin(turn)};
+                size[n] = Vector4{(cut.mirrored ? -1.0f : 1.0f) / std::max(1.0f, cut.scale_x * len * c.grow), 1.0f / std::max(1.0f, cut.scale_y * hgt * c.grow), static_cast<float>(cut.color.a) / 255.0f, 0.0f};
+                cell[n] = Vector4{c.uv.x, c.uv.y, c.uv.width, c.uv.height};
+                ++n;
+            }
+            SetF(vinyl_sh_, "uCuts", static_cast<float>(n));
+            if (n == 0) return;
+            const int count = static_cast<int>(n);
+            SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutAt"), where.data(), SHADER_UNIFORM_VEC4, count);
+            SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutSize"), size.data(), SHADER_UNIFORM_VEC4, count);
+            SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutCell"), cell.data(), SHADER_UNIFORM_VEC4, count);
+        };
+        const bool cuts = std::any_of(owned.vinyls.begin(), owned.vinyls.end(), [](const VinylLayer& v) { return v.erase && v.erase_group > 0; });
+        SetF(vinyl_sh_, "uCuts", 0.0f);
         const Shader* active = nullptr;
-        for (const auto& vl : owned.vinyls) {
+        for (size_t k = 0; k < owned.vinyls.size(); ++k) {
+            const VinylLayer& vl = owned.vinyls[k];
+            if (vl.erase && vl.erase_group > 0) continue;
             // A layer that rubs out paints the car again, only inside its shape
             const Shader* wanted = vl.erase ? &rub_sh_ : &vinyl_sh_;
             if (wanted != active) {
@@ -554,6 +589,10 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
                 BeginShaderMode(*active);
                 SetShaderValueTexture(*active, GetShaderLocation(*active, "maskTex"), mask_tex);
                 SetShaderValueTexture(*active, GetShaderLocation(*active, "paintTex"), paint_tex);
+            }
+            if (cuts && !vl.erase) {
+                rlDrawRenderBatchActive();  // the layers before this one keep the values they were given
+                set_cuts(k);
             }
             const Vector2 c = P(vl.pos_x, vl.pos_y);
             rlPushMatrix();
