@@ -47,8 +47,6 @@ public:
     const std::vector<TrackPlace>& Places() const { return places_; }
     // Weather of a race: the same number always gives the same day
     RaceConditions RollConditions(uint32_t day) const;
-    // Parts and labour to make a worn part new again
-    int RepairPrice(const OwnedCar& car, WearPart part) const;
 
     static constexpr int kMaxBottles = 4;
     // Cost of going from the bottles a car has to this number of them; each extra one costs a lot more

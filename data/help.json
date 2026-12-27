@@ -38,7 +38,7 @@
         },
         {
           "title": "Quando passar de mudança",
-          "text": "A luz verde acende no ponto em que a mudança seguinte já puxa mais do que esta. Passar aí dá uma passagem perfeita, que é mais rápida.\nCedo demais, o motor cai fora da força. Tarde demais, bates no corte e gastas o motor.\nNunca reduzas com o motor alto: numa caixa manual ele passa das rotações e parte."
+          "text": "A luz verde acende no ponto em que a mudança seguinte já puxa mais do que esta. Passar aí dá uma passagem perfeita, que é mais rápida.\nCedo demais, o motor cai fora da força. Tarde demais, bates no corte, e se lá ficares o motor parte.\nNunca reduzas com o motor alto: numa caixa manual ele passa das rotações e parte."
         },
         {
           "title": "Caixas semiautomáticas",
@@ -46,7 +46,7 @@
         },
         {
           "title": "Embraiagem",
-          "text": "Aguenta um certo binário. Se o motor faz mais, patina, aquece e gasta-se.\nVê a barra Embr. na corrida: vermelha quer dizer quente. Deixa-a arrefecer entre arranques ou compra uma mais forte."
+          "text": "Aguenta um certo binário. Se o motor faz mais, patina, aquece e pode queimar a meio da corrida.\nVê a barra Embr.: vermelha quer dizer quente. Larga-a de uma vez ou compra uma mais forte. Na corrida seguinte começa sempre fria e inteira."
         }
       ]
     },
@@ -59,7 +59,7 @@
         },
         {
           "title": "O que é a detonação",
-          "text": "Com calor e pressão a mais, a gasolina explode antes do tempo e martela os pistões.\nPerdes cavalos, gastas o motor e, se for forte, ele parte.\nResolve-se com mais octanas, menos pressão, menos avanço de ignição, um intercooler melhor ou uma mistura um pouco mais rica.\nInternos forjados não a evitam, mas aguentam-na muito mais tempo."
+          "text": "Com calor e pressão a mais, a gasolina explode antes do tempo e martela os pistões.\nPerdes cavalos e, se for forte, o motor parte.\nResolve-se com mais octanas, menos pressão, menos avanço de ignição, um intercooler melhor ou uma mistura um pouco mais rica.\nInternos forjados não a evitam, mas aguentam-na muito mais tempo."
         },
         {
           "title": "Ignição",
@@ -79,7 +79,7 @@
         },
         {
           "title": "Turbo e anti-lag",
-          "text": "Um turbo grande dá mais potência em cima, mas demora a acordar. Um pequeno responde logo e fica sem fôlego.\nO anti-lag mantém-no a girar na linha. O suave chega para quase tudo; o forte gasta o turbo e aquece o motor.\nSe o carro perde força entre mudanças, usa relações mais juntas ou uma caixa mais rápida."
+          "text": "Um turbo grande dá mais potência em cima, mas demora a acordar. Um pequeno responde logo e fica sem fôlego.\nO anti-lag mantém-no a girar na linha. O suave chega para quase tudo; o forte aquece muito o motor.\nSe o carro perde força entre mudanças, usa relações mais juntas ou uma caixa mais rápida."
         },
         {
           "title": "Nitro",
@@ -96,7 +96,7 @@
         },
         {
           "title": "Diferencial autoblocante",
-          "text": "Num diferencial normal, a força foge para a roda que patina.\nO autoblocante prende as duas, e na Afinação escolhes quanto.\nTração atrás ou total: 90 a 100%.\nTração à frente: 50 a 60%, senão perdes tração.\nO bloqueio total de drag está sempre a 100%: ótimo atrás, mau à frente. Quanto mais aperto, mais se gasta a caixa."
+          "text": "Num diferencial normal, a força foge para a roda que patina.\nO autoblocante prende as duas, e na Afinação escolhes quanto.\nTração atrás ou total: 90 a 100%.\nTração à frente: 50 a 60%, senão perdes tração.\nO bloqueio total de drag está sempre a 100%: ótimo atrás, mau à frente."
         },
         {
           "title": "Suspensão, tração atrás",
@@ -121,11 +121,11 @@
       "topics": [
         {
           "title": "O motor parte",
-          "text": "No corte: passa mais cedo, quando acende a verde.\nA detonar: mais octanas, menos pressão ou menos ignição.\nQuente demais: radiadores, intercooler e mistura mais rica.\nDepois de reduzir: a mudança de baixo era curta demais para aquela velocidade.\nGasto: repara-o na Garagem."
+          "text": "No corte: passa mais cedo, quando acende a verde.\nA detonar: mais octanas, menos pressão ou menos ignição.\nQuente demais: radiadores, intercooler e mistura mais rica.\nDepois de reduzir: a mudança de baixo era curta demais para aquela velocidade.\nPerdes a corrida, mas na seguinte o carro está outra vez inteiro: não há reparações para pagar."
         },
         {
           "title": "Os pneus rebentam",
-          "text": "Estão vazios demais para a velocidade ou patinam há muito tempo.\nSobe a pressão para perto da normal, faz um burnout mais curto e troca-os quando estiverem gastos."
+          "text": "Estão vazios demais para a velocidade ou patinam há muito tempo.\nSobe a pressão para perto da normal, faz um burnout mais curto."
         },
         {
           "title": "Perco força entre mudanças",
@@ -137,11 +137,7 @@
         },
         {
           "title": "A embraiagem patina",
-          "text": "O motor faz mais binário do que ela aguenta, ou está gasta ou quente.\nCompra uma mais forte na Mecânica, ou põe discos novos na Garagem, em Reparar."
-        },
-        {
-          "title": "A caixa falha mudanças",
-          "text": "Está gasta. Abaixo dos 40% as mudanças podem não entrar.\nRepara-a na Garagem. Passagens perfeitas gastam-na menos."
+          "text": "O motor faz mais binário do que ela aguenta, ou está quente de patinar.\nCompra uma mais forte na Mecânica, ou larga-a mais depressa."
         },
         {
           "title": "O mesmo carro faz tempos diferentes",

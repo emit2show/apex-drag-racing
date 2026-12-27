@@ -254,6 +254,7 @@ void ClosePlatform(void);        // Close platform
 
 static void AndroidCommandCallback(struct android_app *app, int32_t cmd);           // Process Android activity lifecycle commands
 static void FitToWindow(struct android_app *app);                                   // Follow the size of the window
+static bool tapWaiting = false;     // A tap shorter than a frame, held until the next poll
 static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event);   // Process Android inputs
 static GamepadButton AndroidTranslateGamepadButton(int button);                     // Map Android gamepad button to raylib gamepad button
 
@@ -672,6 +673,14 @@ void PollInputEvents(void)
 
     // Register previous touch states
     for (int i = 0; i < MAX_TOUCH_POINTS; i++) CORE.Input.Touch.previousTouchState[i] = CORE.Input.Touch.currentTouchState[i];
+
+    // A tap that began and ended inside the last poll has now been seen for one frame
+    if (tapWaiting)
+    {
+        tapWaiting = false;
+        CORE.Input.Touch.pointCount = 0;
+        CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = 0;
+    }
 
     // Reset touch positions
     //for (int i = 0; i < MAX_TOUCH_POINTS; i++) CORE.Input.Touch.position[i] = (Vector2){ 0, 0 };
@@ -1355,6 +1364,14 @@ static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event)
 
     // When all touchpoints are tapped and released really quickly, this event is generated
     if (flags == AMOTION_EVENT_ACTION_CANCEL) CORE.Input.Touch.pointCount = 0;
+
+    // Finger down and up between two frames: without this nobody would ever see the tap
+    if ((flags == AMOTION_EVENT_ACTION_UP) && (CORE.Input.Touch.pointCount == 0) &&
+        (CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] == 1) && (CORE.Input.Touch.previousTouchState[MOUSE_BUTTON_LEFT] == 0))
+    {
+        tapWaiting = true;
+        CORE.Input.Touch.pointCount = 1;
+    }
 
     if (CORE.Input.Touch.pointCount > 0) CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = 1;
     else CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = 0;

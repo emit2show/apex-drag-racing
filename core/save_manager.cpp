@@ -46,12 +46,6 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.intercooler_id = jc.value("intercooler_id", oc.intercooler_id);
     oc.oil_cooler_id = jc.value("oil_cooler_id", oc.oil_cooler_id);
     oc.fuel_cooler_id = jc.value("fuel_cooler_id", oc.fuel_cooler_id);
-    if (jc.contains("clutch_health") && jc["clutch_health"].is_object()) {
-        for (const auto& [id, h] : jc["clutch_health"].items()) oc.clutch_health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
-    }
-    if (jc.contains("health") && jc["health"].is_object()) {
-        for (const auto& [id, h] : jc["health"].items()) oc.health[id] = std::clamp(h.get<float>(), 0.0f, 1.0f);
-    }
     oc.diff_id = jc.value("diff_id", oc.diff_id);
     oc.suspension_id = jc.value("suspension_id", oc.suspension_id);
     oc.wheelie_id = jc.value("wheelie_id", oc.wheelie_id);
@@ -204,8 +198,6 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["intercooler_id"] = oc.intercooler_id;
     jc["oil_cooler_id"] = oc.oil_cooler_id;
     jc["fuel_cooler_id"] = oc.fuel_cooler_id;
-    jc["clutch_health"] = oc.clutch_health;
-    jc["health"] = oc.health;
     jc["diff_id"] = oc.diff_id;
     jc["suspension_id"] = oc.suspension_id;
     jc["wheelie_id"] = oc.wheelie_id;

@@ -298,7 +298,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         if (save.garage[i].uid == active->uid) { active_idx = static_cast<int>(i); break; }
     }
 
-    DrawConditionPanel(db, *active, Rectangle{45.0f, 112.0f, 675.0f, 78.0f});
+    DrawNextRival(db, save, *active, Rectangle{45.0f, 112.0f, 675.0f, 78.0f});
 
     // Which car it is and its class. Another one is chosen, and sold, in the garage
     const Rectangle plate{45.0f, sh * 0.68f, 675.0f, 42.0f};
@@ -336,7 +336,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     struct HubItem { const char* title; const char* hint; Color accent; };
     const std::string dealer_line = std::to_string(db.Cars().size()) + " carros à venda, com teste antes de comprar";
     const std::string hud_line = HudRenderer::GetHudStyleName(save.hud_style);
-    const std::string garage_line = save.garage.size() == 1 ? std::string("Reparar, vender e ver os teus carros") : TextFormat("Escolher, reparar e vender: tens %zu carros", save.garage.size());
+    const std::string garage_line = save.garage.size() == 1 ? std::string("Ver e vender os teus carros") : TextFormat("Escolher e vender: tens %zu carros", save.garage.size());
     const std::string slot_line = TextFormat("Gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots);
     constexpr int kHubItems = 12;
     const HubItem kHub[kHubItems] = {
@@ -417,12 +417,9 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         audio.TriggerUiClick();
         switch (triggered) {
             case 0:
-                career_idx_ = 0;
-                for (size_t i = 0; i < db.Careers().size(); ++i) {
-                    if (db.Careers()[i].id == save.last_career) career_idx_ = static_cast<int>(i);
-                }
+                career_idx_ = LastCareer(db, save);
                 career_tier_idx_ = save.UnlockedTier(db.Careers()[static_cast<size_t>(career_idx_)].id) - 1;
-                career_rival_idx_ = 0;
+                career_rival_idx_ = -1;
                 screen_ = AppScreen::CAREER_SELECT;
                 break;
             case 1:
@@ -1835,25 +1832,9 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     }
 }
 
-void UiScreens::KeepWear(PlayerSaveData& save, const DragRaceSession& race_session) {
-    if (test_drive_) return;
-    const VehicleSimState& st = race_session.Player();
-    race_car_.clutch_health[race_car_.clutch_id] = st.clutch_health;
-    race_car_.health[race_car_.WearKey(WearPart::ENGINE)] = st.engine_health;
-    race_car_.health[race_car_.WearKey(WearPart::GEARBOX)] = st.gearbox_health;
-    race_car_.health[race_car_.WearKey(WearPart::TIRES)] = st.tire_health;
-    if (race_session.PlayerStats().has_turbo) race_car_.health[race_car_.WearKey(WearPart::TURBO)] = st.turbo_health;
-    for (OwnedCar& c : save.garage) {
-        if (c.uid != race_car_.uid) continue;
-        c.clutch_health = race_car_.clutch_health;
-        c.health = race_car_.health;
-    }
-}
-
 void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DragRaceSession& race_session) {
     if (reward_summary_.settled) return;
     reward_summary_.settled = true;
-    KeepWear(save, race_session);
     reward_summary_.career_mode = active_race_is_career_;
     reward_summary_.pink_slips = active_race_is_career_ && career_pink_slips_;
     reward_summary_.player_won = race_session.PlayerWon();
@@ -1916,10 +1897,14 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         const bool first_win = save.defeated_rivals.insert(active_rival_.id).second;
         const int prize_money = first_win ? active_rival_.cash_reward : active_rival_.cash_reward / 2;
 
+        int opened_tier = 0;
+        career_rival_idx_ = -1;  // back at the list, the next one is waiting
         if (active_rival_.is_boss) {
             const CareerDef& career = db.Careers()[static_cast<size_t>(career_idx_)];
             const int next = career.tiers[static_cast<size_t>(career_tier_idx_)].tier + 1;
-            save.career_tier[career.id] = std::min(static_cast<int>(career.tiers.size()), std::max(save.UnlockedTier(career.id), next));
+            const int before = save.UnlockedTier(career.id);
+            save.career_tier[career.id] = std::min(static_cast<int>(career.tiers.size()), std::max(before, next));
+            opened_tier = save.UnlockedTier(career.id) > before ? save.UnlockedTier(career.id) : 0;
         }
 
         if (career_pink_slips_) {
@@ -1936,6 +1921,10 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
             reward_summary_.cash_delta = prize_money;
             save.money += reward_summary_.cash_delta;
             reward_summary_.headline = "VITÓRIA NA CORRIDA!";
+        }
+        if (opened_tier > 0) {
+            career_tier_idx_ = opened_tier - 1;
+            reward_summary_.headline = TextFormat("BOSS VENCIDO! ABRISTE O TIER %d", opened_tier);
         }
     } else {
         save.total_losses++;
@@ -2107,7 +2096,6 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             audio.TriggerUiClick();
         }
         if (leave) {
-            KeepWear(save, race_session);
             if (active_race_is_bracket_) {
                 save.bracket_round = 0;
                 ++save.total_losses;
@@ -2213,8 +2201,20 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
                 return;
             }
         }
+        // After losing, straight back to the line against the same rival
+        const bool rematch = active_race_is_career_ && !reward_summary_.player_won && !reward_summary_.pink_slips && (save.money >= active_rival_.cash_bet || career_tier_idx_ == 0);
+        if (rematch && (DrawInteractiveButton(Rectangle{slip.x + 30.0f, by, 300.0f, 48.0f}, in.using_gamepad ? "[X] Tentar outra vez" : "Tentar outra vez", false, Color{38, 138, 225, 255}) || in.x_pressed)) {
+            const RivalDef same = active_rival_;
+            const OwnedCar mine = race_car_;
+            RaceRules rules;
+            rules.conditions = db.RollConditions(DayOf(save, same.id));
+            rules.traction_help = save.traction_help;
+            audio.TriggerUiClick();
+            StartRun(db, save, race_session, particles, mine, &same, race_session.TargetDistanceM(), false, rules);
+            return;
+        }
         const std::string back = std::string(in.using_gamepad ? "[A] " : "") +
-                                 (test_drive_ ? "Voltar ao concessionário" : (active_race_is_career_ ? "Voltar aos rivais" : active_race_is_bracket_ ? "Voltar às inscrições" : "Voltar à garagem"));
+                                 (test_drive_ ? "Voltar ao concessionário" : (active_race_is_career_ ? (reward_summary_.player_won ? "Próximo rival" : "Voltar aos rivais") : active_race_is_bracket_ ? "Voltar às inscrições" : "Voltar à garagem"));
         if (DrawInteractiveButton(Rectangle{slip.x + 350.0f, by, 300.0f, 48.0f}, back.c_str(), true, Color{42, 175, 92, 255}) || in.confirm || in.cancel) {
             audio.TriggerUiClick();
             if (test_drive_ || save.garage.empty()) screen_ = AppScreen::DEALERSHIP;
@@ -2272,16 +2272,11 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
             HandleDynoRoom(db, save, input, audio, car_renderer, track_renderer, dyno_sim, screen_w, screen_h);
             break;
         case AppScreen::CAREER_SELECT:
-        case AppScreen::FREE_RUN_SETUP: {
-            const bool asking = show_wear_warning_;
-            const InputState page = asking ? input.WithoutMenu() : input;
-            g_pointer_blocked = asking;
-            if (screen_ == AppScreen::CAREER_SELECT) HandleCareerSelect(db, save, page, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
-            else HandleFreeRunSetup(db, save, page, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
-            g_pointer_blocked = false;
-            if (asking) DrawWearWarning(db, save, input, audio, screen_w, screen_h);
+            HandleCareerSelect(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
             break;
-        }
+        case AppScreen::FREE_RUN_SETUP:
+            HandleFreeRunSetup(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            break;
         case AppScreen::HELP:
             HandleHelp(db, save, input, audio, track_renderer, screen_w, screen_h);
             break;

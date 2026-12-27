@@ -627,51 +627,6 @@ struct CartLineItem {
 };
 
 // New friction discs for a clutch the car already has
-inline int ClutchDiscPrice(const GameDatabase& db, const std::string& clutch_id) {
-    const MechPartDef* mp = db.FindMechPart(clutch_id);
-    return std::max(280, mp != nullptr ? static_cast<int>(static_cast<float>(mp->price) * 0.35f) / 10 * 10 : 0);
-}
-
-// Below this a part can let go at any moment
-inline constexpr float kWornOut = 0.10f;
-
-struct PartCondition {
-    const char* name = "";
-    const char* why = "";
-    float health = 1.0f;
-    int price = 0;
-    int part = -1;        // place in kWearParts, -1 for the discs of the clutch
-};
-
-// Everything that wears on a car and what it costs to make it new, the turbo only if it has one
-inline std::vector<PartCondition> CarCondition(const GameDatabase& db, const OwnedCar& car) {
-    const char* const why[4] = {"Gasto, perde cavalos e parte com mais facilidade.", "Gasto, já não chega à pressão toda.", "Gasta, passa mais devagar e pode falhar mudanças.", "Gastos, agarram menos e rebentam mais cedo."};
-    const char* const names[4] = {"Motor", "Turbo", "Caixa", "Pneus"};
-    const bool turbo = db.ComputeCarStats(car).has_turbo;
-    std::vector<PartCondition> out;
-    for (int k = 0; k < 4; ++k) {
-        if (kWearParts[k] == WearPart::TURBO && !turbo) continue;
-        out.push_back({names[k], why[k], car.Health(kWearParts[k]), db.RepairPrice(car, kWearParts[k]), k});
-    }
-    const float clutch = car.ClutchHealth();
-    out.push_back({"Embraiagem", "Discos gastos patinam com menos binário.", clutch, clutch < 0.995f ? ClutchDiscPrice(db, car.clutch_id) : 0, -1});
-    return out;
-}
-
-inline void Repair(OwnedCar& car, const PartCondition& p) {
-    if (p.part >= 0) car.health[car.WearKey(kWearParts[p.part])] = 1.0f;
-    else car.clutch_health[car.clutch_id] = 1.0f;
-}
-
-inline bool IsWornOut(const std::vector<PartCondition>& parts) {
-    return std::any_of(parts.begin(), parts.end(), [](const PartCondition& p) { return p.health < kWornOut; });
-}
-
-inline Color ConditionColor(float health) {
-    if (health < kWornOut) return Color{255, 62, 54, 255};
-    if (health < 0.35f) return Color{255, 138, 58, 255};
-    return health < 0.65f ? Color{250, 208, 84, 255} : Color{92, 226, 134, 255};
-}
 
 inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const OwnedCar& orig, const OwnedCar& draft) {
     std::vector<CartLineItem> items;
@@ -942,10 +897,6 @@ inline int ComputeCarResaleValue(const GameDatabase& db, const OwnedCar& oc, int
         }
     }
     out_upgrades_val = static_cast<int>(std::round(upg_sum * 0.50));
-    // The buyer takes the repairs off the price
-    int repairs = 0;
-    for (WearPart part : kWearParts) repairs += db.RepairPrice(oc, part);
-    out_base_val = std::max(out_base_val / 3, out_base_val - repairs);
     return out_base_val + out_upgrades_val;
 }
 

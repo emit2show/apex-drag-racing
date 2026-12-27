@@ -283,8 +283,8 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(118.0f - (1.0f - k) * 18.0f), fs, col);
     }
     if (st.clutch_slipping && session.Phase() == RacePhase::RACING) {
-        const char* why = st.clutch_health <= 0.01f ? "EMBRAIAGEM QUEIMADA: troca os discos na mecânica"
-                        : st.clutch_health < 0.5f   ? "A EMBRAIAGEM ESTÁ GASTA E A PATINAR: troca os discos"
+        const char* why = st.clutch_health <= 0.01f ? "EMBRAIAGEM QUEIMADA: na próxima larga-a de uma vez"
+                        : st.clutch_health < 0.5f   ? "A EMBRAIAGEM ESTÁ A QUEIMAR: solta-a ou alivia o acelerador"
                                                     : "A EMBRAIAGEM ESTÁ A PATINAR: precisas de uma mais forte";
         DrawTextCentered(why, sw * 0.5f, 96.0f, 18, 700.0f, Color{255, 170, 72, 255});
     }
@@ -358,7 +358,6 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         if (st.tire_blown) warn("REBENTOU UM PNEU!", true);
         else if (st.tire_risk > 0.12f) warn("PNEUS A ARDER: PODEM REBENTAR", true);
         else if (st.tire_risk > 0.004f) warn("Pneus demasiado quentes", false);
-        if (st.missed_shift_timer > 0.0f) warn("A MUDANÇA NÃO ENTROU", true);
         if (st.knock > 3.0f) warn("A DETONAR: FALTAM OCTANAS", true);
         else if (st.knock > 0.5f) warn("O motor está a detonar", false);
         if (st.rev_warning > 0.95f) warn("NO CORTE: O MOTOR PODE PARTIR", true);

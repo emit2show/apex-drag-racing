@@ -84,7 +84,6 @@ jobs:
   # Publishes the version written in core/ota_updater.h (kAppVersion), once: raise it to release a new one
   publish-release:
     needs: [ build-android, build-switch, build-windows ]
-    if: ${{ always() && needs.build-switch.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

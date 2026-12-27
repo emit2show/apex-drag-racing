@@ -424,10 +424,6 @@ struct EngineKit {
     std::string fuel_cooler_id = "fuel_cooler_stock";
 };
 
-// Parts that wear out with every run and are repaired in the garage
-enum class WearPart : int { ENGINE = 0, TURBO = 1, GEARBOX = 2, TIRES = 3 };
-inline constexpr WearPart kWearParts[4] = {WearPart::ENGINE, WearPart::TURBO, WearPart::GEARBOX, WearPart::TIRES};
-
 struct OwnedCar {
     int uid = 1;
     std::string car_id;
@@ -494,10 +490,6 @@ struct OwnedCar {
     std::set<std::string> unlocked_items;
     // Kits of the engines this car owns that are not fitted now
     std::map<std::string, EngineKit> engine_kits;
-    // What is left of each clutch this car has used, 1 = new. Ones never fitted are not here
-    std::map<std::string, float> clutch_health;
-    // The same for the engine, turbo, gearbox and tyres that are fitted, see WearKey()
-    std::map<std::string, float> health;
 
     // Bottles paid for so far
     int OwnedBottles() const {
@@ -506,25 +498,6 @@ struct OwnedCar {
             if (unlocked_items.count("nos_bottles_" + std::to_string(k)) > 0) n = k;
         }
         return n;
-    }
-
-    float ClutchHealth() const {
-        const auto it = clutch_health.find(clutch_id);
-        return it == clutch_health.end() ? 1.0f : it->second;
-    }
-
-    std::string WearKey(WearPart part) const {
-        switch (part) {
-            case WearPart::ENGINE: return "engine/" + engine_id;
-            case WearPart::TURBO: return "turbo/" + engine_id + "/" + fi_id;
-            case WearPart::GEARBOX: return "gearbox/" + gearbox_id;
-            case WearPart::TIRES: return "tires/" + tires_id;
-        }
-        return std::string();
-    }
-    float Health(WearPart part) const {
-        const auto it = health.find(WearKey(part));
-        return it == health.end() ? 1.0f : it->second;
     }
 
     const std::string& Drive(const CarDef& def) const { return drive.empty() ? def.drivetrain : drive; }
@@ -678,11 +651,6 @@ struct ComputedCarStats {
     bool transbrake = false;
     float stall_rpm = 2400.0f;          // engine speed the converter holds a full-throttle engine at
     float diff_gain = 0.0f;             // grip won by tying the driven wheels together
-    float gearbox_abuse = 1.0f;         // how much faster this setup wears the gearbox out
-    float engine_health = 1.0f;
-    float turbo_health = 1.0f;
-    float gearbox_health = 1.0f;
-    float tire_health = 1.0f;
     float boost_heat_mult = 1.0f;
     float airflow_mult = 1.0f;
     float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust

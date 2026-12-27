@@ -1,4 +1,4 @@
-// What surrounds the engine numbers: the day of the race, the fuel that is missing for a map and the price of repairs
+// What surrounds the engine numbers: the day of the race and the fuel that is missing for a map
 #include "game_db.h"
 
 #include <algorithm>
@@ -104,35 +104,6 @@ float GameDatabase::KnockExcess(const OwnedCar& owned, float boost_bar, bool nit
         if (const NitrousDef* nos = FindNitrous(owned.nos_id)) need += nos->power_kw_bonus * 0.022f;
     }
     return need - fuel->octane;
-}
-
-int GameDatabase::RepairPrice(const OwnedCar& car, WearPart part) const {
-    float whole = 0.0f;
-    auto price_of = [this](const std::string& id) {
-        const MechPartDef* mp = FindMechPart(id);
-        return mp != nullptr ? static_cast<float>(mp->price) : 0.0f;
-    };
-    switch (part) {
-        case WearPart::ENGINE: {
-            const EngineDef* eng = FindEngine(car.engine_id);
-            whole = 350.0f + 0.20f * static_cast<float>(eng != nullptr ? eng->swap_price : 0) + 0.18f * (price_of(car.internals_id) + price_of(car.camshaft_id));
-            break;
-        }
-        case WearPart::TURBO: {
-            const ForcedInductionDef* fi = FindForcedInduction(car.fi_id);
-            whole = 700.0f + (fi != nullptr ? 0.35f * static_cast<float>(fi->price) : 0.0f);
-            break;
-        }
-        case WearPart::GEARBOX: {
-            const GearboxDef* box = FindGearbox(car.gearbox_id);
-            whole = 650.0f + (box != nullptr ? 0.32f * static_cast<float>(box->price) : 0.0f);
-            break;
-        }
-        case WearPart::TIRES: whole = 260.0f + 0.65f * price_of(car.tires_id); break;
-    }
-    const float worn = 1.0f - car.Health(part);
-    if (worn < 0.005f) return 0;
-    return std::max(10, static_cast<int>(whole * worn / 10.0f) * 10);
 }
 
 }  // namespace drag
