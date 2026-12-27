@@ -810,8 +810,9 @@ void DragRaceSession::StepFixed(const GameDatabase& db, const VehicleControlInpu
         if (rules_.manual_staging) {
             // The clutch slips just enough to creep: how far is up to the foot
             VehicleSimState& st = player_state_;
-            const bool rolls = player_input.clutch < 0.5f && player_input.brake < 0.25f && player_input.throttle > 0.05f;
             const float at = st.position_m;
+            // As deep as the beams allow, the car stops there and the tree starts even with the foot down
+            const bool rolls = at < kDeepestM && player_input.clutch < 0.5f && player_input.brake < 0.25f && player_input.throttle > 0.05f;
             StepVehicle(db, player_car_, player_stats_, player_setup_, player_input, false, true, st);
             const float creep = rolls ? 0.16f + 0.30f * player_input.throttle : 0.0f;
             st.position_m = std::min(kDeepestM, at + creep * dt);

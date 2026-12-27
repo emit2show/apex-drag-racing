@@ -63,7 +63,7 @@ page 574 384 garagem; back
 page 162 520 pintura; back
 page 1050 250 dyno; back
 page 1050 516 fotografia
-tap 220 672; sleep 3; shot fotografia_guardada; back
+tap 220 672; sleep 3; shot fotografia_guardada; tap 1174 672; sleep 2
 adb shell 'ls -l /sdcard/Pictures/*/ 2>/dev/null' | tail -n 3
 page 1050 609 trofeus; back
 page 162 250 melhorias
@@ -86,7 +86,7 @@ tap 755 83; sleep 2
 page 1050 328 torneio; back
 page 1050 422 clandestinas; back
 page 1050 516 arranque_lancado
-tap 800 672; sleep 6; shot buzinas
+tap 1012 621; sleep 6; shot buzinas
 hold 1190 398 9000 & sleep 6; shot lancado; wait $!
 alive "arranque lançado"
 adb shell am force-stop $APP; sleep 1
@@ -103,7 +103,7 @@ page 574 384 concessionario; back
 tap 991 83; sleep 2; shot opcoes
 alive menus
 page 1050 465 definicoes
-page 384 576 botoes_do_ecra; back; back
+page 384 576 botoes_do_ecra; tap 800 154; sleep 2; back
 page 1050 250 atualizacoes; alive atualizacoes
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap 1050 600; sleep 6; alive "depois de sair"; shot sair
