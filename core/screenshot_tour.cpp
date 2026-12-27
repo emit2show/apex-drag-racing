@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <iterator>
 #include <string>
+#include <utility>
 
 namespace drag {
 
@@ -90,29 +91,49 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
 }
 
 // The rest of the tour is a list of presses on the gamepad and pictures to take. One letter is one press:
-// A B X Y, U D L R on the d-pad, l r shoulders, z Z triggers, P pause, + and -; "." waits and anything longer is a picture
+// A B X Y, U D L R on the d-pad, l r shoulders, z Z triggers, P pause, + and -; "." waits, "~" waits for the end of the race, "@" goes to a tile of the
+// menus and opens it, and anything longer is a picture
 constexpr const char* kScript[] = {
     ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "Y", ".", "08e_carreira_classes.png", "r", "r", "r", ".", ".", ".", ".", "08f_classe_b.png", "l", "l", "l", "A", ".", "01c_garagem_classe.png", "B", "Y", "B",
+    // The four pages of the main menu
+    ".", "01g_menu_corrida.png", "l", "l", ".", ".", "01h_menu_comprar.png", "l", ".", ".", "01i_menu_opcoes.png",
     // Test drive from the dealership, and another gauge from the pause menu
-    "D", "D", "A", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "D", "D", "D", "D", "D", "A", "D", "D", "Y", ".", "02b_testar.png", "D", "A", ".", ".", ".", ".", ".", ".", "02c_teste.png",
-    "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
+    "@MY_CARS", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "@DEALER", "D", "D", "X", "X", "X", ".", "02d_classe.png", "X", "X", "X", "X", "D", "D", "Y", ".", "02b_testar.png", "D", "A",
+    ".", ".", ".", ".", ".", ".", "02c_teste.png", "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
+    // The shop: categories, places and parts
+    "@UPGRADES", ".", "03_melhorias.png", "@MECH", ".", "03a_loja.png", "A", ".", "03b_motor.png", "A", "L", ".", "03c_admissao.png", "l", ".", "03d_nitro.png", "l", "l", "l", "l", ".", "03e_turbos.png", "B", "r", ".", "03f_plataforma.png",
+    "r", ".", "03g_transmissao.png", "R", "A", "D", "D", ".", "03h_caixas.png", "B", "r", "A", "R", ".", "03i_pneus.png", "B", "r", ".", "03j_conversao.png", "R", "A", "R", ".", "03k_aspiracao.png", "r", "R", ".", "03l_tracao.png",
     // Engine swap: the parts of the old engine must not follow
-    "U", "U", "U", "U", "A", "l", "D", ".", "03h_chassis.png", "l", "D", "D", ".", "03g_arrefecimento.png", "l", ".", "03f_tracao.png", "l", "l", ".", "03j_motores.png", "R", "R", "R", "R", "R", ".", "03k_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03l_motores_vtec.png", "A", ".", "03c_aviso_motor.png", "A", ".", "03d_motor_novo.png", "-", ".", "03e_orcamento.png", "B", "+", "B",
+    "r", ".", "03m_motores.png", "R", "R", "R", "R", "R", ".", "03n_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03o_motores_vtec.png", "A", ".", "03p_aviso_motor.png", "A", ".", "03q_motor_novo.png", "-", ".", "03r_orcamento.png", "B", "+", "B", "B", "B",
+    // The build made by the game, seen and thrown away
+    ".", "@AUTO_UPGRADE", ".", "03s_automatica.png", "R", "R", "A", ".", ".", "03t_a_escolher.png", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03u_escolhidas.png", "B", ".", "03v_loja_nova.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
-    "D", "A", "r", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
+    "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "r", ".", "04m_rodas.png", "B", ".",
     // Keep the setup of this car and look at its price again
-    "X", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
+    "@SETUPS", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
     // Tuning: every tab, then the automatic one
-    "D", "A", "r", ".", "D", "D", ".", ".", ".", "06c_motor.png", "r", "D", "D", "D", "D", "D", ".", "06d_chassis.png", "r", ".", "06b_luzes.png", "r", "Y", ".", ".", ".", ".", ".", "06e_automatica.png", "B",
-    ".", "21_menu.png", "U", "U", "U", "U",
+    "@UPGRADES", "@TUNING", "r", ".", "D", "D", ".", ".", ".", "06c_motor.png", "r", "D", "D", "D", "D", "D", ".", "06d_chassis.png", "r", ".", "06b_luzes.png", "r", "Y", ".", ".", ".", ".", ".", "06e_automatica.png", "B", "B",
+    // Challenges: the class, other cars, a run given up, and the one of the day
+    "@CHALLENGE", ".", "24_desafio.png", "R", "R", "R", "D", "Y", ".", "24b_desafio.png", "A", ".", ".", ".", ".", "24c_desafio_pista.png", "P", ".", "D", "D", "D", "A", ".", "B", "@DAILY", ".", "24d_desafio_dia.png", "A", "~", ".", ".", ".", ".", "24e_desafio_resultado.png", "A", ".", "B",
     // Handicap race
-    "A", ".", "07b_treino.png", "r", ".", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".",
+    "@FREE_RUN", ".", "07b_treino.png", "B", "@HANDICAP", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".", "B",
     // Help
-    "U", "U", "U", "A", ".", "07e_ajuda_carro.png", "r", ".", "07f_ajuda.png", "r", "r", ".", "07g_ajuda.png", "l", "l", "r", "r", "r", "r", ".", "07h_ajuda.png", "B",
+    "@ADVICE", ".", "07e_ajuda_carro.png", "r", ".", "07f_ajuda.png", "r", "r", ".", "07g_ajuda.png", "l", "l", "r", "r", "r", "r", ".", "07h_ajuda.png", "B",
     // Saved games, and out through the menu
-    "U", "A", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "U", ".", "A", "."};
+    "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "Y", ".", "U", "A", ".", "@QUIT", "."};
+
+MenuAction TileNamed(const std::string& name) {
+    static const std::pair<const char*, MenuAction> names[] = {
+        {"@MY_CARS", MenuAction::MY_CARS}, {"@DEALER", MenuAction::DEALER}, {"@UPGRADES", MenuAction::UPGRADES}, {"@MECH", MenuAction::MECH}, {"@AUTO_UPGRADE", MenuAction::AUTO_UPGRADE},
+        {"@PAINT", MenuAction::PAINT}, {"@SETUPS", MenuAction::SETUPS}, {"@TUNING", MenuAction::TUNING}, {"@CHALLENGE", MenuAction::CHALLENGE}, {"@DAILY", MenuAction::DAILY},
+        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@QUIT", MenuAction::QUIT}};
+    for (const auto& [key, action] : names) {
+        if (name == key) return action;
+    }
+    return MenuAction::NONE;
+}
 
 const char* PressScripted(InputState& in, const char* step) {
     if (step[1] != '\0') return step;
@@ -263,21 +284,19 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
         stage_frames = 0;
     };
 
-    // Navigate the real hub menu: back out to the hub, move the cursor, then confirm (edge-triggered input)
-    auto goto_hub_item = [&](InputState& in, int item, TourStage arrive_stage, AppScreen expected) {
-        bool even = (frame % 2) == 0;
+    // Goes through the real menus to a tile, on the main menu or in the workshop, and opens it
+    auto goto_tile = [&](InputState& in, MenuAction tile, AppScreen hub, TourStage arrive_stage, AppScreen expected) {
         if (ui_.CurrentScreen() == expected && stage_frames > 2) {
             next_stage(arrive_stage);
             return;
         }
-        if (ui_.CurrentScreen() != AppScreen::GARAGE_HUB) {
-            in.cancel = even;
-        } else if (ui_.HubCursor() != item) {
-            in.nav_down = even;
-        } else {
-            in.confirm = even;
-        }
+        if (frame % 2 != 0) return;
+        if (ui_.CurrentScreen() == hub) ui_.SteerTo(tile, in);
+        else if (ui_.CurrentScreen() == AppScreen::GARAGE_HUB) ui_.SteerTo(MenuAction::UPGRADES, in);
+        else in.cancel = true;
     };
+    size_t script_step = 0;
+    int tile_presses = 0;
 
     while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 240) {
         InputState in;
@@ -291,7 +310,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 72) next_stage(TourStage::GOTO_DEALER);
                 break;
             case TourStage::GOTO_DEALER:
-                goto_hub_item(in, 7, TourStage::DEALER, AppScreen::DEALERSHIP);
+                goto_tile(in, MenuAction::DEALER, AppScreen::GARAGE_HUB, TourStage::DEALER, AppScreen::DEALERSHIP);
                 break;
             case TourStage::DEALER:
                 if (stage_frames == 6 || stage_frames == 10 || stage_frames == 14) in.nav_down = true;
@@ -299,38 +318,34 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 52) next_stage(TourStage::GOTO_MECH);
                 break;
             case TourStage::GOTO_MECH:
-                goto_hub_item(in, 3, TourStage::MECH, AppScreen::MECH_UPGRADES);
+                goto_tile(in, MenuAction::MECH, AppScreen::UPGRADES_HUB, TourStage::MECH, AppScreen::MECH_UPGRADES);
                 break;
             case TourStage::MECH:
-                if (stage_frames == 40) shot_name = "03_upgrades_mecanicos.png";
-                if (stage_frames == 44 || stage_frames == 48) in.tab_prev = true;
-                if (stage_frames > 50 && stage_frames < 68 && stage_frames % 2 == 0) in.nav_down = true;
-                if (stage_frames == 80) shot_name = "03b_caixas.png";
-                if (stage_frames > 82) next_stage(TourStage::GOTO_VISUAL);
+                if (stage_frames > 10) next_stage(TourStage::GOTO_VISUAL);
                 break;
             case TourStage::GOTO_VISUAL:
-                goto_hub_item(in, 4, TourStage::VISUAL, AppScreen::VISUAL_SHOP);
+                goto_tile(in, MenuAction::BODYKITS, AppScreen::UPGRADES_HUB, TourStage::VISUAL, AppScreen::VISUAL_SHOP);
                 break;
             case TourStage::VISUAL:
                 if (stage_frames == 40) shot_name = "04_oficina_visual.png";
                 if (stage_frames >= 42 && stage_frames < 58 && stage_frames % 2 == 0) in.nav_down = true;
                 if (stage_frames == 60 || stage_frames == 160) in.confirm = true;
-                if (stage_frames == 64 || stage_frames == 68) in.tab_next = true;
+                if (stage_frames == 64 || stage_frames == 66 || stage_frames == 68) in.tab_next = true;
                 if (stage_frames == 72 || stage_frames == 74 || stage_frames == 76) in.nav_right = true;
                 if (stage_frames == 100) shot_name = "04b_jantes.png";
-                if (stage_frames == 166 || stage_frames == 170) in.tab_next = true;
+                if (stage_frames == 166) in.tab_next = true;
                 if (stage_frames == 210) shot_name = "05_oficina_visual_pecas.png";
                 if (stage_frames == 214) in.cancel = true;
                 if (stage_frames == 226) shot_name = "05b_carrinho.png";
                 if (stage_frames == 228) in.confirm = true;
-                if (stage_frames == 240 && ui_.CurrentScreen() != AppScreen::GARAGE_HUB) {
+                if (stage_frames == 240 && ui_.CurrentScreen() != AppScreen::UPGRADES_HUB) {
                     TraceLog(LOG_ERROR, "FAILED: o carrinho nao respondeu ao comando");
                     return 1;
                 }
                 if (stage_frames > 240) next_stage(TourStage::GOTO_TUNING);
                 break;
             case TourStage::GOTO_TUNING:
-                goto_hub_item(in, 5, TourStage::TUNING, AppScreen::TUNING_MENU);
+                goto_tile(in, MenuAction::TUNING, AppScreen::UPGRADES_HUB, TourStage::TUNING, AppScreen::TUNING_MENU);
                 break;
             case TourStage::TUNING:
                 if (stage_frames == 40) shot_name = "06_tuning.png";
@@ -341,7 +356,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 78) next_stage(TourStage::GOTO_DYNO);
                 break;
             case TourStage::GOTO_DYNO:
-                goto_hub_item(in, 6, TourStage::DYNO, AppScreen::DYNO_ROOM);
+                goto_tile(in, MenuAction::DYNO, AppScreen::GARAGE_HUB, TourStage::DYNO, AppScreen::DYNO_ROOM);
                 break;
             case TourStage::DYNO:
                 if (stage_frames == 10) in.confirm = true;
@@ -349,7 +364,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 if (stage_frames > 60 * 7 + 2) next_stage(TourStage::GOTO_CAREER);
                 break;
             case TourStage::GOTO_CAREER:
-                goto_hub_item(in, 0, TourStage::CAREER, AppScreen::CAREER_SELECT);
+                goto_tile(in, MenuAction::CAREER, AppScreen::GARAGE_HUB, TourStage::CAREER, AppScreen::CAREER_SELECT);
                 break;
             case TourStage::CAREER:
                 if (stage_frames == 40) shot_name = "08_carreira.png";
@@ -434,16 +449,37 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                 break;
             case TourStage::SCRIPT:
                 if (stage_frames % 4 == 0) {
-                    const size_t step = static_cast<size_t>(stage_frames / 4);
-                    if (step >= std::size(kScript)) {
+                    if (script_step >= std::size(kScript)) {
                         TraceLog(LOG_ERROR, "FAILED: o menu nao deixou sair do jogo");
                         return 1;
                     }
-                    shot_name = PressScripted(in, kScript[step]);
+                    const char* const step = kScript[script_step];
+                    if (step[0] == '@') {
+                        // One press at a time until the tile is reached
+                        const AppScreen at = ui_.CurrentScreen();
+                        if ((at != AppScreen::GARAGE_HUB && at != AppScreen::UPGRADES_HUB) || ++tile_presses > 24) {
+                            TraceLog(LOG_ERROR, "FAILED: nao cheguei a %s (ecra %d, passo %d)", step, static_cast<int>(at), static_cast<int>(script_step));
+                            return 1;
+                        }
+                        ui_.SteerTo(TileNamed(step), in);
+                        if (in.confirm) {
+                            tile_presses = 0;
+                            ++script_step;
+                        }
+                    } else {
+                        // "~" waits for the end of the race
+                        const bool racing = step[0] == '~' && (ui_.CurrentScreen() != AppScreen::RACE_ACTIVE || race_session_.Phase() != RacePhase::FINISHED);
+                        shot_name = PressScripted(in, step);
+                        if (!racing) ++script_step;
+                    }
                 }
                 if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
+                    const VehicleSimState& p = race_session_.Player();
                     in.throttle = 1.0f;
                     if (race_session_.Phase() == RacePhase::BURNOUT) in.stage_pressed = true;
+                    if (race_session_.Phase() == RacePhase::STAGING) in.throttle = p.position_m < -0.1f ? 0.25f : 0.0f;
+                    if (race_session_.Phase() == RacePhase::TREE_COUNTDOWN) in.clutch = 1.0f;
+                    if (race_session_.Phase() == RacePhase::RACING && p.rpm > p.best_shift_rpm && p.shift_timer <= 0.0f && frame % 3 == 0) in.shift_up_pressed = true;
                 }
                 break;
             case TourStage::CATALOG:
@@ -535,6 +571,20 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
         }
         EndDrawing();
         ExportFrame(out_dir, TextFormat("%02d_catalogo_%d.png", 17 + s, s + 1));
+    }
+
+    // 25. Every gauge that has no picture of its own in the race, four to a sheet
+    for (int first = 4; first < kHudStyles; first += 4) {
+        BeginDrawing();
+        ClearBackground(Color{70, 76, 90, 255});
+        const ComputedCarStats stats = db_.ComputeCarStats(save_.garage.back());
+        for (int i = first; i < std::min(kHudStyles, first + 4); ++i) {
+            const int k = i - first;
+            hud_renderer_.DrawStylePreview(static_cast<HudStyle>(i), stats, k % 2 == 0 ? 1.1f : 6.25f, (k % 2 + 1) * 640, (k / 2 + 1) * 360);
+            DrawText(HudRenderer::GetHudStyleName(static_cast<HudStyle>(i)), (k % 2) * 640 + 16, (k / 2) * 360 + 14, 20, RAYWHITE);
+        }
+        EndDrawing();
+        ExportFrame(out_dir, TextFormat("25_velocimetros_%d.png", first / 4));
     }
 
     // 23. Body kits: a spread of cars and kits on wheels, the film and game kits first

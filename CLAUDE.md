@@ -34,10 +34,14 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
   - `RaceRules` leva as condições do dia, a ajuda de tração e o handicap. Os rivais têm `luck == 0`: não partem nem detonam; `steady_rival` tira-lhes os erros (tabelas e simulações).
   - Depois de mexer na física, gerar de novo `data/career.json` com `tools/career/`.
 - `core/car_care.cpp` — Condições do dia, octanas em falta (`KnockExcess`).
+- `ui/ui_tiles.*` — Cores e mosaicos dos menus. `ui/ui_home.cpp` — Menu principal (4 separadores) e Melhorias e Afinação: cada mosaico leva uma `MenuAction`, tratada em `DoAction`.
+- `ui/ui_shop.*` — Loja de peças em três níveis (categorias, sítios do carro, peças; os sítios são `ShopSlot`), orçamento, aviso de troca de motor e melhoria automática (`AutoBuild`).
+- `ui/hud_styles.cpp` — Os velocímetros 5 a 14; os 4 primeiros estão em `ui/hud_renderer.cpp`. Cada um cabe em `HudStyleBox`, para não tapar os botões do ecrã tátil.
+- `ui/ui_challenge.cpp` — Desafio aleatório e desafio do dia, com carros emprestados (builds das carreiras por classes). O prémio é pequeno de propósito.
 - `ui/ui_tuning.cpp`, `ui/ui_help.cpp` — Afinação por separadores e Ajuda (textos em `data/help.json`).
 - `audio/` — Sintetizador de áudio procedural em tempo real via `AudioStream` do Raylib (harmónicos de 4 cil, 5 cil, 6 em linha, Boxer, V6, V8, V10, V12, W16 e Rotativo, escape desportivo, turbo spool, blow-off valve, screech de pneus e estouros de backfire).
 - `render/` — Renderizador vetorial/procedural 2.5D por camadas (suportando sprites PNG opcionais em `assets/`), pintura (sólida, metálica, perolada, mate), vinis multi-camada, néons com reflexo no asfalto, travões, interior/bancos/roll cage, transferência de peso/wheelie, fumo volumétrico, chamas de backfire/nitro e pista de drag detalhada.
-- `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 4 estilos de HUD selecionáveis.
+- `ui/` — Menus completos (Menu Principal, Concessionário, Garagem/Oficina Visual, Upgrades Mecânicos & Engine Swap, Afinação/Tuning, Banco de Potência/Dyno, Carreira com apostas/Pink Slips, Modo Livre Test & Tune 1/4 e 1/2 milha) e 14 estilos de HUD selecionáveis.
 
 ## Arte dos carros, kits e jantes
 - As imagens em `data/assets/cars/` e `data/assets/wheels.png`, e os ficheiros `data/car_anchors.json` e `data/wheels.json`, são gerados por `tools/build_sheet_art.py` a partir das folhas de fundo verde em `art/sheets/`. Não editar à mão.
@@ -57,4 +61,4 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - Não há desgaste entre corridas, por decisão do dono do jogo: o que parte ou aquece só conta até ao fim da corrida.
 - Peças do motor (admissão, escape, cames, internos, ECU, turbo) pertencem ao motor e não ao carro: ver `EngineKit` e `EnginePartKey` em `core/types.h`.
 - Som: `audio/engine_state.cpp` traduz o carro para `EngineSoundState`; a síntese está em `audio/engine_voice.cpp`.
-- `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder.
+- `drag_racing --screenshots <pasta>` percorre os menus com o comando e falha se algum deixar de responder. No guião, `@NOME` vai até um mosaico e abre-o; se mudares o menu, acerta também os toques de `android/test_apk.sh`.

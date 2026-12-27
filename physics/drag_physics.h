@@ -125,6 +125,7 @@ struct VehicleSimState {
 struct RaceRules {
     RaceConditions conditions;
     bool traction_help = false;     // eases off the throttle for the player when the tyres let go
+    bool challenge = false;         // the player drives a borrowed car: there is a prize, but nothing to lose
     bool rival_only = false;        // simulations: the player's lane stays empty
     float rival_trim = -1.0f;       // simulations: how well the driver holds the tyres at their limit, below 0 = by skill
     bool steady_rival = false;      // the rival never makes a mistake (tables and simulations)

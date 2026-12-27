@@ -18,9 +18,9 @@ std::string ShapeName(const GameDatabase& db, const std::string& id) {
 }
 
 void DrawChip(const OwnedCar& car, const VinylLayer& layer, Rectangle r) {
-    DrawRectangleRounded(r, 0.16f, 5, OnPaint(car));
+    DrawRectangleRec(r, OnPaint(car));
     DrawVinylIcon(layer.shape, Rectangle{r.x + 5.0f, r.y + 4.0f, r.width - 10.0f, r.height - 8.0f}, layer.color.ToRaylib());
-    DrawRectangleRoundedLinesEx(r, 0.16f, 5, 1.2f, Color{120, 132, 158, 255});
+    DrawRectangleLinesEx(r, 1.2f, Color{120, 132, 158, 255});
 }
 
 }  // namespace
@@ -74,7 +74,7 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         const VinylLayer& vl = car.vinyls[static_cast<size_t>(layer)];
         const Rectangle r{panel.x + 14.0f, panel.y + 100.0f + static_cast<float>(i) * 52.0f, panel.width - 28.0f, 47.0f};
         const bool hover = !g_pointer_blocked && CheckCollisionPointRec(GetMousePosition(), r);
-        DrawRectangleRounded(r, 0.16f, 5, layer == selected_ ? Color{36, 56, 88, 245} : (hover ? Color{30, 38, 54, 240} : Color{21, 26, 37, 232}));
+        DrawRectangleRec(r, layer == selected_ ? Color{36, 56, 88, 245} : (hover ? Color{30, 38, 54, 240} : Color{21, 26, 37, 232}));
         if (layer == selected_) DrawFocusRow(r);
         DrawChip(car, vl, Rectangle{r.x + 7.0f, r.y + 5.0f, 76.0f, 37.0f});
         DrawText(TextFormat("%d", first + i + 1), static_cast<int>(r.x + 96), static_cast<int>(r.y + 15), 17, Color{150, 164, 190, 255});
@@ -92,7 +92,7 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         const float track = static_cast<float>(kVisible) * 52.0f - 6.0f;
         const float size = track * static_cast<float>(kVisible) / static_cast<float>(count);
         const float at = (track - size) * static_cast<float>(first) / static_cast<float>(count - kVisible);
-        DrawRectangleRounded(Rectangle{panel.x + panel.width - 9.0f, panel.y + 100.0f + at, 4.0f, size}, 1.0f, 4, Color{110, 126, 158, 255});
+        DrawRectangleRec(Rectangle{panel.x + panel.width - 9.0f, panel.y + 100.0f + at, 4.0f, size}, Color{110, 126, 158, 255});
     }
 
     // Actions on the chosen layer
@@ -193,7 +193,7 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
         const int k = top * kCols + i;
         if (k >= n) break;
         const Rectangle r{panel.x + 14.0f + static_cast<float>(i % kCols) * cell, panel.y + 124.0f + static_cast<float>(i / kCols) * ch, cell - 6.0f, ch - 6.0f};
-        DrawRectangleRounded(r, 0.12f, 5, k == cursor_ ? Color{44, 76, 122, 255} : Color{24, 30, 43, 255});
+        DrawRectangleRec(r, k == cursor_ ? Color{44, 76, 122, 255} : Color{24, 30, 43, 255});
         DrawVinylIcon(list[static_cast<size_t>(k)]->id, Rectangle{r.x + 9.0f, r.y + 9.0f, r.width - 18.0f, r.height - 18.0f}, Color{238, 242, 250, 255});
         if (k == cursor_) DrawFocusRow(r);
         if (!g_pointer_blocked && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), r)) {
@@ -255,7 +255,7 @@ void VinylEditor::DrawSelection(const OwnedCar& car, const CarRenderAnchors& at)
 }
 
 void VinylEditor::DrawLayerStrip(const GameDatabase& db, const OwnedCar& car, Rectangle area) const {
-    DrawRectangleRounded(area, 0.10f, 6, Color{12, 16, 24, 235});
+    DrawRectangleRec(area, Color{12, 16, 24, 235});
     DrawTextCentered("CAMADAS", area.x + area.width * 0.5f, area.y + 10.0f, 16, area.width - 12.0f, Color{250, 210, 60, 255});
     const int count = static_cast<int>(car.vinyls.size());
     const int visible = static_cast<int>((area.height - 40.0f) / 56.0f);

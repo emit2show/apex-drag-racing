@@ -75,6 +75,11 @@ set(DRAG_SOURCES
     render/track_renderer.cpp
     ui/hud_renderer.cpp
     ui/ui_screens.cpp
+    ui/ui_home.cpp
+    ui/ui_shop.cpp
+    ui/ui_challenge.cpp
+    ui/ui_tiles.cpp
+    ui/hud_styles.cpp
     ui/ui_setup_screens.cpp
     ui/ui_tuning.cpp
     ui/ui_help.cpp

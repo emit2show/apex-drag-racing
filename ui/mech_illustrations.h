@@ -3,7 +3,9 @@
 #include "../core/game_db.h"
 #include "../core/types.h"
 #include "../render/car_renderer.h"
+#include "ui_text.h"
 #include <raylib.h>
+#include <rlgl.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -11,8 +13,20 @@
 
 namespace drag {
 
-inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase& db, const std::string& item_id) {
-    switch (tab_idx) {
+// Places of the car where a part goes. Several of them share a picture and a description
+enum ShopSlot : int {
+    kIntake = 0, kExhaust, kCams, kInternals, kEcu, kWeight, kBrakes, kClutch, kTires, kAspiration, kNitro, kEngine, kGearbox, kDrive,
+    kIntercooler, kOilCooler, kFuelCooler, kDifferential, kSuspension, kWheelieBar, kBooster
+};
+
+inline int ArtOf(int slot) {
+    if (slot >= kIntercooler && slot <= kFuelCooler) return 14;
+    if (slot >= kDifferential && slot <= kWheelieBar) return 15;
+    return slot == kBooster ? static_cast<int>(kAspiration) : slot;
+}
+
+inline std::string GetComponentBriefDescription(int slot, const GameDatabase& db, const std::string& item_id) {
+    switch (ArtOf(slot)) {
         case 0: {
             const MechPartDef* mp = db.FindMechPart(item_id);
             if (mp && mp->stage >= 3) return "Admissão direta em carbono de alto caudal: injeta ar mais frio e denso nos cilindros para ganhar CV em altas RPM.";
@@ -131,20 +145,9 @@ inline std::string GetComponentBriefDescription(int tab_idx, const GameDatabase&
     }
 }
 
-inline void DrawComponentIllustration(Rectangle box, int tab_idx, const GameDatabase& db, const std::string& item_id) {
-    DrawRectangleRounded(box, 0.10f, 6, Color{11, 15, 24, 248});
-    DrawRectangleRoundedLinesEx(box, 0.10f, 6, 1.8f, Color{72, 115, 175, 225});
-
-    // Subtle technical blueprint grid inside component box
-    for (float gx = box.x + 18.0f; gx < box.x + box.width; gx += 22.0f) {
-        DrawLine(static_cast<int>(gx), static_cast<int>(box.y + 24), static_cast<int>(gx), static_cast<int>(box.y + box.height - 6), Color{24, 34, 52, 160});
-    }
-    for (float gy = box.y + 30.0f; gy < box.y + box.height; gy += 22.0f) {
-        DrawLine(static_cast<int>(box.x + 4), static_cast<int>(gy), static_cast<int>(box.x + box.width - 4), static_cast<int>(gy), Color{24, 34, 52, 160});
-    }
-
-    DrawText("PEÇA / COMPONENTE", static_cast<int>(box.x + 12), static_cast<int>(box.y + 6), 12, Color{135, 195, 255, 255});
-
+// The part alone, drawn around the centre of the box
+inline void DrawComponentArt(Rectangle box, int slot, const GameDatabase& db, const std::string& item_id) {
+    const int tab_idx = ArtOf(slot);
     float cx = box.x + box.width * 0.5f;
     float cy = box.y + box.height * 0.55f;
 
@@ -449,8 +452,9 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
                                        const std::string& drive,
                                        const CarRenderPose& pose,
                                        const CarRenderAnchors& anchors,
-                                       int tab_idx,
+                                       int slot,
                                        float anim_t) {
+    const int tab_idx = ArtOf(slot);
     float len_px = (cdef ? cdef->visual.length_m : 4.4f) * pose.px_per_meter;
     float wheel_r = (cdef ? cdef->visual.wheel_radius_m : 0.32f) * pose.px_per_meter;
     float rx_f = cdef ? cdef->visual.rear_axle_x : 0.20f;
@@ -579,43 +583,17 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
     }
 }
 
-inline void DrawStatDeltaWithArrow(float x,
-                                   float y,
-                                   float w,
-                                   const char* stat_name,
-                                   const char* transition_txt,
-                                   float raw_diff,
-                                   const char* gain_badge_txt,
-                                   bool lower_is_better = false) {
-    Rectangle row{x, y, w, 32.0f};
-    DrawRectangleRounded(row, 0.22f, 4, Color{20, 26, 38, 225});
 
-    bool changed = (std::abs(raw_diff) > 0.04f);
-    bool is_up = (raw_diff > 0.0f);
-    bool is_good = lower_is_better ? (raw_diff < -0.04f) : (raw_diff > 0.04f);
-
-    Color badge_col = !changed ? Color{140, 152, 172, 255}
-                    : (is_good ? Color{55, 235, 120, 255} : Color{255, 82, 82, 255});
-
-    DrawText(stat_name, static_cast<int>(x + 10), static_cast<int>(y + 8), 14, Color{215, 225, 240, 255});
-    DrawText(transition_txt, static_cast<int>(x + 145), static_cast<int>(y + 8), 14, RAYWHITE);
-
-    // Right side pill with vector UP / DOWN triangle arrow + explicit gain/loss text
-    Rectangle pill{x + w - 260.0f, y + 3.0f, 252.0f, 26.0f};
-    DrawRectangleRounded(pill, 0.35f, 4, changed ? Color{badge_col.r, badge_col.g, badge_col.b, 38} : Color{32, 38, 50, 180});
-    DrawRectangleRoundedLinesEx(pill, 0.35f, 4, 1.3f, badge_col);
-
-    float ax = pill.x + 15.0f;
-    float ay = pill.y + pill.height * 0.5f;
-    if (!changed) {
-        DrawRectangle(static_cast<int>(ax - 5), static_cast<int>(ay - 1.5f), 10, 3, badge_col);
-    } else if (is_up) {
-        DrawTriangle(Vector2{ax, ay - 6.5f}, Vector2{ax - 6.5f, ay + 5.5f}, Vector2{ax + 6.5f, ay + 5.5f}, badge_col);
-    } else {
-        DrawTriangle(Vector2{ax, ay + 6.5f}, Vector2{ax + 6.5f, ay - 5.5f}, Vector2{ax - 6.5f, ay - 5.5f}, badge_col);
-    }
-
-    DrawText(gain_badge_txt, static_cast<int>(pill.x + 28), static_cast<int>(pill.y + 6), 13, badge_col);
+// The same picture at any size, for the tiles of the shop
+inline void DrawPartPicture(Rectangle r, int slot, const GameDatabase& db, const std::string& item_id) {
+    // Some of the drawings leave a lot of room around them
+    static constexpr float kZoom[16] = {1.65f, 1.55f, 1.35f, 1.2f, 1.4f, 1.0f, 1.05f, 1.2f, 1.55f, 1.45f, 1.45f, 1.1f, 1.15f, 1.0f, 1.45f, 1.05f};
+    const float k = std::min(r.width / 184.0f, r.height / 156.0f) * kZoom[std::clamp(ArtOf(slot), 0, 15)];
+    rlPushMatrix();
+    rlTranslatef(r.x + r.width * 0.5f, r.y + r.height * 0.5f, 0.0f);
+    rlScalef(k, k, 1.0f);
+    DrawComponentArt(Rectangle{-105.0f, -114.0f, 210.0f, 208.0f}, slot, db, item_id);
+    rlPopMatrix();
 }
 
 struct CartLineItem {
@@ -625,8 +603,6 @@ struct CartLineItem {
     int price = 0;
     int slot_kind = 0;
 };
-
-// New friction discs for a clutch the car already has
 
 inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const OwnedCar& orig, const OwnedCar& draft) {
     std::vector<CartLineItem> items;
@@ -681,7 +657,7 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         const EngineDef* eng = db.FindEngine(draft.engine_id);
         bool is_stock = (cdef && draft.engine_id == cdef->stock_engine_id);
         if (eng && !is_stock && eng->swap_price > 0) {
-            items.push_back(CartLineItem{"Engine Swap", eng->code + " - " + eng->name, eng->id, eng->swap_price, 11});
+            items.push_back(CartLineItem{"Motor", eng->code + " - " + eng->name, eng->id, eng->swap_price, 11});
         }
     }
 

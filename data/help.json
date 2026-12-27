@@ -17,11 +17,11 @@
         },
         {
           "title": "Ganhar dinheiro",
-          "text": "Cada rival paga o prémio inteiro na primeira vitória e metade na desforra.\nAs corridas com handicap (em Pista Livre) pagam mais a cada vitória seguida, e o que conta é seres regular: dá para ganhar com qualquer carro.\nNo Concessionário podes testar um carro antes de o comprar."
+          "text": "Cada rival paga o prémio inteiro na primeira vitória e metade na desforra.\nOs desafios (em Let's Race) são com carros emprestados: não gastas nem perdes nada, e o Desafio do Dia paga o triplo, uma vez por dia.\nAs corridas com handicap (em Let's Race) pagam mais a cada vitória seguida, e o que conta é seres regular: dá para ganhar com qualquer carro.\nNo Concessionário podes testar um carro antes de o comprar."
         },
         {
           "title": "As classes e o índice",
-          "text": "Cada carro tem um índice de 100 a 999 que diz o quanto ele pode andar, e a classe sai daí:\nD até 500, C até 600, B até 700, A até 800, S1 até 900, S2 até 998 e X no 999.\nContam as peças, o motor, a pressão do turbo, o mapa, o combustível, o peso, os pneus, a tração, a caixa e o nitro.\nNão contam a afinação da caixa, a suspensão, a pressão dos pneus nem o launch control: aí ganhas tempo sem subir de classe.\nNa Mecânica vês o índice antes e depois de cada peça."
+          "text": "Cada carro tem um índice de 100 a 999 que diz o quanto ele pode andar, e a classe sai daí:\nD até 500, C até 600, B até 700, A até 800, S1 até 900, S2 até 998 e X no 999.\nContam as peças, o motor, a pressão do turbo, o mapa, o combustível, o peso, os pneus, a tração, a caixa e o nitro.\nNão contam a afinação da caixa, a suspensão, a pressão dos pneus nem o launch control: aí ganhas tempo sem subir de classe.\nNa Mecânica vês o índice antes e depois de cada peça. A Melhoria Automática escolhe as peças por ti até ao limite da classe que quiseres."
         }
       ]
     },
@@ -145,7 +145,7 @@
         },
         {
           "title": "Chuva, nevoeiro e areia",
-          "text": "À chuva, quanto mais macio é o pneu, pior ele agarra: os slicks perdem mais de metade da aderência e os de origem quase nada.\nOs Pneus de Chuva estão na Mecânica, em Pneus. Depois de comprados, trocas de graça sempre que chover.\nSem eles, baixa a rotação de arranque e a pressão do turbo, e carrega no acelerador aos poucos.\nA areia também tira aderência a todos; o nevoeiro quase não conta."
+          "text": "À chuva, quanto mais macio é o pneu, pior ele agarra: os slicks perdem mais de metade da aderência e os de origem quase nada.\nOs Pneus de Chuva estão na Mecânica, em Pneus e Jantes. Depois de comprados, trocas de graça sempre que chover.\nSem eles, baixa a rotação de arranque e a pressão do turbo, e carrega no acelerador aos poucos.\nA areia também tira aderência a todos; o nevoeiro quase não conta."
         }
       ]
     },

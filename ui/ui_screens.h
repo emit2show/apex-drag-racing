@@ -12,8 +12,12 @@
 #include "../render/track_renderer.h"
 #include "color_picker.h"
 #include "hud_renderer.h"
+#include "ui_shop.h"
+#include "ui_tiles.h"
 #include "vinyl_editor.h"
+#include <functional>
 #include <string>
+#include <vector>
 
 namespace drag {
 
@@ -29,8 +33,24 @@ enum class AppScreen : int {
     RACE_ACTIVE = 8,
     STARTER_SELECT = 9,
     MY_CARS = 10,
-    HELP = 11
+    HELP = 11,
+    UPGRADES_HUB = 12,
+    CHALLENGE_SETUP = 13
 };
+
+// Everything a tile of the menus can do
+enum class MenuAction : int {
+    NONE, MY_CARS, UPGRADES, PAINT, DYNO, SETUPS, ADVICE, DEALER, SELL, DEALER_CAREER, DEALER_D, DEALER_C, DEALER_B, DEALER_A, DEALER_S1, DEALER_S2,
+    CAREER, CHALLENGE, FREE_RUN, DAILY, HANDICAP, SAVES, HUD, HELP, UPDATES, TRACTION, QUIT, AUTO_UPGRADE, BODYKITS, MECH, TUNING, SWAP
+};
+
+// Rivals of a tier already beaten, without the boss, and the first one still to beat
+int BeatenIn(const PlayerSaveData& save, const CareerTierDef& tier);
+int NextRival(const PlayerSaveData& save, const CareerDef& career, const CareerTierDef& tier);
+
+// Days since 1970, and the class of the challenge of today
+int Today();
+CarClass DailyClass();
 
 // How far the player is in every career, in one line
 std::string CareerProgress(const GameDatabase& db, const PlayerSaveData& save);
@@ -57,6 +77,8 @@ struct RaceRewardSummary {
 
 class UiScreens {
 public:
+    static constexpr int kConversion = 5;  // category of the shop with engines, turbos and driven wheels
+
     void Initialize(const GameDatabase& db, PlayerSaveData& save);
 
     void UpdateAndDraw(GameDatabase& db,
@@ -76,7 +98,8 @@ public:
                        bool& out_quit_requested);
 
     AppScreen CurrentScreen() const { return screen_; }
-    int HubCursor() const { return hub_cursor_; }
+    // Presses the button that brings the gamepad closer to a tile, and A once it is there
+    void SteerTo(MenuAction action, InputState& in) const;
     bool IsRacePaused() const { return race_paused_; }
     OwnedCar* GetActiveCar(PlayerSaveData& save) const;
 
@@ -87,6 +110,23 @@ private:
     void HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                          EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                          DynoSimulator& dyno_sim, HudRenderer& hud_renderer, float dt, int sw, int sh, bool& quit_req);
+
+    void HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer,
+                           TrackRenderer& track_renderer, DynoSimulator& dyno_sim, float dt, int sw, int sh, bool& quit_req);
+    // Draws a page of tiles and moves the focus between them. Returns the action of the one that was pressed
+    int RunTiles(const std::vector<Tile>& tiles, int page, const InputState& in, EngineAudioSynth& audio, bool blocked, const std::function<void(const Tile&)>& draw_stage);
+    void DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DynoSimulator& dyno_sim, bool& quit_req);
+    // The shop, on its first page (-1, -1), on a category or on the parts of one place of the car
+    void OpenShop(const OwnedCar& car, int category, int slot, AppScreen back);
+    void DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
+
+    void OpenChallenge(const GameDatabase& db, bool daily);
+    void RollChallenge(const GameDatabase& db);
+    void HandleChallenge(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                         DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
+    int ChallengePrize(const PlayerSaveData& save) const { return challenge_.daily && save.daily_done == Today() ? 0 : challenge_.prize; }
+    // Pays the challenge that has just been raced. False if it was another kind of race
+    bool SettleChallenge(PlayerSaveData& save, SaveManager& save_mgr, const DragRaceSession& race_session);
 
     void DrawRimPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
     void DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& car, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
@@ -156,8 +196,6 @@ private:
     float DrawEngineFilters(const GameDatabase& db, const std::string& stock_id, const InputState& in, EngineAudioSynth& audio, Rectangle list);
     void DrawSellWindow(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     static int LastCareer(const GameDatabase& db, const PlayerSaveData& save);
-    // Who is next in the career, over the car in the main menu
-    void DrawNextRival(const GameDatabase& db, const PlayerSaveData& save, const OwnedCar& car, Rectangle box) const;
     // To the garage, on the best car there is for this class
     void AskForClassCar(const GameDatabase& db, const PlayerSaveData& save, const std::string& class_name);
 
@@ -178,7 +216,35 @@ private:
     void SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DragRaceSession& race_session);
 
     AppScreen screen_ = AppScreen::GARAGE_HUB;
-    int hub_cursor_ = 0;
+    int home_tab_ = 1;           // buy and sell, garage, race, options
+    PadMenu tile_nav_;
+    int tile_page_ = 0;
+    std::vector<Tile> shown_tiles_;
+    struct ClassStock {
+        int count = 0;
+        int from = 0;            // price of the cheapest
+    };
+    std::vector<ClassStock> dealer_stock_;   // cars on sale by class, counted once
+    AppScreen parent_ = AppScreen::GARAGE_HUB;     // where the paint shop, the tuning and the dyno go back to
+    AppScreen shop_back_ = AppScreen::UPGRADES_HUB;
+    bool show_auto_build_ = false;
+    AutoBuild auto_build_;
+    struct ChallengeSetup {
+        bool ready = false;
+        bool daily = false;
+        int car_class = 0;
+        int distance = 0;        // index in kDistances
+        uint32_t seed = 1;
+        RivalDef mine;           // the build the player borrows
+        RivalDef rival;
+        OwnedCar my_car;
+        RaceConditions conditions;
+        float my_time = 0.0f;
+        float rival_time = 0.0f;
+        int prize = 0;
+    };
+    ChallengeSetup challenge_;
+    bool active_race_is_challenge_ = false;
     int garage_cursor_ = 0;
     std::string garage_class_;   // the career sent the player here for a car of this class, empty = came from the menu
     int starter_idx_ = 0;
@@ -188,10 +254,14 @@ private:
     // Dealership state
     int dealer_cat_idx_ = 0;
     int dealer_car_idx_ = 0;
+    int dealer_class_ = -1;      // -1 = every class
     std::string heard_car_;      // whose engine is running in the showroom
 
     // Mechanical upgrades state
-    int mech_tab_idx_ = 0;
+    int shop_level_ = 0;         // categories, places of the car, parts
+    int shop_category_ = 0;
+    int shop_cursor_ = 0;        // among the places of the category
+    int mech_tab_idx_ = 0;       // the place whose parts are shown, a ShopSlot
     int mech_item_idx_ = 0;
     int engine_type_ = 0;        // filters and order of the engine list, 0 = all of them, by price
     int engine_trait_ = 0;
