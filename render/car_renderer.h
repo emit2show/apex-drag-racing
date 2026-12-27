@@ -19,6 +19,7 @@ struct CarRenderPose {
     float wheel_slip = 0.0f;
     float wheel_speed_rad = 0.0f;     // Blurs the spokes at speed
     float ambient = 1.0f;             // Scene brightness applied to the bodywork
+    float brake_glow = 0.0f;          // 0..1, discs red with heat
     float light_sweep = -1.0f;        // 0..1 position of a passing overhead light along the car, <0 = none
     bool beam = true;                 // Long light cone in front of the headlights
     bool reflection = false;          // Draw only the mirrored image below ground_screen_y (wet asphalt / polished floor)
@@ -29,6 +30,8 @@ struct CarRenderAnchors {
     Vector2 exhaust_dir{-1.0f, 0.0f};
     Vector2 driven_tire_contact{0.0f, 0.0f};
     Vector2 engine_bay_pos{0.0f, 0.0f};
+    Vector2 rear_wheel{0.0f, 0.0f};
+    Vector2 front_wheel{0.0f, 0.0f};
     Vector2 body_origin{0.0f, 0.0f};  // rear bottom corner of the bodywork on screen
     Vector2 body_size{0.0f, 0.0f};    // length and height in pixels
 };
@@ -49,6 +52,7 @@ public:
 
     // Radius of the rim as a share of the whole wheel
     static float RimRatio(const ChassisDef& chassis, const OwnedCar& owned);
+    static void DrawHotDisc(Vector2 center, float rotor_r, float heat);
     static void DrawWheelShowcase(Vector2 center,
                                   float tire_r,
                                   float rim_ratio,

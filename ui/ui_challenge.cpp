@@ -206,7 +206,10 @@ bool UiScreens::SettleChallenge(PlayerSaveData& save, SaveManager& save_mgr, con
         ++save.total_wins;
         reward_summary_.cash_delta = ChallengePrize(save);
         save.money += reward_summary_.cash_delta;
-        if (challenge_.daily) save.daily_done = Today();
+        if (challenge_.daily) {
+            if (save.daily_done != Today()) ++save.counters["daily_wins"];
+            save.daily_done = Today();
+        }
         reward_summary_.headline = challenge_.daily ? "DESAFIO DO DIA VENCIDO!" : "DESAFIO VENCIDO!";
     } else {
         ++save.total_losses;

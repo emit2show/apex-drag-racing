@@ -21,6 +21,8 @@ float ElapsedSec(const DragRaceSession& session) {
     return std::max(0.0f, (session.Player().finished ? t.finish_time_sec : session.RaceClockSec()) - t.reaction_time_sec);
 }
 
+constexpr float kPhotoFinishSec = 2.8f;
+
 // Where the ghost was at a time, and when it went by a place
 float GhostPosition(const GhostRun& g, float t) {
     const float at = std::max(0.0f, t / kGhostStep);
@@ -41,6 +43,14 @@ float GhostTimeAt(const GhostRun& g, float position_m) {
 }
 
 }  // namespace
+
+float PhotoFinishMargin(const DragRaceSession& session) {
+    const VehicleSimState& p = session.Player();
+    const VehicleSimState& o = session.Opponent();
+    if (!session.HasOpponent() || session.Rules().Handicap() || !p.finished || !o.finished || p.telemetry.false_start_red_light || o.telemetry.false_start_red_light) return -1.0f;
+    const float apart = std::abs(p.telemetry.finish_time_sec - o.telemetry.finish_time_sec);
+    return apart < 0.05f ? apart : -1.0f;
+}
 
 // ---- The ghost -----------------------------------------------------------------------------------------------------
 
@@ -80,6 +90,13 @@ void UiScreens::ResetTrace() {
     ghost_beaten_ = false;
     recorder_.Clear();
     show_replay_ = false;
+    new_run_ = true;
+    heard_gear_ = 1;
+    heard_tree_ = 0;
+    heard_launch_ = heard_finish_ = false;
+    run_changes_ = run_good_changes_ = 0;
+    graph_ = RunGraph{};
+    slip_page_ = 0;
 }
 
 void UiScreens::SettleGhost(const PlayerSaveData& save, const SaveManager& save_mgr, const DragRaceSession& session) {
@@ -222,6 +239,40 @@ void UiScreens::DrawCoach(const DragRaceSession& session, const InputState& in, 
     }
 }
 
+void UiScreens::DrawStagingHelp(const DragRaceSession& session, const InputState& in, int sw) const {
+    const bool rolling = session.Rules().roll_mps > 0.0f;
+    const bool staging = session.Rules().manual_staging && (session.Phase() == RacePhase::STAGING || (session.Phase() == RacePhase::TREE_COUNTDOWN && session.TreeLightStep() <= 1));
+    if (!staging && !(rolling && session.Phase() == RacePhase::TREE_COUNTDOWN)) return;
+    const Rectangle r{static_cast<float>(sw) * 0.5f - 300.0f, 76.0f, 600.0f, 92.0f};
+    DrawRectangleRec(r, Color{12, 15, 23, 236});
+    DrawRectangleLinesEx(r, 2.0f, tile::kAmber);
+    if (rolling) {
+        const int horns = session.TreeLightStep() - 1;
+        DrawRibbon(TextFormat("LADO A LADO A %.0f KM/H", session.Rules().roll_mps * 3.6f), r.x + 14.0f, r.y + 10.0f, 32.0f);
+        DrawTextFit(TextFormat("Vais em %d.ª. Escolhe a mudança e carrega a fundo: à terceira buzina o carro arranca.", session.Player().gear), r.x + 20.0f, r.y + 58.0f, 16, 480.0f, Color{226, 234, 248, 255});
+        for (int i = 0; i < 3; ++i) DrawCircleV(Vector2{r.x + r.width - 104.0f + static_cast<float>(i) * 36.0f, r.y + 27.0f}, 12.0f, i < horns ? tile::kAmber : Color{46, 54, 74, 255});
+        return;
+    }
+    const std::string gas = in.using_gamepad ? "ZR" : (in.using_touch ? "ACELERADOR" : "W");
+    const int step = session.TreeLightStep();
+    const bool deep = session.DeepStaged();
+    const char* const title = step < 0 ? "ALINHA O CARRO" : (step == 0 ? "PRÉ-STAGE" : (deep ? "DEEP STAGE" : "STAGE"));
+    const std::string text = step < 0 ? "Toques curtos em " + gas + " até acender a primeira luz."
+                             : step == 0 ? "Mais um toque em " + gas + ", até acender a segunda."
+                             : deep ? std::string("No limite: reages melhor, mas arrancas com menos balanço. Larga.")
+                                    : "Estás em posição. Larga " + gas + " para o semáforo começar, ou avança mais um pouco.";
+    DrawRibbon(title, r.x + 14.0f, r.y + 10.0f, 32.0f, step < 1 ? tile::kAmber : kAhead);
+    DrawTextFit(text, r.x + 20.0f, r.y + 58.0f, 16, 560.0f, Color{226, 234, 248, 255});
+    // Where the front wheel is, between the beams
+    const Rectangle scale{r.x + 330.0f, r.y + 20.0f, 250.0f, 10.0f};
+    const auto at = [&](float m) { return scale.x + scale.width * std::clamp((m + 0.80f) / 0.95f, 0.0f, 1.0f); };
+    DrawRectangleRec(scale, Color{46, 54, 74, 255});
+    DrawRectangleRec(Rectangle{at(DragRaceSession::kPreStageM), scale.y, at(DragRaceSession::kStageM) - at(DragRaceSession::kPreStageM), scale.height}, Color{196, 146, 40, 255});
+    DrawRectangleRec(Rectangle{at(DragRaceSession::kStageM), scale.y, at(DragRaceSession::kDeepM) - at(DragRaceSession::kStageM), scale.height}, Color{44, 160, 86, 255});
+    DrawRectangleRec(Rectangle{at(DragRaceSession::kDeepM), scale.y, at(0.15f) - at(DragRaceSession::kDeepM), scale.height}, Color{196, 92, 36, 255});
+    DrawCircleV(Vector2{at(session.Player().position_m), scale.y + 5.0f}, 9.0f, RAYWHITE);
+}
+
 void UiScreens::DrawGuidedOffer(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const InputState& in, EngineAudioSynth& audio, int sw, int sh) {
     DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 320.0f, 210.0f, 640.0f, 270.0f};
@@ -248,21 +299,40 @@ void UiScreens::OpenReplay(const DragRaceSession& session, ParticleSystem& parti
     replay_speed_ = 1.0f;
     replay_index_ = static_cast<size_t>(-1);
     show_replay_ = true;
+    new_run_ = true;
+    heard_gear_ = 1;
+    heard_tree_ = 0;
+    heard_launch_ = heard_finish_ = false;
+    photo_finish_sec_ = 0.0f;
+    photo_finish_shown_ = false;
     particles.Clear();
 }
 
-void UiScreens::HandleReplay(const GameDatabase& db, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles, float dt, int sw, int sh) {
+void UiScreens::HandleReplay(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles, float dt, int sw, int sh) {
     // Slow at the launch and over the line, where everything happens
     const float launch = recorder_.LaunchTime();
     const float finish = recorder_.FinishTime();
     const float distance = replay_.TargetDistanceM();
+    if (new_run_) {
+        track_renderer.NewRun();
+        new_run_ = false;
+    }
     float want = 1.0f;
     if (launch >= 0.0f && replay_time_ > launch - 0.30f && replay_time_ < launch + 1.1f) want = 0.35f;
     const float speed = std::max(5.0f, replay_.Player().speed_mps);
     const bool at_line = finish >= 0.0f && replay_time_ > finish - std::min(1.2f, 14.0f / speed);  // when the nose comes into the picture
     if (at_line && replay_time_ < finish + 0.12f) want = std::clamp(8.0f / speed, 0.10f, 0.40f);
     replay_speed_ += (want - replay_speed_) * std::min(1.0f, dt * 12.0f);
-    const float step = dt * replay_speed_;
+    // So close that only a photograph tells who won: the picture stops when the first one gets there
+    const float margin = photo_margin_;
+    const float first_there = recorder_.RivalFinishTime() >= 0.0f ? std::min(finish, recorder_.RivalFinishTime()) : finish;
+    if (margin >= 0.0f && !photo_finish_shown_ && replay_time_ >= first_there) {
+        photo_finish_shown_ = true;
+        photo_finish_sec_ = kPhotoFinishSec;
+    }
+    photo_finish_sec_ = std::max(0.0f, photo_finish_sec_ - dt);
+    const bool stopped = photo_finish_sec_ > 0.0f;
+    const float step = stopped ? 0.0f : dt * replay_speed_;
     replay_time_ = std::min(replay_time_ + step, recorder_.Length());
 
     RaceFrame frame = recorder_.At(replay_time_);
@@ -276,21 +346,37 @@ void UiScreens::HandleReplay(const GameDatabase& db, const InputState& in, Engin
     replay_.ShowFrame(frame);
 
     const bool over = replay_time_ >= recorder_.Length();
-    PlayRaceAudio(db, replay_, audio, frame.player.last_throttle, over);
+    PlayRaceAudio(db, replay_, audio, frame.player.last_throttle, over || stopped);
     particles.Update(step);
-    if (at_line) track_renderer.HoldCamera(distance - 6.5f);
+    // By itself: down at the wheel for the launch, the side of the track, and a tripod at the line
+    const bool launching = launch >= 0.0f && replay_time_ > launch - 0.7f && replay_time_ < launch + 1.5f;
+    if (at_line && replay_view_ != 2) track_renderer.HoldCamera(distance - 5.0f);
     else track_renderer.FollowCar();
+    track_renderer.SetView(replay_view_ == 2 || (replay_view_ == 0 && launching) ? CamView::WHEEL : CamView::SIDE);
     if (race_ghost_on_) track_renderer.SetGhost(GhostNow(replay_));
     track_renderer.DrawDragStripScene(db, replay_, race_car_, replay_.HasOpponent() ? &active_rival_car_ : nullptr, car_renderer, particles, step, sw, sh);
     track_renderer.FollowCar();
+    track_renderer.SetView(CamView::SIDE);
     track_renderer.SetGhost(GhostView{});
+    if (stopped) {
+        const float shown = kPhotoFinishSec - photo_finish_sec_;
+        // The line itself, as the camera of the judges sees it
+        const Rectangle box{sw * 0.5f - 300.0f, 92.0f, 600.0f, 86.0f};
+        DrawRectangleRec(box, Color{10, 12, 18, 236});
+        DrawRectangleLinesEx(box, 2.0f, tile::kAmber);
+        DrawTextCentered("PHOTO-FINISH", box.x + 300.0f, box.y + 10.0f, 34, 560.0f, tile::kAmber);
+        const bool mine = replay_.PlayerWon();
+        const float apart = margin * std::max(5.0f, frame.player.speed_mps);
+        DrawTextCentered(TextFormat("%s por %.3f s, uns %.0f cm", mine ? "Ganhaste" : "Perdeste", margin, apart * 100.0f), box.x + 300.0f, box.y + 52.0f, 21, 560.0f, mine ? kAhead : kBehind);
+        if (shown < 0.18f) DrawRectangle(0, 0, sw, sh, Color{255, 255, 255, static_cast<unsigned char>((1.0f - shown / 0.18f) * 230.0f)});
+    }
 
     // Cinema bars, with the time and the speed under the picture
     constexpr float kBar = 62.0f;
     DrawRectangleRec(Rectangle{0.0f, 0.0f, static_cast<float>(sw), kBar}, Color{6, 7, 11, 255});
     DrawRectangleRec(Rectangle{0.0f, sh - kBar, static_cast<float>(sw), kBar}, Color{6, 7, 11, 255});
     DrawRibbon("REPETIÇÃO", 24.0f, 14.0f, 34.0f);
-    if (replay_speed_ < 0.8f) DrawText("CÂMARA LENTA", 220, 21, 20, Color{160, 206, 255, 255});
+    if (replay_speed_ < 0.8f && !stopped) DrawText("CÂMARA LENTA", 220, 21, 20, Color{160, 206, 255, 255});
     const VehicleSimState& p = replay_.Player();
     const char* const now = TextFormat("%.2f s   %.0f km/h   %d.ª", ElapsedSec(replay_), p.speed_mps * 3.6f, std::max(1, p.gear));
     DrawText(now, sw - 28 - MeasureText(now, 24), 19, 24, RAYWHITE);
@@ -299,7 +385,26 @@ void UiScreens::HandleReplay(const GameDatabase& db, const InputState& in, Engin
     DrawRectangleRec(Rectangle{line.x, line.y, line.width * replay_time_ / std::max(0.1f, recorder_.Length()), line.height}, tile::kAmber);
     const bool pad = in.using_gamepad;
     const bool again = DrawInteractiveButton(Rectangle{24.0f, sh - 54.0f, 230.0f, 36.0f}, pad ? "[X] Do início" : "Do início", false, Color{38, 138, 225, 255}) || in.x_pressed;
+    const char* const views[3] = {"automática", "de lado", "na roda"};
+    const std::string view = std::string(pad ? "[R] " : "") + "Câmara: " + views[replay_view_];
+    int turn = in.tab_next || in.nav_right ? 1 : (in.tab_prev || in.nav_left ? 2 : 0);
+    if (DrawInteractiveButton(Rectangle{272.0f, sh - 54.0f, 280.0f, 36.0f}, view.c_str(), false, tile::kSteel)) turn = 1;
+    if (turn != 0) {
+        replay_view_ = (replay_view_ + turn) % 3;
+        audio.TriggerUiClick();
+    }
+    const bool shoot = DrawInteractiveButton(Rectangle{570.0f, sh - 54.0f, 240.0f, 36.0f}, pad ? "[Y] Fotografia" : "Fotografia", false, tile::kSteel) || in.y_pressed;
     const bool leave = DrawInteractiveButton(Rectangle{sw - 254.0f, sh - 54.0f, 230.0f, 36.0f}, pad ? "[B] Fechar" : "Fechar", false, Color{62, 76, 102, 255}) || in.cancel || in.confirm;
+    if (shoot) {
+        // The same moment, seen from the side and without the bars
+        SavePhotoOf([&](int w, int h) {
+            track_renderer.SetPhoto(1.16f, Vector2{0.0f, 40.0f}, 2.0f);
+            if (at_line) track_renderer.HoldCamera(distance - 5.0f);
+            track_renderer.DrawDragStripScene(db, replay_, race_car_, replay_.HasOpponent() ? &active_rival_car_ : nullptr, car_renderer, particles, 0.0f, w, h);
+            track_renderer.FollowCar();
+            track_renderer.SetView(CamView::SIDE);
+        }, save, save_mgr);
+    }
     if (again) OpenReplay(replay_, particles);
     if (again || leave) audio.TriggerUiClick();
     if (leave) {

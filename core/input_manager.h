@@ -1,6 +1,8 @@
 #pragma once
 
+#include "types.h"
 #include <raylib.h>
+#include <array>
 
 namespace drag {
 
@@ -58,6 +60,7 @@ struct InputState {
 };
 
 struct RaceTouchLayout {
+    enum Button : int { SHIFT_DOWN = 0, STAGE, BRAKE, CLUTCH, NITRO, SHIFT_UP, THROTTLE };
     static constexpr Rectangle kShiftDown{18.0f, 336.0f, 136.0f, 84.0f};
     static constexpr Rectangle kStage{164.0f, 336.0f, 136.0f, 84.0f};
     static constexpr Rectangle kBrake{18.0f, 430.0f, 136.0f, 88.0f};
@@ -66,6 +69,18 @@ struct RaceTouchLayout {
     static constexpr Rectangle kNitro{1118.0f, 250.0f, 144.0f, 84.0f};
     static constexpr Rectangle kShiftUp{964.0f, 344.0f, 144.0f, 108.0f};
     static constexpr Rectangle kThrottle{1118.0f, 344.0f, 144.0f, 108.0f};
+
+    // Where a button is for this player: moved, made larger or smaller, and never off the screen
+    static Rectangle Of(int button, const std::array<TouchSpot, kTouchButtons>& spots) {
+        static constexpr Rectangle kPlaces[kTouchButtons] = {kShiftDown, kStage, kBrake, kClutch, kNitro, kShiftUp, kThrottle};
+        const Rectangle& b = kPlaces[button];
+        const TouchSpot& s = spots[static_cast<size_t>(button)];
+        const float w = b.width * s.scale;
+        const float h = b.height * s.scale;
+        const float x = b.x + (b.width - w) * 0.5f + s.dx;
+        const float y = b.y + (b.height - h) * 0.5f + s.dy;
+        return Rectangle{x < 4.0f ? 4.0f : (x > 1276.0f - w ? 1276.0f - w : x), y < 60.0f ? 60.0f : (y > 716.0f - h ? 716.0f - h : y), w, h};
+    }
 
     static constexpr Rectangle kHud{1052.0f, 58.0f, 98.0f, 34.0f};
     static constexpr Rectangle kPause{1160.0f, 58.0f, 102.0f, 34.0f};
@@ -76,6 +91,7 @@ public:
     void Poll(float dt);
     const InputState& State() const { return state_; }
     void SetRaceTouchActive(bool active) { race_touch_active_ = active; }
+    void SetTouchSpots(const std::array<TouchSpot, kTouchButtons>& spots) { touch_spots_ = spots; }
 
 private:
     InputState state_{};
@@ -84,6 +100,7 @@ private:
     float throttle_ramp_ = 0.0f;
     int last_stick_x_ = 0;
     int last_stick_y_ = 0;
+    std::array<TouchSpot, kTouchButtons> touch_spots_{};
     bool race_touch_active_ = false;
     bool touch_mode_ = false;       // the last thing used was the screen, not the gamepad
     int last_touch_count_ = 0;

@@ -19,6 +19,8 @@ constexpr float kOppGround = kAsphaltTop + 72.0f;
 constexpr float kDividerY = kAsphaltTop + 92.0f;
 constexpr float kPlayerGround = kAsphaltTop + 206.0f;
 constexpr float kLampSpacingM = 26.0f;
+constexpr float kRubberStep = 0.25f;     // metres of each piece of rubber
+constexpr float kRubberFrom = -14.0f;
 
 unsigned int Hash(int x, int y) {
     unsigned int n = static_cast<unsigned int>(x) * 374761393u + static_cast<unsigned int>(y) * 668265263u + 0x9E3779B9u;
@@ -99,23 +101,108 @@ void TrackRenderer::EnsureTextures() {
     asphalt_streak_ = MakeAsphalt(true);
 }
 
+void TrackRenderer::NewRun() {
+    for (std::vector<float>& lane : rubber_) lane.clear();
+    rubber_last_ = {};
+    zoom_ = 1.0f;
+    lead_ = shake_ = punch_ = 0.0f;
+    last_gear_ = 1;
+    view_ = CamView::SIDE;
+    held_ = false;
+}
+
+void TrackRenderer::LayRubber(int lane, float world_m, float amount, float& last_m) {
+    std::vector<float>& pieces = rubber_[static_cast<size_t>(lane)];
+    const float from = std::abs(world_m - last_m) < 6.0f ? std::min(last_m, world_m) : world_m;
+    last_m = world_m;
+    if (amount <= 0.0f) return;
+    const int a = static_cast<int>((from - kRubberFrom) / kRubberStep);
+    const int b = static_cast<int>((world_m - kRubberFrom) / kRubberStep);
+    if (a < 0 || b > 9000) return;
+    if (static_cast<size_t>(b) >= pieces.size()) pieces.resize(static_cast<size_t>(b) + 1, 0.0f);
+    for (int i = a; i <= b; ++i) pieces[static_cast<size_t>(i)] = std::min(1.0f, std::max(pieces[static_cast<size_t>(i)], amount) + amount * 0.02f);
+}
+
+void TrackRenderer::DrawRubber(const SceneView& v, int lane, float y, float height) {
+    const std::vector<float>& pieces = rubber_[static_cast<size_t>(lane)];
+    const int first = std::max(0, static_cast<int>((v.cam_m - (v.anchor_x + 40.0f) / v.ppm - kRubberFrom) / kRubberStep));
+    const int last = std::min(static_cast<int>(pieces.size()), static_cast<int>((v.cam_m + (static_cast<float>(v.w) - v.anchor_x + 40.0f) / v.ppm - kRubberFrom) / kRubberStep) + 1);
+    for (int i = first; i < last; ++i) {
+        const float dark = pieces[static_cast<size_t>(i)];
+        if (dark < 0.03f) continue;
+        const Rectangle r{v.X(kRubberFrom + static_cast<float>(i) * kRubberStep), y, kRubberStep * v.ppm + 0.6f, height};
+        DrawRectangleRec(r, Color{5, 5, 7, static_cast<unsigned char>(dark * 205.0f)});
+        DrawRectangleRec(Rectangle{r.x, y - height * 1.7f, r.width, height * 0.6f}, Color{5, 5, 7, static_cast<unsigned char>(dark * 120.0f)});
+    }
+}
+
+void TrackRenderer::DrawNitroJet(Vector2 at, Vector2 dir, float size, float time) {
+    // A blue tongue with brighter knots, the pressure waves of a jet
+    BeginBlendMode(BLEND_ADDITIVE);
+    const float flicker = 0.85f + 0.15f * std::sin(time * 91.0f) * std::sin(time * 57.0f);
+    const float length = size * 1.15f * flicker;
+    for (int i = 0; i < 9; ++i) {
+        const float t = static_cast<float>(i) / 8.0f;
+        const Vector2 p{at.x + dir.x * length * t, at.y + dir.y * length * t};
+        const float w = size * (0.20f - 0.13f * t);
+        DrawGlow(p, w * 2.0f, w * 1.25f, Color{40, static_cast<unsigned char>(120 - 60 * t), 255, static_cast<unsigned char>(150.0f * (1.0f - t * 0.7f))});
+        if (i % 2 == 0) DrawGlow(p, w * 0.9f, w * 0.55f, Color{170, 226, 255, static_cast<unsigned char>(225.0f * (1.0f - t))});
+    }
+    DrawGlow(at, size * 0.9f, size * 0.55f, Color{60, 120, 255, 70});
+    EndBlendMode();
+}
+
+void TrackRenderer::DrawChute(Vector2 hitch, float ppm, float open, float speed, float time) {
+    const float full = std::clamp(open, 0.0f, 1.0f);
+    const float lines = (1.2f + 3.6f * std::min(1.0f, full * 1.6f)) * ppm;
+    const float air = std::clamp(speed / 40.0f, 0.0f, 1.0f);
+    const float swing = std::sin(time * 7.3f) * 5.0f + std::sin(time * 17.0f) * 3.0f * air;
+    const Vector2 c{hitch.x - lines, hitch.y - 14.0f + 26.0f * (1.0f - air) + swing};
+    const float r = (0.18f + 0.92f * full * (0.45f + 0.55f * air)) * ppm;
+    constexpr int kStripes = 8;
+    // Seen from the side: half a dome with its mouth towards the car, in panels of two colours
+    for (int i = 0; i < kStripes; ++i) {
+        const float a0 = 90.0f + 180.0f * static_cast<float>(i) / kStripes;
+        const float a1 = 90.0f + 180.0f * static_cast<float>(i + 1) / kStripes;
+        const float shade = 0.72f + 0.28f * std::sin((a0 - 90.0f) * 0.0174533f + 0.6f);
+        const Color base = i % 2 == 0 ? Color{255, 190, 40, 255} : Color{34, 38, 50, 255};
+        const Vector2 edge0{c.x + std::cos(a0 * 0.0174533f) * r * 0.80f, c.y + std::sin(a0 * 0.0174533f) * r};
+        const Vector2 edge1{c.x + std::cos(a1 * 0.0174533f) * r * 0.80f, c.y + std::sin(a1 * 0.0174533f) * r};
+        DrawTriangle(edge0, edge1, c, Lit(base, shade));
+        DrawTriangle(edge1, edge0, c, Lit(base, shade));
+    }
+    for (int i = 0; i <= 4; ++i) {
+        const float y = c.y - r + 2.0f * r * static_cast<float>(i) / 4.0f;
+        DrawLineEx(hitch, Vector2{c.x, y}, 1.3f, Color{214, 220, 232, 190});
+    }
+    DrawEllipseLines(static_cast<int>(c.x), static_cast<int>(c.y), r * 0.10f, r, Color{16, 18, 24, 255});
+}
+
 void TrackRenderer::UpdateCamera(const DragRaceSession& session, float dt) {
     const VehicleSimState& p = session.Player();
     const float kmh = p.speed_mps * 3.6f;
     dt = std::clamp(dt, 0.0f, 0.05f);
 
     // Tight on the car at the line, pulling back as speed builds
-    const float zoom_target = 1.0f - 0.20f * std::clamp(kmh / 280.0f, 0.0f, 1.0f);
+    const float zoom_target = 1.0f - 0.22f * std::clamp(kmh / 260.0f, 0.0f, 1.0f) - 0.07f * std::clamp((kmh - 260.0f) / 160.0f, 0.0f, 1.0f);
     zoom_ += (zoom_target - zoom_) * std::min(1.0f, dt * 2.2f);
 
     // The car leaps towards the edge under hard acceleration and settles back when it eases off
-    const float lead_target = std::clamp(p.accel_mps2 * 5.0f, -40.0f, 70.0f) + std::clamp(kmh * 0.16f, 0.0f, 46.0f);
+    float lead_target = std::clamp(p.accel_mps2 * 5.0f, -40.0f, 70.0f) + std::clamp(kmh * 0.16f, 0.0f, 46.0f);
+    // Room behind the car for the parachute
+    if (p.chute > 0.0f) lead_target += 470.0f;
     lead_ += (lead_target - lead_) * std::min(1.0f, dt * 3.4f);
 
     float energy = std::clamp((kmh - 90.0f) / 260.0f, 0.0f, 1.0f) * 1.6f;
     energy += p.wheel_slip_ratio * (session.Phase() == RacePhase::BURNOUT ? 1.6f : 2.4f);
     if (p.nitro_firing) energy += 1.8f;
-    if (p.gear != last_gear_) shake_ = std::max(shake_, 5.0f);
+    // The harder it pulls, the more it rattles
+    if (session.Phase() == RacePhase::RACING) energy += std::clamp((p.accel_mps2 - 6.0f) / 14.0f, 0.0f, 1.0f) * 1.3f;
+    if (p.gear != last_gear_) {
+        shake_ = std::max(shake_, 5.0f);
+        punch_ = p.gear > last_gear_ ? 1.0f : -0.5f;
+    }
+    punch_ *= 1.0f - std::min(1.0f, dt * 9.0f);
     if (p.just_blew_engine) shake_ = 16.0f;
     last_gear_ = p.gear;
     shake_ += (std::min(energy, 4.5f) - shake_) * std::min(1.0f, dt * 7.0f);
@@ -459,7 +546,7 @@ void TrackRenderer::DrawWeather(const SceneView& v, Weather weather, bool in_fro
     }
 }
 
-void TrackRenderer::DrawChristmasTreeOnTrack(float x, float ground_y, int step, bool red_light) {
+void TrackRenderer::DrawChristmasTreeOnTrack(float x, float ground_y, int step, bool red_light, bool deep) {
     if (x < -140.0f || x > 1460.0f) return;
     const float top = ground_y - 236.0f;
     DrawGlow(Vector2{x, ground_y}, 40.0f, 9.0f, Color{0, 0, 0, 210});
@@ -484,7 +571,7 @@ void TrackRenderer::DrawChristmasTreeOnTrack(float x, float ground_y, int step, 
         }
     };
     const Color amber{255, 172, 24, 255};
-    lamp(top + 14.0f, step >= 0, Color{255, 236, 176, 255}, 5.0f);
+    lamp(top + 14.0f, step >= 0 && !deep, Color{255, 236, 176, 255}, 5.0f);
     lamp(top + 30.0f, step >= 1, Color{255, 236, 176, 255}, 5.0f);
     lamp(top + 55.0f, step == 2, amber, 10.0f);
     lamp(top + 81.0f, step == 3, amber, 10.0f);
@@ -532,6 +619,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         v.ppm = 92.0f;
         v.anchor_x = 190.0f;
         shake_ = 0.0f;
+        punch_ = 0.0f;
     }
 
     // The ghost is painted apart and then laid over the track as one see-through picture
@@ -563,6 +651,18 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     cam.zoom = 1.0f + 0.012f;
     cam.target = Vector2{screen_w * 0.5f, screen_h * 0.5f};
     cam.offset = Vector2{screen_w * 0.5f + std::sin(shake_t_ * 71.0f) * shake_, screen_h * 0.5f + std::sin(shake_t_ * 93.0f + 1.3f) * shake_ * 0.75f};
+    cam.zoom += punch_ * 0.016f;
+    if (view_ == CamView::WHEEL && !held_) {
+        // Down by the rear wheel, where the tyre fights the asphalt
+        cam.zoom = 2.05f;
+        cam.target = Vector2{rear_wheel_.x + 175.0f, kPlayerGround - 78.0f};
+    } else if (view_ == CamView::PHOTO) {
+        // Never beyond the edges of what is painted
+        cam.zoom = photo_zoom_ * photo_scale_;
+        const Vector2 room{screen_w * 0.5f * (1.0f - 1.0f / photo_zoom_), screen_h * 0.5f * (1.0f - 1.0f / photo_zoom_)};
+        cam.target = Vector2{screen_w * 0.5f + std::clamp(photo_shift_.x, -room.x, room.x), screen_h * 0.5f + std::clamp(photo_shift_.y, -room.y, room.y)};
+        cam.offset = Vector2{screen_w * 0.5f * photo_scale_, screen_h * 0.5f * photo_scale_};
+    }
     BeginMode2D(cam);
 
     DrawBackdrop(v);
@@ -580,6 +680,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         pose.chassis_pitch_deg = st.chassis_pitch_deg;
         pose.wheel_slip = st.wheel_slip_ratio;
         pose.braking = (st.accel_mps2 < -2.0f && st.speed_mps > 1.0f) || (session.Phase() == RacePhase::BURNOUT && st.wheel_slip_ratio > 0.2f);
+        pose.brake_glow = st.brake_glow;
         pose.ambient = look_.ambient;
         pose.headlights_on = look_.lamps || look_.haze.a > 60;
         pose.light_sweep = look_.lamps ? 1.0f - sweep_at(st.position_m) : -1.0f;
@@ -614,11 +715,41 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     car_renderer.DrawCar(db, player_car, mirror);
     DrawRectangleGradientV(0, static_cast<int>(kPlayerGround), screen_w, screen_h + 24 - static_cast<int>(kPlayerGround), Alpha(coat_at(kPlayerGround), 1.0f - look_.mirror), look_.asphalt_near);
     DrawAsphaltDetail(v);
+    DrawRubber(v, 0, kOppGround - 4.0f, 4.0f);
+    DrawRubber(v, 1, kPlayerGround - 5.0f, 7.0f);
+    if (day.weather == Weather::RAIN && look_.lamps) {
+        // Headlights and tail lights drawn out over the water
+        BeginBlendMode(BLEND_ADDITIVE);
+        auto trail = [&](const CarRenderPose& pose, const OwnedCar& car, float ground, bool braking) {
+            const CarDef* def = db.FindCar(car.car_id);
+            const float len = (def != nullptr ? def->visual.length_m : 4.3f) * pose.px_per_meter;
+            DrawGlow(Vector2{pose.rear_bumper_screen_x + len + 120.0f, ground + 16.0f}, 260.0f, 15.0f, Color{255, 236, 190, 120});
+            DrawGlow(Vector2{pose.rear_bumper_screen_x + len + 14.0f, ground + 34.0f}, 26.0f, 46.0f, Color{255, 240, 206, 110});
+            DrawGlow(Vector2{pose.rear_bumper_screen_x - 6.0f, ground + 30.0f}, 24.0f, 42.0f, Color{255, 30, 24, static_cast<unsigned char>(braking ? 170 : 90)});
+        };
+        if (opp_visible) trail(opp_pose, *opponent_car, kOppGround, opp_pose.braking);
+        trail(player_pose, player_car, kPlayerGround, player_pose.braking);
+        EndBlendMode();
+    }
     DrawMarkers(v, session.TargetDistanceM());
     DrawWeather(v, day.weather, false);
 
     auto to_world = [&](float sx) { return v.cam_m + (sx - v.anchor_x) / v.ppm; };
+    const float now = static_cast<float>(GetTime());
     auto emit = [&](const VehicleSimState& st, const CarRenderAnchors& a, bool is_player) {
+        const int lane = is_player ? 1 : 0;
+        const bool dry = day.weather != Weather::RAIN;
+        const float grind = st.wheel_slip_ratio > 0.12f && dry ? std::clamp(0.25f + st.wheel_slip_ratio * 0.45f, 0.0f, 0.95f) : (st.brake_glow > 0.35f && st.speed_mps > 12.0f && st.finished ? 0.12f : 0.0f);
+        LayRubber(lane, to_world(a.driven_tire_contact.x), dt > 0.0f ? grind : 0.0f, rubber_last_[static_cast<size_t>(lane)]);
+        // The wheelie bar touches down with the nose in the air
+        const CarDef* def = db.FindCar((is_player ? player_car : *opponent_car).car_id);
+        const bool rear_drive = def != nullptr && (is_player ? player_car : *opponent_car).Drive(*def) != "FWD";
+        if (rear_drive && st.front_lift > 0.0f && st.chassis_pitch_deg > 4.2f && st.speed_mps > 2.0f && dt > 0.0f) {
+            const float bar_x = a.rear_wheel.x - (is_player ? 1.05f : 0.84f) * v.ppm;
+            particles.EmitSparks(to_world(bar_x), (is_player ? kPlayerGround : kOppGround) - 2.0f, st.speed_mps);
+        }
+        if (st.chute > 0.01f && a.body_size.x > 0.0f) DrawChute(Vector2{a.body_origin.x, a.body_origin.y - a.body_size.y * 0.45f}, v.ppm * (is_player ? 1.0f : opp_scale), st.chute, st.speed_mps, now);
+        if (st.nitro_firing) DrawNitroJet(a.exhaust_screen_pos, a.exhaust_dir, (is_player ? 0.95f : 0.75f) * v.ppm, now);
         if (st.wheel_slip_ratio > 0.12f) particles.EmitTireSmoke(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.wheel_slip_ratio, st.speed_mps);
         if (day.weather == Weather::RAIN && st.speed_mps > 9.0f) particles.EmitSpray(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.speed_mps);
         if (day.weather == Weather::SAND && st.speed_mps > 9.0f) particles.EmitDust(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.speed_mps);
@@ -637,10 +768,11 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         DrawTextureRec(ghost_picture_.texture, Rectangle{0.0f, 0.0f, static_cast<float>(kGhostW), -static_cast<float>(kGhostH)}, Vector2{ghost_x - kGhostX, kOppGround - kGhostGround}, Color{150, 205, 255, 130});
     }
 
-    DrawChristmasTreeOnTrack(v.X(4.75f), kDividerY + 26.0f, session.TreeLightStep(), session.PlayerRedLight());
+    if (session.Rules().roll_mps <= 0.0f) DrawChristmasTreeOnTrack(v.X(4.75f), kDividerY + 26.0f, session.TreeLightStep(), session.PlayerRedLight(), session.DeepStaged());
 
     CarRenderAnchors pa = car_renderer.DrawCar(db, player_car, player_pose);
     emit(p_st, pa, true);
+    rear_wheel_ = pa.rear_wheel;
     particles.Draw(v.cam_m, v.ppm, v.anchor_x, kOppGround + 40.0f, 1.0e6f);
 
     DrawForeground(v);
@@ -660,6 +792,26 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         }
     }
     EndMode2D();
+    if (view_ == CamView::PHOTO) {
+        Camera2D frame{};
+        frame.zoom = photo_scale_;
+        BeginMode2D(frame);
+    }
+
+    // Streaks coming in from the corners at very high speed, blue with the nitro open
+    const float dive = std::clamp((kmh - 250.0f) / 110.0f, 0.0f, 1.0f) + (p_st.nitro_firing ? 0.45f : 0.0f);
+    if (dive > 0.02f) {
+        const Color streak = p_st.nitro_firing ? Color{120, 190, 255, 255} : Color{226, 234, 250, 255};
+        const Vector2 eye{screen_w * 0.56f, screen_h * 0.56f};
+        for (int i = 0; i < 28; ++i) {
+            const float a = 6.2831853f * (static_cast<float>(i) + Hash01(i, 12)) / 28.0f;
+            const float run = Wrap(Hash01(i, 40) + now * (1.4f + Hash01(i, 7)), 1.0f);
+            const float r0 = 560.0f + 220.0f * run;
+            const float r1 = r0 + 90.0f + 130.0f * std::min(1.0f, dive);
+            const Vector2 d{std::cos(a), std::sin(a) * 0.62f};
+            DrawLineEx(Vector2{eye.x + d.x * r0, eye.y + d.y * r0}, Vector2{eye.x + d.x * r1, eye.y + d.y * r1}, 2.0f, Alpha(streak, std::min(1.0f, dive) * 0.34f * run));
+        }
+    }
 
     const unsigned char vig = static_cast<unsigned char>(90.0f + 80.0f * std::min(1.0f, rush));
     DrawRectangleGradientH(0, 0, 170, screen_h, Color{0, 0, 0, vig}, Color{0, 0, 0, 0});
@@ -670,6 +822,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         DrawGlow(Vector2{0.0f, screen_h * 0.72f}, 420.0f, 460.0f, Color{40, 120, 255, 70});
         EndBlendMode();
     }
+    if (view_ == CamView::PHOTO) EndMode2D();
 }
 
 void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_room, float dyno_roller_rot) {
@@ -725,6 +878,18 @@ void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_
         DrawGlow(Vector2{lx + 88.0f, floor_y + 62.0f}, 150.0f, 46.0f, Color{170, 196, 245, 60});
         EndBlendMode();
     }
+
+    // Dust drifting through the light
+    BeginBlendMode(BLEND_ADDITIVE);
+    const float t = static_cast<float>(GetTime());
+    for (int i = 0; i < 46; ++i) {
+        const float depth = 0.4f + 0.6f * Hash01(i, 21);
+        const float x = Wrap(Hash01(i, 22) * 760.0f + t * (3.0f + 6.0f * depth) + std::sin(t * 0.31f + static_cast<float>(i)) * 16.0f, 760.0f);
+        const float y = 80.0f + Wrap(Hash01(i, 23) * 420.0f + t * 5.0f * depth + std::sin(t * 0.47f + static_cast<float>(i) * 1.7f) * 9.0f, 420.0f);
+        const float blink = 0.55f + 0.45f * std::sin(t * 0.9f + static_cast<float>(i) * 2.3f);
+        DrawGlow(Vector2{x, y}, 2.0f + 2.6f * depth, 2.0f + 2.6f * depth, Color{206, 222, 255, static_cast<unsigned char>(120.0f * depth * blink)});
+    }
+    EndBlendMode();
 
     if (is_dyno_room) {
         const float y = screen_h * 0.66f;

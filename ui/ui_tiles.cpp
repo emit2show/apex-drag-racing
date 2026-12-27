@@ -18,7 +18,8 @@ Color Lit(Color c, float k) {
 
 void DrawTileIcon(TileIcon icon, Vector2 centre, float size) {
     static constexpr const char* kPictures[] = {"",         "ui_wrench",    "ui_brush", "ui_car",       "ui_gauge",  "ui_folder", "ui_bulb",  "ui_tag",  "ui_flag",  "ui_dice", "ui_road",     "ui_calendar",
-                                                "ui_clock", "internals_s2", "brakes_s2", "gearbox_s6_seq", "tires_s3", "ui_wing",   "eng_v8",   "ui_sliders", "ui_magic", "ui_disk", "ui_question", "ui_down", "ui_power"};
+                                                "ui_clock", "internals_s2", "brakes_s2", "gearbox_s6_seq", "tires_s3", "ui_wing",   "eng_v8",   "ui_sliders", "ui_magic", "ui_disk", "ui_question", "ui_down", "ui_power",
+                                                "ui_trophy", "ui_camera", "ui_moon", "ui_horn", "ui_cog", "ui_key"};
     DrawIconArt(kPictures[static_cast<size_t>(icon)], Rectangle{centre.x - size * 0.5f, centre.y - size * 0.5f, size, size});
 }
 

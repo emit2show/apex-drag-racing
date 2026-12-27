@@ -1,0 +1,534 @@
+{
+ "trophies": [
+  {
+   "id": "rt_100",
+   "name": "Pé leve",
+   "text": "Reage ao verde em menos de 0.100 s",
+   "counter": "best_rt_ms",
+   "at_most": 100,
+   "prize": 300
+  },
+  {
+   "id": "rt_050",
+   "name": "Nervos de aço",
+   "text": "Reage ao verde em menos de 0.050 s",
+   "counter": "best_rt_ms",
+   "at_most": 50,
+   "prize": 1000
+  },
+  {
+   "id": "rt_010",
+   "name": "Leitura de pensamentos",
+   "text": "Reage ao verde em menos de 0.010 s",
+   "counter": "best_rt_ms",
+   "at_most": 10,
+   "prize": 4000
+  },
+  {
+   "id": "v200",
+   "name": "Duzentos",
+   "text": "Passa a meta a 200 km/h",
+   "counter": "top_kmh",
+   "at_least": 200,
+   "prize": 300
+  },
+  {
+   "id": "v300",
+   "name": "Trezentos",
+   "text": "Passa a meta a 300 km/h",
+   "counter": "top_kmh",
+   "at_least": 300,
+   "prize": 1500
+  },
+  {
+   "id": "v400",
+   "name": "Quatrocentos",
+   "text": "Passa a meta a 400 km/h",
+   "counter": "top_kmh",
+   "at_least": 400,
+   "prize": 8000
+  },
+  {
+   "id": "q12",
+   "name": "Abaixo dos 12",
+   "text": "Faz 1/4 de milha em menos de 12 s",
+   "counter": "best_quarter_ms",
+   "at_most": 12000,
+   "prize": 800
+  },
+  {
+   "id": "q10",
+   "name": "Abaixo dos 10",
+   "text": "Faz 1/4 de milha em menos de 10 s",
+   "counter": "best_quarter_ms",
+   "at_most": 10000,
+   "prize": 3000
+  },
+  {
+   "id": "q8",
+   "name": "Abaixo dos 8",
+   "text": "Faz 1/4 de milha em menos de 8 s",
+   "counter": "best_quarter_ms",
+   "at_most": 8000,
+   "prize": 10000
+  },
+  {
+   "id": "win1",
+   "name": "A primeira",
+   "text": "Ganha uma corrida",
+   "counter": "wins",
+   "at_least": 1,
+   "prize": 200
+  },
+  {
+   "id": "win25",
+   "name": "Da casa",
+   "text": "Ganha 25 corridas",
+   "counter": "wins",
+   "at_least": 25,
+   "prize": 1500
+  },
+  {
+   "id": "win100",
+   "name": "Lenda local",
+   "text": "Ganha 100 corridas",
+   "counter": "wins",
+   "at_least": 100,
+   "prize": 10000
+  },
+  {
+   "id": "rain",
+   "name": "Dançar à chuva",
+   "text": "Ganha à chuva com tração atrás",
+   "counter": "rain_rwd_wins",
+   "at_least": 1,
+   "prize": 800
+  },
+  {
+   "id": "photo",
+   "name": "Por um nariz",
+   "text": "Ganha por menos de 0.010 s",
+   "counter": "best_margin_ms",
+   "at_most": 10,
+   "prize": 1500
+  },
+  {
+   "id": "shifts",
+   "name": "Mão certeira",
+   "text": "Faz todas as mudanças de uma corrida no ponto certo",
+   "counter": "perfect_runs",
+   "at_least": 1,
+   "prize": 800
+  },
+  {
+   "id": "cup1",
+   "name": "Taça na prateleira",
+   "text": "Ganha um torneio",
+   "counter": "cups",
+   "at_least": 1,
+   "prize": 1500
+  },
+  {
+   "id": "cup5",
+   "name": "Falta-me espaço",
+   "text": "Ganha 5 torneios",
+   "counter": "cups",
+   "at_least": 5,
+   "prize": 8000
+  },
+  {
+   "id": "street1",
+   "name": "Sem licença",
+   "text": "Ganha um duelo clandestino",
+   "counter": "street_wins",
+   "at_least": 1,
+   "prize": 800
+  },
+  {
+   "id": "street_all",
+   "name": "Rei da noite",
+   "text": "Vence todos os pilotos clandestinos",
+   "counter": "street_beaten",
+   "at_least": 8,
+   "prize": 20000
+  },
+  {
+   "id": "pink1",
+   "name": "Chaves na mão",
+   "text": "Ganha o carro de um rival",
+   "counter": "pinkslips",
+   "at_least": 1,
+   "prize": 1000
+  },
+  {
+   "id": "roll1",
+   "name": "Três buzinas",
+   "text": "Ganha uma corrida de arranque lançado",
+   "counter": "roll_wins",
+   "at_least": 1,
+   "prize": 500
+  },
+  {
+   "id": "roll10",
+   "name": "Autoestrada fechada",
+   "text": "Ganha 10 corridas de arranque lançado",
+   "counter": "roll_wins",
+   "at_least": 10,
+   "prize": 4000
+  },
+  {
+   "id": "daily5",
+   "name": "Todos os dias",
+   "text": "Vence 5 desafios do dia",
+   "counter": "daily_wins",
+   "at_least": 5,
+   "prize": 3000
+  },
+  {
+   "id": "used1",
+   "name": "Achado",
+   "text": "Compra um carro usado",
+   "counter": "used_bought",
+   "at_least": 1,
+   "prize": 300
+  },
+  {
+   "id": "photo1",
+   "name": "Para emoldurar",
+   "text": "Tira uma fotografia no modo fotografia",
+   "counter": "photos",
+   "at_least": 1,
+   "prize": 200
+  },
+  {
+   "id": "cars10",
+   "name": "Coleção",
+   "text": "Tem 10 carros na garagem",
+   "counter": "garage_cars",
+   "at_least": 10,
+   "prize": 3000
+  }
+ ],
+ "street": [
+  {
+   "id": "street_01",
+   "name": "Nando 'Sombra'",
+   "title": "Só aparece depois da meia-noite",
+   "is_boss": false,
+   "car_id": "car_080_datsun_1200",
+   "car_name": "Sombra",
+   "engine_swap_id": "eng_l16",
+   "mech_stage": 1,
+   "fi_id": "fi_stock",
+   "nos_id": "nos_none",
+   "boost_bar": 0.0,
+   "gearbox_id": "gearbox_h5_close",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     22,
+     24,
+     30
+    ],
+    "finish": "MATTE"
+   },
+   "neon_color": [
+    120,
+    60,
+    255,
+    225
+   ],
+   "visuals": {
+    "rims": 16,
+    "spoiler": 0,
+    "exhaust": 2,
+    "hood": 1,
+    "front_bumper": 0,
+    "bodykit": 1
+   },
+   "cash_bet": 400,
+   "cash_reward": 800,
+   "ai_skill": 0.66
+  },
+  {
+   "id": "street_02",
+   "name": "Tita 'Faúlha'",
+   "title": "Aprendeu a conduzir numa pedreira",
+   "is_boss": false,
+   "car_id": "car_074_mini_1275gt",
+   "car_name": "Faúlha",
+   "engine_swap_id": "eng_b16a",
+   "mech_stage": 2,
+   "fi_id": "fi_stock",
+   "nos_id": "nos_none",
+   "boost_bar": 0.0,
+   "gearbox_id": "gearbox_h5_close",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     236,
+     92,
+     20
+    ],
+    "finish": "SOLID"
+   },
+   "neon_color": [
+    255,
+    140,
+    20,
+    225
+   ],
+   "visuals": {
+    "rims": 24,
+    "spoiler": 0,
+    "exhaust": 3,
+    "hood": 0,
+    "front_bumper": 0,
+    "bodykit": 1
+   },
+   "cash_bet": 900,
+   "cash_reward": 1800,
+   "ai_skill": 0.72
+  },
+  {
+   "id": "street_03",
+   "name": "Baltazar 'Ferrugem'",
+   "title": "O capô já não fecha",
+   "is_boss": false,
+   "car_id": "car_075_volvo_240t",
+   "car_name": "Tijolo Voador",
+   "engine_swap_id": "eng_2jzgte",
+   "mech_stage": 1,
+   "fi_id": "fi_single_street",
+   "nos_id": "nos_none",
+   "boost_bar": 0.9,
+   "gearbox_id": "gearbox_h5_close",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     112,
+     74,
+     52
+    ],
+    "finish": "MATTE"
+   },
+   "neon_color": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "visuals": {
+    "rims": 33,
+    "spoiler": 0,
+    "exhaust": 4,
+    "hood": 2,
+    "front_bumper": 0,
+    "bodykit": 2
+   },
+   "cash_bet": 1800,
+   "cash_reward": 3600,
+   "ai_skill": 0.76
+  },
+  {
+   "id": "street_04",
+   "name": "Iara 'Neblina'",
+   "title": "Ninguém lhe conhece a cara",
+   "is_boss": false,
+   "car_id": "car_078_datsun_240z",
+   "car_name": "Neblina",
+   "engine_swap_id": "eng_rb26dett",
+   "mech_stage": 2,
+   "fi_id": "fi_single_street",
+   "nos_id": "nos_50",
+   "boost_bar": 1.1,
+   "gearbox_id": "gearbox_h6_sport",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     176,
+     206,
+     214
+    ],
+    "finish": "PEARL"
+   },
+   "neon_color": [
+    40,
+    220,
+    255,
+    225
+   ],
+   "visuals": {
+    "rims": 36,
+    "spoiler": 0,
+    "exhaust": 5,
+    "hood": 1,
+    "front_bumper": 0,
+    "bodykit": 2
+   },
+   "cash_bet": 4000,
+   "cash_reward": 8000,
+   "ai_skill": 0.8
+  },
+  {
+   "id": "street_05",
+   "name": "Duarte 'Meia-Noite'",
+   "title": "Corre com os faróis apagados",
+   "is_boss": false,
+   "car_id": "car_020_ae86_trueno",
+   "car_name": "Meia-Noite",
+   "engine_swap_id": "eng_13brew",
+   "mech_stage": 2,
+   "fi_id": "fi_single_sport",
+   "nos_id": "nos_100",
+   "boost_bar": 1.2,
+   "gearbox_id": "gearbox_s6_seq",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     12,
+     16,
+     44
+    ],
+    "finish": "PEARL"
+   },
+   "neon_color": [
+    60,
+    90,
+    255,
+    225
+   ],
+   "visuals": {
+    "rims": 51,
+    "spoiler": 0,
+    "exhaust": 5,
+    "hood": 2,
+    "front_bumper": 0,
+    "bodykit": 3
+   },
+   "cash_bet": 8000,
+   "cash_reward": 16000,
+   "ai_skill": 0.84
+  },
+  {
+   "id": "street_06",
+   "name": "Zé 'Trovão'",
+   "title": "Ouve-se antes de se ver",
+   "is_boss": false,
+   "car_id": "car_111_corvette_c3",
+   "car_name": "Trovão",
+   "engine_swap_id": "eng_demon62",
+   "mech_stage": 2,
+   "fi_id": "fi_sc_sport",
+   "nos_id": "nos_100",
+   "boost_bar": 0.9,
+   "gearbox_id": "gearbox_a3_drag",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     90,
+     10,
+     24
+    ],
+    "finish": "METALLIC"
+   },
+   "neon_color": [
+    255,
+    40,
+    60,
+    225
+   ],
+   "visuals": {
+    "rims": 61,
+    "spoiler": 0,
+    "exhaust": 5,
+    "hood": 2,
+    "front_bumper": 0,
+    "bodykit": 2
+   },
+   "cash_bet": 15000,
+   "cash_reward": 30000,
+   "ai_skill": 0.87
+  },
+  {
+   "id": "street_07",
+   "name": "Mirela 'Víbora'",
+   "title": "Nunca disse que sim a um empate",
+   "is_boss": false,
+   "car_id": "car_034_viper_acr",
+   "car_name": "Víbora",
+   "engine_swap_id": "",
+   "mech_stage": 3,
+   "fi_id": "fi_twin_sport",
+   "nos_id": "nos_200",
+   "boost_bar": 1.0,
+   "gearbox_id": "gearbox_s6_seq",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     34,
+     160,
+     64
+    ],
+    "finish": "METALLIC"
+   },
+   "neon_color": [
+    90,
+    255,
+    110,
+    225
+   ],
+   "visuals": {
+    "rims": 69,
+    "spoiler": 0,
+    "exhaust": 5,
+    "hood": 2,
+    "front_bumper": 0,
+    "bodykit": 3
+   },
+   "cash_bet": 30000,
+   "cash_reward": 60000,
+   "ai_skill": 0.91
+  },
+  {
+   "id": "street_08",
+   "name": "O Engenheiro",
+   "title": "Dono da noite",
+   "is_boss": true,
+   "car_id": "car_042_quattro_s1",
+   "car_name": "Protótipo 8",
+   "engine_swap_id": "eng_vr38dett",
+   "mech_stage": 3,
+   "fi_id": "fi_twin_pro",
+   "nos_id": "nos_200",
+   "boost_bar": 1.6,
+   "gearbox_id": "gearbox_d8_dct",
+   "final_drive": 0.0,
+   "paint": {
+    "color": [
+     236,
+     238,
+     244
+    ],
+    "finish": "PEARL"
+   },
+   "neon_color": [
+    255,
+    255,
+    255,
+    225
+   ],
+   "visuals": {
+    "rims": 114,
+    "spoiler": 0,
+    "exhaust": 5,
+    "hood": 2,
+    "front_bumper": 0,
+    "bodykit": 3
+   },
+   "cash_bet": 60000,
+   "cash_reward": 120000,
+   "ai_skill": 0.95
+  }
+ ]
+}

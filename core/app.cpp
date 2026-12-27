@@ -1,8 +1,12 @@
 #include "app.h"
 #include "ota_updater.h"
+#include "share_code.h"
+#include "../physics/auto_tune.h"
+#include "../physics/car_class.h"
 
 #include <raylib.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -96,6 +100,7 @@ void DragRacingApp::Run() {
         input_mgr_.SetRaceTouchActive(ui_.CurrentScreen() == AppScreen::RACE_ACTIVE &&
                                       !ui_.IsRacePaused() && !ui_.ShowsReplay() &&
                                       race_session_.Phase() != RacePhase::FINISHED);
+        input_mgr_.SetTouchSpots(save_.settings.touch);
         input_mgr_.Poll(frame_dt);
 #ifdef __ANDROID__
         OtaUpdater::Instance().PollDownload();
@@ -230,6 +235,45 @@ int DragRacingApp::RunHeadlessValidation() {
                 tel.reaction_time_sec, tel.time_60ft_sec, tel.time_eighth_sec,
                 tel.time_quarter_sec, tel.speed_quarter_kmh,
                 race_session_.PlayerWon() ? "PLAYER" : "OPPONENT");
+
+    // Night races: parts that exist, and cars that get to the end
+    for (const RivalDef& r : db_.StreetRivals()) {
+        const OwnedCar car = db_.BuildRivalOwnedCar(r);
+        const float et = RivalTime(db_, car, RaceConditions{}, kQuarterMileM, r.ai_skill);
+        const bool known = db_.FindCar(r.car_id) != nullptr && (r.engine_swap_id.empty() || db_.FindEngine(r.engine_swap_id) != nullptr) && db_.FindGearbox(r.gearbox_id) != nullptr &&
+                           db_.FindForcedInduction(r.fi_id) != nullptr && db_.FindNitrous(r.nos_id) != nullptr;
+        if (!known || et <= 0.0f) {
+            std::fprintf(stderr, "[FAIL] Street rival %s: %s, %.2f s\n", r.id.c_str(), known ? "ok" : "unknown part", et);
+            return 6;
+        }
+        std::printf("[OK] %s: indice %d, %.2f s\n", car.nickname.c_str(), PerformanceIndex(db_, car), et);
+    }
+    // A shared setup has to come back as the car it was made from
+    size_t codes = 0;
+    size_t longest = 0;
+    for (const CareerDef& career : db_.Careers()) {
+        for (const CareerTierDef& tier : career.tiers) {
+            for (const RivalDef& r : tier.rivals) {
+                const OwnedCar car = db_.BuildRivalOwnedCar(r);
+                const std::string code = EncodeSetup(db_, car);
+                OwnedCar back;
+                if (!DecodeSetup(db_, code, back) || back.engine_id != car.engine_id || back.ecu_id != car.ecu_id || back.gearbox_id != car.gearbox_id ||
+                    std::abs(PerformanceIndex(db_, back) - PerformanceIndex(db_, car)) > 3) {
+                    std::fprintf(stderr, "[FAIL] Share code of %s: %s\n", r.id.c_str(), code.c_str());
+                    return 7;
+                }
+                std::string wrong = code;
+                wrong[7] = wrong[7] == '0' ? '1' : '0';
+                if (DecodeSetup(db_, wrong, back)) {
+                    std::fprintf(stderr, "[FAIL] A wrong code was taken: %s\n", wrong.c_str());
+                    return 8;
+                }
+                longest = std::max(longest, code.size());
+                ++codes;
+            }
+        }
+    }
+    std::printf("[OK] %zu codigos de setup, o maior com %zu caracteres\n", codes, longest);
 
     return (tel.time_quarter_sec > 7.0f && tel.time_quarter_sec < 18.0f) ? 0 : 5;
 }

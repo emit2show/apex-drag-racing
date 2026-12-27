@@ -16,6 +16,7 @@
 #include "ui_shop.h"
 #include "ui_tiles.h"
 #include "vinyl_editor.h"
+#include <array>
 #include <functional>
 #include <string>
 #include <vector>
@@ -36,18 +37,29 @@ enum class AppScreen : int {
     MY_CARS = 10,
     HELP = 11,
     UPGRADES_HUB = 12,
-    CHALLENGE_SETUP = 13
+    CHALLENGE_SETUP = 13,
+    CUP = 14,
+    STREET = 15,
+    ROLL = 16,
+    USED_CARS = 17,
+    RECORDS = 18,
+    PHOTO = 19,
+    SETTINGS = 20
 };
 
 // Everything a tile of the menus can do
 enum class MenuAction : int {
     NONE, MY_CARS, UPGRADES, PAINT, DYNO, SETUPS, ADVICE, DEALER, SELL, DEALER_CAREER, DEALER_D, DEALER_C, DEALER_B, DEALER_A, DEALER_S1, DEALER_S2,
-    CAREER, CHALLENGE, FREE_RUN, DAILY, HANDICAP, SAVES, HUD, HELP, UPDATES, TRACTION, QUIT, AUTO_UPGRADE, BODYKITS, MECH, TUNING, SWAP
+    CAREER, CHALLENGE, FREE_RUN, DAILY, HANDICAP, SAVES, HUD, HELP, UPDATES, QUIT, AUTO_UPGRADE, BODYKITS, MECH, TUNING, SWAP,
+    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS
 };
 
 // Rivals of a tier already beaten, without the boss, and the first one still to beat
 int BeatenIn(const PlayerSaveData& save, const CareerTierDef& tier);
 int NextRival(const PlayerSaveData& save, const CareerDef& career, const CareerTierDef& tier);
+
+// Seconds between two cars that crossed the line almost together, or below 0
+float PhotoFinishMargin(const DragRaceSession& session);
 
 // Days since 1970, and the class of the challenge of today
 int Today();
@@ -66,6 +78,53 @@ inline constexpr RaceDistance kDistances[3] = {
     {"1 milha  -  1609 metros", kMileM},
 };
 
+// Races with rules of their own, apart from the career
+enum class RaceEvent : int { NONE = 0, CUP, STREET, ROLL };
+
+// Eight cars, three rounds. Every entry keeps its number from the first round to the final
+struct Cup {
+    struct Entry {
+        RivalDef driver;             // of the rivals
+        OwnedCar car;
+        float time = 0.0f;
+        bool player = false;
+    };
+    bool running = false;
+    bool won = false;
+    bool lost = false;
+    int distance = 0;
+    int round = 0;                   // 0 quarter-finals, 1 semi-finals, 2 final
+    int fee = 0;
+    int prize = 0;
+    int car_uid = -1;
+    std::vector<Entry> entries;
+    std::array<std::vector<int>, 4> rounds;   // who is in each round, two by two; the last one is the champion
+    RaceConditions conditions;
+    // How the car of the player comes out of each race
+    float engine_c = 0.0f;
+    float tire_c = 0.0f;
+    int bottles = -1;
+};
+
+// The run that has just ended, by distance, for the graph of the time slip
+struct RunGraph {
+    static constexpr int kPoints = 160;
+    struct Change {
+        float at = 0.0f;             // share of the distance
+        int gear = 0;
+        int grade = 0;
+    };
+    bool ready = false;
+    bool has_other = false;
+    bool other_is_ghost = false;
+    std::array<float, kPoints> mine{};
+    std::array<float, kPoints> other{};
+    std::array<float, kPoints> gap{};       // seconds ahead of the other, below 0 = behind
+    std::array<float, kPoints> slip{};
+    std::vector<Change> changes;
+    float top_kmh = 100.0f;
+};
+
 struct RaceRewardSummary {
     bool settled = false;
     bool career_mode = false;
@@ -74,6 +133,7 @@ struct RaceRewardSummary {
     int cash_delta = 0;
     std::string car_transferred_name;
     std::string headline;
+    std::string note;            // what was won or lost, for the races with rules of their own
 };
 
 class UiScreens {
@@ -134,10 +194,50 @@ private:
     void DrawGhostGap(const DragRaceSession& session, int sw) const;
     void StartGuidedRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
     void DrawCoach(const DragRaceSession& session, const InputState& in, float dt, int sw);
+    // What to do in front of the beams, and the horns of a rolling start
+    void DrawStagingHelp(const DragRaceSession& session, const InputState& in, int sw) const;
     void DrawGuidedOffer(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     void OpenReplay(const DragRaceSession& session, ParticleSystem& particles);
-    void HandleReplay(const GameDatabase& db, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles, float dt, int sw, int sh);
-    void PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent) const;
+    void HandleReplay(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles, float dt, int sw, int sh);
+    void PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent);
+    void SavePhotoOf(const std::function<void(int, int)>& draw, PlayerSaveData& save, SaveManager& save_mgr);
+
+    // The time slip: its graph, and what it is made of
+    void BuildRunGraph(const DragRaceSession& session);
+    void DrawRunGraph(Rectangle box, const DragRaceSession& session) const;
+
+    // Tournament, night races and rolling starts
+    bool SettleEvent(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const DragRaceSession& race_session);
+    void AbandonEvent(PlayerSaveData& save, SaveManager& save_mgr);
+    AppScreen ScreenAfterRace(const PlayerSaveData& save) const;
+    void StartEvent(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, RaceEvent event, const RivalDef& rival, float meters, RaceRules rules);
+    void PrepareCup(const GameDatabase& db, PlayerSaveData& save);
+    void HandleCup(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                   DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
+    void HandleStreet(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, DragRaceSession& race_session,
+                      ParticleSystem& particles, int sw, int sh);
+    void HandleRoll(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, DragRaceSession& race_session,
+                    ParticleSystem& particles, int sw, int sh);
+    bool PageHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh);
+
+    // Used cars
+    void FillMarket(const GameDatabase& db, const PlayerSaveData& save);
+    void HandleUsedCars(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, float dt, int sw, int sh);
+
+    // Trophies, records and codes to share
+    void CountRun(const GameDatabase& db, PlayerSaveData& save, const DragRaceSession& session);
+    void CheckTrophies(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr);
+    void DrawTrophyBanner(float dt, int sw);
+    void HandleRecords(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh);
+    void DrawSharePage(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio);
+
+    void HandlePhoto(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                     ParticleSystem& particles, float dt, int sw, int sh);
+
+    void HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh);
+    void DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh);
+    // The page that has just opened comes in from behind a slanted curtain
+    void DrawCurtain(float dt, int sw, int sh);
 
     void OpenChallenge(const GameDatabase& db, bool daily);
     void RollChallenge(const GameDatabase& db);
@@ -280,6 +380,81 @@ private:
     RunRecorder recorder_;
     DragRaceSession replay_;
     bool show_replay_ = false;
+    bool new_run_ = true;           // the strip has to be swept before the next picture
+    int replay_view_ = 0;           // 0 = changes by itself, then side, wheel and finish line
+    float photo_finish_sec_ = 0.0f; // time left with the picture of the line stopped
+    bool photo_finish_shown_ = false;
+    float photo_margin_ = -1.0f;    // seconds between both cars when it was a photo finish, or below 0
+    int heard_gear_ = 1;            // what the sounds of the race have already played
+    int heard_tree_ = 0;
+    bool heard_launch_ = false;
+    bool heard_finish_ = false;
+    int run_changes_ = 0;           // gear changes of this run, and how many were at the right point
+    int run_good_changes_ = 0;
+    RunGraph graph_;
+    int slip_page_ = 0;             // 0 = times, 1 = graph
+
+    RaceEvent race_event_ = RaceEvent::NONE;
+    Cup cup_;
+    int street_idx_ = 0;
+    int street_stake_ = 0;          // index of the bet; the last one is car against car
+    int street_bet_ = 0;
+    int roll_distance_ = 1;
+    int roll_speed_ = 1;            // 0 = 60 km/h, 1 = 100 km/h
+    uint32_t roll_seed_ = 0;
+    struct RollSetup {
+        float stamp = -1.0f;        // what it was prepared for
+        RivalDef rival;
+        RaceConditions conditions;
+        float mine = 0.0f;
+        float theirs = 0.0f;
+        int prize = 0;
+    };
+    RollSetup roll_;
+
+    struct UsedCar {
+        std::string key;
+        OwnedCar car;
+        int price = 0;
+        int worth = 0;              // new, with the same parts
+        std::string story;
+    };
+    std::string market_key_;
+    std::vector<UsedCar> market_;
+    int market_idx_ = 0;
+
+    int records_tab_ = 0;
+    int records_scroll_ = 0;
+    int records_distance_ = 0;
+    std::string typed_code_;
+    int key_cursor_ = 0;
+    std::vector<std::string> new_trophies_;   // names waiting for their banner
+    float banner_sec_ = 0.0f;
+
+    struct PhotoSetup {
+        int place = 0;
+        int hour = 2;
+        int weather = 0;
+        int pose = 0;
+        float zoom = 1.25f;
+        Vector2 shift{0.0f, 0.0f};
+        bool hide = false;
+        int row = 0;
+        float run_m = 40.0f;
+        int car_uid = -1;
+    };
+    PhotoSetup photo_;
+    DragRaceSession photo_session_;
+
+    bool edit_touch_ = false;
+    int touch_sel_ = 6;
+    int touch_preset_ = 0;
+    bool touch_drag_ = false;
+
+    int curtain_page_ = -1;         // the page that was drawn last
+    float curtain_ = 0.0f;          // 1 = closed, 0 = open
+    bool curtain_back_ = false;
+    double page_since_ = 0.0;       // when the tiles of this page came in
     float replay_time_ = 0.0f;
     float replay_speed_ = 1.0f;
     size_t replay_index_ = 0;

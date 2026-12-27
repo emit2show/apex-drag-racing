@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine_voice.h"
+#include "music_voice.h"
 #include <raylib.h>
 #include <atomic>
 #include <cstdint>
@@ -18,7 +19,11 @@ struct SynthControlParams {
     float speed_mps = 0.0f;
     bool nitro_active = false;
     float rain = 0.0f;              // 0..1
+    float crowd = 0.0f;             // 0..1, people in the stands
 };
+
+// Short sounds of the start
+enum class Tone : int { READY = 0, GO = 1, HORN = 2 };
 
 class EngineAudioSynth {
 public:
@@ -29,10 +34,14 @@ public:
     void Shutdown();
 
     void SetParams(const SynthControlParams& params);
+    void SetMusic(float level);  // 0..1, goes there slowly
     void TriggerBackfire(float strength = 1.0f);
     void TriggerBOV(float strength = 1.0f);
     void TriggerEngineExplosion();
     void TriggerUiClick();
+    void TriggerTone(Tone tone);
+    void TriggerShift(float strength);  // the gear going in: 1 = straight-cut dogs
+    void TriggerCheer(float strength);
 
     // Once per frame. Feeds the sound on the Switch; elsewhere the sound card asks for it by itself, and this opens the
     // output again if the system refused it at the start or dropped it later
@@ -48,6 +57,10 @@ private:
         float bov = 0.0f;
         bool explosion = false;
         bool click = false;
+        float music = 0.0f;
+        float shift = 0.0f;
+        float cheer = 0.0f;
+        int tone = -1;
     };
     void TakeRequests();
 
@@ -90,6 +103,12 @@ private:
     float backfire_lp_ = 0.0f;
     float explosion_lp_ = 0.0f;
     float bov_lp_ = 0.0f;
+    float shift_env_ = 0.0f, shift_phase_ = 0.0f, shift_lp_ = 0.0f;
+    float tone_env_ = 0.0f, tone_phase_ = 0.0f, tone_phase2_ = 0.0f, tone_lp_ = 0.0f;
+    int tone_left_ = 0;
+    int tone_kind_ = 0;
+    float crowd_ = 0.0f, cheer_ = 0.0f, crowd_lp_ = 0.0f, crowd_lp2_ = 0.0f, crowd_hp_ = 0.0f, crowd_slow_ = 0.0f, crowd_slow2_ = 0.0f;
+    MusicVoice music_;
 };
 
 }  // namespace drag

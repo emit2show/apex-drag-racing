@@ -89,6 +89,23 @@ void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector
     }
 }
 
+void ParticleSystem::EmitSparks(float world_x_m, float screen_y_px, float car_speed_mps) {
+    for (int i = 0; i < 3; ++i) {
+        if (particles_.size() > 1000) return;
+        Particle p;
+        p.kind = ParticleKind::SPARK;
+        p.pos = Vector2{world_x_m + RandRange(-0.05f, 0.05f), screen_y_px + RandRange(-2.0f, 1.0f)};
+        p.vel = Vector2{car_speed_mps * RandRange(0.30f, 0.75f) - RandRange(0.5f, 4.0f), RandRange(-120.0f, -14.0f)};
+        p.radius = RandRange(2.4f, 5.0f);
+        p.growth = -5.0f;
+        p.max_life = RandRange(0.16f, 0.42f);
+        p.life = p.max_life;
+        p.color = (i % 2 == 0) ? Color{255, 226, 130, 255} : Color{255, 150, 40, 255};
+        p.origin_y = screen_y_px;
+        particles_.push_back(p);
+    }
+}
+
 void ParticleSystem::EmitEngineBlow(float world_x_m, float screen_y_px, float car_speed_mps, bool initial_burst) {
     int smoke_count = initial_burst ? 18 : 3;
     for (int i = 0; i < smoke_count; ++i) {

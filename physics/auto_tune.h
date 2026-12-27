@@ -37,6 +37,8 @@ SimResult SimulateRun(const GameDatabase& db, const OwnedCar& car, const RaceCon
 
 // Time of a rival on a day without mistakes, driven with his own skill
 float RivalTime(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, float skill);
+// The same from a rolling start
+float RollTime(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, float skill, float roll_mps);
 
 // Fuel the current boost and map can burn without detonating, the cheapest first. Empty if there is none
 std::string SafeFuel(const GameDatabase& db, const OwnedCar& car, float air_c);

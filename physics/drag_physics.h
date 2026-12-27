@@ -25,6 +25,7 @@ struct TelemetryData {
     bool false_start_red_light = false;
 
     float time_60ft_sec = 0.0f;
+    float time_330ft_sec = 0.0f;
     float time_eighth_sec = 0.0f;
     float speed_eighth_kmh = 0.0f;
     float time_quarter_sec = 0.0f;
@@ -114,6 +115,8 @@ struct VehicleSimState {
     float bov_event_strength = 0.0f;
     float backfire_intensity = 0.0f;
     bool just_backfired = false;
+    float brake_glow = 0.0f;        // 0..1, discs red with heat
+    float chute = 0.0f;             // 0..1, how open the parachute is
     float exhaust_flame = 1.0f;     // how visible a backfire is: small engines without a turbo only pop
 
     bool staged = false;
@@ -134,10 +137,20 @@ struct RaceFrame {
 struct RaceRules {
     RaceConditions conditions;
     bool traction_help = false;     // eases off the throttle for the player when the tyres let go
+    bool prize_race = false;        // there is a prize and no stake: only changes what the screen says
     bool challenge = false;         // the player drives a borrowed car: there is a prize, but nothing to lose
     bool coached = false;           // the guided race waits for the player before each step
     bool rival_only = false;        // simulations: the player's lane stays empty
     float rival_trim = -1.0f;       // simulations: how well the driver holds the tyres at their limit, below 0 = by skill
+    // Rolling start: both cars cruise side by side and the third horn is the green. 0 = from a standstill
+    float roll_mps = 0.0f;
+    bool manual_staging = false;    // the player creeps into the beams himself, as deep as he dares
+    bool player_chute = false;      // carries a parachute, opened over the line above kChuteMps
+    bool opponent_chute = false;
+    // What is left of the round before, in a tournament
+    float start_engine_c = 0.0f;    // 0 = rested
+    float start_tire_c = 0.0f;
+    int start_bottles = -1;         // -1 = all of them
     bool steady_rival = false;      // the rival never makes a mistake (tables and simulations)
     // Handicap race: each driver says his time beforehand and the slower one leaves first. 0 = heads-up
     float player_dial_sec = 0.0f;
@@ -148,6 +161,11 @@ struct RaceRules {
 class DragRaceSession {
 public:
     static constexpr float kFixedDt = 1.0f / 120.0f;
+    static constexpr float kChuteMps = 72.0f;
+    // Where the beams are, from the starting point: the front wheel leaves the last one 12 cm after it
+    static constexpr float kPreStageM = -0.35f;
+    static constexpr float kStageM = -0.15f;
+    static constexpr float kDeepM = 0.02f;
 
     void Initialize(const GameDatabase& db,
                     const OwnedCar& player_car,
@@ -177,6 +195,10 @@ public:
 
     // Christmas tree lights: 0=PreStage, 1=Stage, 2=Amber1, 3=Amber2, 4=Amber3, 5=Green, 6=RedLight
     int TreeLightStep() const { return tree_step_; }
+    bool DeepStaged() const { return rules_.manual_staging && player_state_.position_m > kDeepM && phase_ <= RacePhase::TREE_COUNTDOWN; }
+    bool CoolingDown() const { return post_finish_timer_ > 0.0f && phase_ == RacePhase::RACING; }
+    // Straight to the time slip. Not right away: the finger may still be on the button of the last gear
+    void EndCoolDown() { if (CoolingDown() && post_finish_timer_ > 0.7f) post_finish_timer_ = 100.0f; }
     bool PlayerRedLight() const { return player_state_.telemetry.false_start_red_light; }
     bool HasOpponent() const { return has_opponent_; }
     bool PlayerWon() const { return player_won_; }
@@ -210,6 +232,8 @@ private:
     bool BrokeOut(const VehicleSimState& st, float dial) const { return rules_.Handicap() && st.finished && FinishEt(st) < dial - 0.0005f; }
     bool DecideWinner() const;
     float RivalDice();              // 0..1
+    float GreenSec() const;
+    void Cruise(const GameDatabase& db, const VehicleControlInput& in, const OwnedCar& car, const ComputedCarStats& stats, const VehicleSetup& setup, VehicleSimState& st);
 
     OwnedCar player_car_;
     OwnedCar opponent_car_;
@@ -236,6 +260,7 @@ private:
     float race_clock_sec_ = 0.0f;
     bool player_won_ = false;
     float post_finish_timer_ = 0.0f;
+    float staged_sec_ = 0.0f;       // both cars in the beams and standing still
 
     VehicleSimState player_state_;
     VehicleSimState opponent_state_;

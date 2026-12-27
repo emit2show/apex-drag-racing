@@ -444,6 +444,7 @@ struct EngineKit {
 
 struct OwnedCar {
     int uid = 1;
+    std::string nickname;         // one-off cars have a name of their own
     std::string car_id;
     std::string engine_id;
 
@@ -557,6 +558,7 @@ struct RivalDef {
     std::string title;
     bool is_boss = false;
     std::string car_id;
+    std::string car_name;         // of a one-off, empty = the name of the model
     std::string engine_swap_id;
     std::string gearbox_id;
     float final_drive = 0.0f;     // 0 = whatever the gearbox brings
@@ -618,6 +620,40 @@ struct GhostRun {
     std::vector<float> pitch_deg;
 };
 
+// Something to win once, for reaching a mark. What is counted has a name in PlayerSaveData::counters
+struct TrophyDef {
+    std::string id;
+    std::string name;
+    std::string text;
+    std::string counter;
+    int value = 1;
+    bool at_most = false;               // reached from above: a reaction time
+    int prize = 0;
+};
+
+// Best run of a class over a distance
+struct ClassRecord {
+    float et_sec = 0.0f;
+    float speed_kmh = 0.0f;
+    std::string car;
+};
+
+// Where the buttons of the race are on a touch screen: moved from their usual place and made larger or smaller
+struct TouchSpot {
+    float dx = 0.0f;
+    float dy = 0.0f;
+    float scale = 1.0f;
+};
+inline constexpr int kTouchButtons = 7;
+
+struct GameSettings {
+    bool music = true;
+    bool vibration = true;
+    bool chutes = true;             // the quickest classes carry a parachute
+    bool manual_staging = false;    // creep into the beams instead of being taken there
+    std::array<TouchSpot, kTouchButtons> touch{};
+};
+
 struct PlayerSaveData {
     bool choosing_starter = false;  // new game: the first car has not been picked yet
     int64_t money = 2500;
@@ -632,6 +668,11 @@ struct PlayerSaveData {
     int pinkslips_lost = 0;
     HudStyle hud_style = HudStyle::ANALOG_CLASSIC;
     bool traction_help = false;     // the driver aid that eases off the throttle when the tyres let go
+    GameSettings settings;
+    std::map<std::string, int> counters;        // what the trophies look at
+    std::set<std::string> trophies;
+    std::map<std::string, ClassRecord> records; // class and distance -> best run
+    std::set<std::string> market_bought;        // used cars that are no longer for sale
     int bracket_round = 0;          // rounds won in a row in the handicap races
     std::set<std::string> defeated_rivals;
     std::vector<OwnedCar> garage;

@@ -92,7 +92,7 @@ OwnedCar BuildShowcaseCar(const GameDatabase& db, const std::string& car_id, int
 
 // The rest of the tour is a list of presses on the gamepad and pictures to take. One letter is one press:
 // A B X Y, U D L R on the d-pad, l r shoulders, z Z triggers, P pause, + and -; "." waits, "~" waits for the end of the race, "@" goes to a tile of the
-// menus and opens it, "w20" waits twenty presses, "%" waits for slow motion, "^" for its end, and anything longer is a picture
+// menus and opens it, "w20" waits twenty presses, "&" waits for the line, "%" waits for slow motion, "^" for its end, and anything longer is a picture
 constexpr const char* kScript[] = {
     ".", "Y", "%", "27a_repeticao_arranque.png", "^", "%", "w6", "27b_repeticao_meta.png", "B", ".", "A", "Z", "Z", ".", "08b_carreira_milha.png", "Y", ".", "08e_carreira_classes.png", "r", "r", "r", ".", ".", ".", ".", "08f_classe_b.png", "l", "l", "l", "A", ".", "01c_garagem_classe.png", "B", "Y", "B",
     // The four pages of the main menu
@@ -125,6 +125,17 @@ constexpr const char* kScript[] = {
     "Y", "%", "26d_repeticao.png", "B", ".", "A", ".", "@HANDICAP", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".", "B",
     // Help
     "@ADVICE", ".", "07e_ajuda_carro.png", "r", ".", "07f_ajuda.png", "r", "r", ".", "07g_ajuda.png", "l", "l", "r", "r", "r", "r", ".", "07h_ajuda.png", "B",
+    // A round of a tournament, with the graph of the run
+    "@CUP", "w6", "30a_torneio.png", "R", "L", "A", "~", ".", "30b_torneio_folha.png", "r", ".", "30c_torneio_grafico.png", "l", "Y", "%", "30e_repeticao_roda.png", "^", "%", "w9", "30f_repeticao_meta.png", "B", ".", "A", ".", ".", "30d_torneio_quadro.png", "B", ".", ".",
+    // The night races, for money
+    "@STREET", "w6", "31a_clandestinas.png", "D", "D", "D", "R", "R", "R", "R", ".", "31b_carro_contra_carro.png", "L", "L", "L", "U", "U", "U", "A", "~", ".", "31c_clandestinas_folha.png", "A", ".", "B", ".", ".",
+    // From a rolling start
+    "@ROLL", "w6", "32a_lancado.png", "R", ".", "A", "w22", "32b_buzinas.png", "w36", "32c_lancado.png", "&", "w9", "32d_paraquedas.png", "~", ".", "32e_lancado_folha.png", "A", ".", "B", ".", ".",
+    "@USED_CARS", "w6", "33a_usados.png", "D", ".", "A", ".", "33b_comprado.png", "B", ".", ".",
+    "@RECORDS", "w6", "34a_trofeus.png", "r", ".", "34b_recordes.png", "r", ".", "A", "R", "A", "D", "A", ".", "34c_codigos.png", "B", "B", "B", "B", ".", ".",
+    "@PHOTO", "w9", "35a_foto_parado.png", "D", "D", "D", "R", "w9", "35b_foto_burnout.png", "R", "w9", "35c_foto_arranque.png", "R", "R", "w9", "35d_foto_nitro.png", "Y", ".", "35e_foto_sem_menus.png", "Y", ".", "A", ".", ".", "35f_foto_guardada.png", "B", ".", ".",
+    // The options, the buttons of the touch screen, and into the beams by hand
+    "@SETTINGS", "w6", "36a_definicoes.png", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
     // Saved games, and out through the menu
     "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
 
@@ -132,7 +143,8 @@ MenuAction TileNamed(const std::string& name) {
     static const std::pair<const char*, MenuAction> names[] = {
         {"@MY_CARS", MenuAction::MY_CARS}, {"@DEALER", MenuAction::DEALER}, {"@UPGRADES", MenuAction::UPGRADES}, {"@MECH", MenuAction::MECH}, {"@AUTO_UPGRADE", MenuAction::AUTO_UPGRADE},
         {"@PAINT", MenuAction::PAINT}, {"@SETUPS", MenuAction::SETUPS}, {"@TUNING", MenuAction::TUNING}, {"@CHALLENGE", MenuAction::CHALLENGE}, {"@DAILY", MenuAction::DAILY},
-        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@QUIT", MenuAction::QUIT}};
+        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
+        {"@RECORDS", MenuAction::RECORDS}, {"@PHOTO", MenuAction::PHOTO}, {"@SETTINGS", MenuAction::SETTINGS}, {"@QUIT", MenuAction::QUIT}};
     for (const auto& [key, action] : names) {
         if (name == key) return action;
     }
@@ -239,7 +251,7 @@ int DragRacingApp::RunSceneryShots(const std::string& out_dir) {
     return 0;
 }
 
-int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
+int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::string& from) {
     if (!initialized_) return 1;
     audio_.SetMasterVolume(0.0f);
 
@@ -302,8 +314,13 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
     size_t script_step = 0;
     int script_wait = 0;
     int tile_presses = 0;
+    if (!from.empty()) {
+        // Straight to a page of the script, to look at it again
+        while (script_step < std::size(kScript) && from != kScript[script_step]) ++script_step;
+        next_stage(TourStage::SCRIPT);
+    }
 
-    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 240) {
+    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 420) {
         InputState in;
         in.using_gamepad = true;
         const char* shot_name = nullptr;
@@ -475,13 +492,14 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
                         // "~" waits for the end of the race
                         const bool racing = step[0] == '~' && (ui_.CurrentScreen() != AppScreen::RACE_ACTIVE || race_session_.Phase() != RacePhase::FINISHED);
                         const bool too_fast = (step[0] == '%' && ui_.RaceSpeed() > 0.6f) || (step[0] == '^' && ui_.RaceSpeed() < 0.9f);
+                        const bool short_of_line = step[0] == '&' && ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !race_session_.Player().finished;
                         const bool counting = step[0] == 'w' && ++script_wait < std::atoi(step + 1);
                         if (step[0] == 'w') {
                             if (!counting) script_wait = 0;
                         } else {
                             shot_name = PressScripted(in, step);
                         }
-                        if (!racing && !too_fast && !counting) ++script_step;
+                        if (!racing && !too_fast && !counting && !short_of_line) ++script_step;
                     }
                 }
                 if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
@@ -542,7 +560,8 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir) {
         ++stage_frames;
     }
 
-    if (save_.garage.size() != 2) {
+    if (!from.empty()) return 0;
+    if (save_.garage.size() != 3) {
         TraceLog(LOG_ERROR, "FAILED: a venda na garagem nao funcionou");
         return 1;
     }

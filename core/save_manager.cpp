@@ -31,6 +31,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     if (cdef == nullptr) return false;
 
     oc = db.CreateStockOwnedCar(*cdef, jc.value("uid", default_uid));
+    oc.nickname = jc.value("nickname", "");
     std::string eid = jc.value("engine_id", cdef->stock_engine_id);
     if (db.FindEngine(eid) != nullptr) oc.engine_id = eid;
 
@@ -185,6 +186,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     nlohmann::json jc;
     jc["uid"] = oc.uid;
     jc["car_id"] = oc.car_id;
+    if (!oc.nickname.empty()) jc["nickname"] = oc.nickname;
     jc["engine_id"] = oc.engine_id;
     jc["intake_id"] = oc.intake_id;
     jc["exhaust_id"] = oc.exhaust_id;
@@ -470,6 +472,30 @@ bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out
         loaded.pinkslips_lost = j.value("pinkslips_lost", 0);
         loaded.traction_help = j.value("traction_help", false);
         loaded.last_career = j.value("last_career", loaded.last_career);
+        if (const auto js = j.find("settings"); js != j.end() && js->is_object()) {
+            GameSettings& s = loaded.settings;
+            s.music = js->value("music", s.music);
+            s.vibration = js->value("vibration", s.vibration);
+            s.chutes = js->value("chutes", s.chutes);
+            s.manual_staging = js->value("manual_staging", s.manual_staging);
+            if (const auto jt = js->find("touch"); jt != js->end() && jt->is_array() && jt->size() == s.touch.size()) {
+                for (size_t i = 0; i < s.touch.size(); ++i) {
+                    s.touch[i] = TouchSpot{jt->at(i).value("dx", 0.0f), jt->at(i).value("dy", 0.0f), std::clamp(jt->at(i).value("scale", 1.0f), 0.6f, 1.6f)};
+                }
+            }
+        }
+        if (const auto js = j.find("counters"); js != j.end() && js->is_object()) {
+            for (const auto& [name, count] : js->items()) loaded.counters[name] = count.get<int>();
+        }
+        if (const auto js = j.find("trophies"); js != j.end() && js->is_array()) {
+            for (const auto& id : *js) loaded.trophies.insert(id.get<std::string>());
+        }
+        if (const auto js = j.find("market_bought"); js != j.end() && js->is_array()) {
+            for (const auto& id : *js) loaded.market_bought.insert(id.get<std::string>());
+        }
+        if (const auto js = j.find("records"); js != j.end() && js->is_object()) {
+            for (const auto& [key, r] : js->items()) loaded.records[key] = ClassRecord{r.value("et", 0.0f), r.value("kmh", 0.0f), r.value("car", std::string())};
+        }
         loaded.daily_done = j.value("daily_done", 0);
         loaded.bracket_round = std::max(0, j.value("bracket_round", 0));
         loaded.hud_style = static_cast<HudStyle>(std::clamp(j.value("hud_style", 0), 0, kHudStyles - 1));
@@ -520,6 +546,14 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["choosing_starter"] = save_data.choosing_starter;
         j["traction_help"] = save_data.traction_help;
         j["last_career"] = save_data.last_career;
+        const GameSettings& s = save_data.settings;
+        j["settings"] = {{"music", s.music}, {"vibration", s.vibration}, {"chutes", s.chutes}, {"manual_staging", s.manual_staging}, {"touch", nlohmann::json::array()}};
+        for (const TouchSpot& t : s.touch) j["settings"]["touch"].push_back({{"dx", t.dx}, {"dy", t.dy}, {"scale", t.scale}});
+        j["counters"] = save_data.counters;
+        j["trophies"] = save_data.trophies;
+        j["market_bought"] = save_data.market_bought;
+        j["records"] = nlohmann::json::object();
+        for (const auto& [key, r] : save_data.records) j["records"][key] = {{"et", r.et_sec}, {"kmh", r.speed_kmh}, {"car", r.car}};
         j["daily_done"] = save_data.daily_done;
         j["bracket_round"] = save_data.bracket_round;
         j["hud_style"] = static_cast<int>(save_data.hud_style);

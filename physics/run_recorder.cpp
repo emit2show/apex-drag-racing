@@ -18,6 +18,8 @@ void MixCar(VehicleSimState& out, const VehicleSimState& next, float k) {
     out.wheel_rotation_rad = Mix(out.wheel_rotation_rad, next.wheel_rotation_rad, k);
     out.wheel_slip_ratio = Mix(out.wheel_slip_ratio, next.wheel_slip_ratio, k);
     out.accel_mps2 = Mix(out.accel_mps2, next.accel_mps2, k);
+    out.chute = Mix(out.chute, next.chute, k);
+    out.brake_glow = Mix(out.brake_glow, next.brake_glow, k);
 }
 
 }  // namespace
@@ -25,7 +27,7 @@ void MixCar(VehicleSimState& out, const VehicleSimState& next, float k) {
 void RunRecorder::Clear() {
     frames_.clear();
     time_ = 0.0f;
-    launch_ = finish_ = -1.0f;
+    launch_ = finish_ = rival_finish_ = -1.0f;
 }
 
 void RunRecorder::Add(const DragRaceSession& session, float dt) {
@@ -36,6 +38,7 @@ void RunRecorder::Add(const DragRaceSession& session, float dt) {
     const VehicleSimState& p = session.Player();
     if (launch_ < 0.0f && p.telemetry.reaction_recorded) launch_ = time_;
     if (finish_ < 0.0f && p.finished) finish_ = time_;
+    if (rival_finish_ < 0.0f && session.HasOpponent() && session.Opponent().finished) rival_finish_ = time_;
 }
 
 size_t RunRecorder::IndexAt(float time) const {

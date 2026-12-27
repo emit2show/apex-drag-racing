@@ -15,12 +15,13 @@ std::string Format(const char* fmt, double a, double b = 0.0) {
 }
 
 // trim: how well the driver holds the tyres at their limit, below 0 = as well as his skill allows
-SimResult RunOnce(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, float trim, float skill) {
+SimResult RunOnce(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, float trim, float skill, float roll_mps = 0.0f) {
     RaceRules rules;
     rules.conditions = conditions;
     rules.steady_rival = true;
     rules.rival_only = true;
     rules.rival_trim = trim;
+    rules.roll_mps = roll_mps;
     DragRaceSession run;
     run.Initialize(db, car, &car, skill, distance_m, rules);
     const VehicleSimState& st = run.Opponent();
@@ -78,6 +79,10 @@ SimResult SimulateRun(const GameDatabase& db, const OwnedCar& car, const RaceCon
 
 float RivalTime(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, float skill) {
     return RunOnce(db, car, conditions, distance_m, -1.0f, skill).et_sec;
+}
+
+float RollTime(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, float skill, float roll_mps) {
+    return RunOnce(db, car, conditions, distance_m, -1.0f, skill, roll_mps).et_sec;
 }
 
 std::string SafeFuel(const GameDatabase& db, const OwnedCar& car, float air_c) {

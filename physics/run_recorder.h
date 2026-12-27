@@ -16,6 +16,9 @@ public:
     size_t IndexAt(float time) const;           // of the last picture taken by then
     RaceFrame At(float time) const;             // the pictures around it, mixed, so slow motion stays smooth
     float LaunchTime() const { return launch_; }
+    float RivalFinishTime() const { return rival_finish_; }
+    size_t Count() const { return frames_.size(); }
+    const RaceFrame& Frame(size_t i) const { return frames_[i].frame; }
     float FinishTime() const { return finish_; }  // of the player, below 0 if he never got there
 
 private:
@@ -27,6 +30,7 @@ private:
     float time_ = 0.0f;
     float launch_ = -1.0f;
     float finish_ = -1.0f;
+    float rival_finish_ = -1.0f;
 };
 
 }  // namespace drag

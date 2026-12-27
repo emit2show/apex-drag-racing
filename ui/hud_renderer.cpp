@@ -236,7 +236,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     DrawRectangleRoundedLinesEx(mode_box, 0.2f, 6, 1.4f, edge);
     if (session.HasOpponent()) {
         DrawTextFit(opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{255, 200, 72, 255});
-        DrawTextFit(is_pink_slips ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
+        DrawTextFit(is_pink_slips || cash_stake < 0 ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge || session.Rules().prize_race ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
                     is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
         DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
@@ -324,7 +324,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         std::snprintf(grip_info, sizeof(grip_info), "Temp Pneu: %.0f°C (Ideal: %.0f°C)  ->  Eficiência Grip: %.0f%%",
                       st.tire_temp_c, stats.optimal_tire_temp_c, grip_mult * 100.0f);
         DrawText(grip_info, static_cast<int>(b_card.x + 22), static_cast<int>(b_card.y + 60), 15, tire_c);
-    } else if (session.Phase() == RacePhase::TREE_COUNTDOWN) {
+    } else if (session.Phase() == RacePhase::TREE_COUNTDOWN && session.Rules().roll_mps <= 0.0f && !(session.Rules().manual_staging && session.TreeLightStep() <= 1)) {
         Rectangle c_card{static_cast<float>(sw / 2 - 260), 74.0f, 520.0f, 66.0f};
         DrawRectangleRounded(c_card, 0.2f, 6, Color{12, 16, 24, 232});
         const float my_wait = session.PlayerDelaySec() - session.OpponentDelaySec();
@@ -339,7 +339,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
                                       : "Segura [SHIFT Embraiagem] + [W] p/ Launch Control; larga no VERDE!";
         DrawText(launch_hint, static_cast<int>(c_card.x + 16), static_cast<int>(c_card.y + 36), 12, Color{200, 215, 235, 255});
     } else if (session.Phase() == RacePhase::RACING) {
-        if (st.telemetry.reaction_recorded && session.RaceClockSec() < 3.2f) {
+        if (st.telemetry.reaction_recorded && session.RaceClockSec() < 3.2f && session.Rules().roll_mps <= 0.0f) {
             Rectangle rt_box{static_cast<float>(sw / 2 - 145), 74.0f, 290.0f, 38.0f};
             Color rtc = st.telemetry.false_start_red_light ? Color{255, 42, 42, 255} : Color{55, 245, 115, 255};
             DrawRectangleRounded(rt_box, 0.25f, 6, Color{12, 16, 24, 225});

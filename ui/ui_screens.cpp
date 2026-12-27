@@ -1,4 +1,5 @@
 #include "ui_screens.h"
+#include "../core/haptics.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "../physics/auto_tune.h"
@@ -1021,7 +1022,7 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     }
 
     // Update personal best records if clean launch!
-    if (player_car != nullptr && !tel.false_start_red_light && race_session.Player().finished) {
+    if (player_car != nullptr && !tel.false_start_red_light && race_session.Player().finished && race_event_ != RaceEvent::ROLL) {
         if (tel.time_quarter_sec > 0.0f &&
             (player_car->best_quarter_sec <= 0.0f || tel.time_quarter_sec < player_car->best_quarter_sec)) {
             player_car->best_quarter_sec = tel.time_quarter_sec;
@@ -1036,6 +1037,8 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         }
         player_car->best_trap_kmh = std::max(player_car->best_trap_kmh, tel.finish_speed_kmh);
     }
+
+    if (SettleEvent(db, save, save_mgr, race_session)) return;
 
     if (active_race_is_bracket_) {
         const int prize = BracketPrize(save);
@@ -1126,7 +1129,7 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     save_mgr.Save(save);
 }
 
-void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent) const {
+void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent) {
     // Engines, tyres and wind follow the live physics of both cars
     const VehicleSimState& pst = session.Player();
     SynthControlParams sp;
@@ -1149,12 +1152,56 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
         sp.speed_mps = pst.speed_mps;
         sp.nitro_active = pst.nitro_firing;
         sp.rain = session.Rules().conditions.weather == Weather::RAIN ? 1.0f : 0.0f;
+        // The stands are by the start and by the finish line
+        const bool night_road = race_event_ == RaceEvent::STREET || race_event_ == RaceEvent::ROLL;
+        const float from_line = std::min(std::abs(pst.position_m), std::abs(pst.position_m - session.TargetDistanceM()));
+        sp.crowd = night_road ? 0.0f : std::clamp(1.0f - from_line / 110.0f, 0.12f, 1.0f);
     }
     audio.SetParams(sp);
 
+    // Lights, gears, the launch and the line, each heard once
+    const int tree = session.TreeLightStep();
+    if (!silent && tree != heard_tree_) {
+        if (session.Rules().roll_mps > 0.0f) {
+            if (tree == 2 || tree == 3 || tree == 5) audio.TriggerTone(Tone::HORN);
+        } else if (tree >= 2 && tree <= 4) {
+            audio.TriggerTone(Tone::READY);
+        } else if (tree == 5) {
+            audio.TriggerTone(Tone::GO);
+        }
+        heard_tree_ = tree;
+    }
+    Haptics& hands = Haptics::Instance();
+    if (!silent && pst.gear != heard_gear_) {
+        // Straight-cut dogs bang in; a road gearbox only thumps
+        const float bang = session.PlayerStats().shift_power_cut < 0.6f ? 1.0f : (session.PlayerStats().shift_duration_sec < 0.16f ? 0.8f : 0.45f);
+        audio.TriggerShift(bang);
+        hands.Pulse(0.35f + 0.5f * bang, 0.10f);
+        heard_gear_ = pst.gear;
+    }
+    if (!silent && !heard_launch_ && pst.telemetry.reaction_recorded && session.Phase() == RacePhase::RACING) {
+        heard_launch_ = true;
+        if (sp.crowd > 0.0f) audio.TriggerCheer(0.55f);
+        hands.Pulse(0.95f, 0.22f);
+    }
+    if (!silent && !heard_finish_ && pst.finished) {
+        heard_finish_ = true;
+        if (sp.crowd > 0.0f) audio.TriggerCheer(!session.HasOpponent() || !session.Opponent().finished ? 1.0f : 0.6f);
+        hands.Pulse(0.6f, 0.30f);
+    }
+    if (!silent) {
+        if (pst.wheel_slip_ratio > 0.12f) hands.Rumble(std::min(0.7f, 0.18f + pst.wheel_slip_ratio * 0.35f));
+        if (pst.rev_limiter_timer > 0.0f) hands.Rumble(0.55f);
+        if (pst.nitro_firing) hands.Rumble(0.42f);
+        if (pst.chute > 0.05f && pst.speed_mps > 25.0f) hands.Rumble(0.5f);
+    }
+
     if (pst.just_backfired) audio.TriggerBackfire(pst.backfire_intensity);
     if (pst.bov_event_strength > 0.7f) audio.TriggerBOV(pst.bov_event_strength);
-    if (pst.just_blew_engine) audio.TriggerEngineExplosion();
+    if (pst.just_blew_engine) {
+        audio.TriggerEngineExplosion();
+        hands.Pulse(1.0f, 0.6f);
+    }
     if (pst.just_blew_tire) {
         audio.TriggerBackfire(1.6f);
         audio.TriggerEngineExplosion();
@@ -1166,7 +1213,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
                                  ParticleSystem& particles, HudRenderer& hud_renderer,
                                  DragRaceSession& race_session, float dt, int sw, int sh) {
     if (show_replay_) {
-        HandleReplay(db, in, audio, car_renderer, track_renderer, particles, dt, sw, sh);
+        HandleReplay(db, save, save_mgr, in, audio, car_renderer, track_renderer, particles, dt, sw, sh);
         return;
     }
     if (show_hud_picker_) {
@@ -1192,6 +1239,15 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         race_paused_ = !race_paused_;
     }
 
+    if (new_run_) {
+        track_renderer.NewRun();
+        new_run_ = false;
+    }
+    if (race_session.CoolingDown() && (in.confirm || in.cancel)) race_session.EndCoolDown();
+    if (race_session.Phase() == RacePhase::RACING && race_session.Player().gear > heard_gear_ && race_session.Player().shift_grade != 0) {
+        ++run_changes_;
+        if (race_session.Player().shift_grade >= 2) ++run_good_changes_;
+    }
     PlayRaceAudio(db, race_session, audio, in.throttle, race_paused_);
     if (!race_paused_) {
         recorder_.Add(race_session, dt);
@@ -1214,10 +1270,13 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     hud_renderer.DrawRaceHud(race_session, race_car_,
                              opp_lbl, save.hud_style, in.using_gamepad, in.using_touch && !in.using_gamepad,
                              active_race_is_career_ && career_pink_slips_,
-                             active_race_is_bracket_ ? BracketPrize(save) : active_race_is_challenge_ ? ChallengePrize(save) : active_rival_.cash_bet, sw, sh);
+                             active_race_is_bracket_ ? BracketPrize(save) : active_race_is_challenge_ ? ChallengePrize(save) : race_event_ == RaceEvent::CUP ? cup_.prize : race_event_ == RaceEvent::ROLL ? roll_.prize : race_event_ == RaceEvent::STREET ? (street_bet_ > 0 ? street_bet_ : -1) : active_rival_.cash_bet, sw, sh);
 
     DrawGhostGap(race_session, sw);
-    if (!race_paused_) DrawCoach(race_session, in, dt, sw);
+    if (!race_paused_) {
+        DrawCoach(race_session, in, dt, sw);
+        DrawStagingHelp(race_session, in, sw);
+    }
 
     if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) {
         auto draw_touch_pad = [](Rectangle r, const char* lbl, bool held, Color accent) {
@@ -1230,16 +1289,16 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             DrawText(lbl, static_cast<int>(r.x + (r.width - tw) * 0.5f),
                      static_cast<int>(r.y + (r.height - fs) * 0.5f), fs, RAYWHITE);
         };
-        draw_touch_pad(RaceTouchLayout::kShiftDown, "CAIXA -", in.shift_down_pressed, Color{110, 155, 235, 255});
+        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_DOWN, save.settings.touch), "CAIXA -", in.shift_down_pressed, Color{110, 155, 235, 255});
         if (race_session.Phase() == RacePhase::BURNOUT) {
-            draw_touch_pad(RaceTouchLayout::kStage, "ALINHAR", in.stage_pressed, Color{245, 190, 45, 255});
+            draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::STAGE, save.settings.touch), "ALINHAR", in.stage_pressed, Color{245, 190, 45, 255});
         }
-        draw_touch_pad(RaceTouchLayout::kBrake, "TRAVÃO", in.brake > 0.2f, Color{235, 65, 65, 255});
-        draw_touch_pad(RaceTouchLayout::kClutch, "EMBRAIAGEM", in.clutch > 0.2f, Color{235, 165, 45, 255});
+        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::BRAKE, save.settings.touch), "TRAVÃO", in.brake > 0.2f, Color{235, 65, 65, 255});
+        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::CLUTCH, save.settings.touch), "EMBRAIAGEM", in.clutch > 0.2f, Color{235, 165, 45, 255});
 
-        draw_touch_pad(RaceTouchLayout::kNitro, "NITRO", in.nitro_held, Color{55, 205, 255, 255});
-        draw_touch_pad(RaceTouchLayout::kShiftUp, "CAIXA +", in.shift_up_pressed, Color{95, 215, 130, 255});
-        draw_touch_pad(RaceTouchLayout::kThrottle, "ACELERADOR", in.throttle > 0.2f, Color{65, 235, 110, 255});
+        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::NITRO, save.settings.touch), "NITRO", in.nitro_held, Color{55, 205, 255, 255});
+        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_UP, save.settings.touch), "CAIXA +", in.shift_up_pressed, Color{95, 215, 130, 255});
+        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::THROTTLE, save.settings.touch), "ACELERADOR", in.throttle > 0.2f, Color{65, 235, 110, 255});
 
         draw_touch_pad(RaceTouchLayout::kHud, "HUD", false, Color{135, 150, 180, 255});
         draw_touch_pad(RaceTouchLayout::kPause, "PAUSA", false, Color{205, 135, 75, 255});
@@ -1276,7 +1335,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         by += 55.0f;
         const bool leave = DrawInteractiveButton(Rectangle{bx, by, bw, 46.0f},
-                                                 active_race_is_career_ ? "Desistir e voltar (perdes a aposta)" : active_race_is_bracket_ ? "Desistir (perdes a inscrição)" : active_race_is_challenge_ ? "Desistir do desafio" : (test_drive_ ? "Voltar ao concessionário" : "Voltar à garagem"),
+                                                 active_race_is_career_ ? "Desistir e voltar (perdes a aposta)" : active_race_is_bracket_ ? "Desistir (perdes a inscrição)" : active_race_is_challenge_ ? "Desistir do desafio" : race_event_ == RaceEvent::CUP ? "Desistir do torneio" : race_event_ == RaceEvent::STREET ? "Desistir (pagas a aposta)" : race_event_ == RaceEvent::ROLL ? "Desistir da corrida" : (test_drive_ ? "Voltar ao concessionário" : "Voltar à garagem"),
                                                  false, Color{165, 45, 48, 255});
         g_pad_menu.End();
         if (pick_hud) {
@@ -1295,15 +1354,25 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             } else if (active_race_is_career_ && career_pink_slips_) {
                 ShowToast("Em Pink Slips tens de terminar a corrida!", Color{255, 90, 165, 255});
                 return;
+            } else if (race_event_ == RaceEvent::STREET && street_bet_ == 0) {
+                ShowToast("Com o carro em jogo tens de ir até ao fim!", Color{255, 90, 165, 255});
+                return;
+            } else if (race_event_ != RaceEvent::NONE) {
+                AbandonEvent(save, save_mgr);
             }
             race_paused_ = false;
-            screen_ = test_drive_ ? AppScreen::DEALERSHIP : active_race_is_challenge_ ? AppScreen::CHALLENGE_SETUP : AppScreen::GARAGE_HUB;
+            screen_ = active_race_is_career_ || active_race_is_bracket_ ? AppScreen::GARAGE_HUB : ScreenAfterRace(save);
         }
     }
 
     // Post-Race Full Telemetry Time Slip Modal!
     if (race_session.Phase() == RacePhase::FINISHED) {
-        SettleRaceOutcome(db, save, save_mgr, race_session);
+        if (!reward_summary_.settled) {
+            SettleRaceOutcome(db, save, save_mgr, race_session);
+            BuildRunGraph(race_session);
+            photo_margin_ = PhotoFinishMargin(race_session);
+            CountRun(db, save, race_session);
+        }
 
         DrawRectangle(0, 0, sw, sh, Color{4, 8, 16, 175});
         Rectangle slip{sw * 0.5f - 340.0f, 50.0f, 680.0f, 628.0f};
@@ -1323,21 +1392,26 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         const TelemetryData& ot = race_session.Opponent().telemetry;
 
         int ty = static_cast<int>(slip.y + 68);
-        DrawText("FOLHA DE TELEMETRIA (TIME SLIP)", static_cast<int>(slip.x + 28), ty, 17, Color{250, 210, 55, 255});
-        if (race_session.HasOpponent()) {
+        const bool pad = in.using_gamepad;
+        if (DrawInteractiveButton(Rectangle{slip.x + 26.0f, slip.y + 62.0f, 130.0f, 30.0f}, pad ? "[L] Folha" : "Folha", slip_page_ == 0, tile::kSteel) || in.tab_prev) slip_page_ = 0;
+        if (DrawInteractiveButton(Rectangle{slip.x + 162.0f, slip.y + 62.0f, 130.0f, 30.0f}, pad ? "[R] Gráfico" : "Gráfico", slip_page_ == 1, tile::kSteel) || in.tab_next) slip_page_ = 1;
+        const bool times = slip_page_ == 0;
+        if (!times) DrawRunGraph(Rectangle{slip.x + 26.0f, slip.y + 104.0f, slip.width - 52.0f, 420.0f}, race_session);
+        if (times && race_session.HasOpponent()) {
             DrawText("TU", static_cast<int>(slip.x + 315), ty, 17, Color{95, 245, 135, 255});
             DrawText("RIVAL", static_cast<int>(slip.x + 495), ty, 17, Color{255, 105, 105, 255});
         }
         ty += 34;
 
         auto slip_row = [&](const char* metric, const std::string& p_val, const std::string& o_val) {
+            if (!times) return;
             DrawLine(static_cast<int>(slip.x + 26), ty - 6, static_cast<int>(slip.x + slip.width - 26), ty - 6, Color{36, 44, 60, 255});
             DrawText(metric, static_cast<int>(slip.x + 28), ty, 16, Color{205, 216, 235, 255});
             DrawText(p_val.c_str(), static_cast<int>(slip.x + 310), ty, 16, RAYWHITE);
             if (race_session.HasOpponent()) {
                 DrawText(o_val.c_str(), static_cast<int>(slip.x + 490), ty, 16, Color{215, 195, 195, 255});
             }
-            ty += 34;
+            ty += 30;
         };
 
         auto fmt_t = [](float v) -> std::string { return v != 0.0f ? std::string(TextFormat("%.3f s", v)) : "--"; };
@@ -1349,6 +1423,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
                  pt.false_start_red_light ? TextFormat("%.3f s (RED!)", pt.reaction_time_sec) : fmt_t(pt.reaction_time_sec),
                  fmt_t(ot.reaction_time_sec));
         slip_row("60 Pés (18.3m)", fmt_t(pt.time_60ft_sec), fmt_t(ot.time_60ft_sec));
+        slip_row("330 Pés (100m)", fmt_t(pt.time_330ft_sec), fmt_t(ot.time_330ft_sec));
         slip_row("1/8 Milha (201m)", fmt_ts(pt.time_eighth_sec, pt.speed_eighth_kmh), fmt_ts(ot.time_eighth_sec, ot.speed_eighth_kmh));
         slip_row("1/4 Milha (402m)", fmt_ts(pt.time_quarter_sec, pt.speed_quarter_kmh), fmt_ts(ot.time_quarter_sec, ot.speed_quarter_kmh));
         if (race_session.TargetDistanceM() > kQuarterMileM + 50.0f) {
@@ -1362,9 +1437,15 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             slip_row("Tempo dito", TextFormat("%.2f s%s", race_session.Rules().player_dial_sec, race_session.PlayerBrokeOut() ? "  (passaste)" : ""),
                      TextFormat("%.2f s%s", race_session.Rules().opponent_dial_sec, race_session.OpponentBrokeOut() ? "  (passou)" : ""));
         }
+        if (race_session.HasOpponent() && race_session.Player().finished && race_session.Opponent().finished && !race_session.Rules().Handicap()) {
+            const float apart = ot.finish_time_sec - pt.finish_time_sec;
+            slip_row("Diferença na meta", TextFormat("%+.3f s  (%.1f m)", apart, std::abs(apart) * std::max(pt.finish_speed_kmh, ot.finish_speed_kmh) / 3.6f), photo_margin_ >= 0.0f ? "PHOTO-FINISH" : "");
+        }
         slip_row("Vel. Ponta / Força G", TextFormat("%.1f km/h  (%.2f G)", pt.peak_speed_kmh, pt.peak_accel_g),
                  TextFormat("%.1f km/h", ot.peak_speed_kmh));
 
+        if (!times) ty = static_cast<int>(slip.y + slip.height - 102.0f);
+        if (!reward_summary_.note.empty()) DrawTextFit(reward_summary_.note, slip.x + 28.0f, static_cast<float>(ty) + 6.0f, 18, slip.width - 56.0f, border_c);
         if (ghost_beaten_ && ghost_gap_ < 0.0f) DrawText(TextFormat("Bateste o teu fantasma por %.3f s. O novo é este.", -ghost_gap_), static_cast<int>(slip.x + 28), ty + 6, 18, Color{96, 236, 136, 255});
         else if (ghost_beaten_) DrawText("Fica guardado como o teu fantasma, para correres contra ele.", static_cast<int>(slip.x + 28), ty + 6, 18, Color{160, 206, 255, 255});
         else if (ghost_gap_ > 0.0f) DrawText(TextFormat("O teu fantasma foi %.3f s mais rápido.", ghost_gap_), static_cast<int>(slip.x + 28), ty + 6, 18, Color{255, 170, 110, 255});
@@ -1409,8 +1490,8 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
 
         const Rectangle tip{slip.x + 22.0f, slip.y + slip.height - 134.0f, slip.width - 44.0f, 58.0f};
-        DrawRectangleRec(tip, Color{24, 34, 52, 250});
-        DrawTextWrapped("Dica: " + AdviseRun(race_session), Rectangle{tip.x + 14.0f, tip.y + 8.0f, tip.width - 28.0f, tip.height - 12.0f}, 16, Color{255, 220, 120, 255});
+        if (times) DrawRectangleRec(tip, Color{24, 34, 52, 250});
+        if (times) DrawTextWrapped("Dica: " + AdviseRun(race_session), Rectangle{tip.x + 14.0f, tip.y + 8.0f, tip.width - 28.0f, tip.height - 12.0f}, 16, Color{255, 220, 120, 255});
 
         const float by = slip.y + slip.height - 64.0f;
         if (!race_session.HasOpponent()) {
@@ -1433,11 +1514,10 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             return;
         }
         const std::string back = std::string(in.using_gamepad ? "[A] " : "") +
-                                 (test_drive_ ? "Voltar ao concessionário" : (active_race_is_career_ ? (reward_summary_.player_won ? "Próximo rival" : "Voltar aos rivais") : active_race_is_bracket_ ? "Voltar às inscrições" : active_race_is_challenge_ ? "Voltar aos desafios" : "Voltar à garagem"));
+                                 (test_drive_ ? "Voltar ao concessionário" : (active_race_is_career_ ? (reward_summary_.player_won ? "Próximo rival" : "Voltar aos rivais") : active_race_is_bracket_ ? "Voltar às inscrições" : active_race_is_challenge_ ? "Voltar aos desafios" : race_event_ == RaceEvent::CUP ? "Voltar ao quadro" : race_event_ != RaceEvent::NONE ? "Continuar" : "Voltar à garagem"));
         if (DrawInteractiveButton(Rectangle{slip.x + 350.0f, by, 300.0f, 48.0f}, back.c_str(), true, Color{42, 175, 92, 255}) || in.confirm || in.cancel) {
             audio.TriggerUiClick();
-            if (test_drive_ || save.garage.empty()) screen_ = AppScreen::DEALERSHIP;
-            else screen_ = active_race_is_career_ ? AppScreen::CAREER_SELECT : active_race_is_bracket_ ? AppScreen::FREE_RUN_SETUP : active_race_is_challenge_ ? AppScreen::CHALLENGE_SETUP : AppScreen::GARAGE_HUB;
+            screen_ = ScreenAfterRace(save);
         }
     }
 }
@@ -1509,14 +1589,48 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
         case AppScreen::HELP:
             HandleHelp(db, save, input, audio, track_renderer, screen_w, screen_h);
             break;
+        case AppScreen::CUP:
+            HandleCup(db, save, save_mgr, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            break;
+        case AppScreen::STREET:
+            HandleStreet(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            break;
+        case AppScreen::ROLL:
+            HandleRoll(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            break;
+        case AppScreen::USED_CARS:
+            HandleUsedCars(db, save, save_mgr, input, audio, car_renderer, track_renderer, dt, screen_w, screen_h);
+            break;
+        case AppScreen::RECORDS:
+            HandleRecords(db, save, save_mgr, input, audio, track_renderer, screen_w, screen_h);
+            break;
+        case AppScreen::PHOTO:
+            HandlePhoto(db, save, save_mgr, input, audio, car_renderer, track_renderer, particles, dt, screen_w, screen_h);
+            break;
+        case AppScreen::SETTINGS:
+            HandleSettings(db, save, save_mgr, input, audio, track_renderer, dt, screen_w, screen_h);
+            break;
         case AppScreen::RACE_ACTIVE:
             HandleActiveRace(db, save, save_mgr, input, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, screen_w, screen_h);
             break;
     }
 
+    // Music between races, quieter while somebody revs an engine
+    const bool racing = screen_ == AppScreen::RACE_ACTIVE;
+    const bool quiet = screen_ == AppScreen::DYNO_ROOM || input.throttle > 0.1f;
+    audio.SetMusic(save.settings.music && !racing ? (quiet ? 0.12f : 0.50f) : 0.0f);
+    Haptics::Instance().SetEnabled(save.settings.vibration);
+    Haptics::Instance().Update(dt);
+
+    DrawCurtain(dt, screen_w, screen_h);
+    if (!racing || reward_summary_.settled) {
+        CheckTrophies(db, save, save_mgr);
+        DrawTrophyBanner(dt, screen_w);
+    }
+
     if (toast_timer_ > 0.0f && !toast_text_.empty()) {
         int tw = MeasureText(toast_text_.c_str(), 17);
-        Rectangle tr{screen_w * 0.5f - (tw + 36) * 0.5f, screen_ == AppScreen::RACE_ACTIVE ? 70.0f : 9.0f, static_cast<float>(tw + 36), 36.0f};
+        Rectangle tr{screen_w * 0.5f - (tw + 36) * 0.5f, screen_ == AppScreen::RACE_ACTIVE ? 70.0f : (banner_sec_ > 0.0f ? 64.0f : 9.0f), static_cast<float>(tw + 36), 36.0f};
         DrawRectangleRec(tr, Color{10, 14, 22, 240});
         DrawRectangleLinesEx(tr, 2.0f, toast_color_);
         DrawText(toast_text_.c_str(), static_cast<int>(tr.x + 18), static_cast<int>(tr.y + 10), 17, toast_color_);

@@ -45,6 +45,9 @@ public:
         return nullptr;
     }
     const std::vector<HelpSection>& Help() const { return help_; }
+    const std::vector<TrophyDef>& Trophies() const { return trophies_; }
+    // Drivers of the night races, each with a car that is not for sale anywhere
+    const std::vector<RivalDef>& StreetRivals() const { return street_rivals_; }
     const std::vector<TrackPlace>& Places() const { return places_; }
     // Weather of a race: the same number always gives the same day
     RaceConditions RollConditions(uint32_t day) const;
@@ -99,6 +102,8 @@ private:
     std::vector<FuelDef> fuels_;
     std::vector<TrackPlace> places_;
     std::vector<HelpSection> help_;
+    std::vector<TrophyDef> trophies_;
+    std::vector<RivalDef> street_rivals_;
     VinylCatalog vinyls_;
     std::vector<NamedColor> palette_;
     WheelArtSheet wheel_art_;
