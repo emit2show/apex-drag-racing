@@ -94,7 +94,7 @@ void DragRacingApp::Run() {
         float frame_dt = std::clamp(GetFrameTime(), 0.0001f, 0.10f);
 
         input_mgr_.SetRaceTouchActive(ui_.CurrentScreen() == AppScreen::RACE_ACTIVE &&
-                                      !ui_.IsRacePaused() &&
+                                      !ui_.IsRacePaused() && !ui_.ShowsReplay() &&
                                       race_session_.Phase() != RacePhase::FINISHED);
         input_mgr_.Poll(frame_dt);
         const InputState& in = input_mgr_.State();
@@ -104,7 +104,7 @@ void DragRacingApp::Run() {
         if (in.shift_down_pressed) pending_shift_down_ = true;
 
         // Fixed-timestep physics accumulator (120 Hz deterministic simulation, 60 FPS rendering)
-        physics_accumulator_ += static_cast<double>(frame_dt);
+        physics_accumulator_ += static_cast<double>(frame_dt * ui_.RaceSpeed());
         int safety_steps = 0;
         while (physics_accumulator_ >= static_cast<double>(DragRaceSession::kFixedDt) && safety_steps < 12) {
             if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {

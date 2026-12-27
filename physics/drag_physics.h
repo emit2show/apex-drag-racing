@@ -121,11 +121,21 @@ struct VehicleSimState {
     TelemetryData telemetry;
 };
 
+// Everything of a race that shows at one moment
+struct RaceFrame {
+    VehicleSimState player;
+    VehicleSimState opponent;
+    RacePhase phase = RacePhase::RACING;
+    int tree_step = 0;
+    float clock_sec = 0.0f;
+};
+
 // Rules of a race besides the distance
 struct RaceRules {
     RaceConditions conditions;
     bool traction_help = false;     // eases off the throttle for the player when the tyres let go
     bool challenge = false;         // the player drives a borrowed car: there is a prize, but nothing to lose
+    bool coached = false;           // the guided race waits for the player before each step
     bool rival_only = false;        // simulations: the player's lane stays empty
     float rival_trim = -1.0f;       // simulations: how well the driver holds the tyres at their limit, below 0 = by skill
     bool steady_rival = false;      // the rival never makes a mistake (tables and simulations)
@@ -148,6 +158,9 @@ public:
 
     // Fixed-timestep advance (called inside accumulator loop)
     void StepFixed(const GameDatabase& db, const VehicleControlInput& player_input);
+
+    RaceFrame Frame() const { return RaceFrame{player_state_, opponent_state_, phase_, tree_step_, race_clock_sec_}; }
+    void ShowFrame(const RaceFrame& f);  // for the replay
 
     // Bangs and pops stay marked until the screen has shown them: several steps can run in one frame
     void ClearEvents() {

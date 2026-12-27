@@ -272,7 +272,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     // ---- Tabs ------------------------------------------------------------------------------------------------------
     constexpr int kTabs = 4;
     const char* const names[kTabs] = {"COMPRAR E VENDER", "GARAGEM", "LET'S RACE", "OPÇÕES"};
-    const bool window = show_ota_modal_;
+    const bool window = show_ota_modal_ || offer_guided_;
     int want = home_tab_;
     if (!window && in.tab_prev) want = (home_tab_ + kTabs - 1) % kTabs;
     if (!window && in.tab_next) want = (home_tab_ + 1) % kTabs;
@@ -407,7 +407,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         DoAction(MenuAction::UPDATES, db, save, save_mgr, dyno_sim, quit_req);
     }
 
-    if (window) DrawUpdateModal(in, audio, sw, sh, quit_req);
+    if (show_ota_modal_) DrawUpdateModal(in, audio, sw, sh, quit_req);
     else if (in.y_pressed) DoAction(MenuAction::UPDATES, db, save, save_mgr, dyno_sim, quit_req);
     else if (in.x_pressed) DoAction(MenuAction::SETUPS, db, save, save_mgr, dyno_sim, quit_req);
     else DoAction(static_cast<MenuAction>(action), db, save, save_mgr, dyno_sim, quit_req);

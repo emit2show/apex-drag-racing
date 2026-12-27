@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -336,6 +337,41 @@ std::string InSaveFolder(const std::string& name) {
 
 std::string SaveManager::SlotPath(int slot) { return InSaveFolder(slot == 0 ? std::string("save.json") : "save_" + std::to_string(slot + 1) + ".json"); }
 
+std::string SaveManager::GhostPath(int slot) { return InSaveFolder("fantasmas_" + std::to_string(slot + 1) + ".json"); }
+
+std::vector<GhostRun> SaveManager::LoadGhosts(const GameDatabase& db) const {
+    std::vector<GhostRun> out;
+    std::string text;
+    if (!ReadText(GhostPath(slot_), text) || text.empty()) return out;
+    try {
+        for (const auto& jg : nlohmann::json::parse(text)) {
+            GhostRun g;
+            if (!CarFromJson(db, jg.at("car"), jg.at("uid").get<int>(), g.car)) continue;
+            g.car.uid = jg.at("uid").get<int>();
+            g.distance_m = jg.at("distance").get<float>();
+            g.et_sec = jg.at("et").get<float>();
+            for (const auto& v : jg.at("cm")) g.position_m.push_back(static_cast<float>(v.get<int>()) * 0.01f);
+            for (const auto& v : jg.at("pitch")) g.pitch_deg.push_back(static_cast<float>(v.get<int>()) * 0.1f);
+            if (g.position_m.size() >= 10 && g.pitch_deg.size() == g.position_m.size()) out.push_back(std::move(g));
+        }
+    } catch (...) {
+        out.clear();   // a broken file only costs the ghosts
+    }
+    return out;
+}
+
+bool SaveManager::SaveGhosts(const std::vector<GhostRun>& ghosts) const {
+    nlohmann::json j = nlohmann::json::array();
+    for (const GhostRun& g : ghosts) {
+        nlohmann::json cm = nlohmann::json::array();
+        nlohmann::json pitch = nlohmann::json::array();
+        for (float v : g.position_m) cm.push_back(static_cast<int>(std::lround(v * 100.0f)));
+        for (float v : g.pitch_deg) pitch.push_back(static_cast<int>(std::lround(v * 10.0f)));
+        j.push_back({{"uid", g.car.uid}, {"distance", g.distance_m}, {"et", g.et_sec}, {"car", CarToJson(g.car)}, {"cm", std::move(cm)}, {"pitch", std::move(pitch)}});
+    }
+    return WriteText(GhostPath(slot_), j.dump());
+}
+
 void SaveManager::SelectSlot(int slot) {
     slot_ = std::clamp(slot, 0, kSlots - 1);
     WriteText(InSaveFolder("slot.txt"), std::to_string(slot_));
@@ -347,6 +383,8 @@ bool SaveManager::HasGame(int slot) const {
 }
 
 void SaveManager::DeleteSlot(int slot) const {
+    std::string ghosts;
+    if (ReadText(GhostPath(slot), ghosts)) WriteText(GhostPath(slot), "");
 #ifdef __ANDROID__
     WriteText(SlotPath(slot), "");
 #else
@@ -382,6 +420,7 @@ void SaveManager::StartNewGame(const GameDatabase& db, const StarterDef& starter
     out_save.next_uid = 2;
     out_save.active_car_uid = 1;
     out_save.garage.push_back(db.CreateStockOwnedCar(*def, 1));
+    SaveGhosts({});
 }
 
 void SaveManager::EnsurePlayableState(const GameDatabase& db, PlayerSaveData& save_data) const {

@@ -609,6 +609,15 @@ struct SavedSetup {
     OwnedCar car;
 };
 
+// The best run of a car over a distance, kept to race against
+struct GhostRun {
+    OwnedCar car;                       // as it was that day
+    float distance_m = 0.0f;
+    float et_sec = 0.0f;
+    std::vector<float> position_m;      // 20 times a second since the car left the line
+    std::vector<float> pitch_deg;
+};
+
 struct PlayerSaveData {
     bool choosing_starter = false;  // new game: the first car has not been picked yet
     int64_t money = 2500;

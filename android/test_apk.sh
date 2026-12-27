@@ -35,12 +35,15 @@ for _ in $(seq 1 60); do
 done
 sleep 8
 adb shell wm size
+# The Chrome of the emulator crashes by itself on some computers and its warning covers the game
+adb shell pm disable-user --user 0 com.android.chrome
 adb install -r drag_racing.apk
 adb logcat -c
 
 open_game
 sleep 20; shot carro_inicial; alive arranque
-tap 640 683; sleep 4; shot garagem
+tap 640 683; sleep 4; shot oferta_guiada
+tap 816 432; sleep 2; shot garagem
 tap 755 83; sleep 2; shot lets_race
 tap 574 384; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista
@@ -73,6 +76,13 @@ page 800 623 desafio_pista
 tap 1211 75; sleep 2; shot desafio_pausa
 adb shell input keyevent KEYCODE_BACK; sleep 2
 alive desafio
+adb shell am force-stop $APP; sleep 1
+open_game; sleep 10
+tap 755 83; sleep 2
+page 162 520 pista_livre
+tap 1110 555; sleep 4; shot guiada
+hold 1190 398 9000 & sleep 5; shot guiada_2; wait $!
+alive guiada
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10
 tap 283 83; sleep 2; shot comprar

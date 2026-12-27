@@ -7,6 +7,13 @@
 
 namespace drag {
 
+// The best run of the player, racing in the other lane
+struct GhostView {
+    const OwnedCar* car = nullptr;   // nullptr = nobody
+    float position_m = 0.0f;
+    float pitch_deg = 0.0f;
+};
+
 class TrackRenderer {
 public:
     ~TrackRenderer();
@@ -20,6 +27,14 @@ public:
                             float dt,
                             int screen_w,
                             int screen_h);
+
+    void SetGhost(const GhostView& ghost) { ghost_ = ghost; }
+    // Camera on a tripod by the track, for the finish of the replay
+    void HoldCamera(float world_m) {
+        held_ = true;
+        held_m_ = world_m;
+    }
+    void FollowCar() { held_ = false; }
 
     // The scenery of a race as a picture, for the menus
     static void DrawPostcard(CarRenderer& car_renderer, const RaceConditions& day, Rectangle box, bool may_load);
@@ -71,6 +86,10 @@ private:
     Texture2D asphalt_streak_{};
 
     Look look_;
+    GhostView ghost_;
+    RenderTexture2D ghost_picture_{};
+    bool held_ = false;
+    float held_m_ = 0.0f;
     float zoom_ = 1.0f;
     float lead_ = 0.0f;
     float shake_ = 0.0f;

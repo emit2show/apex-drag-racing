@@ -301,7 +301,9 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     }
 
     // Phase-specific center banners (Burnout Guide, Christmas Tree RT, Overheat, Engine Blown)
-    if (session.Phase() == RacePhase::BURNOUT) {
+    if (session.Rules().coached) {
+        // The lesson says what to do instead
+    } else if (session.Phase() == RacePhase::BURNOUT) {
         Rectangle b_card{static_cast<float>(sw / 2 - 290), 74.0f, 580.0f, 92.0f};
         DrawRectangleRounded(b_card, 0.18f, 6, Color{12, 16, 24, 232});
         DrawRectangleRoundedLinesEx(b_card, 0.18f, 6, 2.0f, tire_c);
