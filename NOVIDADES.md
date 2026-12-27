@@ -1,3 +1,8 @@
+**Novo na V0.4.1**
+
+- Android: o jogo descarrega e instala as versões novas sozinho, em Opções > Atualizações, e avisa quando há uma
+- Android: as versões passam a ter sempre a mesma assinatura. Se instalaste um apk antigo do GitHub, tens de o desinstalar uma última vez
+
 **Novo na V0.4**
 
 - Fantasma: na Pista Livre, o teu melhor tempo de cada carro e distância fica guardado e corre ao teu lado, com a diferença ao centésimo

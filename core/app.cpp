@@ -85,7 +85,7 @@ bool DragRacingApp::Initialize() {
 void DragRacingApp::Run() {
     if (!initialized_) return;
 
-#ifdef __SWITCH__
+#if defined(__SWITCH__) || defined(__ANDROID__)
     OtaUpdater::Instance().StartCheck(true);
 #endif
 
@@ -97,6 +97,9 @@ void DragRacingApp::Run() {
                                       !ui_.IsRacePaused() && !ui_.ShowsReplay() &&
                                       race_session_.Phase() != RacePhase::FINISHED);
         input_mgr_.Poll(frame_dt);
+#ifdef __ANDROID__
+        OtaUpdater::Instance().PollDownload();
+#endif
         const InputState& in = input_mgr_.State();
 
         // Latch edge-triggered shift commands so fixed-timestep physics never drops or double-fires a shift

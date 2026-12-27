@@ -90,7 +90,13 @@ cp "$ROOT_DIR/icon.jpg" "$WORK_DIR/res/drawable/icon.jpg"
 rm -rf "$WORK_DIR/assets/data"
 cp -r "$ROOT_DIR/data" "$WORK_DIR/assets/"
 "$BUILD_TOOLS/aapt2$EXE" compile --dir "$WORK_DIR/res" -o "$WORK_DIR/compiled_res/res.zip"
+# Android refuses an update with a lower number than the installed one: V1.2.3 is 10203
+VERSION="$(sed -n 's/.*kAppVersion = "V\(.*\)";.*/\1/p' "$ROOT_DIR/core/ota_updater.h" | tr -d '\r')"
+IFS=. read -r V_MAJOR V_MINOR V_PATCH <<< "$VERSION"
+VERSION_CODE=$((V_MAJOR * 10000 + V_MINOR * 100 + ${V_PATCH:-0}))
+echo "Versão $VERSION ($VERSION_CODE)"
 "$BUILD_TOOLS/aapt2$EXE" link \
+    --version-code "$VERSION_CODE" --version-name "$VERSION" \
     -I "$PLATFORM_JAR" \
     --manifest "$ROOT_DIR/android/AndroidManifest.xml" \
     -o "$WORK_DIR/unaligned.apk" \

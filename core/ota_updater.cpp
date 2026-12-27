@@ -19,6 +19,7 @@
 #ifdef __ANDROID__
 #include <android_native_app_glue.h>
 #include <jni.h>
+#include <thread>
 extern "C" struct android_app* GetAndroidApp(void);
 #endif
 
@@ -33,12 +34,12 @@ std::array<int, 3> ParseVersion(const std::string& tag) {
     return v;
 }
 
-// First lines of the release description, without Markdown marks
+// What is new in the first version of the release description, without Markdown marks: as much as fits in the window
 std::string SummarizeNotes(const std::string& body) {
     std::string out;
-    int lines = 0;
+    constexpr size_t kMaxLength = 420;
     size_t pos = 0;
-    while (pos < body.size() && lines < 5) {
+    while (pos < body.size()) {
         size_t end = body.find('\n', pos);
         if (end == std::string::npos) end = body.size();
         std::string line = body.substr(pos, end - pos);
@@ -47,9 +48,13 @@ std::string SummarizeNotes(const std::string& body) {
         const size_t first = line.find_first_not_of(' ');
         if (first == std::string::npos) continue;
         line.erase(0, first);
+        if (line[0] != '-') {
+            if (out.empty()) continue;
+            break;  // the title of an older version
+        }
+        if (!out.empty() && out.size() + line.size() > kMaxLength) break;
         if (!out.empty()) out += '\n';
         out += line;
-        ++lines;
     }
     return out;
 }
@@ -208,6 +213,53 @@ std::string DescribeCurlError(CURLcode res) {
 }
 #endif
 
+#ifdef __ANDROID__
+constexpr const char* kApkMime = "application/vnd.android.package-archive";
+constexpr const char* kApkName = "apex_update.apk";
+
+// Kept from the main thread, because the checking thread can outlive the android_app of a closed game
+JavaVM* g_vm = nullptr;
+
+// Java calls of one block: attaches the thread, frees every local reference at the end and never leaves an exception behind
+class JniScope {
+public:
+    JniScope() {
+        if (g_vm == nullptr) return;
+        if (g_vm->GetEnv(reinterpret_cast<void**>(&env_), JNI_VERSION_1_6) != JNI_OK) attached_ = g_vm->AttachCurrentThread(&env_, nullptr) == JNI_OK;
+        if (env_ != nullptr) env_->PushLocalFrame(48);
+    }
+    ~JniScope() {
+        if (env_ == nullptr) return;
+        Failed();
+        env_->PopLocalFrame(nullptr);
+        if (attached_) g_vm->DetachCurrentThread();
+    }
+    JniScope(const JniScope&) = delete;
+    JniScope& operator=(const JniScope&) = delete;
+
+    bool Ok() const { return env_ != nullptr; }
+    JNIEnv* operator->() const { return env_; }
+
+    // True when the last call threw
+    bool Failed() const {
+        if (!env_->ExceptionCheck()) return false;
+        env_->ExceptionClear();
+        return true;
+    }
+    jmethodID Method(const char* cls, const char* name, const char* signature) const { return env_->GetMethodID(env_->FindClass(cls), name, signature); }
+    jstring Text(const std::string& s) const { return env_->NewStringUTF(s.c_str()); }
+
+    jobject DownloadManager(jobject activity) const {
+        jobject dm = env_->CallObjectMethod(activity, Method("android/content/Context", "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"), Text("download"));
+        return Failed() ? nullptr : dm;
+    }
+
+private:
+    JNIEnv* env_ = nullptr;
+    bool attached_ = false;
+};
+#endif
+
 }  // namespace
 
 OtaUpdater& OtaUpdater::Instance() {
@@ -227,6 +279,10 @@ void OtaUpdater::SetExecutablePath(const char* argv0) {
 void OtaUpdater::LoadConfig() {
     std::string text;
 #ifdef __ANDROID__
+    const ANativeActivity* activity = GetAndroidApp()->activity;
+    g_vm = activity->vm;
+    // The build that was installed last time is of no more use
+    if (activity->externalDataPath != nullptr && Status().phase == UpdatePhase::IDLE) std::remove((std::string(activity->externalDataPath) + "/" + kApkName).c_str());
     char* txt = LoadFileText("updater.json");
     if (txt != nullptr) {
         text = txt;
@@ -307,13 +363,8 @@ bool OtaUpdater::HttpGet(const std::string& url,
     return true;
 
 #elif defined(__ANDROID__)
-    struct android_app* app = GetAndroidApp();
-    if (app == nullptr || app->activity == nullptr || app->activity->vm == nullptr) {
-        out_err = "Contexto Android indisponível.";
-        return false;
-    }
     JNIEnv* env = nullptr;
-    JavaVM* vm = app->activity->vm;
+    JavaVM* vm = g_vm;
     bool attached = false;
     if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
         if (vm->AttachCurrentThread(&env, nullptr) == JNI_OK) attached = true;
@@ -580,6 +631,128 @@ void OtaUpdater::ApplyPendingUpdate() {
     }
 }
 
+bool OtaUpdater::Install() {
+    relaunch_ = true;
+    return true;
+}
+
+#elif defined(__ANDROID__)
+
+void OtaUpdater::RunDownload() {
+    std::string url;
+    std::string tag;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        url = asset_url_;
+        tag = status_.latest;
+        status_.message.clear();
+    }
+    const ANativeActivity* activity = GetAndroidApp()->activity;
+    if (activity->externalDataPath != nullptr) std::remove((std::string(activity->externalDataPath) + "/" + kApkName).c_str());
+
+    const JniScope jni;
+    jobject dm = jni.Ok() ? jni.DownloadManager(activity->clazz) : nullptr;
+    if (dm == nullptr) {
+        Fail("O gestor de transferências do telemóvel não respondeu.", false);
+        return;
+    }
+    const char* const request_class = "android/app/DownloadManager$Request";
+    jclass uri_class = jni->FindClass("android/net/Uri");
+    jobject uri = jni->CallStaticObjectMethod(uri_class, jni->GetStaticMethodID(uri_class, "parse", "(Ljava/lang/String;)Landroid/net/Uri;"), jni.Text(url));
+    jobject request = jni->NewObject(jni->FindClass(request_class), jni.Method(request_class, "<init>", "(Landroid/net/Uri;)V"), uri);
+    if (jni.Failed() || request == nullptr) {
+        Fail("O endereço da versão nova não é válido.", false);
+        return;
+    }
+    jni->CallObjectMethod(request, jni.Method(request_class, "setTitle", "(Ljava/lang/CharSequence;)Landroid/app/DownloadManager$Request;"), jni.Text("Apex Drag Racing " + tag));
+    jni->CallObjectMethod(request, jni.Method(request_class, "setMimeType", "(Ljava/lang/String;)Landroid/app/DownloadManager$Request;"), jni.Text(kApkMime));
+    if (!github_token_.empty()) {
+        const jmethodID header = jni.Method(request_class, "addRequestHeader", "(Ljava/lang/String;Ljava/lang/String;)Landroid/app/DownloadManager$Request;");
+        jni->CallObjectMethod(request, header, jni.Text("Accept"), jni.Text("application/octet-stream"));
+        jni->CallObjectMethod(request, header, jni.Text("Authorization"), jni.Text("Bearer " + github_token_));
+    }
+    jni->CallObjectMethod(request, jni.Method(request_class, "setDestinationInExternalFilesDir", "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/app/DownloadManager$Request;"),
+                          activity->clazz, static_cast<jstring>(nullptr), jni.Text(kApkName));
+    if (jni.Failed()) {
+        Fail("Não consigo escrever na memória do telemóvel.", false);
+        return;
+    }
+    download_id_ = jni->CallLongMethod(dm, jni.Method("android/app/DownloadManager", "enqueue", "(Landroid/app/DownloadManager$Request;)J"), request);
+    if (jni.Failed()) Fail("Não consegui iniciar a transferência.", false);
+}
+
+void OtaUpdater::PollDownload() {
+    const UpdateStatus now = Status();
+    if (now.phase != UpdatePhase::DOWNLOADING || GetTime() < next_poll_) return;
+    next_poll_ = GetTime() + 0.25;
+
+    const JniScope jni;
+    jobject dm = jni.Ok() ? jni.DownloadManager(GetAndroidApp()->activity->clazz) : nullptr;
+    if (dm == nullptr) return;
+    const char* const query_class = "android/app/DownloadManager$Query";
+    const char* const cursor_class = "android/database/Cursor";
+    jobject query = jni->NewObject(jni->FindClass(query_class), jni.Method(query_class, "<init>", "()V"));
+    jlongArray ids = jni->NewLongArray(1);
+    const jlong id = download_id_;
+    jni->SetLongArrayRegion(ids, 0, 1, &id);
+    jni->CallObjectMethod(query, jni.Method(query_class, "setFilterById", "([J)Landroid/app/DownloadManager$Query;"), ids);
+    jobject cursor = jni->CallObjectMethod(dm, jni.Method("android/app/DownloadManager", "query", "(Landroid/app/DownloadManager$Query;)Landroid/database/Cursor;"), query);
+    if (jni.Failed() || cursor == nullptr) return;
+
+    const bool found = jni->CallBooleanMethod(cursor, jni.Method(cursor_class, "moveToFirst", "()Z")) == JNI_TRUE;
+    const auto column = [&](const char* name) -> int64_t {
+        const jint index = jni->CallIntMethod(cursor, jni.Method(cursor_class, "getColumnIndex", "(Ljava/lang/String;)I"), jni.Text(name));
+        return index < 0 ? 0 : jni->CallLongMethod(cursor, jni.Method(cursor_class, "getLong", "(I)J"), index);
+    };
+    const int64_t state = found ? column("status") : 0;
+    const int64_t reason = found ? column("reason") : 0;
+    const int64_t done = found ? column("bytes_so_far") : 0;
+    jni->CallVoidMethod(cursor, jni.Method(cursor_class, "close", "()V"));
+    if (jni.Failed()) return;
+
+    // Values of DownloadManager.STATUS_* and ERROR_*
+    constexpr int64_t kPaused = 4;
+    constexpr int64_t kSuccessful = 8;
+    constexpr int64_t kFailed = 16;
+    constexpr int64_t kNoSpace = 1006;
+    if (!found) {
+        Fail("A transferência foi cancelada.", false);
+    } else if (state == kFailed) {
+        Fail(reason == kNoSpace ? "Não há espaço livre no telemóvel." : "A transferência falhou. Confirma a internet e tenta outra vez.", false);
+    } else if (state == kSuccessful && now.bytes_total > 0 && done != now.bytes_total) {
+        Fail("O ficheiro chegou incompleto. Tenta outra vez.", false);
+    } else {
+        std::lock_guard<std::mutex> lock(mutex_);
+        status_.bytes_done = done;
+        status_.message = state == kPaused ? "À espera da internet..." : "";
+        if (state == kSuccessful) status_.phase = UpdatePhase::READY;
+    }
+}
+
+bool OtaUpdater::Install() {
+    jobject activity = GetAndroidApp()->activity->clazz;
+    const JniScope jni;
+    jobject dm = jni.Ok() ? jni.DownloadManager(activity) : nullptr;
+    jobject uri = dm != nullptr ? jni->CallObjectMethod(dm, jni.Method("android/app/DownloadManager", "getUriForDownloadedFile", "(J)Landroid/net/Uri;"), static_cast<jlong>(download_id_)) : nullptr;
+    if (uri == nullptr) {
+        Fail("O ficheiro já não está no telemóvel. Tenta outra vez.", false);
+        return false;
+    }
+    constexpr jint kGrantRead = 0x00000001;
+    constexpr jint kNewTask = 0x10000000;
+    const char* const intent_class = "android/content/Intent";
+    jobject intent = jni->NewObject(jni->FindClass(intent_class), jni.Method(intent_class, "<init>", "(Ljava/lang/String;)V"), jni.Text("android.intent.action.VIEW"));
+    jni->CallObjectMethod(intent, jni.Method(intent_class, "setDataAndType", "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;"), uri, jni.Text(kApkMime));
+    jni->CallObjectMethod(intent, jni.Method(intent_class, "addFlags", "(I)Landroid/content/Intent;"), kGrantRead | kNewTask);
+    jni->CallVoidMethod(activity, jni.Method("android/content/Context", "startActivity", "(Landroid/content/Intent;)V"), intent);
+    if (jni.Failed()) Fail("O telemóvel não deixou abrir o instalador.", false);
+    return false;
+}
+
+void OtaUpdater::Finish() {}
+
+void OtaUpdater::ApplyPendingUpdate() {}
+
 #else
 
 void OtaUpdater::RunDownload() {
@@ -591,6 +764,8 @@ void OtaUpdater::RunDownload() {
     }
     OpenURL(url.c_str());
 }
+
+bool OtaUpdater::Install() { return false; }
 
 void OtaUpdater::Finish() {}
 
@@ -607,6 +782,9 @@ void OtaUpdater::StartCheck(bool silent) {
     }
 #ifdef __SWITCH__
     Launch(CheckThread, silent ? this : nullptr);
+#elif defined(__ANDROID__)
+    // The updater lives as long as the process, so nobody has to wait for this thread
+    std::thread([this, silent] { RunCheck(silent); }).detach();
 #else
     RunCheck(silent);
 #endif

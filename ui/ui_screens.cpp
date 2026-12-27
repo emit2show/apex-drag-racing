@@ -181,13 +181,18 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
             break;
         case UpdatePhase::DOWNLOADING:
             title = TextFormat("A descarregar %s...", st.latest.c_str());
-            detail = "Podes fechar esta janela e continuar a jogar.";
+            detail = st.message.empty() ? "Podes fechar esta janela e continuar a jogar." : st.message;
             break;
         case UpdatePhase::READY:
             title = TextFormat("A %s está pronta.", st.latest.c_str());
-            detail = "É instalada quando o jogo fechar. O teu progresso fica guardado.";
             title_color = Color{80, 235, 130, 255};
+#ifdef __ANDROID__
+            detail = "O telemóvel pede-te para confirmar. O teu progresso fica guardado.\nDa primeira vez, tens de autorizar este jogo a instalar aplicações: liga a opção que aparece e volta atrás.";
+            action = "INSTALAR";
+#else
+            detail = "É instalada quando o jogo fechar. O teu progresso fica guardado.";
             action = "REINICIAR E INSTALAR";
+#endif
             break;
         case UpdatePhase::FAILED:
             title = "Não foi possível atualizar.";
@@ -197,14 +202,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
             break;
     }
     DrawTextFit(title.c_str(), x, md.y + 108.0f, 24, inner, title_color);
-    float y = md.y + 146.0f;
-    for (size_t pos = 0; pos < detail.size();) {
-        size_t end = detail.find('\n', pos);
-        if (end == std::string::npos) end = detail.size();
-        DrawTextFit(detail.substr(pos, end - pos).c_str(), x, y, 17, inner, Color{190, 202, 222, 255});
-        y += 25.0f;
-        pos = end + 1;
-    }
+    DrawTextWrapped(detail, Rectangle{x, md.y + 146.0f, inner, 170.0f}, 17, Color{190, 202, 222, 255});
     if (st.phase == UpdatePhase::DOWNLOADING) {
         const Rectangle bar{x, md.y + 196.0f, inner, 20.0f};
         const float done = (mb_total > 0.0f) ? std::clamp(mb_done / mb_total, 0.0f, 1.0f) : 0.0f;
@@ -220,8 +218,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
         if (st.phase == UpdatePhase::AVAILABLE) {
             ota.StartDownload();
         } else if (st.phase == UpdatePhase::READY) {
-            ota.RequestRelaunch();
-            quit_req = true;
+            if (ota.Install()) quit_req = true;
         } else {
             ota.StartCheck(false);
         }
