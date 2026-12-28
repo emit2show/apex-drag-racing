@@ -117,8 +117,8 @@ struct VersusTouchLayout {
         if (player == 1) r.y += kHalf;
         return r;
     }
-    // Out of the reach of the child, if there is only one
-    static Rectangle Pause(const std::array<bool, 2>& kid) { return Rectangle{1150.0f, kid[0] == kid[1] ? 340.0f : (kid[0] ? 384.0f : 296.0f), 112.0f, 40.0f}; }
+    // In the corner of whoever is not a child, away from the pedals
+    static Rectangle Pause(const std::array<bool, 2>& kid) { return Rectangle{1150.0f, kid[0] && !kid[1] ? 388.0f : 10.0f, 112.0f, 40.0f}; }
 };
 
 // How the input is shared between two players

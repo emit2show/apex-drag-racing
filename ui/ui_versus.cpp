@@ -12,6 +12,10 @@
 #include <algorithm>
 #include <cmath>
 
+#ifdef __ANDROID__
+#include <GLES2/gl2.h>
+#endif
+
 namespace drag {
 
 namespace {
@@ -54,9 +58,11 @@ std::string HowToDrive(Seat seat, bool kid) {
 void CutTo(float y, float height) {
     rlDrawRenderBatchActive();
     rlEnableScissorTest();
-    const int spare_w = GetRenderWidth() - GetScreenWidth();
-    const int spare_h = GetRenderHeight() - GetScreenHeight();
-    rlScissor(spare_w / 2, spare_h / 2 + GetRenderHeight() - static_cast<int>(y + height), GetScreenWidth(), static_cast<int>(height));
+    int picture[4] = {0, 0, GetRenderWidth(), GetRenderHeight()};
+#ifdef __ANDROID__
+    glGetIntegerv(GL_VIEWPORT, picture);
+#endif
+    rlScissor(picture[0], picture[1] + picture[3] - static_cast<int>(y + height), picture[2], static_cast<int>(height));
 }
 
 void CutNothing() {
