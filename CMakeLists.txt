@@ -57,6 +57,7 @@ set(DRAG_SOURCES
     core/crash_log.cpp
     core/save_manager.cpp
     core/save_sync.cpp
+    core/player_pads.cpp
     core/ota_updater.cpp
     core/input_manager.cpp
     core/haptics.cpp
@@ -84,6 +85,7 @@ set(DRAG_SOURCES
     ui/ui_screens.cpp
     ui/ui_home.cpp
     ui/ui_sync.cpp
+    ui/ui_versus.cpp
     ui/ui_shop.cpp
     ui/ui_challenge.cpp
     ui/ui_replay.cpp

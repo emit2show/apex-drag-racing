@@ -64,6 +64,8 @@ void InputManager::Poll(float dt) {
         }
     }
 
+    // With two players the controllers are read one by one, further down
+    if (versus_.mode != VersusControls::Mode::OFF) gp = -1;
     if (gp >= 0) {
         s.using_gamepad = true;
 
@@ -248,7 +250,157 @@ void InputManager::Poll(float dt) {
     else throttle_ramp_ = s.throttle;
     s.throttle = throttle_ramp_;
 
+    if (versus_.mode != VersusControls::Mode::OFF) PollVersus(s, dt);
     state_ = s;
+}
+
+void InputManager::PollVersus(InputState& s, float dt) {
+    const bool racing = versus_.mode == VersusControls::Mode::RACE;
+    s.pads = pads_.Read();
+    s.using_gamepad = s.pads > 0;
+
+    // Controllers first; whoever is left has the screen, or the keyboard on the PC
+#if defined(__SWITCH__) || defined(__ANDROID__)
+    s.seat = {Seat::TOUCH, Seat::TOUCH};
+#else
+    s.seat = s.pads == 0 ? std::array<Seat, 2>{Seat::KEYS_LEFT, Seat::KEYS_RIGHT} : std::array<Seat, 2>{Seat::KEYS, Seat::KEYS};
+#endif
+    if (s.pads > 0) s.seat[0] = Seat::PAD_ONE;
+    if (s.pads > 1) s.seat[1] = Seat::PAD_TWO;
+    if (versus_.swapped) std::swap(s.seat[0], s.seat[1]);
+
+    // A child presses everything he finds: the menus only listen to the other player
+    const bool one_child = versus_.kid[0] != versus_.kid[1];
+    auto commands = [&](size_t i) { return racing ? !one_child || !versus_.kid[i] : i == (one_child && versus_.kid[0] && s.pads > 1 ? 1u : 0u); };
+
+    auto key = [](int a, int b = 0) { return IsKeyDown(a) || (b != 0 && IsKeyDown(b)); };
+    auto tapped = [](int a, int b = 0) { return IsKeyPressed(a) || (b != 0 && IsKeyPressed(b)); };
+    for (size_t i = 0; i < 2; ++i) {
+        DriverInput& d = s.driver[i];
+        d = DriverInput{};
+        const bool kid = versus_.kid[i];
+        bool pressed = false;
+        switch (s.seat[i]) {
+            case Seat::PAD_ONE:
+            case Seat::PAD_TWO: {
+                const size_t at = s.seat[i] == Seat::PAD_ONE ? 0 : 1;
+                const PadReading& p = pads_.Pad(static_cast<int>(at));
+                const PadReading& o = old_pads_[at];
+                const float push = std::clamp(-p.stick.y * 1.1f, 0.0f, 1.0f);
+                pressed = p.Anything();
+                if (p.sideways) {
+                    d.throttle = p.a ? 1.0f : (push > 0.15f ? push : 0.0f);
+                    d.brake = p.b ? 1.0f : 0.0f;
+                    d.shift_up = p.r && !o.r;
+                    d.shift_down = p.y && !o.y;
+                } else {
+                    const float right_push = std::clamp((-p.right_stick.y - 0.12f) / 0.80f, 0.0f, 1.0f);
+                    d.throttle = std::max({p.gas, push > 0.15f ? push : 0.0f, right_push});
+                    d.brake = p.brake;
+                    d.shift_up = (p.r && !o.r) || (p.a && !o.a);
+                    d.shift_down = (p.b && !o.b) || (p.y && !o.y);
+                }
+                d.clutch = p.l ? 1.0f : 0.0f;
+                d.nitro = p.x;
+
+                const int across = p.right || p.stick.x > 0.55f ? 1 : (p.left || p.stick.x < -0.55f ? -1 : 0);
+                const int down = p.down || p.stick.y > 0.55f ? 1 : (p.up || p.stick.y < -0.55f ? -1 : 0);
+                const int was_across = o.right || o.stick.x > 0.55f ? 1 : (o.left || o.stick.x < -0.55f ? -1 : 0);
+                const int was_down = o.down || o.stick.y > 0.55f ? 1 : (o.up || o.stick.y < -0.55f ? -1 : 0);
+                // A direction that is held repeats
+                float& wait = menu_repeat_[at];
+                bool fire = (across != 0 && across != was_across) || (down != 0 && down != was_down);
+                if (fire) wait = 0.32f;
+                else if (across != 0 || down != 0) {
+                    wait -= dt;
+                    if (wait <= 0.0f) {
+                        fire = true;
+                        wait = 0.12f;
+                    }
+                }
+                if (commands(i)) {
+                    if (fire) {
+                        s.nav_right = s.nav_right || across > 0;
+                        s.nav_left = s.nav_left || across < 0;
+                        s.nav_down = s.nav_down || down > 0;
+                        s.nav_up = s.nav_up || down < 0;
+                    }
+                    s.confirm = s.confirm || (p.a && !o.a);
+                    s.cancel = s.cancel || (p.b && !o.b);
+                    s.x_pressed = s.x_pressed || (p.x && !o.x);
+                    s.y_pressed = s.y_pressed || (p.y && !o.y);
+                    s.plus_pressed = s.plus_pressed || (p.plus && !o.plus);
+                    s.pause_pressed = s.pause_pressed || (p.plus && !o.plus) || (p.sideways && p.minus && !o.minus);
+                } else if (fire) {
+                    d.next_car = across > 0;
+                    d.prev_car = across < 0;
+                }
+                break;
+            }
+            case Seat::TOUCH: {
+                if (!racing) break;
+                bool up = false, down = false;
+                for (int t = 0; t < GetTouchPointCount(); ++t) {
+                    const Vector2 at = GetTouchPosition(t);
+                    if (CheckCollisionPointRec(at, VersusTouchLayout::Pause(versus_.kid))) continue;
+                    const bool mine = (at.y >= VersusTouchLayout::kHalf) == (i == 1);
+                    auto on = [&](int button) { return CheckCollisionPointRec(at, VersusTouchLayout::Of(static_cast<int>(i), button)); };
+                    pressed = pressed || mine;
+                    if (on(VersusTouchLayout::THROTTLE)) d.throttle = 1.0f;
+                    if (on(VersusTouchLayout::BRAKE)) d.brake = 1.0f;
+                    if (on(VersusTouchLayout::CLUTCH)) d.clutch = 1.0f;
+                    if (on(VersusTouchLayout::NITRO)) d.nitro = true;
+                    up = up || on(VersusTouchLayout::SHIFT_UP);
+                    down = down || on(VersusTouchLayout::SHIFT_DOWN);
+                }
+                d.shift_up = up && !old_touch_[i][0];
+                d.shift_down = down && !old_touch_[i][1];
+                old_touch_[i] = {up, down};
+                break;
+            }
+            case Seat::KEYS:
+                d.throttle = key(KEY_W, KEY_UP) ? 1.0f : 0.0f;
+                d.brake = key(KEY_S, KEY_DOWN) ? 1.0f : 0.0f;
+                d.clutch = key(KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT) ? 1.0f : 0.0f;
+                d.shift_up = tapped(KEY_E, KEY_RIGHT);
+                d.shift_down = tapped(KEY_Q, KEY_LEFT);
+                d.nitro = key(KEY_N, KEY_RIGHT_CONTROL);
+                pressed = key(KEY_W, KEY_UP) || key(KEY_SPACE, KEY_ENTER) || key(KEY_E, KEY_RIGHT) || key(KEY_S, KEY_DOWN) || key(KEY_A, KEY_LEFT) || key(KEY_D, KEY_Q);
+                break;
+            case Seat::KEYS_LEFT:
+                d.throttle = key(KEY_W) ? 1.0f : 0.0f;
+                d.brake = key(KEY_S) ? 1.0f : 0.0f;
+                d.clutch = key(KEY_LEFT_SHIFT) ? 1.0f : 0.0f;
+                d.shift_up = tapped(KEY_E);
+                d.shift_down = tapped(KEY_Q);
+                d.nitro = key(KEY_X, KEY_N);
+                pressed = key(KEY_W, KEY_SPACE) || key(KEY_A, KEY_S) || key(KEY_D, KEY_E) || key(KEY_Q);
+                break;
+            case Seat::KEYS_RIGHT:
+                d.throttle = key(KEY_UP) ? 1.0f : 0.0f;
+                d.brake = key(KEY_DOWN) ? 1.0f : 0.0f;
+                d.clutch = key(KEY_RIGHT_SHIFT) ? 1.0f : 0.0f;
+                d.shift_up = tapped(KEY_RIGHT);
+                d.shift_down = tapped(KEY_LEFT);
+                d.nitro = key(KEY_RIGHT_CONTROL, KEY_KP_0);
+                pressed = key(KEY_UP, KEY_DOWN) || key(KEY_LEFT, KEY_RIGHT) || key(KEY_ENTER);
+                break;
+        }
+        if (kid && racing) {
+            const float all = pressed ? 1.0f : 0.0f;
+            d = DriverInput{};
+            d.throttle = all;
+        }
+        ramp_[i] = d.throttle > ramp_[i] ? std::min(d.throttle, ramp_[i] + dt / 0.16f) : d.throttle;
+        d.throttle = ramp_[i];
+    }
+    if (racing) {
+        bool pause = false;
+        for (int t = 0; t < GetTouchPointCount(); ++t) pause = pause || CheckCollisionPointRec(GetTouchPosition(t), VersusTouchLayout::Pause(versus_.kid));
+        if (pause && !old_pause_) s.pause_pressed = true;
+        old_pause_ = pause;
+    }
+    for (int i = 0; i < 2; ++i) old_pads_[static_cast<size_t>(i)] = i < s.pads ? pads_.Pad(i) : PadReading{};
 }
 
 }  // namespace drag

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace drag {
 
@@ -26,9 +27,20 @@ Motors g_motors[3] = {{{}, HidNpadIdType_Handheld, HidNpadStyleTag_NpadHandheld}
 }  // namespace
 #endif
 
-Haptics& Haptics::Instance() {
-    static Haptics inst;
-    return inst;
+Haptics& Haptics::Of(int player) {
+    static Haptics both[2];
+    both[1].player_ = 1;
+    return both[player == 1 ? 1 : 0];
+}
+
+void Haptics::SetMotors([[maybe_unused]] int controller, [[maybe_unused]] int style) {
+#ifdef __SWITCH__
+    if (controller == controller_ && style == style_) return;
+    Send(0.0f, 0.0f);
+    controller_ = controller;
+    style_ = style;
+    ready_ = false;
+#endif
 }
 
 void Haptics::SetEnabled(bool on) {
@@ -69,6 +81,23 @@ void Haptics::Send(float low, float high) {
     sent_low_ = low;
     sent_high_ = high;
 #ifdef __SWITCH__
+    if (player_ == 1 && controller_ < 0) return;
+    if (controller_ >= 0) {
+        // One controller and no other: half a pair has a single motor
+        static HidVibrationDeviceHandle own[2][2];
+        constexpr HidNpadStyleTag kTags[5] = {HidNpadStyleTag_NpadFullKey, HidNpadStyleTag_NpadHandheld, HidNpadStyleTag_NpadJoyDual, HidNpadStyleTag_NpadJoyLeft, HidNpadStyleTag_NpadJoyRight};
+        const HidNpadStyleTag* const tag = std::find_if(std::begin(kTags), std::end(kTags), [this](HidNpadStyleTag t) { return (style_ & static_cast<int>(t)) != 0; });
+        if (tag == std::end(kTags)) return;
+        const s32 motors = tag >= kTags + 3 ? 1 : 2;
+        if (!ready_) {
+            ready_ = true;
+            hidInitializeVibrationDevices(own[player_], motors, static_cast<HidNpadIdType>(controller_), *tag);
+        }
+        const HidVibrationValue v{low * 0.65f, 130.0f, high * 0.40f, 240.0f};
+        const HidVibrationValue pair[2] = {v, v};
+        hidSendVibrationValues(own[player_], pair, motors);
+        return;
+    }
     if (!ready_) {
         ready_ = true;
         for (Motors& m : g_motors) hidInitializeVibrationDevices(m.handles, 2, m.id, m.style);
@@ -82,6 +111,7 @@ void Haptics::Send(float low, float high) {
     for (const Motors& m : g_motors) hidSendVibrationValues(m.handles, both, 2);
 #endif
 #ifdef __ANDROID__
+    if (player_ == 1) return;  // there is only one motor, and it is in the hands of both
     // Steady shakes are sent again before they run out
     const float strength = std::max(low, high);
     const JniScope jni;

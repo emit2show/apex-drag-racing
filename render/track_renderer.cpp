@@ -598,6 +598,8 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
                                        int screen_h) {
     EnsureTextures();
     UpdateCamera(session, dt);
+    // A smaller scene has to be wider to reach both sides
+    if (view_ == CamView::SPLIT) screen_w = static_cast<int>(static_cast<float>(screen_w) / split_scale_);
     const VehicleSimState& p_st = session.Player();
 
     const RaceConditions& day = session.Rules().conditions;
@@ -662,6 +664,9 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         const Vector2 room{screen_w * 0.5f * (1.0f - 1.0f / photo_zoom_), screen_h * 0.5f * (1.0f - 1.0f / photo_zoom_)};
         cam.target = Vector2{screen_w * 0.5f + std::clamp(photo_shift_.x, -room.x, room.x), screen_h * 0.5f + std::clamp(photo_shift_.y, -room.y, room.y)};
         cam.offset = Vector2{screen_w * 0.5f * photo_scale_, screen_h * 0.5f * photo_scale_};
+    } else if (view_ == CamView::SPLIT) {
+        cam.zoom *= split_scale_;
+        cam.offset = Vector2{cam.offset.x * split_scale_, cam.offset.y * split_scale_ + split_shift_};
     }
     BeginMode2D(cam);
 
@@ -793,9 +798,11 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         }
     }
     EndMode2D();
-    if (view_ == CamView::PHOTO) {
+    const bool framed = view_ == CamView::PHOTO || view_ == CamView::SPLIT;
+    if (framed) {
         Camera2D frame{};
-        frame.zoom = photo_scale_;
+        frame.zoom = view_ == CamView::PHOTO ? photo_scale_ : split_scale_;
+        if (view_ == CamView::SPLIT) frame.offset.y = split_shift_;
         BeginMode2D(frame);
     }
 
@@ -823,7 +830,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         DrawGlow(Vector2{0.0f, screen_h * 0.72f}, 420.0f, 460.0f, Color{40, 120, 255, 70});
         EndBlendMode();
     }
-    if (view_ == CamView::PHOTO) EndMode2D();
+    if (framed) EndMode2D();
 }
 
 void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_room, float dyno_roller_rot) {

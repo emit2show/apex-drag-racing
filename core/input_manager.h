@@ -1,10 +1,25 @@
 #pragma once
 
+#include "player_pads.h"
 #include "types.h"
 #include <raylib.h>
 #include <array>
 
 namespace drag {
+
+// What one of two players is doing, and what he drives with
+struct DriverInput {
+    float throttle = 0.0f;
+    float brake = 0.0f;
+    float clutch = 0.0f;
+    bool nitro = false;
+    bool shift_up = false;        // just pressed
+    bool shift_down = false;
+    bool prev_car = false;        // choosing his car with his own controller
+    bool next_car = false;
+};
+
+enum class Seat : int { PAD_ONE, PAD_TWO, TOUCH, KEYS, KEYS_LEFT, KEYS_RIGHT };
 
 struct InputState {
     // Driving analog/continuous [0..1]
@@ -48,6 +63,11 @@ struct InputState {
     bool using_gamepad = false;
     bool using_touch = false;
 
+    // Races for two players
+    std::array<DriverInput, 2> driver{};
+    std::array<Seat, 2> seat{Seat::KEYS_LEFT, Seat::KEYS_RIGHT};
+    int pads = 0;
+
     // Copy without menu actions, for the page behind an open window
     InputState WithoutMenu() const {
         InputState s = *this;
@@ -86,14 +106,47 @@ struct RaceTouchLayout {
     static constexpr Rectangle kPause{1160.0f, 58.0f, 102.0f, 34.0f};
 };
 
+// The same for two people on one screen: each one has half of it, and a child has all of his half to press
+struct VersusTouchLayout {
+    static constexpr float kHalf = 360.0f;
+    enum Button : int { SHIFT_DOWN = 0, NITRO, BRAKE, CLUTCH, SHIFT_UP, THROTTLE, COUNT };
+    static Rectangle Of(int player, int button) {
+        static constexpr Rectangle kPlaces[COUNT] = {{18.0f, 184.0f, 130.0f, 74.0f}, {158.0f, 184.0f, 130.0f, 74.0f}, {18.0f, 268.0f, 130.0f, 74.0f},
+                                                     {158.0f, 268.0f, 130.0f, 74.0f}, {966.0f, 214.0f, 142.0f, 128.0f}, {1118.0f, 214.0f, 144.0f, 128.0f}};
+        Rectangle r = kPlaces[button];
+        if (player == 1) r.y += kHalf;
+        return r;
+    }
+    // In the corner of whoever is not a child, away from the pedals
+    static Rectangle Pause(const std::array<bool, 2>& kid) { return Rectangle{1150.0f, kid[0] && !kid[1] ? 388.0f : 10.0f, 112.0f, 40.0f}; }
+};
+
+// How the input is shared between two players
+struct VersusControls {
+    enum class Mode : int { OFF, MENU, RACE };
+    Mode mode = Mode::OFF;
+    std::array<bool, 2> kid{};
+    bool swapped = false;         // the controllers change hands
+};
+
 class InputManager {
 public:
+    void SetVersus(const VersusControls& v) { versus_ = v; }
     void Poll(float dt);
     const InputState& State() const { return state_; }
     void SetRaceTouchActive(bool active) { race_touch_active_ = active; }
     void SetTouchSpots(const std::array<TouchSpot, kTouchButtons>& spots) { touch_spots_ = spots; }
 
 private:
+    void PollVersus(InputState& s, float dt);
+
+    VersusControls versus_;
+    PlayerPads pads_;
+    std::array<PadReading, 2> old_pads_{};
+    std::array<float, 2> ramp_{};
+    std::array<std::array<bool, 2>, 2> old_touch_{};   // both changes of gear of both players
+    bool old_pause_ = false;
+    std::array<float, 2> menu_repeat_{};
     InputState state_{};
     float repeat_timer_x_ = 0.0f;
     float repeat_timer_y_ = 0.0f;

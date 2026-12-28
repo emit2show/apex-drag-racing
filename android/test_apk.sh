@@ -84,9 +84,15 @@ alive desafio
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10
 tap 755 83; sleep 2
-page 1050 328 torneio; back
-page 1050 422 clandestinas; back
-page 1050 516 arranque_lancado
+page 1050 260 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
+tap 954 620; sleep 4; shot dois_aquecimento
+# The child only keeps a finger on his half
+hold 420 600 34000 & sleep 14; shot dois_corrida; sleep 9; shot dois_corrida_2; wait $!
+alive "dois jogadores"
+tap 1206 30; sleep 1; shot dois_pausa; tap 640 460; sleep 2; tap 755 83; sleep 2
+page 1050 353 torneio; back
+page 1050 440 clandestinas; back
+page 1050 526 arranque_lancado
 tap 1012 621; sleep 6; shot buzinas
 hold 1190 398 9000 & sleep 6; shot lancado; wait $!
 alive "arranque lançado"

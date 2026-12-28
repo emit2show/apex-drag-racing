@@ -247,6 +247,7 @@ void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& sa
             screen_ = AppScreen::RECORDS;
             break;
         case MenuAction::PHOTO: screen_ = AppScreen::PHOTO; break;
+        case MenuAction::VERSUS: OpenVersus(db, save); break;
         case MenuAction::SETTINGS:
             edit_touch_ = false;
             screen_ = AppScreen::SETTINGS;
@@ -367,13 +368,14 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(Middle(), "CARREIRA", next, TileIcon::NONE, tile::kRed, MenuAction::CAREER, true);
         add(LeftTile(0), "DESAFIO\nALEATÓRIO", "Escolhes a classe, a sorte dá-te o carro", TileIcon::DICE, tile::kSteel, MenuAction::CHALLENGE);
         add(LeftTile(1), "PISTA LIVRE", "Treina com o teu carro, sem rival nem apostas", TileIcon::ROAD, tile::kCoal, MenuAction::FREE_RUN);
-        const std::vector<Rectangle> rows = RightColumn({1.9f, 1, 1, 1, 1});
+        const std::vector<Rectangle> rows = RightColumn({1.15f, 1.15f, 1, 1, 1, 1});
         const bool done = save.daily_done == Today();
-        add(rows[0], "DESAFIO\nDO DIA", done ? std::string("Vencido! Amanhã há outro") : "Hoje: classe " + std::string(ClassName(DailyClass())) + ". Só o ganhas uma vez, mas paga o triplo", TileIcon::CALENDAR, done ? tile::kCoal : tile::kGreen, MenuAction::DAILY);
-        add(rows[1], "TORNEIO", cup_.running ? std::string("Estás a meio de um: continua") : std::string("Oito carros, três rondas, uma taça"), TileIcon::TROPHY, cup_.running ? tile::kGreen : tile::kSteel, MenuAction::CUP);
-        add(rows[2], "CLANDESTINAS", "De noite, a dinheiro ou pelo carro", TileIcon::MOON, Color{78, 44, 132, 255}, MenuAction::STREET);
-        add(rows[3], "ARRANQUE LANÇADO", "Lado a lado, três buzinas e a fundo", TileIcon::HORN, tile::kCoal, MenuAction::ROLL);
-        add(rows[4], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
+        add(rows[0], "DESAFIO DO DIA", done ? std::string("Vencido! Amanhã há outro") : "Hoje é a classe " + std::string(ClassName(DailyClass())) + ", e paga o triplo", TileIcon::CALENDAR, done ? tile::kCoal : tile::kGreen, MenuAction::DAILY);
+        add(rows[1], "DOIS JOGADORES", "No mesmo ecrã, com modo kid", TileIcon::FLAG, tile::kRed, MenuAction::VERSUS);
+        add(rows[2], "TORNEIO", cup_.running ? std::string("Estás a meio de um: continua") : std::string("Oito carros, três rondas, uma taça"), TileIcon::TROPHY, cup_.running ? tile::kGreen : tile::kSteel, MenuAction::CUP);
+        add(rows[3], "CLANDESTINAS", "De noite, a dinheiro ou pelo carro", TileIcon::MOON, Color{78, 44, 132, 255}, MenuAction::STREET);
+        add(rows[4], "ARRANQUE LANÇADO", "Lado a lado, três buzinas e a fundo", TileIcon::HORN, tile::kCoal, MenuAction::ROLL);
+        add(rows[5], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
     } else {
         add(Middle(), "JOGOS GUARDADOS", TextFormat("Estás na gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots), TileIcon::NONE, tile::kCoal, MenuAction::SAVES, true);
         add(LeftTile(0), "AJUDA", "Guia de afinação, problemas e soluções", TileIcon::QUESTION, tile::kRed, MenuAction::HELP);

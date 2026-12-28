@@ -102,6 +102,7 @@ void DragRacingApp::Run() {
                                       !ui_.IsRacePaused() && !ui_.ShowsReplay() &&
                                       race_session_.Phase() != RacePhase::FINISHED);
         input_mgr_.SetTouchSpots(save_.settings.touch);
+        input_mgr_.SetVersus(ui_.Controls());
         input_mgr_.Poll(frame_dt);
 #ifdef __ANDROID__
         OtaUpdater::Instance().PollDownload();
@@ -111,12 +112,24 @@ void DragRacingApp::Run() {
         // Latch edge-triggered shift commands so fixed-timestep physics never drops or double-fires a shift
         if (in.shift_up_pressed) pending_shift_up_ = true;
         if (in.shift_down_pressed) pending_shift_down_ = true;
+        for (size_t i = 0; i < 2; ++i) {
+            pending_versus_[i][0] = pending_versus_[i][0] || in.driver[i].shift_up;
+            pending_versus_[i][1] = pending_versus_[i][1] || in.driver[i].shift_down;
+        }
 
         // Fixed-timestep physics accumulator (120 Hz deterministic simulation, 60 FPS rendering)
         physics_accumulator_ += static_cast<double>(frame_dt * ui_.RaceSpeed());
         int safety_steps = 0;
         while (physics_accumulator_ >= static_cast<double>(DragRaceSession::kFixedDt) && safety_steps < 12) {
-            if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
+            if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused() && race_session_.Rules().versus) {
+                std::array<VehicleControlInput, 2> feet;
+                for (size_t i = 0; i < 2; ++i) {
+                    const DriverInput& d = in.driver[i];
+                    feet[i] = VehicleControlInput{d.throttle, d.brake, d.clutch, pending_versus_[i][0], pending_versus_[i][1], d.nitro};
+                }
+                race_session_.StepVersus(db_, feet[0], feet[1]);
+                pending_versus_ = {};
+            } else if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
                 VehicleControlInput v_in;
                 v_in.throttle = in.throttle;
                 v_in.brake = in.brake;
@@ -135,6 +148,7 @@ void DragRacingApp::Run() {
             } else {
                 pending_shift_up_ = false;
                 pending_shift_down_ = false;
+                pending_versus_ = {};
             }
 
             physics_accumulator_ -= static_cast<double>(DragRaceSession::kFixedDt);

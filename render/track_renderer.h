@@ -17,7 +17,7 @@ struct GhostView {
 };
 
 // Where a race is seen from
-enum class CamView : int { SIDE = 0, WHEEL = 1, PHOTO = 2 };
+enum class CamView : int { SIDE = 0, WHEEL = 1, PHOTO = 2, SPLIT = 3 };
 
 class TrackRenderer {
 public:
@@ -43,6 +43,13 @@ public:
         photo_zoom_ = zoom;
         photo_shift_ = shift;
         photo_scale_ = scale;
+    }
+    // One of two pictures on the same screen: the scene gets smaller, and its height `scene_top` goes to `screen_top`.
+    // Whoever calls cuts what falls outside
+    void SetSplit(float scale, float scene_top, float screen_top) {
+        view_ = CamView::SPLIT;
+        split_scale_ = scale;
+        split_shift_ = screen_top - scene_top * scale;
     }
     // Camera on a tripod by the track, for the finish of the replay
     void HoldCamera(float world_m) {
@@ -119,6 +126,8 @@ private:
     float photo_zoom_ = 1.0f;
     float photo_scale_ = 1.0f;
     Vector2 photo_shift_{0.0f, 0.0f};
+    float split_scale_ = 1.0f;
+    float split_shift_ = 0.0f;
     Vector2 rear_wheel_{300.0f, 540.0f};
     std::array<std::vector<float>, 2> rubber_;   // how dark each piece of both lanes is
     std::array<float, 2> rubber_last_{};
