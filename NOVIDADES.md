@@ -2,6 +2,8 @@
 
 - Corrigido na Switch: ao juntar um segundo comando, ou ao separar os Joy-Con, o jogo ficava bloqueado
 - Os Joy-Con separam-se e juntam-se com um botão dentro do jogo, sem abrir a página dos comandos da consola
+- Vinis gigantes: podem ir para onde quiseres, muito acima ou muito abaixo do carro, desde que um bocado lhe toque. O tamanho máximo também aumentou
+- Até 100 vinis em cada carro, em vez de 40
 
 **Novo na V0.9**
 

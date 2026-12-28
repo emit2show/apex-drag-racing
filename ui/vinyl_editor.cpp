@@ -107,6 +107,23 @@ bool DrawChoice(Rectangle r, const std::string& text, const std::string& value, 
     return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
+constexpr float kWidest = 4.0f;    // times the length of the car
+constexpr float kTallest = 12.0f;  // times its height
+
+// A layer can go as far as it likes while a piece of it still touches the car: only the edge of a huge one may be wanted
+void KeepOnCar(VinylLayer& vl, float length, float height) {
+    const float turn = vl.rotation_deg * DEG2RAD;
+    float across = 0.0f, up = 0.0f;
+    for (int i = 0; i < VinylCorners::COUNT; ++i) {
+        const float x = vl.corners.X(i) * vl.scale_x * length, y = vl.corners.Y(i) * vl.scale_y * height;
+        across = std::max(across, std::abs(x * std::cos(turn) - y * std::sin(turn)) / length);
+        up = std::max(up, std::abs(x * std::sin(turn) + y * std::cos(turn)) / height);
+    }
+    const float far_x = std::max(0.10f, across - 0.02f), far_y = std::max(0.10f, up - 0.04f);
+    vl.pos_x = std::clamp(vl.pos_x, -far_x, 1.0f + far_x);
+    vl.pos_y = std::clamp(vl.pos_y, -far_y, 1.0f + far_y);
+}
+
 }  // namespace
 
 void VinylEditor::Reset() {
@@ -407,8 +424,8 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         audio.TriggerUiClick();
     } else if ((copy || in.x_pressed) && count < kMaxLayers) {
         VinylLayer twin = car.vinyls[at];
-        twin.pos_x = std::clamp(twin.pos_x + 0.03f, 0.0f, 1.0f);
-        twin.pos_y = std::clamp(twin.pos_y - 0.04f, 0.0f, 1.0f);
+        twin.pos_x += 0.03f;
+        twin.pos_y += twin.pos_y > 0.1f ? -0.04f : 0.04f;
         car.vinyls.insert(car.vinyls.begin() + selected_ + 1, twin);
         ++selected_;
         audio.TriggerUiClick();
@@ -1045,8 +1062,8 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     if (vl.rotation_deg < -180.0f) vl.rotation_deg += 360.0f;
     const float wide = std::exp((size + (in.r_held ? 0.9f : 0.0f) - (in.l_held ? 0.9f : 0.0f)) * dt);
     const float tall = std::exp((size + (in.zr_held ? 0.9f : 0.0f) - (in.zl_held ? 0.9f : 0.0f)) * dt);
-    vl.scale_x = std::clamp(vl.scale_x * wide, 0.008f, moving_ > 0 ? std::max(2.0f, frame_was_.scale_x) : 2.0f);
-    vl.scale_y = std::clamp(vl.scale_y * tall, 0.015f, moving_ > 0 ? std::max(4.0f, frame_was_.scale_y) : 4.0f);
+    vl.scale_x = std::clamp(vl.scale_x * wide, 0.008f, moving_ > 0 ? std::max(kWidest, frame_was_.scale_x) : kWidest);
+    vl.scale_y = std::clamp(vl.scale_y * tall, 0.015f, moving_ > 0 ? std::max(kTallest, frame_was_.scale_y) : kTallest);
 
     // Dragging with a finger or the mouse
     const Vector2 mouse = GetMousePosition();
@@ -1060,8 +1077,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         vl.pos_x = (mouse.x - drag_.x - at.body_origin.x) / at.body_size.x;
         vl.pos_y = (at.body_origin.y - mouse.y + drag_.y) / at.body_size.y;
     }
-    vl.pos_x = std::clamp(vl.pos_x, -0.10f, 1.10f);
-    vl.pos_y = std::clamp(vl.pos_y, -0.10f, 1.10f);
+    KeepOnCar(vl, length, height);
 
     if (mirror || in.x_pressed) {
         vl.mirrored = !vl.mirrored;
