@@ -107,7 +107,11 @@
         },
         {
           "title": "Diesel",
-          "text": "No Concessionário, esquerda e direita trocam o motor dos carros que têm várias versões, a gasolina ou Diesel.\nUm Diesel tem muita força em baixo e acaba cedo: passa a mudança perto das 4500 rotações, não das 7000. Precisa de um diferencial final mais comprido.\nNão tem velas nem detona, por isso não há octanas. No limite não corta: vai perdendo força.\nNa Afinação, Gasóleo é a quantidade injetada: mais gasóleo dá mais binário, mais calor e mais fumo preto.\nDe origem quase não deita fumo. Com a ECU mexida larga uma nuvem no arranque e em cada mudança, até o turbo encher. Intercooler, água-metanol e nitro limpam-no."
+          "text": "No Concessionário, esquerda e direita trocam o motor dos carros que têm várias versões, a gasolina ou Diesel.\nUm Diesel tem muita força em baixo e acaba cedo: passa a mudança perto das 4500 rotações, não das 7000. Precisa de um diferencial final mais comprido.\nNão tem velas nem detona, por isso não há octanas. No limite não corta, vai perdendo força, a não ser que tenha a ECU mexida.\nNa Afinação, Gasóleo é a quantidade injetada: mais gasóleo dá mais binário, mais calor e mais fumo preto.\nDe origem quase não deita fumo. Com a ECU mexida larga uma nuvem no arranque e em cada mudança, até o turbo encher. Intercooler, água-metanol e nitro limpam-no."
+        },
+        {
+          "title": "Corte e rateres",
+          "text": "Rateres: precisam de um escape aberto e da ECU mexida. Quanto mais dos dois, mais altos e mais seguidos. Nunca saem iguais: às vezes é um tiro só, às vezes uma rajada, às vezes nada.\nOs Diesel não dão rateres ao tirar o pé, mas com a ECU mexida o corte passa a ser seco, tipo metralhadora. De origem, a bomba vai dando cada vez menos gasóleo e o motor encosta ao limite sem bater.\nFicar no corte continua a partir o motor a gasolina: ouve e passa de mudança."
         },
         {
           "title": "VTEC",
@@ -159,8 +163,8 @@
           "text": "Levantar um pouco a frente é bom sinal: o peso está todo atrás.\nSe ela sobe demais, parte da força perde-se a levantar o carro.\nMonta a barra anti-cavalinho e baixa-a, ou endurece as molas."
         },
         {
-          "title": "Barras de tração, veios e fundo plano",
-          "text": "Barras de tração: o eixo deixa de saltar no arranque e o pneu recupera melhor quando patina.\nVeios: perde-se menos força entre a caixa e as rodas.\nComando da caixa: encurta todas as passagens, seja qual for a caixa.\nFundo plano: só se sente a alta velocidade. Vale muito na milha e quase nada no quarto de milha."
+          "title": "Barras de tração, veios, carretos e fundo plano",
+          "text": "Barras de tração: o eixo deixa de saltar no arranque e o pneu recupera melhor quando patina.\nVeios: perde-se menos força entre a caixa e as rodas.\nComando da caixa: encurta todas as passagens, seja qual for a caixa.\nCarretos direitos: perdem menos força do que os de origem e assobiam cada vez mais alto com a velocidade. As caixas sequenciais e as dog-box já os trazem.\nFundo plano: só se sente a alta velocidade. Vale muito na milha e quase nada no quarto de milha."
         }
       ]
     },

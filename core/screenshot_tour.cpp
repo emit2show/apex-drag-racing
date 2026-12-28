@@ -103,7 +103,7 @@ constexpr const char* kScript[] = {
     // The shop: categories, places and parts
     "@UPGRADES", ".", "03_melhorias.png", "@MECH", ".", "03a_loja.png", "A", ".", "03b_motor.png", "A", "L", ".", "03c_admissao.png", "l", ".", "03d_nitro.png", "l", "l", "l", "l", "l", ".", "03d_cilindrada.png", "l", "l", ".", "03d_agua.png", "l", "l", ".", "03d_coletor.png", "l", ".", "03e_turbos.png",
     "B", "D", "D", "D", ".", "03e_motor_fim.png", "r", ".", "03f_plataforma.png", "R", "R", "A", "R", "R", ".", "03f_barras.png", "B",
-    "r", ".", "03g_transmissao.png", "R", "R", "A", "R", "R", ".", "03g_comando.png", "B", "L", "A", "D", "D", ".", "03h_caixas.png", "B", "r", "A", "R", ".", "03i_pneus.png", "B", "r", ".", "03j_conversao.png", "R", "A", "R", ".", "03k_aspiracao.png", "r", "R", ".", "03l_tracao.png",
+    "r", ".", "03g_transmissao.png", "R", "R", "A", "R", "R", ".", "03g_comando.png", "B", "R", "A", "R", "R", "R", ".", "03g_carretos.png", "B", "L", "L", "A", "D", "D", ".", "03h_caixas.png", "B", "r", "A", "R", ".", "03i_pneus.png", "B", "r", ".", "03j_conversao.png", "R", "A", "R", ".", "03k_aspiracao.png", "r", "R", ".", "03l_tracao.png",
     // Engine swap: the parts of the old engine must not follow
     "r", ".", "03m_motores.png", "R", "R", "R", "R", "R", ".", "03n_motores_v8.png", "L", "L", "L", "L", "L", "Y", ".", "03n2_motores_diesel.png", "Y", "X", ".", "03o_motores_vtec.png", "A", ".", "03p_aviso_motor.png", "A", ".", "03q_motor_novo.png", "-", ".", "03r_orcamento.png", "B", "+", "B", "B", "B",
     // The build made by the game, seen and thrown away

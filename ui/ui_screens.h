@@ -347,9 +347,8 @@ private:
     bool hud_drag_ = false;
     float hud_panel_y_ = 12.0f;
 
-    // Lets the player hear a car that stands still: idle, and up to the limiter with the throttle
-    void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
-                   bool idle_audible);
+    // Lets the player hear a car that stands still: the throttle starts it and takes it up to the limiter
+    void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt);
 
     // Setups: the parts, tuning and looks of a car, to repeat on another one of the same model
     void DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
@@ -532,7 +531,14 @@ private:
     bool sync_settled_ = false;
     int sync_keep_ = -1;             // waiting for a yes: 1 this game stays, 0 the other one
     std::string sync_problem_;
-    float showroom_rpm_ = 900.0f;
+    // The engine of the car on show: off until the throttle is touched, and off again a while after it is left alone
+    static constexpr float kShowEngineSec = 5.0f;
+    enum class ShowEngine { OFF, CRANKING, RUNNING, STOPPING };
+    ShowEngine showroom_engine_ = ShowEngine::OFF;
+    float showroom_timer_ = 0.0f;
+    float showroom_flare_ = 0.0f;    // revs it jumps to when it catches
+    float showroom_rpm_ = 0.0f;
+    float showroom_cut_ = 0.0f;      // time left of the limiter being heard
 
     // Dealership state
     int dealer_cat_idx_ = 0;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../core/exhaust_pops.h"
 #include "../core/types.h"
 #include <array>
 #include <cstdint>
@@ -23,7 +24,18 @@ struct EngineSoundState {
     bool hot_cam = false;        // the hot one is in
     bool turbo = false;
     bool supercharger = false;
-    bool ignition_cut = false;   // rev limiter
+    float cut = 0.0f;            // 0..1, how hard a limiter is cutting right now, 0 = not on it
+    int antilag = 0;             // 1 or 2 while the anti-lag burns fuel in the exhaust
+    bool starter = false;        // the starter motor is turning an engine that does not burn yet
+    bool scripted_pops = false;  // the race says when the exhaust pops; otherwise the voice finds out by the throttle
+    uint32_t pop_id = 0;         // number of the last run of pops, and what it takes to repeat it
+    uint32_t pop_seed = 0;
+    PopCause pop_cause = PopCause::LIFT;
+    float pop_revs = 0.0f;
+    float gear_whine = 0.0f;     // 0 = helical gears, 1 = a racing box with straight teeth
+    float gear_ratio = 0.0f;     // of the gear that is in, 0 = none
+    float final_drive = 0.0f;
+    float wheel_hz = 0.0f;       // turns per second of the driven wheels
     bool diesel = false;
     SoundProfile profile;
 };
@@ -60,7 +72,7 @@ private:
 class EngineVoice {
 public:
     explicit EngineVoice(uint32_t seed) : noise_(seed) {}
-    void SetState(const EngineSoundState& s) { state_ = s; }
+    void SetState(const EngineSoundState& s);
     // Adds this engine to one stereo sample: the exhaust leaves on the left (rear of the car), intake and turbo on the right
     void Render(float& left, float& right);
 
@@ -77,6 +89,11 @@ private:
     void Configure(const SoundProfile& p);
     void ControlTick();
     float PulseAt(float u) const;
+    void Bang(float strength, bool dry = false);
+    float RenderPops();
+    float RenderGears();
+    float RenderStarter();
+    void StepLimiter();
 
     EngineSoundState state_;
     SoundNoise noise_;
@@ -102,12 +119,24 @@ private:
     int tick_ = 0;
     float inv_width_ = 20.0f;
     float muffler_a_ = 0.1f;
-    float pop_ = 0.0f;
-    float pop_low_ = 0.0f;
-    float pop_keep_ = 0.9975f;
-    float overrun_ = 0.0f;       // seconds of pops left after lifting off
+    // One explosion in the exhaust: a jump of pressure, the thump of the pipe and torn gas. No two have the same pitch
+    struct Pop {
+        float level = 0.0f, keep = 0.99f, low = 0.0f, cut = 0.2f;
+        float thump = 0.0f, thump_keep = 0.998f, phase = 0.0f, step = 0.01f;
+    };
+    std::array<Pop, 6> pops_{};
+    ExhaustPopRun pop_run_;
+    uint32_t pop_seen_ = 0;
     bool pulling_ = false;
+    // The limiter: the engine burns for a moment and is cut for another, over and over
+    bool burning_ = true;
+    int cut_left_ = 0;           // samples until it changes
+    int shots_back_ = 0;         // combustions since the fuel came back
+    float whine_ = 0.0f, whine_hz_ = 0.0f, whine_load_ = 0.0f, final_hz_ = 0.0f;
+    float mesh_phase_ = 0.0f, final_phase_ = 0.0f, shaft_phase_ = 0.0f, tooth_ = 0.0f;
     float knock_ = 0.0f;         // Diesel: the fuel going off all at once, heard through the block
+    float starter_ = 0.0f, starter_phase_ = 0.0f, starter_clunk_ = 0.0f, starter_low_ = 0.0f;
+    bool cranking_ = false;
     float turbo_phase_ = 0.0f;
     float blower_phase_ = 0.0f;
 

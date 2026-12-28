@@ -204,6 +204,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 e.sound.rasp = js.at("rasp").get<float>();
                 e.sound.displacement_l = e.displacement_l;
                 e.sound.diesel = e.diesel;
+                const std::string injection = je.value("injection", "rail");
+                e.sound.injection = injection == "pump" ? Injection::PUMP : injection == "unit" ? Injection::UNIT : Injection::RAIL;
                 e.sound.seed = 2166136261u;
                 for (char ch : e.id) e.sound.seed = (e.sound.seed ^ static_cast<unsigned char>(ch)) * 16777619u;
                 if (e.layout == "BOXER4") e.sound.layout = EngineLayout::BOXER4;
@@ -309,6 +311,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.octane_bonus = jm.value("octane_bonus", 0.0f);
                 m.drag_mult = jm.value("drag_mult", 1.0f);
                 m.driveline_mult = jm.value("driveline_mult", 1.0f);
+                m.gear_whine = jm.value("gear_whine", 0.0f);
                 m.power_cut_mult = jm.value("power_cut_mult", 1.0f);
                 m.text = jm.value("text", "");
                 if (jm.contains("caliper_color")) {
@@ -1008,6 +1011,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         slide_bonus += mp->slide_bonus;
         driveline_mult *= mp->driveline_mult;
         power_cut_mult *= mp->power_cut_mult;
+        st.gear_whine = std::max(st.gear_whine, mp->gear_whine);
         flywheel_mult *= mp->flywheel_mult;
         if (mp->category == "differential") diff_lock = mp->diff_lock * (mp->stage >= 3 ? 1.0f : std::clamp(owned.tuning.diff_lock, 0.0f, 1.0f));
         // It takes an open exhaust to hear it, and a remapped ECU to throw fuel at it
@@ -1015,6 +1019,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         if (mp->category == "ecu") {
             st.traction_control = std::max(mp->traction_control, car->traction_control);
             st.crackle += static_cast<float>(mp->stage) * 0.16f;
+            st.hard_cut = mp->stage >= 1;
         }
         if (mp->category == "clutch") clutch_mult = mp->clutch_capacity_mult;
         brake_mult *= mp->brake_force_mult;
@@ -1035,6 +1040,10 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         weight += box->weight_kg;
         st.torque_converter = (box->type == "AUTO");
         st.transbrake = box->transbrake;
+        // Racing gearboxes come with straight teeth, and so do the ones made for drag strips
+        if (box->type == "SEQ") st.gear_whine = std::max(st.gear_whine, 0.80f);
+        else if (box->type == "DOG") st.gear_whine = std::max(st.gear_whine, 0.70f);
+        else if (box->transbrake) st.gear_whine = std::max(st.gear_whine, 0.35f);
     } else {
         st.torque_converter = (car->chassis.gearbox_type == "AUTO");
     }

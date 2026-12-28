@@ -540,13 +540,27 @@ def shifter(m,l):
         box((0.75,0.55,0.55),(0,0,-0.68),m.steel,0.06); cyl(0.08,1.2,(0,0,0.05),'z',m.steel,0.01,32); cyl(0.17,0.55,(0,0,0.85),'z',m.black,0.07); cyl(0.08,0.10,(0,0,1.15),'z',m.red,0.02,32)
         cyl(0.17,0.85,(0.62,-0.1,-0.30),'x',m.blue,0.04); [cyl(0.19,0.09,(0.62+q*0.40,-0.1,-0.30),'x',m.steel,0.02) for q in(-1,1)]; cyl(0.05,0.5,(0.12,-0.05,-0.30),'x',m.steel,0,20)
         cyl(0.28,1.05,(-0.95,0.1,-0.35),'z',m.red,0.10); cyl(0.12,0.22,(-0.95,0.1,0.28),'z',m.gold,0.02,24); tube([(-0.95,0.1,0.40),(-0.9,0,0.65),(-0.3,-0.35,0.45),(0.3,-0.25,0.0),(0.35,-0.12,-0.12)],0.04,m.steel)
+def gearset(m,l):
+    # One pair of gears: slanted teeth from the factory, straight ones after it
+    r90=(PI/2,0,PI/2); w=0.62; a=[m.iron,m.steel,m.steel,m.gold][l]; b=[m.iron,m.steel,m.steel,m.steel][l]
+    def wheel(x,z,n,r,ma,twist):
+        k=9 if twist else 1
+        for i in range(k): extrude(gear(n,r,0.13),w/k+0.004,(x-w/2+w*(i+0.5)/k,0,z),ma,0 if twist else 0.012,(PI/2+twist*(i-(k-1)/2)/k,0,PI/2))
+        for q in(-1,1): extrude(ring(r*0.70,72),0.03,(x+q*(w/2+0.004),0,z),m.dark,0,r90,[ring(r*0.34,48)])
+    t=0.42 if l==0 else 0
+    pairs=[(0.0,0)] if l<2 else [(-0.42,0),(0.42,1)]
+    for x,k in pairs:
+        r1,r2=((0.52,1.02),(0.72,0.82))[k]; wheel(x,0.86,int(r1*26),r1,a,t); wheel(x,0.86-(r1+r2)+0.13,int(r2*26),r2,b,-t*r1/r2)
+    L=2.0 if l<2 else 2.7
+    cyl(0.19,L,(0,0,0.86),'x',m.steel,0.03); cyl(0.19,L,(0,0,-0.55),'x',m.steel,0.03)
+    if l==3: [cyl(0.30,0.10,(q*1.0,0,z),'x',m.red,0.02) for q in(-1,1) for z in(0.86,-0.55)]
 S=(-34,20); F=(-26,14)
 ALL={}
 def add(n,f,*a,v=S): ALL[n]=(lambda m,f=f,a=a:f(m,*a),v)
 for i,s in enumerate(('stock','s1','s2','s3')):
     add('intake_'+s,intake,i,v=(-38,20)); add('exhaust_'+s,exhaust,i,v=(-28,20)); add('cam_'+s,cams,i,v=(-32,26)); add('internals_'+s,internals,i,v=(-32,16) if i<3 else (-38,20)); add('ecu_'+s,ecu,i,v=(-28,42)); add('weight_'+s,weight,i,v=(-36,20)); add('brakes_'+s,brakes,i,v=(-32,14)); add('clutch_'+s,clutch,i,v=(-38,16)); add('intercooler_'+s,cooler,i,v=(-24,18)); add('oil_cooler_'+s,oil,i,v=(-26,18)); add('fuel_cooler_'+s,fuel,i,v=(-28,24)); add('diff_'+s,diff,i,v=(-36,22))
 for i,s in enumerate(('stock','s1','s2','s3')):
-    add('head_'+s,head,i,v=(-30,30)); add('stroke_'+s,stroke,i,v=(-30,30)); add('ignition_'+s,ignition,i,v=(-20,14) if i<2 else (-28,22)); add('pulleys_'+s,pulleys,i,v=(-24,14) if i<2 else (-30,20)); add('wastegate_'+s,wastegate,i,v=(-30,24)); add('water_meth_'+s,water,i,v=(-22,18)); add('driveshaft_'+s,driveshaft,i,v=(-30,20)); add('bars_'+s,bars,i,v=(-32,20)); add('undertray_'+s,undertray,i,v=(-36,38)); add('shifter_'+s,shifter,i,v=(-28,14))
+    add('head_'+s,head,i,v=(-30,30)); add('stroke_'+s,stroke,i,v=(-30,30)); add('ignition_'+s,ignition,i,v=(-20,14) if i<2 else (-28,22)); add('pulleys_'+s,pulleys,i,v=(-24,14) if i<2 else (-30,20)); add('wastegate_'+s,wastegate,i,v=(-30,24)); add('water_meth_'+s,water,i,v=(-22,18)); add('driveshaft_'+s,driveshaft,i,v=(-30,20)); add('bars_'+s,bars,i,v=(-32,20)); add('undertray_'+s,undertray,i,v=(-36,38)); add('shifter_'+s,shifter,i,v=(-28,14)); add('gearset_'+s,gearset,i,v=(-38,14))
 for i,s in enumerate(('susp_stock','susp_s1','susp_s2')): add(s,coil,i,v=(-30,14))
 add('wheelie_none',wheelie,0,v=(-40,24)); add('wheelie_s1',wheelie,1,v=(-40,24))
 for i,s in enumerate(('tires_stock','tires_wet','tires_s1','tires_s2','tires_s3','tires_s4')): add(s,tyre,i,v=(-42,14))

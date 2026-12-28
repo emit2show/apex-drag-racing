@@ -102,6 +102,10 @@ struct RGBAColor {
 
 enum class EngineLayout : int { INLINE, BOXER4, BANKED, V8_CROSS, V10_ODD, ROTARY };
 
+// How a Diesel gets its fuel, which decides how it sounds when a remapped ECU cuts it: a distributor pump, a pump in each
+// injector or a common rail
+enum class Injection { PUMP, UNIT, RAIL };
+
 struct SoundProfile {
     int cylinders = 4;
     float unevenness = 0.1f;  // how different the cylinders are from each other
@@ -109,6 +113,7 @@ struct SoundProfile {
     EngineLayout layout = EngineLayout::INLINE;
     float displacement_l = 2.0f;
     bool diesel = false;
+    Injection injection = Injection::RAIL;
     uint32_t seed = 1;        // small fixed differences, so that no two engines sound the same
 };
 
@@ -177,6 +182,7 @@ struct MechPartDef {
     float drag_mult = 1.0f;
     float driveline_mult = 1.0f;    // share of the power that is not lost on the way to the wheels
     float power_cut_mult = 1.0f;    // drive lost in each shift
+    float gear_whine = 0.0f;        // 0..1, song of straight-cut teeth
     std::string text;               // empty = described by the shop
 };
 
@@ -604,6 +610,7 @@ struct OwnedCar {
     std::string bars_id = "bars_stock";
     std::string undertray_id = "undertray_stock";
     std::string shifter_id = "shifter_stock";
+    std::string gearset_id = "gearset_stock";
 
     // Forced induction & nitrous
     std::string fi_id = "fi_stock";
@@ -713,8 +720,10 @@ inline constexpr MechSlot kMechSlots[] = {
     {"traction_bars", "bars_id", "Barras de tração", &OwnedCar::bars_id, nullptr},
     {"undertray", "undertray_id", "Fundo", &OwnedCar::undertray_id, nullptr},
     {"shifter", "shifter_id", "Comando da caixa", &OwnedCar::shifter_id, nullptr},
+    {"gearset", "gearset_id", "Carretos", &OwnedCar::gearset_id, nullptr},
 };
 inline constexpr size_t kFirstMechSlots = 15;   // the ones that share codes knew at first
+inline constexpr size_t kSecondMechSlots = 25;  // and in their second version
 
 inline EngineKit OwnedCar::Kit() const {
     EngineKit k;
@@ -944,6 +953,8 @@ struct ComputedCarStats {
     bool diesel = false;
     float smoke = 0.0f;                 // 0..1 how much more fuel than air this Diesel can be given
     float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust
+    bool hard_cut = false;              // a remapped ECU stops the fuel at once on the limiter, and gives it back at once
+    float gear_whine = 0.0f;            // 0..1 how much the straight-cut gears sing
     float drag_mult = 1.0f;
     float spool_mult = 1.0f;
     float spool_lag = 1.0f;

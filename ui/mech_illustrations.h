@@ -16,7 +16,7 @@ namespace drag {
 enum ShopSlot : int {
     kIntake = 0, kExhaust, kCams, kInternals, kEcu, kWeight, kBrakes, kClutch, kTires, kAspiration, kNitro, kEngine, kGearbox, kDrive,
     kIntercooler, kOilCooler, kFuelCooler, kDifferential, kSuspension, kWheelieBar, kBooster,
-    kHead, kStroke, kIgnition, kPulleys, kWastegate, kWaterMeth, kDriveshaft, kTractionBars, kUndertray, kShifter
+    kHead, kStroke, kIgnition, kPulleys, kWastegate, kWaterMeth, kDriveshaft, kTractionBars, kUndertray, kShifter, kGearset
 };
 
 inline int ArtOf(int slot) {
@@ -33,7 +33,8 @@ inline int ArtOf(int slot) {
         case kDriveshaft: return kDrive;
         case kTractionBars: return 15;
         case kUndertray: return kWeight;
-        case kShifter: return kGearbox;
+        case kShifter:
+        case kGearset: return kGearbox;
         default: return slot;
     }
 }

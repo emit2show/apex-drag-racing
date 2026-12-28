@@ -230,22 +230,63 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
     }
 }
 
-void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
-                          bool idle_audible) {
+void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt) {
     const std::string who = car.car_id + car.engine_id;
     if (heard_car_ != who) {
         heard_car_ = who;
         showroom_rpm_ = 0.0f;
+        showroom_engine_ = ShowEngine::OFF;
     }
-    if (in.throttle > 0.1f) {
-        showroom_rpm_ = std::max(showroom_rpm_, stats.idle_rpm) + 5600.0f * in.throttle * dt;
-        if (showroom_rpm_ >= stats.redline_rpm) showroom_rpm_ = stats.redline_rpm - 180.0f;
-    } else if (showroom_rpm_ > 0.0f || idle_audible) {
-        showroom_rpm_ = std::clamp(showroom_rpm_ - 3400.0f * dt, stats.idle_rpm, stats.max_rpm);
+    const bool asked = in.throttle > 0.1f;
+    showroom_timer_ -= dt;
+    float sounded_throttle = in.throttle;
+    switch (showroom_engine_) {
+        case ShowEngine::OFF:
+            showroom_rpm_ = 0.0f;
+            if (asked) {
+                // A Diesel has a lot more to compress before it fires
+                showroom_engine_ = ShowEngine::CRANKING;
+                showroom_timer_ = (stats.diesel ? 0.85f : 0.55f) + 0.001f * static_cast<float>(GetRandomValue(0, 380));
+            }
+            break;
+        case ShowEngine::CRANKING:
+            showroom_rpm_ += ((stats.diesel ? 215.0f : 250.0f) - showroom_rpm_) * std::min(1.0f, dt * 14.0f);
+            sounded_throttle = 0.0f;
+            if (showroom_timer_ <= 0.0f) {
+                showroom_engine_ = ShowEngine::RUNNING;
+                showroom_flare_ = stats.idle_rpm * (stats.diesel ? 1.35f : 1.75f);
+                showroom_timer_ = kShowEngineSec;
+            }
+            break;
+        case ShowEngine::RUNNING:
+            if (asked) showroom_timer_ = kShowEngineSec;
+            if (showroom_flare_ > 0.0f) {
+                // It catches, jumps and settles by itself
+                showroom_rpm_ += 7000.0f * dt;
+                sounded_throttle = std::max(in.throttle, 0.45f);
+                if (showroom_rpm_ >= showroom_flare_) showroom_flare_ = 0.0f;
+            } else if (asked) {
+                showroom_rpm_ = std::max(showroom_rpm_, stats.idle_rpm) + 5600.0f * in.throttle * dt;
+                if (showroom_rpm_ >= stats.redline_rpm) {
+                    showroom_rpm_ = stats.redline_rpm - 180.0f;
+                    showroom_cut_ = 0.15f;
+                }
+            } else {
+                showroom_rpm_ = std::max(stats.idle_rpm, showroom_rpm_ - (showroom_rpm_ < stats.idle_rpm * 2.0f ? 1300.0f : 3400.0f) * dt);
+                if (showroom_timer_ <= 0.0f) showroom_engine_ = ShowEngine::STOPPING;
+            }
+            break;
+        case ShowEngine::STOPPING:
+            showroom_rpm_ -= (stats.diesel ? 2300.0f : 1700.0f) * dt;
+            if (showroom_rpm_ < 90.0f) showroom_engine_ = ShowEngine::OFF;
+            break;
     }
     SynthControlParams sp;
-    sp.engine = MakeEngineSound(db, car, stats, std::max(showroom_rpm_, stats.idle_rpm), in.throttle, in.throttle > 0.2f ? std::min(car.tuning.boost_target_bar, 0.6f) : 0.0f);
-    sp.engine.active = showroom_rpm_ > 0.0f;
+    sp.engine = MakeEngineSound(db, car, stats, showroom_rpm_, sounded_throttle, in.throttle > 0.2f && showroom_engine_ == ShowEngine::RUNNING ? std::min(car.tuning.boost_target_bar, 0.6f) : 0.0f);
+    sp.engine.active = showroom_engine_ != ShowEngine::OFF;
+    sp.engine.starter = showroom_engine_ == ShowEngine::CRANKING;
+    showroom_cut_ = std::max(0.0f, showroom_cut_ - dt);
+    if (showroom_cut_ > 0.0f && in.throttle > 0.1f && (stats.hard_cut || !stats.diesel)) sp.engine.cut = stats.hard_cut ? 1.0f : 0.75f;
     audio.SetParams(sp);
 }
 
@@ -450,7 +491,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     ComputedCarStats stats = db.ComputeCarStats(preview);
     const EngineDef* eng = db.FindEngine(sel_car->stock_engine_id);
 
-    RevEngine(db, preview, stats, in, audio, dt, false);
+    RevEngine(db, preview, stats, in, audio, dt);
 
     // Draw selected car in showroom left
     CarRenderPose pose;
@@ -941,10 +982,7 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     sp.engine = MakeEngineSound(db, *car, dyno_sim.Stats(), dyno_sim.CurrentRpm(), dyno_sim.IsRunning() ? 1.0f : 0.05f, dyno_sim.CurrentBoostBar());
     sp.nitro_active = dyno_sim.IsRunning() && dyno_sim.NitroEnabled();
     audio.SetParams(sp);
-    if (dyno_sim.JustBackfired()) {
-        audio.TriggerBackfire(1.1f);
-        audio.TriggerBOV(0.8f);
-    }
+    if (dyno_sim.JustBackfired()) audio.TriggerBOV(0.8f);
 
     // Draw car strapped onto dyno rollers on left
     CarRenderPose pose;
@@ -1181,15 +1219,13 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
     SynthControlParams sp;
     sp.engine = MakeEngineSound(db, race_car_, session.PlayerStats(), pst.rpm, throttle, pst.current_boost_bar);
     sp.engine.active = !pst.engine_blown && !silent;
-    sp.engine.ignition_cut = pst.rev_limiter_timer > 0.0f;
-    sp.engine.hot_cam = pst.vtec_on;
+    FollowRace(sp.engine, race_car_, pst);
     if (session.HasOpponent()) {
         const VehicleSimState& ost = session.Opponent();
         const bool pulling = session.Phase() == RacePhase::RACING && !ost.finished;
         sp.rival = MakeEngineSound(db, active_rival_car_, session.OpponentStats(), ost.rpm, rival_throttle >= 0.0f ? rival_throttle : (pulling ? 1.0f : 0.15f), ost.current_boost_bar);
         sp.rival.active = !ost.engine_blown && !silent;
-        sp.rival.ignition_cut = ost.rev_limiter_timer > 0.0f;
-        sp.rival.hot_cam = ost.vtec_on;
+        FollowRace(sp.rival, active_rival_car_, ost);
         // On a split screen each half has its own ears
         sp.rival_distance_m = session.Rules().versus ? 0.0f : ost.position_m - pst.position_m;
     }
@@ -1243,7 +1279,6 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
         if (pst.chute > 0.05f && pst.speed_mps > 25.0f) hands.Rumble(0.5f);
     }
 
-    if (pst.just_backfired) audio.TriggerBackfire(pst.backfire_intensity);
     if (pst.bov_event_strength > 0.7f) audio.TriggerBOV(pst.bov_event_strength);
     if (pst.just_blew_engine) {
         audio.TriggerEngineExplosion();

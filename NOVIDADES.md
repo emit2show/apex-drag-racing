@@ -1,3 +1,11 @@
+**Novo na V0.9.3**
+
+- Rateres diferentes de cada vez, em todos os carros a gasolina: um tiro, uma rajada ou nada, com força e tom sempre diferentes, e bem mais altos. As chamas saem ao mesmo tempo que o som
+- Corte seco nos Diesel com a ECU mexida, tipo metralhadora, afinado por gravações de motores a sério: os de bomba e os de bomba-injetor soam cada um à sua maneira
+- O corte dos motores a gasolina também ficou mais realista e irregular, na pista e no arranque com launch control
+- Peça nova na transmissão: carretos direitos, em três níveis, com o assobio das caixas de competição. As caixas sequenciais e as dog-box também assobiam
+- Na garagem e nas lojas o carro está desligado. Ao acelerar ouve-se o motor de arranque e o motor a pegar, e uns segundos depois de largares desliga-se sozinho
+
 **Novo na V0.9.2**
 
 - 209 vinis novos, pelo menos 20 em cada categoria: riscas, corrida, tribais e fogo, laterais, padrões, formas, ícones, autocolantes de marcas inventadas e letras

@@ -173,6 +173,141 @@ void EngineVoice::ControlTick() {
     whistle_.Tune(2600.0f + 5200.0f * std::sqrt(std::clamp(boost_ / 2.2f, 0.0f, 1.0f)) + 700.0f * rev, 26.0f);
 }
 
+void EngineVoice::SetState(const EngineSoundState& s) {
+    state_ = s;
+    if (s.scripted_pops && s.pop_id != pop_seen_) {
+        if (s.pop_id != 0) pop_run_.Start(s.pop_seed, s.pop_cause, s.crackle, s.pop_revs);
+        pop_seen_ = s.pop_id;
+    }
+}
+
+void EngineVoice::Bang(float strength, bool dry) {
+    Pop* quiet = &pops_[0];
+    for (Pop& p : pops_) {
+        if (p.level < quiet->level) quiet = &p;
+    }
+    Pop& p = *quiet;
+    // Small ones are dry cracks at the tip; the big ones fill the whole pipe and boom
+    const float dice = noise_.Next() * 0.5f + 0.5f;
+    const float size = dry ? 0.10f + 0.10f * dice : std::clamp(strength * (0.45f + 0.75f * dice), 0.0f, 1.4f);
+    p.level = strength;
+    p.keep = std::exp(-1.0f / (kRate * (0.0035f + 0.0150f * size)));
+    p.cut = OnePole(5200.0f * std::exp(-1.35f * size) * (0.75f + 0.5f * (noise_.Next() * 0.5f + 0.5f)));
+    p.thump = strength * (0.55f + 0.65f * size);
+    p.thump_keep = std::exp(-1.0f / (kRate * (0.010f + 0.022f * size)));
+    p.phase = 0.0f;
+    p.step = (190.0f - 85.0f * size + 26.0f * noise_.Next()) / kRate;
+}
+
+float EngineVoice::RenderPops() {
+    float out = 0.0f;
+    for (Pop& p : pops_) {
+        if (p.level < 0.004f && p.thump < 0.004f) continue;
+        const float white = noise_.Next();
+        p.low += (white * 1.9f - p.low) * p.cut;
+        p.phase += p.step;
+        p.step *= 0.99994f;
+        out += std::tanh(p.low * 2.6f) * p.level + std::sin(p.phase * kTwoPi) * p.thump;
+        p.level *= p.keep;
+        p.thump *= p.thump_keep;
+    }
+    return out;
+}
+
+// On the limiter. The Diesels follow recordings of real ones with a hard cut: some 21 cuts a second whatever the injection,
+// but a distributor pump burns for most of each one, evenly, and pumps in the injectors give short, dry and ragged bursts
+void EngineVoice::StepLimiter() {
+    const EngineSoundState& s = state_;
+    if (s.cut <= 0.0f) {
+        burning_ = true;
+        cut_left_ = 0;
+        shots_back_ = 100;
+        return;
+    }
+    if (--cut_left_ > 0) return;
+    burning_ = !burning_;
+    float ms = burning_ ? 26.0f : 34.0f;
+    float wobble = 0.30f;
+    if (s.diesel) {
+        switch (s.profile.injection) {
+            case Injection::PUMP: ms = burning_ ? 25.5f : 22.0f; wobble = 0.12f; break;
+            case Injection::UNIT: ms = burning_ ? 18.5f : 28.0f; wobble = 0.28f; break;
+            case Injection::RAIL: ms = burning_ ? 21.0f : 25.0f; wobble = 0.16f; break;
+        }
+    }
+    cut_left_ = static_cast<int>(ms * (1.0f + wobble * noise_.Next()) * 0.001f * kRate);
+    if (!burning_) return;
+    shots_back_ = 0;
+    if (s.diesel) return;
+    // Petrol that went through unburnt meets the first flame that comes out: sometimes it goes off, sometimes it does not
+    const float dice = noise_.Next() * 0.5f + 0.5f;
+    if (dice < (0.06f + 0.80f * s.crackle) * s.cut) {
+        const float r = noise_.Next() * 0.5f + 0.5f;
+        Bang((0.22f + 0.40f * s.crackle) * (0.55f + 1.35f * r * r));
+    }
+}
+
+// Straight teeth meet all at once along their whole width, and each meeting is heard. One pair is the gear that is in, so
+// its note jumps at every change; the other is the final drive, that only follows the speed of the car
+float EngineVoice::RenderGears() {
+    const EngineSoundState& s = state_;
+    const bool meshed = s.gear_whine > 0.01f && s.gear_ratio > 0.1f && s.final_drive > 0.1f;
+    if (!meshed && whine_ < 0.0005f) return 0.0f;
+    const float want = meshed ? s.gear_whine : 0.0f;
+    whine_ += (want - whine_) * (want > whine_ ? 0.0010f : 0.0030f);
+    whine_load_ += ((0.38f + 0.62f * s.throttle) - whine_load_) * 0.0012f;
+    const float out_hz = s.wheel_hz * s.final_drive;             // shaft that leaves the gearbox
+    const float in_hz = out_hz * s.gear_ratio;                   // and the one that comes from the clutch
+    const float teeth = std::round(42.0f / (1.0f + std::max(0.4f, s.gear_ratio)));
+    const float pinion = std::round(56.0f / (1.0f + std::max(1.5f, s.final_drive)));
+    if (meshed) {
+        whine_hz_ += (in_hz * teeth - whine_hz_) * 0.0040f;
+        final_hz_ += (out_hz * pinion - final_hz_) * 0.0040f;
+    }
+    mesh_phase_ += whine_hz_ / kRate;
+    mesh_phase_ -= std::floor(mesh_phase_);
+    final_phase_ += final_hz_ / kRate;
+    final_phase_ -= std::floor(final_phase_);
+    shaft_phase_ += in_hz / kRate;
+    shaft_phase_ -= std::floor(shaft_phase_);
+    tooth_ += (noise_.Next() - tooth_) * 0.02f;
+    auto tone = [](float phase, float hz) {
+        const float a = phase * kTwoPi;
+        const float air = std::clamp(1.0f - hz / 7000.0f, 0.0f, 1.0f);
+        return std::sin(a) + 0.42f * air * std::sin(2.0f * a + 0.7f) + 0.20f * air * air * std::sin(3.0f * a + 1.9f);
+    };
+    // Shafts are never quite centred, and no tooth is exactly like the next
+    const float beat = 1.0f + 0.22f * std::sin(shaft_phase_ * kTwoPi) + 1.6f * tooth_;
+    const float heard_a = std::clamp((whine_hz_ - 160.0f) / 900.0f, 0.0f, 1.0f);
+    const float heard_b = std::clamp((final_hz_ - 160.0f) / 900.0f, 0.0f, 1.0f);
+    return (tone(mesh_phase_, whine_hz_) * beat * heard_a + 0.60f * tone(final_phase_, final_hz_) * heard_b) * whine_ * whine_load_ * 0.135f;
+}
+
+// A small electric motor with a pinion on the ring of the flywheel. Every compression makes it labour, and that is the
+// "rrr-rrr-rrr" of an engine being started
+float EngineVoice::RenderStarter() {
+    const EngineSoundState& s = state_;
+    if (s.starter != cranking_) {
+        cranking_ = s.starter;
+        starter_clunk_ = cranking_ ? 1.0f : 0.45f;  // the solenoid throws the pinion in, and lets it go
+        starter_phase_ = 0.0f;
+    }
+    starter_ += ((s.starter ? 1.0f : 0.0f) - starter_) * (s.starter ? 0.0016f : 0.0009f);
+    if (starter_ < 0.001f && starter_clunk_ < 0.002f) return 0.0f;
+    const float white = noise_.Next();
+    const float labour = std::pow(0.5f + 0.5f * std::cos(static_cast<float>(cycle_) * static_cast<float>(count_) * kTwoPi), 1.6f);
+    const float hz = (s.diesel ? 445.0f : 540.0f) * (1.0f - (s.diesel ? 0.24f : 0.17f) * labour) * (0.55f + 0.45f * starter_);
+    starter_phase_ += hz / kRate;
+    starter_phase_ -= std::floor(starter_phase_);
+    starter_low_ += (white - starter_low_) * 0.16f;
+    const float a = starter_phase_ * kTwoPi;
+    const float teeth = std::sin(a) + 0.55f * std::sin(2.0f * a + 0.4f) + 0.42f * std::sin(3.0f * a + 1.1f) + 0.22f * std::sin(5.0f * a);
+    const float motor = (teeth * 0.105f + starter_low_ * 0.34f) * (0.42f + 0.85f * labour) * starter_;
+    const float clunk = (starter_low_ * 1.7f + white * 0.25f) * starter_clunk_;
+    starter_clunk_ *= 0.9962f;
+    return motor + clunk;
+}
+
 void EngineVoice::Render(float& left, float& right) {
     const EngineSoundState& s = state_;
     fade_ += ((s.active ? 1.0f : 0.0f) - fade_) * 0.0012f;
@@ -191,10 +326,13 @@ void EngineVoice::Render(float& left, float& right) {
     const float rev = std::clamp(rpm_ / std::max(3000.0f, s.redline_rpm), 0.0f, 1.1f);
     const float idle_part = std::clamp(1.0f - (rpm_ - s.idle_rpm) / (s.idle_rpm * 1.6f), 0.0f, 1.0f) * (1.0f - throttle_);
 
-    cycle_ += static_cast<double>(rpm_) / 120.0 / static_cast<double>(kRate);
+    // Turned by the starter, it slows down at each compression and jumps past it
+    const float drag = cranking_ ? 1.0f - (s.diesel ? 0.52f : 0.38f) * std::cos(static_cast<float>(cycle_) * static_cast<float>(count_) * kTwoPi) : 1.0f;
+    cycle_ += static_cast<double>(rpm_ * drag) / 120.0 / static_cast<double>(kRate);
     if (cycle_ >= 1.0) cycle_ -= 1.0;
     const float at = static_cast<float>(cycle_);
 
+    StepLimiter();
     float bank[2] = {0.0f, 0.0f};
     for (int k = 0; k < count_; ++k) {
         Cylinder& c = cylinders_[static_cast<size_t>(k)];
@@ -207,22 +345,31 @@ void EngineVoice::Render(float& left, float& right) {
                 const float spread = 0.05f + idle_part * (0.10f + 0.55f * s.cam_lope);
                 c.shot = 1.0f + noise_.Next() * spread;
                 const float dice = noise_.Next() * 0.5f + 0.5f;
-                auto bang = [&](float strength) {
-                    if (strength <= pop_) return;
-                    pop_ = strength;
-                    pop_keep_ = 0.9966f + 0.0023f * (noise_.Next() * 0.5f + 0.5f);  // some crack, some boom
-                };
-                const float loud = 0.25f + 0.75f * (noise_.Next() * 0.5f + 0.5f);
-                if (s.diesel) {
-                    // The fuel waits a moment and burns with a knock, worst when cold, slow and without boost. Past the limit
-                    // there is no fuel, so there is nothing to burn: no knock and no bangs, only the sound of a pump
-                    if (s.ignition_cut) c.shot *= 0.12f;
-                    else knock_ = std::max(knock_, (0.62f + 0.30f * throttle_) * std::clamp(1.05f - 0.72f * rev - 0.16f * boost_, 0.16f, 1.0f) * (0.62f + 0.38f * dice) * c.gain);
-                } else if (s.ignition_cut) {
-                    c.shot *= 0.10f;
-                    if (dice < 0.05f + 0.22f * s.crackle) bang((0.35f + 0.9f * open) * loud);
-                } else if (overrun_ > 0.0f && dice < 0.07f + 0.20f * s.crackle) {
-                    bang((0.35f + 1.15f * s.crackle) * loud);  // unburnt fuel going off in the hot pipe
+                if (s.starter) {
+                    c.shot *= 0.55f;  // only air going in and out
+                } else if (s.diesel) {
+                    // The fuel waits a moment and burns with a knock, worst when cold, slow and without boost
+                    float knock = (0.62f + 0.30f * throttle_) * std::clamp(1.05f - 0.72f * rev - 0.16f * boost_, 0.16f, 1.0f);
+                    if (s.cut > 0.0f) {
+                        const Injection from = s.profile.injection;
+                        if (!burning_) {
+                            // No fuel at all: what is left is the engine pumping air
+                            c.shot *= from == Injection::PUMP ? 0.03f : 0.55f;
+                            knock = 0.0f;
+                        } else {
+                            // Cooler cylinders and a full charge: the first ones back go off like shots
+                            const float first = shots_back_ == 0 ? 1.0f : shots_back_ == 1 ? 0.62f : 0.18f;
+                            c.shot *= from == Injection::PUMP ? 0.95f + 0.25f * first : 0.85f + 1.05f * first;
+                            knock = from == Injection::PUMP ? 1.55f + 0.70f * first : 0.55f + 2.10f * first;
+                            if (from != Injection::PUMP && shots_back_ < 2) Bang((0.34f + 0.42f * open) * first * (0.6f + 0.8f * dice), true);
+                        }
+                        ++shots_back_;
+                    }
+                    knock_ = std::max(knock_, knock * (0.62f + 0.38f * dice) * c.gain);
+                } else if (s.cut > 0.0f && !burning_) {
+                    c.shot *= 1.0f - 0.92f * s.cut;
+                } else if (s.antilag > 0 && dice < (s.antilag == 2 ? 0.16f : 0.06f)) {
+                    Bang((s.antilag == 2 ? 0.55f : 0.35f) * (0.35f + 0.9f * (noise_.Next() * 0.5f + 0.5f)));
                 }
             }
         } else {
@@ -245,18 +392,16 @@ void EngineVoice::Render(float& left, float& right) {
     // Hot gas is noisy exactly while a pulse is passing
     hiss_ += (white - hiss_) * 0.55f;
     gas *= 0.30f + 0.70f * throttle_ + 0.10f * idle_part;
-    // Bangs start inside the pipe, so they ring like it does
     if (throttle_ > 0.55f) pulling_ = true;
     if (pulling_ && throttle_ < 0.22f) {
         pulling_ = false;
-        if (rev > 0.40f && s.crackle > 0.05f) overrun_ = 0.30f + 1.25f * s.crackle * (0.6f + 0.4f * rev);
+        if (!s.scripted_pops && !s.diesel && rev > 0.40f) pop_run_.Start(static_cast<uint32_t>(noise_.Next() * 2.0e9f + 2.1e9f), PopCause::LIFT, s.crackle, rev);
     }
-    if (overrun_ > 0.0f) overrun_ -= 1.0f / kRate;
-    if (pop_ > 0.002f) {
-        pop_low_ += (white * 2.6f - pop_low_) * 0.10f;
-        gas += std::tanh((pop_low_ * 2.4f + white * 0.55f) * (0.6f + pop_)) * pop_ * 1.9f;
-        pop_ *= pop_keep_;
-    }
+    if (s.throttle > 0.45f && s.pop_cause == PopCause::LIFT) pop_run_.Stop();
+    if (const float pop = pop_run_.Step(1.0f / kRate); pop > 0.0f) Bang(pop);
+    // Bangs start inside the pipe, so they ring like it does, and burst out of its end at the same time
+    const float bangs = RenderPops();
+    gas += bangs * 0.55f;
     gas += (white - hiss_) * std::max(0.0f, gas) * grit_ * (0.5f + 0.9f * rev);
 
     // Standing waves in the header and in the full length of the pipe
@@ -276,6 +421,7 @@ void EngineVoice::Render(float& left, float& right) {
     tip_lp_ += (exhaust - tip_lp_) * 0.075f;
     exhaust = exhaust * 0.30f + (exhaust - tip_lp_) * 1.45f + body_.Band() * (0.06f + 0.50f * open);
     exhaust = std::tanh(exhaust * (0.42f - 0.08f * open)) * (0.92f + 0.10f * open);
+    exhaust += bangs * (0.40f + 0.75f * open);
 
     intake_.Step(gas);
     const float breath = s.diesel ? std::max(0.40f, throttle_) : throttle_;
@@ -303,6 +449,8 @@ void EngineVoice::Render(float& left, float& right) {
         turbo_phase_ -= std::floor(turbo_phase_);
         front += (whistle_.Band() * 1.5f + std::sin(turbo_phase_ * kTwoPi) * 0.10f) * std::clamp(boost_ / 1.8f, 0.0f, 1.0f) * s.whistle_gain * 0.16f;
     }
+
+    front += RenderGears() + RenderStarter();
 
     const float drive = fade_ * (s.two_cams ? 0.90f + 0.26f * cam_ : 1.0f);
     left += (exhaust * 1.00f + front * 0.70f) * drive;

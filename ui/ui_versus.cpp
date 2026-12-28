@@ -308,7 +308,6 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
         }
         if (other.wheel_slip_ratio > 0.12f) hands.Rumble(std::min(0.7f, 0.18f + other.wheel_slip_ratio * 0.35f));
         if (other.nitro_firing || other.rev_limiter_timer > 0.0f) hands.Rumble(0.5f);
-        if (other.just_backfired) audio.TriggerBackfire(other.backfire_intensity);
         if (other.just_blew_engine) {
             audio.TriggerEngineExplosion();
             hands.Pulse(1.0f, 0.6f);

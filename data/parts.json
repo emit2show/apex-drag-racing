@@ -1268,6 +1268,55 @@
       "shift_time_mult": 0.74,
       "power_cut_mult": 0.74,
       "text": "Um cilindro de ar comprimido engata por ti assim que carregas. Continuas tu a escolher quando."
+    },
+    {
+      "id": "gearset_stock",
+      "category": "gearset",
+      "name": "Carretos Helicoidais de Origem",
+      "stage": 0,
+      "price": 0,
+      "torque_mult": 1.0,
+      "weight_delta_kg": 0,
+      "text": "Dentes inclinados: silenciosos, mas perdem um pouco de força a empurrar os veios para o lado."
+    },
+    {
+      "id": "gearset_s1",
+      "category": "gearset",
+      "name": "Par Final de Dentes Direitos",
+      "stage": 1,
+      "price": 1600,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -1,
+      "driveline_mult": 1.004,
+      "shift_time_mult": 1.0,
+      "gear_whine": 0.38,
+      "text": "Só o par final muda. Ouve-se um assobio fino que sobe com a velocidade do carro."
+    },
+    {
+      "id": "gearset_s2",
+      "category": "gearset",
+      "name": "Carretos Direitos de Rua",
+      "stage": 2,
+      "price": 3800,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -3,
+      "driveline_mult": 1.009,
+      "shift_time_mult": 0.97,
+      "gear_whine": 0.65,
+      "text": "Terceira para cima com dentes direitos: menos força perdida, e a caixa já canta em cada mudança."
+    },
+    {
+      "id": "gearset_s3",
+      "category": "gearset",
+      "name": "Carretos Direitos de Competição",
+      "stage": 3,
+      "price": 7400,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -6,
+      "driveline_mult": 1.015,
+      "shift_time_mult": 0.94,
+      "gear_whine": 1.0,
+      "text": "Todos os carretos de dentes direitos. Aguentam tudo, perdem muito pouco e ouvem-se por cima do motor."
     }
   ],
   "forced_induction": [

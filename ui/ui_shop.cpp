@@ -305,7 +305,7 @@ std::vector<int> PlacesOf(const GameDatabase& db, const OwnedCar& car, int categ
             return out;
         }
         case 1: return {kBrakes, kSuspension, kTractionBars, kWheelieBar, kUndertray, kWeight};
-        case 2: return {kClutch, kGearbox, kShifter, kDifferential, kDriveshaft};
+        case 2: return {kClutch, kGearbox, kShifter, kGearset, kDifferential, kDriveshaft};
         case 3: return {kTires, kRims};
         case UiScreens::kConversion: return {kEngine, kAspiration, kDrive};
         default: return {};
@@ -348,6 +348,7 @@ ShopPlace NameOf(const GameDatabase& db, const OwnedCar& car, int slot) {
         case kTractionBars: return {"BARRAS DE TRAÇÃO", "Não deixam as rodas saltar no arranque."};
         case kUndertray: return {"FUNDO PLANO", "Menos ar a travar o carro. Rende na milha."};
         case kShifter: return {"COMANDO DA CAIXA", "Passagens mais rápidas, seja qual for a caixa."};
+        case kGearset: return {"CARRETOS", "Dentes direitos: menos perdas e o assobio da competição."};
         case kRims: return {"JANTES", "Estilo, tamanho e cor, na oficina visual."};
         default: return {"", ""};
     }
@@ -358,7 +359,7 @@ const MechSlot* SimpleSlot(int slot) {
         {kIntake, "intake"}, {kExhaust, "exhaust"}, {kCams, "camshaft"}, {kInternals, "internals"}, {kEcu, "ecu"}, {kWeight, "weight_reduction"}, {kBrakes, "brakes"}, {kClutch, "clutch"}, {kTires, "tires"},
         {kIntercooler, "intercooler"}, {kOilCooler, "oil_cooler"}, {kFuelCooler, "fuel_cooler"}, {kDifferential, "differential"}, {kSuspension, "suspension"}, {kWheelieBar, "wheelie_bar"},
         {kHead, "head"}, {kStroke, "stroke"}, {kIgnition, "ignition"}, {kPulleys, "pulleys"}, {kWastegate, "wastegate"}, {kWaterMeth, "water_meth"}, {kDriveshaft, "driveshaft"},
-        {kTractionBars, "traction_bars"}, {kUndertray, "undertray"}, {kShifter, "shifter"}};
+        {kTractionBars, "traction_bars"}, {kUndertray, "undertray"}, {kShifter, "shifter"}, {kGearset, "gearset"}};
     const auto it = categories.find(slot);
     if (it == categories.end()) return nullptr;
     for (const MechSlot& s : kMechSlots) {
@@ -527,6 +528,7 @@ Gain GainOf(const GameDatabase& db, int slot, const std::string& id, const Owned
         case kFuelCooler: return tell(HeatOf(db, b, sb) - HeatOf(db, a, sa), 0.5f, "%+.0f%% calor", true);
         case kInternals: return tell(sb.max_safe_temp_c - sa.max_safe_temp_c, 0.5f, "%+.0f°C de limite", false);
         case kDriveshaft:
+        case kGearset:
         case kDrive: return tell((1.0f - sb.driveline_efficiency - (1.0f - sa.driveline_efficiency)) * 100.0f, 0.05f, "%+.1f%% perdas", true);
         case kNitro: {
             if (id.rfind("bottles_", 0) == 0) return tell(static_cast<float>(b.nos_bottles - a.nos_bottles), 0.5f, "%+.0f jatos", false);
@@ -793,7 +795,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     const CarDef* cdef = db.FindCar(draft_car_.car_id);
     const OwnedCar& shown = shop_level_ == 2 && !entries[static_cast<size_t>(mech_item_idx_)].in_draft ? entries[static_cast<size_t>(mech_item_idx_)].car : draft_car_;
     const ComputedCarStats shown_stats = db.ComputeCarStats(shown);
-    RevEngine(db, shown, shown_stats, in, audio, dt, false);
+    RevEngine(db, shown, shown_stats, in, audio, dt);
     const Rectangle zone = engines ? Rectangle{560.0f, 62.0f, 700.0f, 218.0f} : Rectangle{560.0f, 62.0f, 700.0f, 392.0f};
     CarRenderPose pose;
     pose.px_per_meter = std::min(engines ? 98.0f : 138.0f, (zone.width - 60.0f) / (cdef != nullptr ? cdef->visual.length_m : 4.5f));
@@ -1038,7 +1040,7 @@ void AutoBuild::StepDown(const GameDatabase& db) {
             }
         }
     };
-    look_at({kIntake, kExhaust, kCams, kInternals, kEcu, kHead, kStroke, kIgnition, kPulleys, kWastegate, kWaterMeth, kBooster, kAspiration, kNitro, kGearbox, kShifter, kDriveshaft, kUndertray, kWeight});
+    look_at({kIntake, kExhaust, kCams, kInternals, kEcu, kHead, kStroke, kIgnition, kPulleys, kWastegate, kWaterMeth, kBooster, kAspiration, kNitro, kGearbox, kShifter, kGearset, kDriveshaft, kUndertray, kWeight});
     if (best_index < 0) look_at({kClutch, kDifferential, kTractionBars, kTires});
     if (best_index < 0) {
         // Nothing left to take off but the engine itself
@@ -1081,7 +1083,7 @@ void AutoBuild::Step(const GameDatabase& db) {
         }
     };
     for (int slot : {kIntake, kExhaust, kCams, kInternals, kEcu, kHead, kStroke, kIgnition, kPulleys, kWeight, kClutch, kTires, kIntercooler, kWaterMeth, kWastegate, kOilCooler, kFuelCooler, kDifferential,
-                     kTractionBars, kDriveshaft, kShifter, kUndertray, kGearbox, kBooster, kAspiration}) {
+                     kTractionBars, kDriveshaft, kShifter, kGearset, kUndertray, kGearbox, kBooster, kAspiration}) {
         if (!Offered(db, draft, slot)) continue;
         if (slot == kAspiration && Boosted(db, draft)) continue;
         for (const ShopEntry& e : EntriesOf(db, saved, draft, slot, 0, 0, 0)) {

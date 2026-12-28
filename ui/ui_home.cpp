@@ -285,7 +285,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     if (active == nullptr) return;
     const CarDef* cdef = db.FindCar(active->car_id);
     const ComputedCarStats stats = db.ComputeCarStats(*active);
-    RevEngine(db, *active, stats, in, audio, dt, true);
+    RevEngine(db, *active, stats, in, audio, dt);
 
     // ---- Tabs ------------------------------------------------------------------------------------------------------
     constexpr int kTabs = 4;
@@ -457,7 +457,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
     const CarDef* cdef = db.FindCar(active->car_id);
     const EngineDef* engine = db.FindEngine(active->engine_id);
     const ComputedCarStats stats = db.ComputeCarStats(*active);
-    RevEngine(db, *active, stats, in, audio, dt, true);
+    RevEngine(db, *active, stats, in, audio, dt);
 
     std::vector<Tile> tiles;
     auto add = [&](Rectangle r, const char* title, const std::string& hint, TileIcon icon, Color color, MenuAction action, bool stage = false) {

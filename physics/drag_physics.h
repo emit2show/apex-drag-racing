@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/game_db.h"
+#include "../core/exhaust_pops.h"
 #include "../core/types.h"
 #include "vehicle_setup.h"
 #include <array>
@@ -97,8 +98,8 @@ struct VehicleSimState {
     float clutch_bite = 0.0f;       // 0 = open, 1 = fully clamped
     float clutch_health = 1.0f;     // 1 = new, 0 = burnt. Every run starts with new discs
     float clutch_temp_c = 60.0f;
-    float overrun_timer = 0.0f;     // fuel still burning in the exhaust after lifting off
-    float last_throttle = 0.0f;
+    float last_throttle = 0.0f;     // what the driver was asking for
+    bool pulling = false;           // the foot has been down since the last time it was lifted
     bool clutch_slipping = false;   // engine torque beats a closed clutch
     float accel_filtered = 0.0f;    // load transfer follows the body, not the instant force
     float accel_rate = 0.0f;
@@ -116,6 +117,15 @@ struct VehicleSimState {
     float bov_event_strength = 0.0f;
     float backfire_intensity = 0.0f;
     bool just_backfired = false;
+    ExhaustPopRun pops;             // unburnt fuel going off after a lift or a change
+    uint32_t pop_dice = 1;
+    uint32_t pop_seed = 0;          // of the run being played; a new one each time
+    uint32_t pop_id = 0;            // counts the runs, 0 = none yet
+    PopCause pop_cause = PopCause::LIFT;
+    float pop_revs = 0.0f;
+    float cut_hold = 0.0f;          // above zero while the engine bounces on a limiter
+    float cut_depth = 0.0f;         // 0..1, how abrupt that limiter is
+    int antilag_on = 0;             // level of the anti-lag, while it is burning fuel in the exhaust
     float soot = 0.0f;              // 0..1, black smoke of a Diesel
     float fuel_steady = 0.0f;       // the throttle a moment ago: the air always arrives after the fuel
     float brake_glow = 0.0f;        // 0..1, discs red with heat
