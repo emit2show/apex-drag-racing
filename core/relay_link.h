@@ -47,6 +47,7 @@ private:
         std::condition_variable wake;
         std::deque<std::string> out, in;
         std::atomic<bool> stop{false};
+        bool written = false;                              // the thread that sends is over
         std::atomic<State> state{State::CONNECTING};
         std::atomic<int> answer{0};
     };

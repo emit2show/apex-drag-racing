@@ -1,5 +1,6 @@
 // Kept away from raylib on purpose: the network headers of Windows use some of its names
 #include "relay_link.h"
+#include "background.h"
 
 #include <algorithm>
 #include <array>
@@ -144,7 +145,7 @@ private:
         return Put(f.data(), f.size());
     }
 
-    std::mt19937 dice_{std::random_device{}()};
+    std::mt19937 dice_{AnyNumber()};
     std::mutex sending_;
     std::string in_;
 };
@@ -452,12 +453,18 @@ void RelayLink::Talk(const std::shared_ptr<Shared>& s, const std::string& server
     s->answer = s->pipe->Open(server, path);
     if (s->answer == 101 && !s->stop) {
         s->state = State::OPEN;
-        std::thread writer([s] {
+        const bool writing = InBackground([s] {
+            {
 #ifdef __ANDROID__
-            const JniScope attached_too;
+                const JniScope attached_too;
 #endif
-            Write(*s);
+                Write(*s);
+            }
+            const std::lock_guard<std::mutex> lock(s->mutex);
+            s->written = true;
+            s->wake.notify_all();
         });
+        if (!writing) s->pipe->Shut();
         std::string message;
         while (s->pipe->Receive(message)) {
             const std::lock_guard<std::mutex> lock(s->mutex);
@@ -470,7 +477,8 @@ void RelayLink::Talk(const std::shared_ptr<Shared>& s, const std::string& server
         }
         s->pipe->Shut();
         s->wake.notify_all();
-        writer.join();
+        std::unique_lock<std::mutex> lock(s->mutex);
+        s->wake.wait(lock, [&] { return s->written || !writing; });
     }
     s->state = State::CLOSED;
 }
@@ -482,10 +490,14 @@ RelayLink::RelayLink(const std::string& server, const std::string& path) : share
         return;
     }
     ++g_talking;
-    std::thread([s = shared_, server, path] {
+    const bool started = InBackground([s = shared_, server, path] {
         Talk(s, server, path);
         --g_talking;
-    }).detach();
+    });
+    if (!started) {
+        --g_talking;
+        shared_->state = State::CLOSED;
+    }
 }
 
 RelayLink::~RelayLink() {
@@ -502,6 +514,7 @@ RelayLink::~RelayLink() {
 
 void RelayLink::WaitForAll() {
     for (int i = 0; i < 300 && g_talking > 0; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    TidyBackground();
 }
 
 void RelayLink::Send(const std::string& message) {

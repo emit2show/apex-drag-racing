@@ -1,4 +1,5 @@
 #include "net_race.h"
+#include "background.h"
 #include "net_socket.h"
 
 #include <nlohmann/json.hpp>
@@ -7,7 +8,6 @@
 #include <cctype>
 #include <chrono>
 #include <cstring>
-#include <random>
 
 namespace drag {
 
@@ -164,9 +164,8 @@ void NetRace::OpenWithNewCode() {
     wrong_codes_ = 0;
     address_ = net::Open() ? net::OwnAddress() : 0;
     if (address_ == 0 && server_.empty()) return Fail("Este aparelho não está ligado a nenhuma rede. Liga-o ao Wi-Fi e tenta outra vez.");
-    std::random_device dice;
-    const uint32_t place = address_ != 0 ? address_ & 0xFFFFu : dice() & 0xFFFFu;
-    code_ = std::to_string(place * kSecrets + dice() % kSecrets);
+    const uint32_t place = address_ != 0 ? address_ & 0xFFFFu : AnyNumber() & 0xFFFFu;
+    code_ = std::to_string(place * kSecrets + AnyNumber() % kSecrets);
     code_.insert(0, static_cast<size_t>(kCodeDigits) - code_.size(), '0');
     if (address_ != 0) listener_ = net::Listen(kPort);
     if (!server_.empty()) OpenRoom();

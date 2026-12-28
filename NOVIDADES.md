@@ -1,3 +1,7 @@
+**Novo na V0.9.6**
+
+- Corrigido na Switch: o jogo abria e fechava logo, da V0.9.3 à V0.9.5. Quem tiver uma dessas versões tem de copiar o drag_racing.nro novo por cima do antigo. A gravação não se perde
+
 **Novo na V0.9.5**
 
 - No telemóvel, os botões de ligar, acelerar e desligar o motor subiram para junto do carro. No fundo do ecrã alguns telemóveis tomavam o toque por um gesto e saíam do jogo
