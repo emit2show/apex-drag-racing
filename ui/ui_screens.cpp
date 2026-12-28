@@ -249,11 +249,12 @@ void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const Com
     bool gas = false;
     if (in.using_touch) {
         rev_pads_ = pads;
-        for (int i = 0; i < GetTouchPointCount(); ++i) {
-            const Vector2 finger = GetTouchPosition(i);
+        const auto touch = [&](const Vector2& finger) {
             gas = gas || CheckCollisionPointRec(finger, HalfOf(pads, 1));
             if (showroom_.Running() && CheckCollisionPointRec(finger, HalfOf(pads, 0))) showroom_.TurnOff();
-        }
+        };
+        for (int i = 0; i < GetTouchPointCount(); ++i) touch(GetTouchPosition(i));
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) touch(GetMousePosition());   // a tap between two pictures
     }
     showroom_pedal_ = gas ? std::min(1.0f, showroom_pedal_ + dt / 0.16f) : 0.0f;
     const float throttle = std::max(in.throttle, showroom_pedal_);

@@ -45,7 +45,7 @@ sleep 20; shot carro_inicial; alive arranque
 tap 640 683; sleep 4; shot oferta_guiada
 tap 816 432; sleep 2; shot garagem
 hold 1177 687 5000 & sleep 4; shot motor_ligado; wait $!
-tap 1017 687; sleep 2; shot motor_desligado
+tap 1017 687; sleep 3; shot motor_desligado
 tap 755 83; sleep 2; shot lets_race
 tap 574 384; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista

@@ -455,6 +455,7 @@ void UiScreens::HandleStreet(GameDatabase& db, PlayerSaveData& save, const Input
     const OwnedCar theirs = db.BuildRivalOnDay(r, day);
     const Rectangle stage{416.0f, 70.0f, 836.0f, 312.0f};
     TrackRenderer::DrawPostcard(car_renderer, day, stage, true);
+    DrawRectangleGradientV(static_cast<int>(stage.x), static_cast<int>(stage.y), static_cast<int>(stage.width), 116, Color{6, 9, 15, 224}, Color{6, 9, 15, 0});
     DrawRectangleRec(stage, Color{8, 6, 20, 120});
     DrawCarIn(car_renderer, db, theirs, Rectangle{stage.x + 40.0f, stage.y, stage.width - 80.0f, stage.height}, 0.88f, 122.0f);
     DrawRibbon(CarName(db, theirs), stage.x + 14.0f, stage.y + 16.0f, 38.0f, Color{150, 92, 230, 255});
@@ -590,6 +591,7 @@ void UiScreens::DrawRollBosses(GameDatabase& db, PlayerSaveData& save, const Inp
     const OwnedCar theirs = db.BuildRivalOnDay(r, roll_.conditions);
     const Rectangle stage{416.0f, 120.0f, 836.0f, 286.0f};
     TrackRenderer::DrawPostcard(car_renderer, roll_.conditions, stage, true);
+    DrawRectangleGradientV(static_cast<int>(stage.x), static_cast<int>(stage.y), static_cast<int>(stage.width), 116, Color{6, 9, 15, 224}, Color{6, 9, 15, 0});
     DrawRectangleRec(stage, Color{8, 8, 14, 96});
     DrawCarIn(car_renderer, db, theirs, Rectangle{stage.x + 60.0f, stage.y, stage.width - 120.0f, stage.height}, 0.82f, 112.0f);
     DrawRibbon(r.name, stage.x + 14.0f, stage.y + 14.0f, 36.0f, ClassColor(needed).ToRaylib());
