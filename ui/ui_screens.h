@@ -268,7 +268,11 @@ private:
     OnlinePage online_page_ = OnlinePage::HOME;
     std::string online_typed_;
     std::string online_name_;       // of the other one, as it was written on the screen
-    int online_index_ = 0;          // place in the garage of the car that races
+    int online_index_ = 0;          // place in the garage of the car that races: the one in use
+    bool online_away_ = false;      // gone from the lobby to the garage or the shop: every way out of there leads back
+    bool online_told_ = false;      // that the other one is ready
+    void FindOnlineCar(const PlayerSaveData& save);
+    void PrepareOnlineCar(MenuAction where, const PlayerSaveData& save);
     OwnedCar online_theirs_;
     bool online_theirs_ok_ = false;
     int online_seen_car_ = 0;
