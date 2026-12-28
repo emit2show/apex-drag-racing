@@ -141,8 +141,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     const Rectangle card{24.0f, 410.0f, 606.0f, 294.0f};
-    DrawRectangleRec(card, Color{12, 16, 25, 240});
-    DrawRectangleLinesEx(card, 1.5f, Color{65, 84, 118, 220});
+    look::Box(card, Color{12, 16, 25, 240}, Color{65, 84, 118, 220}, 1.5f);
     if (tune_tab_ == 1) DrawEngineMapCard(db, *car, stats, card);
     else if (tune_tab_ == 2) DrawChassisCard(db, *car, stats, card);
     else DrawGearChart(db, *car, stats, card);
@@ -352,8 +351,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
     }
 
-    DrawRectangleRec(help, Color{22, 30, 46, 250});
-    DrawRectangleLinesEx(help, 1.4f, Color{70, 128, 190, 220});
+    look::Box(help, Color{22, 30, 46, 250}, Color{70, 128, 190, 220}, 1.4f);
     DrawTextFit(tip->title, help.x + 14.0f, help.y + 9.0f, 18, help.width - 28.0f, Color{120, 214, 255, 255});
     std::string text = tip->text;
     if (!note.empty()) text += " " + note;

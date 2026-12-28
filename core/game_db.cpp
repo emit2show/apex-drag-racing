@@ -240,10 +240,48 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 p.weather = {jw.at("clear").get<int>(), jw.at("cloudy").get<int>(), jw.at("rain").get<int>(), jw.at("fog").get<int>(), jw.at("sand").get<int>()};
                 const auto& jh = jp.at("hours");
                 p.hours = {jh.at("day").get<int>(), jh.at("sunset").get<int>(), jh.at("night").get<int>()};
+                if (const auto jd = jp.find("depth"); jd != jp.end()) {
+                    p.depth.tile_px = jd->at("tile").get<float>();
+                    for (const auto& lamp : jd->at("lamps")) p.depth.lamps.push_back({lamp.at(0).get<float>(), lamp.at(1).get<float>()});
+                    for (const auto& jl : jd->at("layers")) {
+                        p.depth.layers.push_back({jl.at("src").at(0).get<float>(), jl.at("src").at(1).get<float>(), jl.value("fast", -1.0f), jl.at("y").get<float>(), jl.at("h").get<float>(), jl.at("speed").get<float>()});
+                        if (const auto light = jl.find("light"); light != jl.end()) {
+                            p.depth.layers.back().light_y = light->at(0).get<float>();
+                            p.depth.layers.back().light_h = light->at(1).get<float>();
+                        }
+                    }
+                }
                 places_.push_back(std::move(p));
             }
         }
 
+        {
+            nlohmann::json j;
+            if (!load_json_doc("online.json", j)) return false;
+            online_server_ = j.value("server", "");
+        }
+        {
+            nlohmann::json j;
+            if (!load_json_doc("sounds.json", j)) return false;
+            starts_ = StartSounds{};
+#ifdef __ANDROID__
+            const std::string sheet = "data/" + j.at("sheet").get<std::string>();
+#else
+            const std::string sheet = ResolveDataFilePath(j.at("sheet").get<std::string>());
+#endif
+            Wave wave = LoadWave(sheet.c_str());
+            if (wave.data != nullptr && wave.frameCount > 0) {
+                starts_.rate = static_cast<float>(wave.sampleRate);
+                float* const samples = LoadWaveSamples(wave);
+                starts_.samples.assign(samples, samples + wave.frameCount * wave.channels);
+                UnloadWaveSamples(samples);
+                for (const auto& js : j.at("starts")) {
+                    const auto& loop = js.at("loop");
+                    starts_.list.push_back({js.at("id").get<std::string>(), js.at("diesel").get<bool>(), js.at("beat_hz").get<float>(), js.at("from").get<int>(), loop.at(0).get<int>(), loop.at(1).get<int>(), js.at("catch").get<int>(), js.at("to").get<int>()});
+                }
+            }
+            UnloadWave(wave);
+        }
         {
             nlohmann::json j;
             if (!load_json_doc("help.json", j)) return false;
@@ -506,6 +544,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 c.id = jc.at("id").get<std::string>();
                 c.name = jc.at("name").get<std::string>();
                 c.category = jc.at("category").get<std::string>();
+                c.year = jc.at("year").get<int>();
                 c.drivetrain = jc.at("drivetrain").get<std::string>();
                 c.weight_kg = jc.at("weight_kg").get<float>();
                 c.stock_engine_id = jc.at("stock_engine_id").get<std::string>();

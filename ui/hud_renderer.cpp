@@ -1,6 +1,7 @@
 #include "hud_renderer.h"
 #include "hud_art.h"
 #include "ui_text.h"
+#include "ui_widgets.h"
 
 #include <rlgl.h>
 #include <algorithm>
@@ -101,7 +102,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     DrawRectangleRoundedLinesEx(mode_box, 0.2f, 6, 1.4f, edge);
     if (session.HasOpponent()) {
         DrawTextFit(opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{255, 200, 72, 255});
-        DrawTextFit(is_pink_slips || cash_stake < 0 ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge || session.Rules().prize_race ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
+        DrawTextFit(session.Rules().remote_rival ? std::string("Corrida online") : is_pink_slips || cash_stake < 0 ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge || session.Rules().prize_race ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
                     is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
         DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
@@ -153,12 +154,9 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         for (size_t i = 0; i < gauges.size(); ++i) {
             const Gauge& g = gauges[i];
             const float x = strip.x + 16.0f + static_cast<float>(i) * 152.0f;
-            DrawText(g.label, static_cast<int>(x), static_cast<int>(strip.y + 7), 15, Color{172, 186, 212, 255});
+            look::Text(g.label, x, strip.y + 7.0f, 15, Color{172, 186, 212, 255});
             DrawText(g.value.c_str(), static_cast<int>(x + 136.0f) - MeasureText(g.value.c_str(), 16), static_cast<int>(strip.y + 6), 16, RAYWHITE);
-            const Rectangle bg{x, strip.y + 28.0f, 136.0f, 8.0f};
-            DrawRectangleRounded(bg, 1.0f, 4, Color{36, 42, 58, 255});
-            const float w = bg.width * std::clamp(g.norm, 0.0f, 1.0f);
-            if (w > 5.0f) DrawRectangleRounded(Rectangle{bg.x, bg.y, w, bg.height}, 1.0f, 4, g.col);
+            DrawMeter(Rectangle{x, strip.y + 27.0f, 136.0f, 10.0f}, g.norm, g.col);
         }
     }
 

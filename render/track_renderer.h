@@ -59,6 +59,7 @@ public:
     void FollowCar() { held_ = false; }
 
     // The scenery of a race as a picture, for the menus
+    static void SetPlaces(const std::vector<TrackPlace>& places) { places_ = &places; }   // they have to outlive every track
     static void DrawPostcard(CarRenderer& car_renderer, const RaceConditions& day, Rectangle box, bool may_load);
     void DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_room, float dyno_roller_rot);
     void UnloadTextures();
@@ -74,6 +75,7 @@ private:
         const Texture2D* sky = nullptr;
         const Texture2D* scene = nullptr;
         const Texture2D* lights = nullptr;
+        const SceneDepth* depth = nullptr;   // when there is one, `scene` is its sheet
         float X(float world_m) const { return anchor_x + (world_m - cam_m) * ppm; }
     };
 
@@ -91,9 +93,14 @@ private:
         Color haze{0, 0, 0, 0};
     };
     static Look LookOf(const RaceConditions& c);
+    // The place in layers, nullptr when it only has the plain picture
+    static const SceneDepth* DepthOf(const std::string& scene);
+    void DrawLayers(const SceneView& v, size_t from, size_t to);
+    static const std::vector<TrackPlace>* places_;
 
     void EnsureTextures();
     void UpdateCamera(const DragRaceSession& session, float dt);
+    static void DrawSky(const SceneView& v);
     void DrawBackdrop(const SceneView& v);
     void DrawLamps(const SceneView& v);
     void DrawWeather(const SceneView& v, Weather weather, bool in_front);
@@ -109,6 +116,7 @@ private:
     void DrawForeground(const SceneView& v);
     void DrawChristmasTreeOnTrack(float screen_x, float ground_y, int tree_step, bool red_light, bool deep);
 
+    std::array<Texture2D, 2> rooms_{};     // the workshop and the one with the rollers
     Texture2D asphalt_{};
     Texture2D asphalt_streak_{};
 

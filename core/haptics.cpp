@@ -6,10 +6,20 @@
 #ifdef __ANDROID__
 #include "jni_scope.h"
 #endif
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <utility>
 
 namespace drag {
 
@@ -56,7 +66,36 @@ void Haptics::Pulse(float strength, float seconds) {
 
 void Haptics::Rumble(float strength) { rumble_ = std::max(rumble_, std::clamp(strength, 0.0f, 1.0f)); }
 
+void Haptics::Feel(float low, float low_hz, float high, float high_hz) {
+    feel_[0] = std::clamp(low, 0.0f, 1.0f);
+    feel_[1] = std::clamp(low_hz, 41.0f, 626.0f);
+    feel_[2] = std::clamp(high, 0.0f, 1.0f);
+    feel_[3] = std::clamp(high_hz, 82.0f, 1252.0f);
+    feeling_ = low > 0.01f || high > 0.01f;
+}
+
 void Haptics::Update(float dt) {
+    const bool feeling = std::exchange(feeling_, false);
+    if (feeling && enabled_ && pulse_left_ <= 0.0f && rumble_ <= 0.0f) {
+        felt_ = true;
+#ifdef __ANDROID__
+        // One motor that takes a while: only the pushes, each one when it starts
+        wait_ -= dt;
+        const float push = std::max(feel_[0], feel_[2] * 0.4f);
+        const bool rises = push > sent_low_ + 0.10f;
+        sent_low_ = rises ? push : std::max(0.0f, std::min(sent_low_, push + 0.05f));
+        if (rises && wait_ <= 0.0f && push > 0.22f) {
+            wait_ = 0.06f;
+            const float seen = sent_low_;
+            Send(push, 0.0f);
+            sent_low_ = seen;
+        }
+#else
+        Send(feel_[0], feel_[2], feel_[1], feel_[3]);
+#endif
+        return;
+    }
+    if (std::exchange(felt_, false)) Send(0.0f, 0.0f);
     const float knock = pulse_left_ > 0.0f ? pulse_ * (0.4f + 0.6f * pulse_left_ / pulse_sec_) : 0.0f;
     pulse_left_ = std::max(0.0f, pulse_left_ - dt);
     const float shake = rumble_;
@@ -77,7 +116,7 @@ void Haptics::Update(float dt) {
 #endif
 }
 
-void Haptics::Send(float low, float high) {
+void Haptics::Send(float low, float high, [[maybe_unused]] float low_hz, [[maybe_unused]] float high_hz) {
     sent_low_ = low;
     sent_high_ = high;
 #ifdef __SWITCH__
@@ -93,7 +132,7 @@ void Haptics::Send(float low, float high) {
             ready_ = true;
             hidInitializeVibrationDevices(own[player_], motors, static_cast<HidNpadIdType>(controller_), *tag);
         }
-        const HidVibrationValue v{low * 0.65f, 130.0f, high * 0.40f, 240.0f};
+        const HidVibrationValue v{low * 0.65f, low_hz, high * 0.40f, high_hz};
         const HidVibrationValue pair[2] = {v, v};
         hidSendVibrationValues(own[player_], pair, motors);
         return;
@@ -104,9 +143,9 @@ void Haptics::Send(float low, float high) {
     }
     HidVibrationValue v{};
     v.amp_low = low * 0.65f;
-    v.freq_low = 130.0f;
+    v.freq_low = low_hz;
     v.amp_high = high * 0.40f;
-    v.freq_high = 240.0f;
+    v.freq_high = high_hz;
     const HidVibrationValue both[2] = {v, v};
     for (const Motors& m : g_motors) hidSendVibrationValues(m.handles, both, 2);
 #endif
@@ -126,6 +165,21 @@ void Haptics::Send(float low, float high) {
     jobject effect = jni->CallStaticObjectMethod(effects, jni->GetStaticMethodID(effects, "createOneShot", "(JI)Landroid/os/VibrationEffect;"), static_cast<jlong>(80), amplitude);
     if (jni.Failed() || effect == nullptr) return;
     jni->CallVoidMethod(motor, jni.Method("android/os/Vibrator", "vibrate", "(Landroid/os/VibrationEffect;)V"), effect);
+#endif
+#ifdef _WIN32
+    // Every Windows has XInput, but not the same file: it is looked for once
+    struct Motors {
+        WORD low, high;
+    };
+    using SetState = DWORD(WINAPI*)(DWORD, Motors*);
+    static const SetState set_state = [] {
+        HMODULE lib = LoadLibraryA("xinput1_4.dll");
+        if (lib == nullptr) lib = LoadLibraryA("xinput9_1_0.dll");
+        return lib != nullptr ? reinterpret_cast<SetState>(reinterpret_cast<void*>(GetProcAddress(lib, "XInputSetState"))) : nullptr;
+    }();
+    if (set_state == nullptr) return;
+    Motors m{static_cast<WORD>(low * 48000.0f), static_cast<WORD>(high * 40000.0f)};
+    set_state(static_cast<DWORD>(player_), &m);
 #endif
 }
 

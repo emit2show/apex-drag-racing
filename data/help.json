@@ -32,6 +32,10 @@
           "text": "Em Opções, Definições: música, vibração, ajuda de tração, paraquedas e alinhar à mão.\nNo telemóvel, em Botões do ecrã tátil, arrasta cada botão para onde te dá jeito e muda-lhe o tamanho."
         },
         {
+          "title": "Som",
+          "text": "Em Opções, Definições, Áudio. Cada som tem o seu nível: música, motor, rateres, caixa, turbo, pneus, ambiente e efeitos dos menus. O nível geral mexe em todos.\n100% é como o jogo foi feito; podes subir até 150% ou tirar de todo.\nO assobio dos carretos direitos liga-se e desliga-se à parte. O botão de ouvir faz uma demonstração com o teu carro."
+        },
+        {
           "title": "Velocímetro, cores e luzes",
           "text": "Em Opções, Velocímetro: 21 à escolha, de ponteiro, digitais, projetados no vidro e experimentais. Cada um guarda as suas cores: números, ponteiro e fundo.\nEm Posição, tamanho e luzes mudas de sítio o velocímetro, as luzes de rotação e a luz do VTEC, com o dedo ou com o analógico esquerdo.\nAs luzes têm quatro formas e seis combinações de cores. Em Verde: muda já, passas quando ficam todas verdes. Em Competição enchem de verde a vermelho e passas quando ficam todas azuis. Se piscarem, já vais tarde.\nO que o velocímetro já mostra, como o nitro ou a temperatura, deixa de aparecer na barra de baixo."
         },
@@ -46,6 +50,10 @@
         {
           "title": "Dois jogadores e modo kid",
           "text": "Em Let's Race, Dois jogadores. Cada um escolhe o seu carro, da garagem ou de uma classe do concessionário, que fica emprestado. Escolhem a distância e a pista, e o ecrã divide-se: o jogador 1 em cima, o jogador 2 em baixo.\nModo kid: liga-o em quem for pequeno. Basta carregar para acelerar, em qualquer botão ou na sua metade do ecrã. O carro arranca sempre bem, muda sozinho na altura certa e nunca avaria nem fura. O comando dele não mexe nos menus nem na pausa.\nNa Switch, usa dois comandos ou dá um Joy-Con a cada um: tira-os da consola e carrega em Separar os dois Joy-Con. Com o Joy-Con deitado, o botão da direita acelera, o de baixo trava, SL é a embraiagem, SR sobe a mudança, o da esquerda desce e o de cima é o nitro.\nNo telemóvel, cada um conduz na sua metade, ou com comandos Bluetooth. No PC, com comandos ou no mesmo teclado: um com W, S, E, Q e Shift, o outro com as setas.\nAqui não se ganha nem se perde nada: só se contam as vitórias de cada um."
+        },
+        {
+          "title": "Correr online",
+          "text": "Em Let's Race, Online. Na primeira vez escolhes o nome com que os outros te veem.\nCorrida aberta: aparece na lista e qualquer jogador pode entrar. Corrida privada: só entra quem escrever o código de oito números que te aparece.\nNo lobby veem os dois carros lado a lado. Cada um troca de carro com < e >; quem criou a corrida escolhe a distância e a pista. Quando os dois carregam em Estou pronto, vão para a pista.\nCada um pode estar em sua casa, e tanto faz ser na Switch, no telemóvel ou no PC. Têm é de ter a mesma versão do jogo.\nNão se ganha nem se perde dinheiro, e o carro não se gasta. Se um dos dois sair a meio, o outro pode acabar a corrida."
         },
         {
           "title": "Passar o jogo para outro aparelho",

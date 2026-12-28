@@ -72,6 +72,7 @@ set(DRAG_SOURCES
     audio/engine_synth.cpp
     audio/engine_state.cpp
     audio/engine_voice.cpp
+    audio/engine_start.cpp
     audio/music_voice.cpp
     render/particle_system.cpp
     render/fx_textures.cpp
@@ -99,6 +100,14 @@ set(DRAG_SOURCES
     ui/hud_art.cpp
     ui/hud_gauges.cpp
     ui/ui_hud_editor.cpp
+    ui/ui_online.cpp
+    ui/face_off.cpp
+    ui/ui_style.cpp
+    core/net_socket.cpp
+    core/net_race.cpp
+    core/relay_link.cpp
+    core/race_list.cpp
+    physics/car_news.cpp
     ui/ui_setup_screens.cpp
     ui/ui_tuning.cpp
     ui/ui_help.cpp
@@ -133,13 +142,24 @@ else()
 endif()
 
 if(WIN32)
-    target_link_libraries(drag_racing PRIVATE winmm gdi32 opengl32 ws2_32)
+    target_link_libraries(drag_racing PRIVATE winmm gdi32 opengl32 ws2_32 winhttp)
     if(MINGW)
         # Bundle MinGW runtime statically so drag_racing.exe runs standalone on Windows
         target_link_options(drag_racing PRIVATE -static -static-libgcc -static-libstdc++)
         # The game icon, and no console window behind the game
         target_sources(drag_racing PRIVATE windows/drag_racing.rc)
         set_target_properties(drag_racing PROPERTIES WIN32_EXECUTABLE ON)
+    endif()
+endif()
+
+# Online races on Linux, where the game is developed: the other systems bring what they need
+if(UNIX)
+    find_package(CURL QUIET)
+    find_package(Threads REQUIRED)
+    target_link_libraries(drag_racing PRIVATE Threads::Threads)
+    if(CURL_FOUND)
+        target_compile_definitions(drag_racing PRIVATE APEX_CURL)
+        target_link_libraries(drag_racing PRIVATE CURL::libcurl)
     endif()
 endif()
 

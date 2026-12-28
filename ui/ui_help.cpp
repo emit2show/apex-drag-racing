@@ -73,8 +73,7 @@ void UiScreens::HandleHelp(const GameDatabase& db, const PlayerSaveData& save, c
     }
     const HelpTopic& topic = section.topics[static_cast<size_t>(help_topic_)];
     const Rectangle page{436.0f, 114.0f, 824.0f, 590.0f};
-    DrawRectangleRec(page, Color{14, 18, 27, 244});
-    DrawRectangleLinesEx(page, 1.5f, Color{70, 100, 150, 220});
+    look::Box(page, Color{14, 18, 27, 244}, Color{70, 100, 150, 220}, 1.5f);
     DrawTextFit(topic.title, page.x + 28.0f, page.y + 24.0f, 27, page.width - 56.0f, Color{250, 210, 60, 255});
     DrawTextWrapped(topic.text, Rectangle{page.x + 28.0f, page.y + 74.0f, page.width - 56.0f, page.height - 96.0f}, 21, Color{226, 234, 248, 255}, 15);
 }

@@ -2,6 +2,7 @@
   "cars": [
     {
       "number": 1,
+      "year": 1999,
       "id": "car_001_r34",
       "name": "Kaizen Skyline GT-R R34",
       "category": "JDM",
@@ -118,6 +119,7 @@
     },
     {
       "number": 2,
+      "year": 1991,
       "id": "car_002_r32",
       "name": "Kaizen Skyline GT-R R32",
       "category": "JDM",
@@ -233,6 +235,7 @@
     },
     {
       "number": 3,
+      "year": 2011,
       "id": "car_003_r35",
       "name": "Kaizen GT-R R35 Spec",
       "category": "JDM",
@@ -350,6 +353,7 @@
     },
     {
       "number": 4,
+      "year": 1994,
       "id": "car_004_supra_mk4",
       "name": "A80 Supra MK4 RZ",
       "category": "JDM",
@@ -462,6 +466,7 @@
     },
     {
       "number": 5,
+      "year": 2020,
       "id": "car_005_supra_mk5",
       "name": "A90 Supra MK5 GR",
       "category": "JDM",
@@ -575,6 +580,7 @@
     },
     {
       "number": 6,
+      "year": 1993,
       "id": "car_006_rx7_fd",
       "name": "Savanna RX-7 FD3S",
       "category": "JDM",
@@ -686,6 +692,7 @@
     },
     {
       "number": 7,
+      "year": 1988,
       "id": "car_007_rx7_fc",
       "name": "Savanna RX-7 FC3S Turbo II",
       "category": "JDM",
@@ -797,6 +804,7 @@
     },
     {
       "number": 8,
+      "year": 1994,
       "id": "car_008_miata_na",
       "name": "Roadster MX-5 NA 1.8",
       "category": "JDM",
@@ -912,6 +920,7 @@
     },
     {
       "number": 9,
+      "year": 1993,
       "id": "car_009_civic_eg6",
       "name": "Civic EG6 SiR Hatch",
       "category": "JDM",
@@ -1023,6 +1032,7 @@
     },
     {
       "number": 10,
+      "year": 1998,
       "id": "car_010_civic_ek9",
       "name": "Civic EK9 Type-R",
       "category": "JDM",
@@ -1134,6 +1144,7 @@
     },
     {
       "number": 11,
+      "year": 1997,
       "id": "car_011_integra_dc2",
       "name": "Integra Type-R DC2",
       "category": "JDM",
@@ -1249,6 +1260,7 @@
     },
     {
       "number": 12,
+      "year": 2000,
       "id": "car_012_s2000_ap1",
       "name": "S2000 AP1 VTEC",
       "category": "JDM",
@@ -1365,6 +1377,7 @@
     },
     {
       "number": 13,
+      "year": 1991,
       "id": "car_013_nsx_na1",
       "name": "NSX NA1 Mid-V6",
       "category": "JDM",
@@ -1476,6 +1489,7 @@
     },
     {
       "number": 14,
+      "year": 1999,
       "id": "car_014_evo_vi",
       "name": "Lancer Evo VI GSR",
       "category": "JDM",
@@ -1591,6 +1605,7 @@
     },
     {
       "number": 15,
+      "year": 2006,
       "id": "car_015_evo_ix",
       "name": "Lancer Evo IX MR",
       "category": "JDM",
@@ -1707,6 +1722,7 @@
     },
     {
       "number": 16,
+      "year": 1998,
       "id": "car_016_impreza_22b",
       "name": "Impreza WRX STI 22B",
       "category": "JDM",
@@ -1822,6 +1838,7 @@
     },
     {
       "number": 17,
+      "year": 1999,
       "id": "car_017_silvia_s15",
       "name": "Silvia S15 Spec-R",
       "category": "JDM",
@@ -1938,6 +1955,7 @@
     },
     {
       "number": 18,
+      "year": 1996,
       "id": "car_018_180sx_s13",
       "name": "180SX / 240SX S13 Type-X",
       "category": "JDM",
@@ -2049,6 +2067,7 @@
     },
     {
       "number": 19,
+      "year": 2003,
       "id": "car_019_350z_z33",
       "name": "Fairlady 350Z Z33",
       "category": "JDM",
@@ -2162,6 +2181,7 @@
     },
     {
       "number": 20,
+      "year": 1985,
       "id": "car_020_ae86_trueno",
       "name": "AE86 Sprinter Trueno GT-Apex",
       "category": "JDM",
@@ -2273,6 +2293,7 @@
     },
     {
       "number": 21,
+      "year": 1969,
       "id": "car_021_charger_69",
       "name": "Charger R/T '69 426 Hemi",
       "category": "Muscle",
@@ -2383,6 +2404,7 @@
     },
     {
       "number": 22,
+      "year": 2018,
       "id": "car_022_challenger_demon",
       "name": "Challenger SRT Demon 840",
       "category": "Muscle",
@@ -2497,6 +2519,7 @@
     },
     {
       "number": 23,
+      "year": 1969,
       "id": "car_023_mustang_boss429",
       "name": "Mustang Boss 429 '69",
       "category": "Muscle",
@@ -2607,6 +2630,7 @@
     },
     {
       "number": 24,
+      "year": 2010,
       "id": "car_024_mustang_gt500",
       "name": "Mustang Shelby GT500",
       "category": "Muscle",
@@ -2721,6 +2745,7 @@
     },
     {
       "number": 25,
+      "year": 1989,
       "id": "car_025_mustang_fox50",
       "name": "Mustang Fox Body 5.0 LX",
       "category": "Muscle",
@@ -2836,6 +2861,7 @@
     },
     {
       "number": 26,
+      "year": 1969,
       "id": "car_026_camaro_ss69",
       "name": "Camaro SS 396 '69",
       "category": "Muscle",
@@ -2946,6 +2972,7 @@
     },
     {
       "number": 27,
+      "year": 2018,
       "id": "car_027_camaro_zl1",
       "name": "Camaro ZL1 1LE",
       "category": "Muscle",
@@ -3059,6 +3086,7 @@
     },
     {
       "number": 28,
+      "year": 1970,
       "id": "car_028_chevelle_454",
       "name": "Chevelle SS 454 '70",
       "category": "Muscle",
@@ -3169,6 +3197,7 @@
     },
     {
       "number": 29,
+      "year": 2009,
       "id": "car_029_corvette_c6zr1",
       "name": "Corvette C6 ZR1",
       "category": "Muscle",
@@ -3282,6 +3311,7 @@
     },
     {
       "number": 30,
+      "year": 2023,
       "id": "car_030_corvette_c8z06",
       "name": "Corvette C8 Z06",
       "category": "Muscle",
@@ -3396,6 +3426,7 @@
     },
     {
       "number": 31,
+      "year": 1970,
       "id": "car_031_hemi_cuda70",
       "name": "Hemi 'Cuda '70",
       "category": "Muscle",
@@ -3506,6 +3537,7 @@
     },
     {
       "number": 32,
+      "year": 1969,
       "id": "car_032_gto_69",
       "name": "GTO The Judge '69",
       "category": "Muscle",
@@ -3616,6 +3648,7 @@
     },
     {
       "number": 33,
+      "year": 1977,
       "id": "car_033_trans_am77",
       "name": "Firebird Trans Am '77",
       "category": "Muscle",
@@ -3726,6 +3759,7 @@
     },
     {
       "number": 34,
+      "year": 2016,
       "id": "car_034_viper_acr",
       "name": "Viper ACR V10",
       "category": "Muscle",
@@ -3839,6 +3873,7 @@
     },
     {
       "number": 35,
+      "year": 1987,
       "id": "car_035_buick_gnx",
       "name": "Grand National GNX '87",
       "category": "Muscle",
@@ -3953,6 +3988,7 @@
     },
     {
       "number": 36,
+      "year": 1990,
       "id": "car_036_m3_e30",
       "name": "Bavaria M3 E30 Evo",
       "category": "Euro",
@@ -4068,6 +4104,7 @@
     },
     {
       "number": 37,
+      "year": 2001,
       "id": "car_037_m3_e46",
       "name": "Bavaria M3 E46",
       "category": "Euro",
@@ -4185,6 +4222,7 @@
     },
     {
       "number": 38,
+      "year": 2008,
       "id": "car_038_m3_e92",
       "name": "Bavaria M3 E92 V8",
       "category": "Euro",
@@ -4302,6 +4340,7 @@
     },
     {
       "number": 39,
+      "year": 2021,
       "id": "car_039_m4_g82",
       "name": "Bavaria M4 Comp G82 xDrive",
       "category": "Euro",
@@ -4419,6 +4458,7 @@
     },
     {
       "number": 40,
+      "year": 1977,
       "id": "car_040_golf_gti_mk1",
       "name": "Golf GTI Mk1 1.8",
       "category": "Euro",
@@ -4526,6 +4566,7 @@
     },
     {
       "number": 41,
+      "year": 2003,
       "id": "car_041_golf_r32_mk4",
       "name": "Golf R32 Mk4 VR6",
       "category": "Euro",
@@ -4638,6 +4679,7 @@
     },
     {
       "number": 42,
+      "year": 1985,
       "id": "car_042_quattro_s1",
       "name": "Sport Quattro S1 Group-B",
       "category": "Euro",
@@ -4754,6 +4796,7 @@
     },
     {
       "number": 43,
+      "year": 2020,
       "id": "car_043_rs6_c8",
       "name": "RS6 Avant C8 V8 TT",
       "category": "Euro",
@@ -4868,6 +4911,7 @@
     },
     {
       "number": 44,
+      "year": 1990,
       "id": "car_044_190e_evo2",
       "name": "190E 2.5-16 Evo II",
       "category": "Euro",
@@ -4983,6 +5027,7 @@
     },
     {
       "number": 45,
+      "year": 2011,
       "id": "car_045_c63_w204",
       "name": "AMG C63 W204 6.2",
       "category": "Euro",
@@ -5101,6 +5146,7 @@
     },
     {
       "number": 46,
+      "year": 1992,
       "id": "car_046_escort_cosworth",
       "name": "Escort RS Cosworth",
       "category": "Euro",
@@ -5212,6 +5258,7 @@
     },
     {
       "number": 47,
+      "year": 1993,
       "id": "car_047_delta_integrale",
       "name": "Delta HF Integrale Evo",
       "category": "Euro",
@@ -5319,6 +5366,7 @@
     },
     {
       "number": 48,
+      "year": 1990,
       "id": "car_048_205_gti",
       "name": "205 1.9 GTi / T16 Spec",
       "category": "Euro",
@@ -5426,6 +5474,7 @@
     },
     {
       "number": 49,
+      "year": 1981,
       "id": "car_049_renault5_turbo",
       "name": "5 Turbo Mid-Engine",
       "category": "Euro",
@@ -5533,6 +5582,7 @@
     },
     {
       "number": 50,
+      "year": 1978,
       "id": "car_050_911_930",
       "name": "911 Turbo 930 Widowmaker",
       "category": "Euro",
@@ -5647,6 +5697,7 @@
     },
     {
       "number": 51,
+      "year": 2018,
       "id": "car_051_911_gt2rs",
       "name": "911 GT2 RS 991",
       "category": "Supercar",
@@ -5765,6 +5816,7 @@
     },
     {
       "number": 52,
+      "year": 1989,
       "id": "car_052_f40",
       "name": "Maranello F40 Twin-Turbo",
       "category": "Supercar",
@@ -5876,6 +5928,7 @@
     },
     {
       "number": 53,
+      "year": 2012,
       "id": "car_053_458_italia",
       "name": "Maranello 458 Italia",
       "category": "Supercar",
@@ -5990,6 +6043,7 @@
     },
     {
       "number": 54,
+      "year": 1985,
       "id": "car_054_countach_lp5000",
       "name": "Sant'Agata Countach LP5000",
       "category": "Supercar",
@@ -6101,6 +6155,7 @@
     },
     {
       "number": 55,
+      "year": 2018,
       "id": "car_055_huracan_perf",
       "name": "Sant'Agata Huracán Performante",
       "category": "Supercar",
@@ -6215,6 +6270,7 @@
     },
     {
       "number": 56,
+      "year": 1994,
       "id": "car_056_mclaren_f1",
       "name": "Woking F1 V12",
       "category": "Supercar",
@@ -6327,6 +6383,7 @@
     },
     {
       "number": 57,
+      "year": 2018,
       "id": "car_057_mclaren_720s",
       "name": "Woking 720S",
       "category": "Supercar",
@@ -6441,6 +6498,7 @@
     },
     {
       "number": 58,
+      "year": 2005,
       "id": "car_058_ford_gt05",
       "name": "GT40 Heritage '05",
       "category": "Supercar",
@@ -6553,6 +6611,7 @@
     },
     {
       "number": 59,
+      "year": 2017,
       "id": "car_059_chiron_w16",
       "name": "Molsheim Chiron W16",
       "category": "Supercar",
@@ -6667,6 +6726,7 @@
     },
     {
       "number": 60,
+      "year": 2022,
       "id": "car_060_jesko",
       "name": "Ängelholm Jesko Absolut",
       "category": "Supercar",
@@ -6781,6 +6841,7 @@
     },
     {
       "number": 61,
+      "year": 1998,
       "id": "car_061_saxo_cup",
       "name": "Saxo Cup / VTS 16v",
       "category": "PocketRocket",
@@ -6892,6 +6953,7 @@
     },
     {
       "number": 62,
+      "year": 1997,
       "id": "car_062_106_gti",
       "name": "106 Rallye / GTi 16v",
       "category": "PocketRocket",
@@ -7003,6 +7065,7 @@
     },
     {
       "number": 63,
+      "year": 1989,
       "id": "car_063_uno_turbo",
       "name": "Uno Turbo i.e. 1.4",
       "category": "PocketRocket",
@@ -7110,6 +7173,7 @@
     },
     {
       "number": 64,
+      "year": 1995,
       "id": "car_064_punto_gt",
       "name": "Punto GT 1.4 Turbo",
       "category": "PocketRocket",
@@ -7221,6 +7285,7 @@
     },
     {
       "number": 65,
+      "year": 1993,
       "id": "car_065_clio_williams",
       "name": "Clio Williams 2.0 16V",
       "category": "PocketRocket",
@@ -7332,6 +7397,7 @@
     },
     {
       "number": 66,
+      "year": 1987,
       "id": "car_066_golf_gti_mk2",
       "name": "Golf GTI Mk2 16V",
       "category": "PocketRocket",
@@ -7439,6 +7505,7 @@
     },
     {
       "number": 67,
+      "year": 1987,
       "id": "car_067_scirocco_mk2",
       "name": "Scirocco GTX Mk2 16V",
       "category": "PocketRocket",
@@ -7550,6 +7617,7 @@
     },
     {
       "number": 68,
+      "year": 1990,
       "id": "car_068_corsa_a_gsi",
       "name": "Corsa A GSi 1.6",
       "category": "PocketRocket",
@@ -7657,6 +7725,7 @@
     },
     {
       "number": 69,
+      "year": 1988,
       "id": "car_069_kadett_gsi",
       "name": "Kadett GSi 2.0 16V",
       "category": "PocketRocket",
@@ -7768,6 +7837,7 @@
     },
     {
       "number": 70,
+      "year": 1991,
       "id": "car_070_fiesta_xr2i",
       "name": "Fiesta XR2i 1.6",
       "category": "PocketRocket",
@@ -7875,6 +7945,7 @@
     },
     {
       "number": 71,
+      "year": 1977,
       "id": "car_071_escort_mk2",
       "name": "Escort Mk2 RS2000",
       "category": "PocketRocket",
@@ -7989,6 +8060,7 @@
     },
     {
       "number": 72,
+      "year": 1993,
       "id": "car_072_325i_e36",
       "name": "Bavaria 325i E36 Coupé",
       "category": "PocketRocket",
@@ -8104,6 +8176,7 @@
     },
     {
       "number": 73,
+      "year": 1997,
       "id": "car_073_ibiza_6k_cupra",
       "name": "Ibiza 6K Cupra 2.0 16V",
       "category": "PocketRocket",
@@ -8215,6 +8288,7 @@
     },
     {
       "number": 74,
+      "year": 1972,
       "id": "car_074_mini_1275gt",
       "name": "Mini Cooper 1275GT",
       "category": "PocketRocket",
@@ -8321,6 +8395,7 @@
     },
     {
       "number": 75,
+      "year": 1984,
       "id": "car_075_volvo_240t",
       "name": "240 Turbo Intercooler Brick",
       "category": "PocketRocket",
@@ -8435,6 +8510,7 @@
     },
     {
       "number": 76,
+      "year": 1990,
       "id": "car_076_crx_sir",
       "name": "CR-X SiR EF8 VTEC",
       "category": "ClassicSleeper",
@@ -8546,6 +8622,7 @@
     },
     {
       "number": 77,
+      "year": 1994,
       "id": "car_077_civic_ej1",
       "name": "Civic EJ1 Coupé VTEC",
       "category": "ClassicSleeper",
@@ -8661,6 +8738,7 @@
     },
     {
       "number": 78,
+      "year": 1971,
       "id": "car_078_datsun_240z",
       "name": "Fairlady 240Z S30",
       "category": "ClassicSleeper",
@@ -8772,6 +8850,7 @@
     },
     {
       "number": 79,
+      "year": 1970,
       "id": "car_079_datsun_510",
       "name": "Bluebird 510 SSS",
       "category": "ClassicSleeper",
@@ -8886,6 +8965,7 @@
     },
     {
       "number": 80,
+      "year": 1971,
       "id": "car_080_datsun_1200",
       "name": "Sunny 1200 B110 Coupé",
       "category": "ClassicSleeper",
@@ -9000,6 +9080,7 @@
     },
     {
       "number": 81,
+      "year": 1997,
       "id": "car_081_starlet_glanza",
       "name": "Starlet Glanza V EP91",
       "category": "ClassicSleeper",
@@ -9111,6 +9192,7 @@
     },
     {
       "number": 82,
+      "year": 1991,
       "id": "car_082_celica_gt4",
       "name": "Celica GT-Four ST185",
       "category": "ClassicSleeper",
@@ -9222,6 +9304,7 @@
     },
     {
       "number": 83,
+      "year": 1986,
       "id": "car_083_mr2_aw11",
       "name": "MR2 AW11 Mid-Engine",
       "category": "ClassicSleeper",
@@ -9333,6 +9416,7 @@
     },
     {
       "number": 84,
+      "year": 1991,
       "id": "car_084_swift_gti",
       "name": "Cultus / Swift GTi Mk2",
       "category": "ClassicSleeper",
@@ -9444,6 +9528,7 @@
     },
     {
       "number": 85,
+      "year": 1997,
       "id": "car_085_eclipse_gsx",
       "name": "Eclipse GSX 2G AWD",
       "category": "ClassicSleeper",
@@ -9555,6 +9640,7 @@
     },
     {
       "number": 86,
+      "year": 1973,
       "id": "car_086_rx3_savanna",
       "name": "RX-3 Savanna Rotary",
       "category": "ClassicSleeper",
@@ -9670,6 +9756,7 @@
     },
     {
       "number": 87,
+      "year": 1967,
       "id": "car_087_beetle_67",
       "name": "Carocha / Beetle 1967",
       "category": "ClassicSleeper",
@@ -9784,6 +9871,7 @@
     },
     {
       "number": 88,
+      "year": 1970,
       "id": "car_088_nova_ss70",
       "name": "Nova SS 350 '70",
       "category": "ClassicSleeper",
@@ -9894,6 +9982,7 @@
     },
     {
       "number": 89,
+      "year": 2004,
       "id": "car_089_neon_srt4",
       "name": "Neon SRT-4 Turbo",
       "category": "ClassicSleeper",
@@ -10009,6 +10098,7 @@
     },
     {
       "number": 90,
+      "year": 1974,
       "id": "car_090_maverick_74",
       "name": "Maverick GT 302 V8 '74",
       "category": "ClassicSleeper",
@@ -10119,6 +10209,7 @@
     },
     {
       "number": 91,
+      "year": 1994,
       "id": "car_091_rs2_avant",
       "name": "RS2 Avant Porsche-Tuned",
       "category": "PureSleeper",
@@ -10231,6 +10322,7 @@
     },
     {
       "number": 92,
+      "year": 1995,
       "id": "car_092_850_t5r",
       "name": "850 T-5R Estate Wagon",
       "category": "PureSleeper",
@@ -10342,6 +10434,7 @@
     },
     {
       "number": 93,
+      "year": 2004,
       "id": "car_093_v70_r",
       "name": "V70 R AWD Wagon",
       "category": "PureSleeper",
@@ -10454,6 +10547,7 @@
     },
     {
       "number": 94,
+      "year": 2000,
       "id": "car_094_saab_viggen",
       "name": "9-3 Viggen 2.3 Turbo",
       "category": "PureSleeper",
@@ -10565,6 +10659,7 @@
     },
     {
       "number": 95,
+      "year": 1992,
       "id": "car_095_500e_w124",
       "name": "500E W124 Porsche-Built",
       "category": "PureSleeper",
@@ -10680,6 +10775,7 @@
     },
     {
       "number": 96,
+      "year": 1991,
       "id": "car_096_lotus_omega",
       "name": "Lotus Omega / Carlton 3.6TT",
       "category": "PureSleeper",
@@ -10796,6 +10892,7 @@
     },
     {
       "number": 97,
+      "year": 2003,
       "id": "car_097_passat_w8",
       "name": "Passat W8 4Motion",
       "category": "PureSleeper",
@@ -10912,6 +11009,7 @@
     },
     {
       "number": 98,
+      "year": 2005,
       "id": "car_098_phaeton_w12",
       "name": "Phaeton W12 6.0 Sleeper",
       "category": "PureSleeper",
@@ -11029,6 +11127,7 @@
     },
     {
       "number": 99,
+      "year": 2002,
       "id": "car_099_octavia_vrs",
       "name": "Octavia vRS Mk1 1.8T",
       "category": "PureSleeper",
@@ -11144,6 +11243,7 @@
     },
     {
       "number": 100,
+      "year": 2002,
       "id": "car_100_leon_cupra_r",
       "name": "Leon Cupra R 1M 225",
       "category": "PureSleeper",
@@ -11256,6 +11356,7 @@
     },
     {
       "number": 101,
+      "year": 1997,
       "id": "car_101_chaser_jzx100",
       "name": "Chaser JZX100 Tourer V",
       "category": "PureSleeper",
@@ -11371,6 +11472,7 @@
     },
     {
       "number": 102,
+      "year": 1998,
       "id": "car_102_stagea_260rs",
       "name": "Stagea 260RS Autech RB26",
       "category": "PureSleeper",
@@ -11482,6 +11584,7 @@
     },
     {
       "number": 103,
+      "year": 2005,
       "id": "car_103_forester_sti",
       "name": "Forester STI SG9",
       "category": "PureSleeper",
@@ -11594,6 +11697,7 @@
     },
     {
       "number": 104,
+      "year": 1998,
       "id": "car_104_galant_vr4",
       "name": "Galant VR-4 Twin-Turbo",
       "category": "PureSleeper",
@@ -11709,6 +11813,7 @@
     },
     {
       "number": 105,
+      "year": 1992,
       "id": "car_105_mazda_323gtr",
       "name": "Familia / 323 GT-R AWD",
       "category": "PureSleeper",
@@ -11816,6 +11921,7 @@
     },
     {
       "number": 106,
+      "year": 1991,
       "id": "car_106_gmc_syclone",
       "name": "Syclone '91 AWD Turbo Truck",
       "category": "PureSleeper",
@@ -11926,6 +12032,7 @@
     },
     {
       "number": 107,
+      "year": 1996,
       "id": "car_107_impala_ss96",
       "name": "Impala SS '96 LT1",
       "category": "PureSleeper",
@@ -12040,6 +12147,7 @@
     },
     {
       "number": 108,
+      "year": 1989,
       "id": "car_108_taurus_sho",
       "name": "Taurus SHO '89 Yamaha V6",
       "category": "PureSleeper",
@@ -12155,6 +12263,7 @@
     },
     {
       "number": 109,
+      "year": 2009,
       "id": "car_109_pontiac_g8gxp",
       "name": "G8 GXP LS3 V8",
       "category": "PureSleeper",
@@ -12272,6 +12381,7 @@
     },
     {
       "number": 110,
+      "year": 2006,
       "id": "car_110_crown_vic",
       "name": "Crown Victoria Police P71",
       "category": "PureSleeper",
@@ -12386,6 +12496,7 @@
     },
     {
       "number": 111,
+      "year": 1973,
       "id": "car_111_corvette_c3",
       "name": "Corvette C3 Stingray '73",
       "category": "Muscle",
@@ -12496,6 +12607,7 @@
     },
     {
       "number": 112,
+      "year": 1957,
       "id": "car_112_bel_air_57",
       "name": "Bel Air '57",
       "category": "ClassicSleeper",
@@ -12606,6 +12718,7 @@
     },
     {
       "number": 113,
+      "year": 1966,
       "id": "car_113_cobra_427",
       "name": "Cobra 427 S/C",
       "category": "Muscle",
@@ -12716,6 +12829,7 @@
     },
     {
       "number": 114,
+      "year": 1987,
       "id": "car_114_thunderbird_87",
       "name": "Thunderbird Turbo Coupé '87",
       "category": "PureSleeper",
@@ -12831,6 +12945,7 @@
     },
     {
       "number": 115,
+      "year": 1970,
       "id": "car_115_el_camino_70",
       "name": "El Camino SS 454 '70",
       "category": "Muscle",
@@ -12941,6 +13056,7 @@
     },
     {
       "number": 116,
+      "year": 2016,
       "id": "car_116_vortex_v10",
       "name": "R8 V10 Performance",
       "category": "Supercar",
@@ -13055,6 +13171,7 @@
     },
     {
       "number": 117,
+      "year": 2021,
       "id": "car_117_bavaria_m50",
       "name": "Bavaria M5 CS F90",
       "category": "Euro",
@@ -13174,6 +13291,7 @@
     },
     {
       "number": 118,
+      "year": 2021,
       "id": "car_118_kuroi_gr3",
       "name": "GR Yaris 1.6 Turbo",
       "category": "PocketRocket",
@@ -13287,6 +13405,7 @@
     },
     {
       "number": 119,
+      "year": 2021,
       "id": "car_119_volks_mk8r",
       "name": "Golf R Mk8",
       "category": "Euro",
@@ -13401,6 +13520,7 @@
     },
     {
       "number": 120,
+      "year": 2005,
       "id": "car_120_iberia_6l",
       "name": "Ibiza 6L Cupra TDI",
       "category": "PocketRocket",
@@ -13513,6 +13633,7 @@
     },
     {
       "number": 121,
+      "year": 1992,
       "id": "car_121_gaulois_ax14",
       "name": "AX GTi 1.4",
       "category": "PocketRocket",
@@ -13620,6 +13741,7 @@
     },
     {
       "number": 122,
+      "year": 2018,
       "id": "car_122_kaze_fk",
       "name": "Civic FK8 Type-R",
       "category": "JDM",
@@ -13733,6 +13855,7 @@
     },
     {
       "number": 123,
+      "year": 2019,
       "id": "car_123_lumiere_rs3",
       "name": "Mégane RS Trophy",
       "category": "Euro",
@@ -13846,6 +13969,7 @@
     },
     {
       "number": 124,
+      "year": 2001,
       "id": "car_124_thunderbolt_svt",
       "name": "F-150 SVT Lightning",
       "category": "Muscle",
@@ -13956,6 +14080,7 @@
     },
     {
       "number": 125,
+      "year": 2018,
       "id": "car_125_apex_hawk",
       "name": "Grand Cherokee Trackhawk",
       "category": "Muscle",
@@ -14071,6 +14196,7 @@
     },
     {
       "number": 126,
+      "year": 2005,
       "id": "car_126_bison_v10",
       "name": "Ram SRT-10 V10",
       "category": "Muscle",
@@ -14183,6 +14309,7 @@
     },
     {
       "number": 127,
+      "year": 1971,
       "id": "car_127_kaizen_2000gt",
       "name": "Kaizen Skyline 2000 GT-R '71",
       "category": "JDM",
@@ -14298,6 +14425,7 @@
     },
     {
       "number": 128,
+      "year": 1995,
       "id": "car_128_shogun_vr4",
       "name": "3000GT VR-4",
       "category": "JDM",
@@ -14414,6 +14542,7 @@
     },
     {
       "number": 129,
+      "year": 1992,
       "id": "car_129_zephyr_300",
       "name": "Fairlady 300ZX Z32 Twin-Turbo",
       "category": "JDM",
@@ -14529,6 +14658,7 @@
     },
     {
       "number": 130,
+      "year": 2023,
       "id": "car_130_hellhound_170",
       "name": "Challenger Demon 170 Drag",
       "category": "Muscle",
@@ -14644,6 +14774,7 @@
     },
     {
       "number": 133,
+      "year": 2012,
       "id": "car_133_scorpione_595",
       "name": "500 Abarth 595",
       "category": "PocketRocket",
@@ -14751,6 +14882,7 @@
     },
     {
       "number": 134,
+      "year": 1994,
       "id": "car_134_espace_v10",
       "name": "Espace F1 V10",
       "category": "Supercar",

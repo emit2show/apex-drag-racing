@@ -60,8 +60,7 @@ void UiScreens::OpenSync(const PlayerSaveData& save, SaveManager& save_mgr) {
 }
 
 void UiScreens::DrawSyncGame(const GameDatabase& db, const PlayerSaveData& game, const std::string& title, bool newest, Rectangle r, CarRenderer& car_renderer) const {
-    DrawRectangleRec(r, Color{14, 18, 28, 248});
-    DrawRectangleLinesEx(r, 1.6f, Color{66, 78, 106, 230});
+    look::Box(r, Color{14, 18, 28, 248}, Color{66, 78, 106, 230}, 1.6f);
     DrawTextFit(title, r.x + 22.0f, r.y + 16.0f, 24, r.width - 200.0f, Color{245, 205, 45, 255});
     if (newest) {
         const Rectangle tag{r.x + r.width - 164.0f, r.y + 14.0f, 146.0f, 28.0f};
@@ -118,10 +117,8 @@ void UiScreens::DrawSync(const GameDatabase& db, PlayerSaveData& save, SaveManag
     }
 
     DrawRectangle(0, 0, sw, sh, Color{6, 9, 15, 170});
-    DrawRectangle(0, 0, sw, 54, Color{10, 13, 20, 245});
-    DrawRectangle(0, 54, sw, 2, tile::kRed);
-    DrawRibbon("PASSAR O JOGO", 14.0f, 10.0f, 34.0f);
-    DrawTextFit("Entre a Switch, o telemóvel e o PC, pela rede de casa", 330.0f, 19.0f, 17, static_cast<float>(sw) - 360.0f, kSoft);
+    const float after_title = DrawPageTitle("PASSAR O JOGO", sw) + 18.0f;
+    DrawTextFit("Entre a Switch, o telemóvel e o PC, pela rede de casa", after_title, 19.0f, 17, static_cast<float>(sw) - after_title - 24.0f, kSoft);
 
     const auto leave = [&]() {
         sync_.Stop();
@@ -213,8 +210,7 @@ void UiScreens::DrawSync(const GameDatabase& db, PlayerSaveData& save, SaveManag
         if (phase == SaveSync::Phase::WAITING) {
             DrawTextCentered("O teu código", mid, 150.0f, 24, 600.0f, kSoft);
             const Rectangle box{mid - 330.0f, 192.0f, 660.0f, 134.0f};
-            DrawRectangleRec(box, Color{14, 18, 28, 250});
-            DrawRectangleLinesEx(box, 2.4f, Color{245, 205, 45, 255});
+            look::Box(box, Color{14, 18, 28, 250}, Color{245, 205, 45, 255}, 2.4f);
             DrawTextCentered(Spaced(sync_.Code()), mid, box.y + 26.0f, 82, 620.0f, RAYWHITE);
             DrawTextCentered("No outro aparelho: Opções (ou Jogos guardados, se ainda não tiver jogo), Passar o jogo, Escrever o código do outro", mid, 356.0f, 21, 1000.0f, RAYWHITE);
             DrawTextCentered("À espera" + dots, mid, 410.0f, 22, 400.0f, Color{120, 226, 236, 255});
@@ -277,8 +273,7 @@ void UiScreens::DrawSync(const GameDatabase& db, PlayerSaveData& save, SaveManag
 
     DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 196});
     const Rectangle md{mid - 350.0f, 226.0f, 700.0f, 250.0f};
-    DrawRectangleRec(md, Color{15, 20, 30, 252});
-    DrawRectangleLinesEx(md, 2.0f, Color{245, 205, 45, 245});
+    look::Box(md, Color{15, 20, 30, 252}, Color{245, 205, 45, 245}, 2.0f);
     const std::string loser = sync_keep_ == 1 ? "do outro aparelho (" + sync_.OtherDevice() + ")" : std::string("deste aparelho (") + kThisDevice + ")";
     DrawTextCentered("TROCAR O JOGO?", mid, md.y + 24.0f, 28, 640.0f, RAYWHITE);
     DrawTextCentered("O jogo " + loser + " vai ser substituído.", mid, md.y + 74.0f, 20, 660.0f, Color{255, 206, 110, 255});

@@ -36,8 +36,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
     bool affordable = (remaining >= 0);
 
     Rectangle bar{22.0f, static_cast<float>(sh - 58), static_cast<float>(sw - 44), 48.0f};
-    DrawRectangleRec(bar, Color{15, 21, 32, 248});
-    DrawRectangleLinesEx(bar, 1.8f, affordable ? Color{68, 195, 130, 235} : Color{245, 75, 75, 245});
+    look::Box(bar, Color{15, 21, 32, 248}, affordable ? Color{68, 195, 130, 235} : Color{245, 75, 75, 245}, 1.8f);
 
     if (cart.empty()) {
         DrawTextFit("Experimenta à vontade: só pagas quando confirmares.", 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, Color{185, 210, 238, 255});
@@ -98,8 +97,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
         g_pad_menu.Begin(in, 2, affordable ? rows + 2 : 0);
         DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 185});
         Rectangle md{sw * 0.5f - 350.0f, 82.0f, 700.0f, 556.0f};
-        DrawRectangleRec(md, Color{15, 20, 30, 252});
-        DrawRectangleLinesEx(md, 2.0f, Color{80, 155, 245, 245});
+        look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
 
         DrawText("PEÇAS QUE ESTÁS A EXPERIMENTAR", static_cast<int>(md.x + 24), static_cast<int>(md.y + 16), 20, Color{250, 210, 60, 255});
         DrawText(TextFormat("Tens %s   |   Custa %s   |   %s %s", FormatMoney(save.money).c_str(), FormatMoney(total_cost).c_str(), affordable ? "Ficas com" : "Faltam", FormatMoney(affordable ? remaining : -remaining).c_str()),
@@ -180,8 +178,7 @@ void UiScreens::DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& ca
     g_pad_menu.Begin(in, 4, 1);
     DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 400.0f, 108.0f, 800.0f, 500.0f};
-    DrawRectangleRec(md, Color{15, 20, 30, 252});
-    DrawRectangleLinesEx(md, 2.0f, Color{255, 170, 50, 245});
+    look::Box(md, Color{15, 20, 30, 252}, Color{255, 170, 50, 245}, 2.0f);
     DrawText("ATENÇÃO: TROCA DE MOTOR", static_cast<int>(md.x + 26), static_cast<int>(md.y + 20), 24, Color{255, 190, 60, 255});
     DrawTextFit("As peças do motor pertencem a cada motor e não passam para o novo.", md.x + 26.0f, md.y + 56.0f, 17, md.width - 52.0f, Color{200, 214, 236, 255});
 
@@ -597,10 +594,10 @@ void DrawDetails(const GameDatabase& db, Rectangle r, const std::string& title, 
         const bool changed = std::abs(d) >= 0.05f;
         const Color c = changed ? (d > 0.0f ? kUp : kDown) : Color{230, 236, 248, 255};
         DrawText(a[i].name, static_cast<int>(x), static_cast<int>(y), 16, kSoft);
-        const Rectangle bar{x + 92.0f, y + 6.0f, col - 170.0f, 6.0f};
-        DrawRectangleRec(bar, Color{42, 50, 68, 255});
-        DrawRectangleRec(Rectangle{bar.x, bar.y, bar.width * std::min(a[i].value, b[i].value) * 0.1f, bar.height}, Color{206, 216, 236, 255});
-        if (changed) DrawRectangleRec(Rectangle{bar.x + bar.width * std::min(a[i].value, b[i].value) * 0.1f, bar.y, bar.width * std::abs(d) * 0.1f, bar.height}, c);
+        const Rectangle bar{x + 92.0f, y + 4.0f, col - 170.0f, 10.0f};
+        // What it gains or loses is the piece in colour
+        if (changed) DrawMeter(bar, std::max(a[i].value, b[i].value) * 0.1f, c, false, true);
+        DrawMeter(bar, std::min(a[i].value, b[i].value) * 0.1f, Color{206, 216, 236, 255}, false, true, !changed);
         if (changed) DrawArrow(x + col - 62.0f, y + 9.0f, d > 0.0f, c);
         DrawText(TextFormat("%.1f", b[i].value), static_cast<int>(x + col - 50.0f), static_cast<int>(y), 17, c);
     }
@@ -831,7 +828,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     };
     if (!engines) DrawRectangleRec(Rectangle{grid.x - 8.0f, 58.0f, grid.width + 18.0f, grid.y + grid.height + 6.0f - 58.0f}, Color{9, 11, 17, 226});
     DrawRibbon(path, grid.x, 64.0f, 32.0f);
-    if (shop_level_ > 0 && raw_in.using_gamepad) DrawText("[L] [R]", static_cast<int>(grid.x + grid.width) - MeasureText("[L] [R]", 16), 72, 16, kSoft);
+    if (shop_level_ > 0 && raw_in.using_gamepad) look::Text("[L] [R]", grid.x + grid.width - look::TextWidth("[L] [R]", 16), 72.0f, 16, kSoft);
     if (shop_level_ == 0) {
         const float h = (grid.height - gap) * 0.5f;
         int open = in.confirm ? shop_category_ : -1;
@@ -1117,8 +1114,7 @@ void UiScreens::DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save
     const int index = IndexOf(db, *car);
     DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 380.0f, 128.0f, 760.0f, 448.0f};
-    DrawRectangleRec(md, Color{17, 21, 31, 253});
-    DrawRectangleLinesEx(md, 2.0f, tile::kAmber);
+    look::Box(md, Color{17, 21, 31, 253}, tile::kAmber, 2.0f);
     DrawRibbon("MELHORIA AUTOMÁTICA", md.x + 22.0f, md.y + 20.0f, 36.0f);
     DrawClassBadge(index, md.x + md.width - 106.0f, md.y + 22.0f, 32.0f);
 
@@ -1127,10 +1123,9 @@ void UiScreens::DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save
         const int now = IndexOf(db, auto_build_.draft);
         DrawTextCentered("A escolher as peças que mais rendem...", md.x + 380.0f, md.y + 150.0f, 22, 700.0f, RAYWHITE);
         const Rectangle bar{md.x + 80.0f, md.y + 210.0f, 600.0f, 14.0f};
-        DrawRectangleRec(bar, Color{42, 50, 68, 255});
         const float way = static_cast<float>(auto_build_.limit_index - index);
         const float k = std::clamp(static_cast<float>(now - index) / (std::abs(way) < 1.0f ? 1.0f : way), 0.03f, 1.0f);
-        DrawRectangleRec(Rectangle{bar.x, bar.y, bar.width * k, bar.height}, tile::kAmber);
+        DrawMeter(bar, k, tile::kAmber);
         DrawClassBadge(now, md.x + 380.0f - 51.0f, md.y + 250.0f, 40.0f);
         return;
     }

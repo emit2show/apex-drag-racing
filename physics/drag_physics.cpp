@@ -120,6 +120,8 @@ void DragRaceSession::Initialize(const GameDatabase& db,
     tree_timer_sec_ = 0.0f;
     tree_step_ = 0;
     staged_sec_ = 0.0f;
+    tree_called_ = rival_gone_ = false;
+    rival_off_m_ = 0.0f;
     if (rules_.start_engine_c > 0.0f) player_state_.engine_temp_c = rules_.start_engine_c;
     if (rules_.start_tire_c > 0.0f) player_state_.tire_temp_c = player_state_.tire_core_c = std::max(player_state_.tire_temp_c, rules_.start_tire_c);
     if (rules_.start_bottles >= 0) player_state_.nos_bottles = std::min(player_state_.nos_bottles, rules_.start_bottles);
@@ -167,6 +169,11 @@ void DragRaceSession::Cruise(const GameDatabase& db, const VehicleControlInput& 
 }
 
 void DragRaceSession::ForceStagePlayer() {
+    if (rules_.versus) {
+        // Each car goes to the line by itself, and the tree waits for both
+        if (phase_ == RacePhase::BURNOUT) burnout_timer_sec_ = 0.0f;
+        return;
+    }
     if (phase_ == RacePhase::BURNOUT && rules_.manual_staging) {
         // Up to the beams; the rest is with the pedal
         player_state_.position_m = -0.80f;
@@ -1090,6 +1097,44 @@ float DragRaceSession::LaunchDelay(const GameDatabase& db, const Lane& lane) {
     return static_cast<float>(steps) * kFixedDt;
 }
 
+void DragRaceSession::HearRival(const VehicleSimState& news, float clock) {
+    VehicleSimState st = news;
+    // The news are already a little old: the car has moved on since then
+    const float mine = SinceGreen();
+    const float age = mine > -50.0f && clock > -50.0f ? std::clamp(mine - clock, 0.0f, 0.6f) : 0.0f;
+    st.speed_mps = std::max(0.0f, news.speed_mps + news.accel_mps2 * age);
+    st.position_m = news.position_m + (news.speed_mps + st.speed_mps) * 0.5f * age;
+    const VehicleSimState& old = opponent_state_;
+    // Small differences are walked off little by little instead of jumping
+    rival_off_m_ = st.position_m - old.position_m;
+    if (std::abs(rival_off_m_) < 9.0f && old.speed_mps > 0.5f) st.position_m = old.position_m;
+    else rival_off_m_ = 0.0f;
+    st.wheel_rotation_rad = old.wheel_rotation_rad;
+    st.best_shift_rpm = old.best_shift_rpm;
+    st.lights = old.lights;
+    st.nos_capacity_sec = old.nos_capacity_sec;
+    st.just_blew_engine = old.just_blew_engine || (news.engine_blown && !old.engine_blown);
+    st.just_blew_tire = old.just_blew_tire || (news.tire_blown && !old.tire_blown);
+    st.just_backfired = old.just_backfired || news.backfire_intensity > old.backfire_intensity + 0.1f;
+    st.bov_event_strength = old.current_boost_bar > news.current_boost_bar + 0.35f && news.last_throttle < 0.2f ? 0.8f : 0.0f;
+    opponent_state_ = st;
+}
+
+void DragRaceSession::CoastRival(float dt) {
+    VehicleSimState& st = opponent_state_;
+    if (st.speed_mps > 0.0f || rival_off_m_ != 0.0f) {
+        const float walk = rival_off_m_ * std::min(1.0f, dt * 7.0f);
+        rival_off_m_ -= walk;
+        st.position_m += st.speed_mps * dt + walk;
+        st.speed_mps = std::max(0.0f, st.speed_mps + st.accel_mps2 * dt);
+    }
+    st.wheel_rotation_rad += st.driven_wheel_omega * dt;
+    st.backfire_intensity = std::max(0.0f, st.backfire_intensity - dt * 6.5f);
+    st.bov_event_strength = std::max(0.0f, st.bov_event_strength - dt * 3.5f);
+    st.cut_hold = std::max(0.0f, st.cut_hold - dt);
+    st.shift_timer = std::max(0.0f, st.shift_timer - dt);
+}
+
 void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInput& first, const VehicleControlInput& second) {
     const float dt = kFixedDt;
     Lane lanes[2] = {{&player_car_, &player_stats_, &player_setup_, &player_state_, rules_.player_chute, first},
@@ -1101,10 +1146,14 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
         st.staged = true;
     };
 
+    const size_t here = rules_.remote_rival ? 1 : 2;    // cars that are driven on this device
+    if (rules_.remote_rival) CoastRival(dt);
+
     if (phase_ == RacePhase::BURNOUT || phase_ == RacePhase::STAGING) {
         const bool burnout = phase_ == RacePhase::BURNOUT;
         if (burnout) burnout_timer_sec_ -= dt;
-        for (const Lane& l : lanes) {
+        for (size_t i = 0; i < here; ++i) {
+            const Lane& l = lanes[i];
             VehicleSimState& st = *l.st;
             if (st.staged) {
                 // The first one at the line waits there for the other
@@ -1119,11 +1168,12 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
             step(l, in, burnout, false);
             if (st.position_m >= (burnout ? -0.20f : 0.0f)) park(st);
         }
-        const bool ready = player_state_.staged && opponent_state_.staged;
+        if (tree_called_) tree_call_sec_ -= dt;
+        const bool ready = player_state_.staged && (rules_.remote_rival ? tree_called_ && tree_call_sec_ <= 0.0f : opponent_state_.staged);
         if (ready) {
             player_state_.gear = opponent_state_.gear = 1;
             phase_ = RacePhase::TREE_COUNTDOWN;
-            tree_timer_sec_ = 0.0f;
+            tree_timer_sec_ = rules_.remote_rival ? std::min(1.0f, -tree_call_sec_) : 0.0f;  // whoever heard it late starts late
             lights_ = tree_step_ = 1;
         } else if (burnout && burnout_timer_sec_ <= 0.0f) {
             phase_ = RacePhase::STAGING;
@@ -1136,7 +1186,7 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
     if (racing) race_clock_sec_ += dt;
     else tree_timer_sec_ += dt;
     const float to_green = racing ? -race_clock_sec_ : kGreenSec - tree_timer_sec_;
-    for (size_t i = 0; i < 2; ++i) {
+    for (size_t i = 0; i < here; ++i) {
         const Lane& l = lanes[i];
         VehicleSimState& st = *l.st;
         VehicleControlInput in = l.foot;
@@ -1166,7 +1216,7 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
     auto done = [&](const VehicleSimState& st, const VehicleSimState& other) {
         return st.finished || (st.engine_blown && st.speed_mps < 0.8f) || race_clock_sec_ > 150.0f || (other.finished && race_clock_sec_ > other.telemetry.finish_time_sec + 20.0f);
     };
-    if (!done(player_state_, opponent_state_) || !done(opponent_state_, player_state_)) return;
+    if (!done(player_state_, opponent_state_) || (!rival_gone_ && !done(opponent_state_, player_state_))) return;
     post_finish_timer_ += dt;
     if (post_finish_timer_ < kCoolDownSec) return;
     phase_ = RacePhase::FINISHED;

@@ -364,6 +364,7 @@ struct CarDef {
     std::string name;
     std::string category;
     std::string drivetrain;  // FWD, RWD, AWD
+    int year = 2000;
     float weight_kg = 1300.0f;
     std::string stock_engine_id;
     std::string stock_tires_id = "tires_stock";
@@ -529,6 +530,20 @@ struct HelpSection {
     std::vector<HelpTopic> topics;
 };
 
+// One of the pictures a place is made of, from what is behind to what is beside the track. All of them are strips of one sheet
+struct SceneLayer {
+    float src_y = 0.0f, src_h = 0.0f;       // on the sheet
+    float fast_y = -1.0f;                   // the same one smeared by the speed, below 0 = there is none
+    float y = 0.0f, h = 0.0f;               // on the screen
+    float px_per_m = 0.0f;                  // how fast it goes by: the nearer, the faster
+    float light_y = 0.0f, light_h = 0.0f;   // its windows at night, on the sheet of the lights. No height = none
+};
+struct SceneDepth {
+    float tile_px = 0.0f;                   // width on the screen until it repeats
+    std::vector<SceneLayer> layers;         // the last one stands where the wall of the track is
+    std::vector<std::array<float, 2>> lamps;  // heads of the street lamps on the last strip, on the sheet
+};
+
 struct TrackPlace {
     std::string id;
     std::string name;
@@ -540,6 +555,7 @@ struct TrackPlace {
     float air_max_c = 25.0f;
     float prep_min = 0.95f;
     float prep_max = 1.0f;
+    SceneDepth depth;                       // without layers it has the plain picture
 };
 
 // Which wheels push the car. Every car can be converted; the differences between two of them are what the conversion changes
@@ -860,8 +876,24 @@ struct TouchSpot {
 };
 inline constexpr int kTouchButtons = 7;
 
+// How loud each kind of sound is: 0 = silent, 1 = as it was made
+struct SoundLevels {
+    static constexpr float kMost = 1.5f;
+    float master = 1.0f;
+    float music = 1.0f;
+    float engine = 1.0f;
+    float pops = 1.0f;
+    float gears = 1.0f;     // the whine of straight teeth and the thump of each change
+    float turbo = 1.0f;     // whistle, blow-off valve and blower
+    float tires = 1.0f;
+    float world = 1.0f;     // wind, rain and the stands
+    float effects = 1.0f;   // lights, horns and buttons
+    bool gear_whine = true;
+};
+
 struct GameSettings {
-    bool music = true;
+    std::string pilot;              // how friends see this player in the online races
+    SoundLevels sound;
     bool vibration = true;
     bool chutes = true;             // the quickest classes carry a parachute
     bool manual_staging = false;    // creep into the beams instead of being taken there

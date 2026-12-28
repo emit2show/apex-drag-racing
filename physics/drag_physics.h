@@ -169,6 +169,7 @@ struct RaceRules {
     bool versus = false;
     bool player_kid = false;
     bool opponent_kid = false;
+    bool remote_rival = false;      // one of them is in another device, and only news of his car arrive
     bool steady_rival = false;      // the rival never makes a mistake (tables and simulations)
     // Handicap race: each driver says his time beforehand and the slower one leaves first. 0 = heads-up
     float player_dial_sec = 0.0f;
@@ -197,6 +198,15 @@ public:
 
     // The same step with a person in each lane
     void StepVersus(const GameDatabase& db, const VehicleControlInput& first, const VehicleControlInput& second);
+    // Online. The tree starts for both at the same instant, that only the connection knows
+    void CallTree(float seconds) {
+        tree_called_ = true;
+        tree_call_sec_ = seconds;
+    }
+    void HearRival(const VehicleSimState& news, float clock);  // his car as it was when his clock said so
+    void RivalIsGone() { rival_gone_ = true; }
+    float SinceGreen() const { return phase_ == RacePhase::TREE_COUNTDOWN ? tree_timer_sec_ - GreenSec() : phase_ == RacePhase::RACING ? race_clock_sec_ : -100.0f; }
+
     // What the driver of the other lane sees: his car first, with his own lights
     RaceFrame MirrorFrame() const;
     int SharedLights() const { return lights_; }   // the tree without anybody's red light
@@ -273,6 +283,7 @@ private:
     VehicleControlInput KidHands(const Lane& lane, bool go) const;
     // Seconds from letting this car go to leaving the last beam
     float LaunchDelay(const GameDatabase& db, const Lane& lane);
+    void CoastRival(float dt);      // between two pieces of news
     float RivalDice();              // 0..1
     float GreenSec() const;
     void Cruise(const GameDatabase& db, const VehicleControlInput& in, const OwnedCar& car, const ComputedCarStats& stats, const VehicleSetup& setup, VehicleSimState& st);
@@ -304,6 +315,10 @@ private:
     bool player_won_ = false;
     bool nobody_won_ = false;
     std::array<bool, 2> kid_go_{};
+    bool tree_called_ = false;
+    float tree_call_sec_ = 0.0f;
+    float rival_off_m_ = 0.0f;      // how far the car on the screen still is from where it should be
+    bool rival_gone_ = false;
     float post_finish_timer_ = 0.0f;
     float staged_sec_ = 0.0f;       // both cars in the beams and standing still
 

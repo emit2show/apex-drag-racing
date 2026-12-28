@@ -21,6 +21,10 @@ public:
 
     bool Save(const PlayerSaveData& save_data) const;
 
+    // One car in a piece of text, for the other player of an online race
+    static std::string CarText(const OwnedCar& car);
+    static bool ReadCarText(const GameDatabase& db, const std::string& text, OwnedCar& out);
+
     // The whole game of a place in one piece of text, to take it to another device
     std::string Pack(int slot) const;
     bool ReadPack(const GameDatabase& db, const std::string& pack, PlayerSaveData& out_save) const;

@@ -147,8 +147,7 @@ void UiScreens::HandleVersus(GameDatabase& db, PlayerSaveData& save, SaveManager
     for (size_t i = 0; i < 2; ++i) {
         VersusSide& side = versus_[i];
         const Rectangle p{20.0f + 628.0f * static_cast<float>(i), 64.0f, 612.0f, 450.0f};
-        DrawRectangleRec(p, Color{14, 18, 28, 246});
-        DrawRectangleLinesEx(p, 1.6f, Color{kOurs[i].r, kOurs[i].g, kOurs[i].b, 150});
+        look::Box(p, Color{14, 18, 28, 246}, Color{kOurs[i].r, kOurs[i].g, kOurs[i].b, 150}, 1.6f);
         DrawRibbon(i == 0 ? "JOGADOR 1" : "JOGADOR 2", p.x + 12.0f, p.y + 12.0f, 32.0f, kOurs[i]);
         const char* const seat = SeatName(in.seat[i], static_cast<int>(i));
         DrawTextFit(seat, p.x + p.width - 20.0f - static_cast<float>(std::min(300, MeasureText(seat, 18))), p.y + 20.0f, 18, 300.0f, kSoft);
@@ -333,8 +332,7 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
 
     if (in.using_touch && !race_paused_ && !over) {
         const Rectangle r = VersusTouchLayout::Pause(versus_kid_);
-        DrawRectangleRec(r, Color{14, 18, 28, 200});
-        DrawRectangleLinesEx(r, 2.0f, Color{205, 135, 75, 255});
+        look::Box(r, Color{14, 18, 28, 200}, Color{205, 135, 75, 255}, 2.0f);
         DrawTextCentered("PAUSA", r.x + r.width * 0.5f, r.y + 12.0f, 16, r.width, RAYWHITE);
     }
 
@@ -427,8 +425,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
         for (size_t i = 0; i < bars.size(); ++i) {
             const float x = strip.x + 12.0f + 112.0f * static_cast<float>(i);
             DrawText(bars[i].label, static_cast<int>(x), static_cast<int>(strip.y + 4.0f), 13, kSoft);
-            DrawRectangleRec(Rectangle{x, strip.y + 21.0f, 100.0f, 6.0f}, Color{36, 42, 58, 255});
-            DrawRectangleRec(Rectangle{x, strip.y + 21.0f, 100.0f * std::clamp(bars[i].norm, 0.0f, 1.0f), 6.0f}, bars[i].col);
+            DrawMeter(Rectangle{x, strip.y + 20.0f, 100.0f, 8.0f}, bars[i].norm, bars[i].col);
         }
     }
 
@@ -493,18 +490,9 @@ void UiScreens::DrawVersusMiddle(const DragRaceSession& session, int sw) const {
     }
 }
 
-void UiScreens::DrawVersusResult(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, DragRaceSession& race_session, ParticleSystem& particles, float dt, int sw, int sh) {
+void UiScreens::DrawDuelResult(const GameDatabase& db, const DragRaceSession& race_session, const std::array<std::string, 2>& names, const std::array<int, 2>& score, const std::string& title, int sw, int sh) const {
     const bool nobody = race_session.NobodyWon();
     const size_t winner = race_session.PlayerWon() ? 0 : 1;
-    if (!versus_counted_) {
-        versus_counted_ = true;
-        if (!nobody) ++versus_score_[winner];
-        audio.TriggerCheer(1.0f);
-    }
-    versus_shown_ += dt;
-    // Whoever was still pressing the throttle does not close the page without seeing it
-    const bool awake = versus_shown_ > 1.4f;
-
     DrawRectangle(0, 0, sw, sh, Color{4, 8, 16, 150});
     if (!nobody) {
         const float t = static_cast<float>(GetTime());
@@ -517,10 +505,9 @@ void UiScreens::DrawVersusResult(const GameDatabase& db, const PlayerSaveData& s
         }
     }
     const float mid = static_cast<float>(sw) * 0.5f;
-    const Rectangle box{mid - 380.0f, 96.0f, 760.0f, 528.0f};
-    DrawRectangleRec(box, Color{14, 18, 28, 250});
-    DrawRectangleLinesEx(box, 2.5f, nobody ? Color{120, 132, 160, 255} : kOurs[winner]);
-    DrawTextCentered(nobody ? "NINGUÉM CHEGOU À META" : (winner == 0 ? "GANHOU O JOGADOR 1!" : "GANHOU O JOGADOR 2!"), mid, box.y + 22.0f, 44, box.width - 60.0f, nobody ? RAYWHITE : kOurs[winner]);
+    const Rectangle box = kDuelBox;
+    look::Box(box, Color{14, 18, 28, 250}, nobody ? Color{120, 132, 160, 255} : kOurs[winner], 2.5f);
+    DrawTextCentered(title, mid, box.y + 22.0f, 44, box.width - 60.0f, nobody ? RAYWHITE : kOurs[winner]);
 
     const VehicleSimState* const cars[2] = {&race_session.Player(), &race_session.Opponent()};
     if (cars[0]->finished && cars[1]->finished) {
@@ -538,8 +525,8 @@ void UiScreens::DrawVersusResult(const GameDatabase& db, const PlayerSaveData& s
         const Rectangle col{box.x + 24.0f + 360.0f * static_cast<float>(i), box.y + 114.0f, 352.0f, 252.0f};
         DrawRectangleRec(col, Color{22, 28, 42, 255});
         DrawRectangleRec(Rectangle{col.x, col.y, col.width, 4.0f}, kOurs[i]);
-        DrawText(i == 0 ? "JOGADOR 1" : "JOGADOR 2", static_cast<int>(col.x + 16.0f), static_cast<int>(col.y + 16.0f), 20, kOurs[i]);
-        const std::string wins = TextFormat("%d vitória%s", versus_score_[i], versus_score_[i] == 1 ? "" : "s");
+        DrawText(names[i].c_str(), static_cast<int>(col.x + 16.0f), static_cast<int>(col.y + 16.0f), 20, kOurs[i]);
+        const std::string wins = TextFormat("%d vitória%s", score[i], score[i] == 1 ? "" : "s");
         DrawText(wins.c_str(), static_cast<int>(col.x + col.width - 16.0f) - MeasureText(wins.c_str(), 18), static_cast<int>(col.y + 17.0f), 18, RAYWHITE);
         if (const CarDef* def = db.FindCar((i == 0 ? race_car_ : active_rival_car_).car_id)) DrawTextFit(def->name, col.x + 16.0f, col.y + 44.0f, 16, col.width - 32.0f, kSoft);
         const auto secs = [](bool there, float v) { return there ? std::string(TextFormat("%.3f s", v)) : std::string("--"); };
@@ -555,14 +542,28 @@ void UiScreens::DrawVersusResult(const GameDatabase& db, const PlayerSaveData& s
             DrawText(rows[r].second.c_str(), static_cast<int>(col.x + col.width - 16.0f) - MeasureText(rows[r].second.c_str(), 19), static_cast<int>(y) - 1, 19, RAYWHITE);
         }
     }
+}
 
+void UiScreens::DrawVersusResult(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, DragRaceSession& race_session, ParticleSystem& particles, float dt, int sw, int sh) {
+    const bool nobody = race_session.NobodyWon();
+    const size_t winner = race_session.PlayerWon() ? 0 : 1;
+    if (!versus_counted_) {
+        versus_counted_ = true;
+        if (!nobody) ++versus_score_[winner];
+        audio.TriggerCheer(1.0f);
+    }
+    versus_shown_ += dt;
+    // Whoever was still pressing the throttle does not close the page without seeing it
+    const bool awake = versus_shown_ > 1.4f;
+
+    DrawDuelResult(db, race_session, {"JOGADOR 1", "JOGADOR 2"}, versus_score_, nobody ? "NINGUÉM CHEGOU À META" : (winner == 0 ? "GANHOU O JOGADOR 1!" : "GANHOU O JOGADOR 2!"), sw, sh);
     const bool pad = in.using_gamepad;
     const InputState calm = awake ? in : in.WithoutMenu();
     g_pointer_blocked = !awake;
     g_pad_menu.Begin(calm, 82, 0);
-    const bool again = DrawInteractiveButton(Rectangle{box.x + 24.0f, box.y + 384.0f, 712.0f, 62.0f}, "OUTRA CORRIDA", true, Color{38, 155, 85, 255});
-    const bool change = DrawInteractiveButton(Rectangle{box.x + 24.0f, box.y + 456.0f, 352.0f, 52.0f}, pad ? "[X] Mudar de carros" : "Mudar de carros", false, Color{58, 92, 165, 255});
-    const bool leave = DrawInteractiveButton(Rectangle{box.x + 384.0f, box.y + 456.0f, 352.0f, 52.0f}, pad ? "[B] Voltar à garagem" : "Voltar à garagem", false, Color{120, 48, 52, 255});
+    const bool again = DrawInteractiveButton(Rectangle{kDuelBox.x + 24.0f, kDuelBox.y + 384.0f, 712.0f, 62.0f}, "OUTRA CORRIDA", true, Color{38, 155, 85, 255});
+    const bool change = DrawInteractiveButton(Rectangle{kDuelBox.x + 24.0f, kDuelBox.y + 456.0f, 352.0f, 52.0f}, pad ? "[X] Mudar de carros" : "Mudar de carros", false, Color{58, 92, 165, 255});
+    const bool leave = DrawInteractiveButton(Rectangle{kDuelBox.x + 384.0f, kDuelBox.y + 456.0f, 352.0f, 52.0f}, pad ? "[B] Voltar à garagem" : "Voltar à garagem", false, Color{120, 48, 52, 255});
     g_pad_menu.End();
     g_pointer_blocked = false;
     if (again) {

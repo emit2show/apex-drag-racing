@@ -1,4 +1,6 @@
 #include "app.h"
+#include "ota_updater.h"
+#include "../physics/car_news.h"
 
 #include <algorithm>
 #include <cmath>
@@ -138,18 +140,21 @@ constexpr const char* kScript[] = {
     "@PHOTO", "w9", "35a_foto_parado.png", "D", "D", "D", "R", "w9", "35b_foto_burnout.png", "R", "w9", "35c_foto_arranque.png", "R", "R", "w9", "35d_foto_nitro.png", "Y", ".", "35e_foto_sem_menus.png", "Y", ".", "A", ".", ".", "35f_foto_guardada.png", "B", ".", ".",
     // The options, the buttons of the touch screen, and into the beams by hand
     "@HUD", "w6", "37a_velocimetro.png", "l", "l", "l", ".", "R", "R", "D", "R", "R", "R", "D", "R", "R", ".", "37b_cores.png", "X", ".", "37c_posicao.png", "r", ".", "37d_luzes.png", "R", "R", "U", "U", "U", "U", "U", "U", "Z", "z", ".", "37e_luzes.png", "r", ".", "37f_vtec.png", "-", "l", "-", "A", ".", "D", "L", "L", "U", "L", "L", "L", "U", "L", "L", "r", "r", "r", "A", ".",
-    "@SETTINGS", "w6", "36a_definicoes.png", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
+    "@SETTINGS", "w6", "36a_definicoes.png", "A", ".", "36a2_audio.png", "D", "D", "R", "R", "X", "w60", "36a3_audio.png", "B", ".", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
     // Saved games, and out through the menu
     // Two players: another car for each one, a child in the second lane, and a race to the end
     "@VERSUS", "w9", "39a_dois.png", "A", "D", "R", "A", "U", "U", "A", ".", "39b_dois_kid.png", "+", "w20", "39c_dois_aquecer.png", "w46", "39d_dois_luzes.png", "w30", "39e_dois_corrida.png", "P", ".", "39f_dois_pausa.png", "A", "~", "w30",
     "39g_dois_resultado.png", "D", "A", ".", "39h_dois_mudar.png", "B", ".",
+    // Online: a name, a code, the lobby with a friend, the race and what happens when the friend goes away
+    "@ONLINE", ".", "40a_nome.png", "D", "R", "R", "A", "A", ".", "+", ".", "40b_online.png", "D", "D", "A", ".", "40c_escrever.png", "B", ".", "U", "U", "A", "w20", "40d_codigo.png", "j", "?", "w15", "40e_lobby.png", "R", "A", "w30", "40e2_lobby.png", "R", "R", "A", ".", "+", "w9", "40e3_portao.png", "w8", "40e4_luz.png", "w14", "40e5_carros.png", "!", "w10", "40f_aquecer.png", "w70", "40g_pista.png",
+    "P", ".", "40h_menu.png", "A", "~", "w30", "40i_resultado.png", "A", ".", "40j_lobby.png", "q", "w20", "40k_saiu.png", "A", ".", "B", ".",
     "@SYNC", ".", "38a_passar.png", "A", ".", ".", "38b_codigo.png", "B", ".", "R", "A", ".", "A", "R", "A", "D", "A", ".", "38c_escrever.png", "B", ".", "B", ".", "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
 
 MenuAction TileNamed(const std::string& name) {
     static const std::pair<const char*, MenuAction> names[] = {
         {"@MY_CARS", MenuAction::MY_CARS}, {"@DEALER", MenuAction::DEALER}, {"@UPGRADES", MenuAction::UPGRADES}, {"@MECH", MenuAction::MECH}, {"@AUTO_UPGRADE", MenuAction::AUTO_UPGRADE},
         {"@PAINT", MenuAction::PAINT}, {"@SETUPS", MenuAction::SETUPS}, {"@TUNING", MenuAction::TUNING}, {"@CHALLENGE", MenuAction::CHALLENGE}, {"@DAILY", MenuAction::DAILY},
-        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@SYNC", MenuAction::SYNC}, {"@VERSUS", MenuAction::VERSUS}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
+        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@SYNC", MenuAction::SYNC}, {"@VERSUS", MenuAction::VERSUS}, {"@ONLINE", MenuAction::ONLINE}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
         {"@RECORDS", MenuAction::RECORDS}, {"@PHOTO", MenuAction::PHOTO}, {"@SETTINGS", MenuAction::SETTINGS}, {"@HUD", MenuAction::HUD}, {"@QUIT", MenuAction::QUIT}};
     for (const auto& [key, action] : names) {
         if (name == key) return action;
@@ -180,6 +185,53 @@ const char* PressScripted(InputState& in, const char* step) {
     }
     return nullptr;
 }
+
+// Somebody on the other end of an online race: gets ready when we do, and drives a car of their own
+class FarFriend {
+public:
+    void Join(const std::string& code) { net_.Join(code, "", OtaUpdater::kAppVersion, {"RUI", "Switch"}); }
+    void Leave() { net_.Stop(); }
+
+    void Update(const GameDatabase& db, const OwnedCar& car, bool they_are_ready) {
+        net_.Update();
+        if (net_.Now() != NetRace::Phase::LOBBY) return;
+        net_.ShowCar(SaveManager::CarText(car));
+        if (net_.RaceNumber() == race_) {
+            if (net_.Ready() != they_are_ready) net_.SetReady(they_are_ready);
+        } else if (net_.OtherCarNumber() > 0) {
+            race_ = net_.RaceNumber();
+            OwnedCar theirs;
+            if (!SaveManager::ReadCarText(db, net_.OtherCar(), theirs)) return;
+            RaceRules rules;
+            rules.versus = rules.remote_rival = true;
+            rules.conditions = db.RollConditions(net_.Chosen().day);
+            session_.Initialize(db, car, &theirs, 0.9f, kDistances[net_.Chosen().distance].meters, rules);
+            session_.ForceStagePlayer();
+        }
+        if (race_ == 0) return;
+        std::string news;
+        VehicleSimState st;
+        float clock = 0.0f;
+        if (net_.HearWhere(news) && ReadCar(news, st, clock)) session_.HearRival(st, clock);
+        if (session_.Player().staged) net_.SayStaged();
+        float seconds = 0.0f;
+        if (session_.Phase() < RacePhase::TREE_COUNTDOWN && net_.TreeIn(seconds)) session_.CallTree(seconds);
+        net_.SayWhere(PackCar(session_.Player(), session_.SinceGreen()));
+    }
+    void Drive(const GameDatabase& db) {
+        if (race_ == 0) return;
+        VehicleControlInput foot;
+        foot.throttle = 1.0f;
+        foot.clutch = session_.Phase() == RacePhase::TREE_COUNTDOWN ? 1.0f : 0.0f;
+        foot.shift_up = session_.Player().rpm > session_.Player().best_shift_rpm;
+        session_.StepVersus(db, foot, VehicleControlInput{});
+    }
+
+private:
+    NetRace net_;
+    DragRaceSession session_;
+    int race_ = 0;
+};
 
 bool CheckEngineSwap(const OwnedCar& car) {
     const auto old_kit = car.engine_kits.find("eng_rb26dett");
@@ -293,7 +345,8 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
     save_.defeated_rivals = {"roll_d01", "roll_d02", "roll_s201"};
     ui_.Initialize(db_, save_);
 
-    const float frame_dt = 1.0f / 60.0f;
+    float frame_dt = 1.0f / 60.0f;
+    FarFriend far_friend;
     TourStage stage = TourStage::GARAGE;
     int stage_frames = 0;
     int frame = 0;
@@ -333,6 +386,9 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         InputState in;
         in.using_gamepad = true;
         const char* shot_name = nullptr;
+        // Two clocks have to agree in an online race: that one runs at its real speed
+        frame_dt = race_session_.Rules().remote_rival ? std::clamp(GetFrameTime(), 0.0001f, 0.10f) : 1.0f / 60.0f;
+        far_friend.Update(db_, save_.garage.back(), ui_.Online().Ready());
 
         switch (stage) {
             case TourStage::GARAGE:
@@ -502,13 +558,17 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                         const bool racing = step[0] == '~' && (ui_.CurrentScreen() != AppScreen::RACE_ACTIVE || race_session_.Phase() != RacePhase::FINISHED);
                         const bool too_fast = (step[0] == '%' && ui_.RaceSpeed() > 0.6f) || (step[0] == '^' && ui_.RaceSpeed() < 0.9f);
                         const bool short_of_line = step[0] == '&' && ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !race_session_.Player().finished;
+                        const bool alone = step[0] == '?' && ui_.Online().Now() != NetRace::Phase::LOBBY;     // until the friend arrives
+                        const bool in_lobby = step[0] == '!' && ui_.CurrentScreen() != AppScreen::RACE_ACTIVE;  // until the race starts
                         const bool counting = step[0] == 'w' && ++script_wait < std::atoi(step + 1);
                         if (step[0] == 'w') {
                             if (!counting) script_wait = 0;
                         } else {
-                            shot_name = PressScripted(in, step);
+                            if (step[0] == 'j') far_friend.Join(ui_.Online().Code());
+                            else if (step[0] == 'q') far_friend.Leave();
+                            else shot_name = PressScripted(in, step);
                         }
-                        if (!racing && !too_fast && !counting && !short_of_line) ++script_step;
+                        if (!racing && !too_fast && !counting && !short_of_line && !alone && !in_lobby) ++script_step;
                     }
                 }
                 if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
@@ -547,6 +607,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                 // In a race for two the other one is a child, who only presses
                 VehicleControlInput child;
                 child.throttle = 1.0f;
+                if (race_session_.Rules().remote_rival) far_friend.Drive(db_);
                 if (race_session_.Rules().versus) race_session_.StepVersus(db_, v_in, child);
                 else race_session_.StepFixed(db_, v_in);
             } else if (ui_.CurrentScreen() == AppScreen::DYNO_ROOM) {

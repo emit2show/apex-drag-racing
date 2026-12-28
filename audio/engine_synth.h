@@ -34,6 +34,12 @@ public:
     void Shutdown();
 
     void SetParams(const SynthControlParams& params);
+    void SetLevels(const SoundLevels& levels);
+    // The recordings of engines being started. They have to outlive this
+    void SetStarts(const StartSounds& starts) {
+        player_voice_.SetStarts(&starts);
+        rival_voice_.SetStarts(&starts);
+    }
     void SetMusic(float level);  // 0..1, goes there slowly
     void TriggerBackfire(float strength = 1.0f);
     void TriggerBOV(float strength = 1.0f);
@@ -53,6 +59,7 @@ private:
     // What the game asks for, picked up at the start of each block: outside the Switch the sound is made in another thread
     struct Requests {
         SynthControlParams params;
+        SoundLevels levels;
         float backfire = 0.0f;
         float bov = 0.0f;
         bool explosion = false;
@@ -82,6 +89,7 @@ private:
     std::vector<int16_t> pcm_buffer_;
 
     SynthControlParams params_{};
+    SoundLevels levels_;
     std::atomic<float> master_volume_{0.65f};
 
     EngineVoice player_voice_{0x13579BDFu};

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ui_style.h"
 #include <raylib.h>
 #include <string>
 #include <vector>
@@ -9,6 +10,11 @@ namespace drag {
 // Draws text that never leaves its box: shrinks a little first, then trims with an ellipsis.
 inline void DrawTextFit(const std::string& text, float x, float y, int size, float max_w, Color col, int min_size = 11) {
     int fs = size;
+    if (look::HasKeys(text)) {
+        while (fs > min_size && look::TextWidth(text, fs) > max_w) --fs;
+        look::Text(text, x, y + static_cast<float>(size - fs) * 0.5f, fs, col);
+        return;
+    }
     while (fs > min_size && MeasureText(text.c_str(), fs) > max_w) --fs;
     std::string t = text;
     while (t.size() > 4 && MeasureText(t.c_str(), fs) > max_w) {
@@ -26,8 +32,8 @@ inline void DrawTextFit(const std::string& text, float x, float y, int size, flo
 
 inline void DrawTextCentered(const std::string& text, float cx, float y, int size, float max_w, Color col) {
     int fs = size;
-    while (fs > 11 && MeasureText(text.c_str(), fs) > max_w) --fs;
-    DrawText(text.c_str(), static_cast<int>(cx - MeasureText(text.c_str(), fs) * 0.5f), static_cast<int>(y + (size - fs) * 0.5f), fs, col);
+    while (fs > 11 && look::TextWidth(text, fs) > max_w) --fs;
+    look::Text(text, cx - look::TextWidth(text, fs) * 0.5f, y + static_cast<float>(size - fs) * 0.5f, fs, col);
 }
 
 // Breaks the text at the spaces to fill a box, with a smaller letter if it would not fit. "\n" starts a new paragraph

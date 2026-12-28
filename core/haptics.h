@@ -2,7 +2,7 @@
 
 namespace drag {
 
-// What the hands feel: the controllers of the Switch and the motor of the phone. Nothing on the PC
+// What the hands feel: the controllers of the Switch, the motor of the phone and, on Windows, the controllers of the Xbox kind
 class Haptics {
 public:
     static Haptics& Instance() { return Of(0); }
@@ -15,12 +15,15 @@ public:
     void Pulse(float strength, float seconds);
     // Steady shake for as long as it is asked for on every frame
     void Rumble(float strength);
+    // A deep shake and a buzz over it, each with its own note, for this frame only. The Switch plays the notes; the others
+    // do what their motors can
+    void Feel(float low, float low_hz, float high, float high_hz);
     // Once per frame, at its end
     void Update(float dt);
 
 private:
     Haptics() = default;
-    void Send(float low, float high);
+    void Send(float low, float high, float low_hz = 130.0f, float high_hz = 240.0f);
 
     int player_ = 0;
     bool enabled_ = true;
@@ -28,6 +31,9 @@ private:
     float pulse_left_ = 0.0f;
     float pulse_sec_ = 0.01f;
     float rumble_ = 0.0f;
+    float feel_[4] = {};         // strength and note of each
+    bool feeling_ = false;
+    bool felt_ = false;          // on the last frame
     float sent_low_ = 0.0f;
     float sent_high_ = 0.0f;
 #if defined(__SWITCH__) || defined(__ANDROID__)

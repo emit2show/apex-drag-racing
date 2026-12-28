@@ -1,4 +1,5 @@
 #include "ui_widgets.h"
+#include "ui_style.h"
 #include "ui_text.h"
 
 #include <string>
@@ -15,39 +16,88 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
     bool hovered = !g_pointer_blocked && CheckCollisionPointRec(mp, rect);
     bool active = selected || hovered || focused;
 
-    Color bg = active ? accent : Color{24, 29, 40, 238};
-    if (hovered && !selected) {
-        bg = Color{static_cast<unsigned char>(accent.r * 0.65f),
-                   static_cast<unsigned char>(accent.g * 0.65f),
-                   static_cast<unsigned char>(accent.b * 0.65f), 240};
+    // Dark glass; what is chosen or about to be pressed is lit with its own colour
+    const Color lit = look::Readable(accent);
+    const Color fill = look::Mix(Color{23, 29, 42, 240}, Color{accent.r, accent.g, accent.b, 250}, selected ? 0.46f : active ? 0.34f : 0.05f);
+    if (selected) look::Glow(rect, accent, 0.75f);
+    look::Box(rect, fill, active ? look::Faint(lit, 0.95f) : look::Mix(look::kEdge, accent, 0.30f), active ? 1.8f : 1.3f);
+    look::Shine(rect, accent, active ? 0.46f : 0.13f);
+    // The big one that leads somewhere has arrows running along it
+    if (selected && rect.width >= 560.0f && rect.height >= 40.0f) {
+        look::Chevrons(rect.x + 12.0f, rect.y + 4.0f, rect.height - 8.0f, 5, look::Faint(lit, 0.75f));
+        look::Chevrons(rect.x + rect.width - 118.0f, rect.y + 4.0f, rect.height - 8.0f, 5, look::Faint(lit, 0.75f));
     }
-    // Flat, lit from above, with the colour of the action at the foot
-    const Color top{static_cast<unsigned char>(std::min(255, bg.r * 118 / 100)), static_cast<unsigned char>(std::min(255, bg.g * 118 / 100)), static_cast<unsigned char>(std::min(255, bg.b * 118 / 100)), bg.a};
-    const Color low{static_cast<unsigned char>(bg.r * 78 / 100), static_cast<unsigned char>(bg.g * 78 / 100), static_cast<unsigned char>(bg.b * 78 / 100), bg.a};
-    DrawRectangleGradientV(static_cast<int>(rect.x), static_cast<int>(rect.y), static_cast<int>(rect.width), static_cast<int>(rect.height), top, low);
-    if (!active) DrawRectangleRec(Rectangle{rect.x, rect.y + rect.height - 2.0f, rect.width, 2.0f}, Color{accent.r, accent.g, accent.b, 150});
-    DrawRectangleLinesEx(rect, active ? 2.0f : 1.0f, active ? Color{250, 250, 252, 235} : Color{78, 90, 116, 190});
 
     // Labels always stay inside their button, whatever the language or the car name
-    int font_sz = (rect.height >= 40.0f) ? 19 : 16;
-    while (font_sz > 10 && MeasureText(label, font_sz) > rect.width - 14.0f) --font_sz;
-    int tw = MeasureText(label, font_sz);
-    DrawText(label,
-             static_cast<int>(rect.x + (rect.width - tw) * 0.5f),
-             static_cast<int>(rect.y + (rect.height - font_sz) * 0.5f),
-             font_sz, RAYWHITE);
-
-    if (focused) {
-        const Rectangle ring{rect.x - 4.0f, rect.y - 4.0f, rect.width + 8.0f, rect.height + 8.0f};
-        DrawRectangleLinesEx(ring, 3.0f, Color{255, 190, 40, 255});
+    const std::string text = label;
+    if (!text.empty()) {
+        int font_sz = (rect.height >= 40.0f) ? 19 : 16;
+        while (font_sz > 10 && look::TextWidth(text, font_sz) > rect.width - 16.0f) --font_sz;
+        look::Text(text, rect.x + (rect.width - look::TextWidth(text, font_sz)) * 0.5f, rect.y + (rect.height - static_cast<float>(font_sz)) * 0.5f, font_sz, active ? RAYWHITE : Color{222, 230, 244, 255});
     }
+
+    if (focused) DrawFocusRow(rect);
     return (hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || (focused && g_pad_menu.Press());
+}
+
+bool DrawSignButton(Rectangle rect, look::Sign sign, const char* label, bool selected, Color accent) {
+    const bool pressed = DrawInteractiveButton(rect, "", selected, accent);
+    int size = rect.height >= 36.0f ? 18 : 15;
+    while (size > 10 && look::TextWidth(label, size) > rect.width - 60.0f) --size;
+    const float w = look::TextWidth(label, size);
+    const float x = rect.x + (rect.width - w + 32.0f) * 0.5f;
+    look::DrawSign(sign, Vector2{x - 20.0f, rect.y + rect.height * 0.5f}, 23.0f, look::Readable(accent));
+    look::Text(label, x, rect.y + (rect.height - static_cast<float>(size)) * 0.5f, size, selected ? RAYWHITE : Color{214, 224, 242, 255});
+    return pressed;
 }
 
 uint8_t ToByte(float unit) { return static_cast<uint8_t>(std::lround(std::clamp(unit, 0.0f, 1.0f) * 255.0f)); }
 
 void DrawFocusRow(Rectangle r) {
-    DrawRectangleLinesEx(Rectangle{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f}, 3.0f, Color{255, 190, 40, 255});
+    const Rectangle ring{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f};
+    look::Glow(ring, Color{255, 190, 40, 255}, 0.7f, 10.0f);
+    look::Box(ring, BLANK, Color{255, 196, 56, 255}, 2.6f, 10.0f);
+}
+
+namespace {
+
+// How wide each block of a bar is, with the space after it
+float BlockStep(float height) { return std::clamp(height * 0.60f, 4.6f, 9.0f); }
+
+}  // namespace
+
+void DrawMeter(Rectangle r, float part, Color c, bool from_right, bool quiet, bool empty) {
+    const int blocks = std::max(6, static_cast<int>(r.width / BlockStep(r.height)));
+    const float step = r.width / static_cast<float>(blocks);
+    const float wide = step * 0.70f;
+    const float lit = std::clamp(part, 0.0f, 1.0f) * static_cast<float>(blocks);
+    const Color dark{50, 58, 76, static_cast<unsigned char>(c.a * 3 / 4)};
+    const Color on = quiet ? look::Mix(c, Color{40, 46, 60, c.a}, 0.30f) : c;
+    const Color top = look::Mix(on, Color{255, 255, 255, c.a}, 0.20f), low = look::Mix(on, Color{0, 0, 0, c.a}, 0.24f);
+    for (int i = 0; i < blocks; ++i) {
+        const float x = from_right ? r.x + r.width - static_cast<float>(i) * step - wide : r.x + static_cast<float>(i) * step;
+        const float k = std::clamp(lit - static_cast<float>(i), 0.0f, 1.0f);     // the last one may be half lit
+        const Rectangle b{x, r.y, wide, r.height};
+        if (k < 1.0f && empty) DrawRectangleRec(b, dark);
+        if (k > 0.05f) DrawRectangleGradientEx(b, look::Faint(top, k), look::Faint(low, k), look::Faint(low, k), look::Faint(top, k));
+    }
+    if (quiet || lit < 0.5f) return;
+    const float w = r.width * std::clamp(part, 0.0f, 1.0f);
+    const Rectangle halo{from_right ? r.x + r.width - w - 2.0f : r.x - 2.0f, r.y - 2.0f, w + 4.0f, r.height + 4.0f};
+    DrawRectangleRec(halo, look::Faint(c, 0.09f));
+}
+
+void DrawMeterKnob(Rectangle r, float part, bool held) {
+    const float x = r.x + r.width * std::clamp(part, 0.0f, 1.0f);
+    const Rectangle k{x - 5.5f, r.y - 6.0f, 11.0f, r.height + 12.0f};
+    if (held) look::Glow(k, look::kGold, 1.0f, 4.0f);
+    look::Box(k, held ? look::kGold : Color{236, 241, 250, 255}, Color{10, 13, 20, 255}, 1.6f, 4.0f);
+}
+
+void DrawSteps(Rectangle r, int done, int count, Color c) {
+    if (count <= 0) return;
+    const float step = (r.width + 3.0f) / static_cast<float>(count);
+    for (int i = 0; i < count; ++i) DrawRectangleRounded(Rectangle{r.x + step * static_cast<float>(i), r.y, step - 3.0f, r.height}, 0.8f, 3, i < done ? c : Color{255, 255, 255, 44});
 }
 
 bool DrawSliderRow(Rectangle rect,
@@ -59,22 +109,14 @@ bool DrawSliderRow(Rectangle rect,
                    Color bar_col) {
     Vector2 mp = GetMousePosition();
     bool hovered = !g_pointer_blocked && CheckCollisionPointRec(mp, rect);
-    DrawRectangleRec(rect, (selected || hovered) ? Color{34, 42, 58, 242} : Color{20, 24, 34, 225});
-    if (selected) {
-        DrawRectangleLinesEx(rect, 2.0f, bar_col);
-    }
-
-    DrawText(label, static_cast<int>(rect.x + 12), static_cast<int>(rect.y + 9), 15, Color{225, 232, 245, 255});
-
-    Rectangle bar{rect.x + rect.width * 0.44f, rect.y + 11.0f, rect.width * 0.34f, 12.0f};
-    DrawRectangleRec(bar, Color{12, 15, 22, 255});
-    float clamped = std::clamp(norm_val, 0.0f, 1.0f);
-    if (clamped > 0.005f) {
-        DrawRectangleRec(Rectangle{bar.x, bar.y, bar.width * clamped, bar.height}, bar_col);
-    }
-    DrawCircleV(Vector2{bar.x + bar.width * clamped, bar.y + 6.0f}, 7.0f, RAYWHITE);
-
-    DrawText(value_str, static_cast<int>(bar.x + bar.width + 14.0f), static_cast<int>(rect.y + 9), 15, Color{250, 215, 65, 255});
+    look::Box(rect, (selected || hovered) ? Color{32, 41, 58, 244} : Color{19, 24, 35, 232}, selected ? look::Readable(bar_col) : Color{46, 57, 80, 255}, selected ? 1.9f : 1.0f);
+    if (selected) look::Shine(rect, bar_col, 0.20f);
+    const float text_y = rect.y + (rect.height - 15.0f) * 0.5f;
+    const Rectangle bar{rect.x + rect.width * 0.44f, rect.y + (rect.height - 13.0f) * 0.5f, rect.width * 0.34f, 13.0f};
+    DrawTextFit(label, rect.x + 12.0f, text_y, 15, bar.x - rect.x - 20.0f, Color{225, 232, 245, 255});
+    DrawMeter(bar, norm_val, bar_col);
+    DrawMeterKnob(bar, norm_val, selected);
+    DrawText(value_str, static_cast<int>(bar.x + bar.width + 16.0f), static_cast<int>(text_y), 15, Color{250, 215, 65, 255});
 
     if (!g_pointer_blocked && IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
         CheckCollisionPointRec(mp, Rectangle{bar.x - 10.0f, rect.y, bar.width + 20.0f, rect.height})) {
@@ -114,9 +156,11 @@ float DrawClassBadge(int index, float x, float y, float height) {
     const float w = height * 2.55f;
     const float letter = height * 1.15f;
     const int size = static_cast<int>(height * 0.70f);
-    DrawRectangleRec(Rectangle{x, y, w, height}, Color{240, 243, 248, 255});
-    DrawRectangleRec(Rectangle{x, y, letter + height * 0.2f, height}, Color{k.r, k.g, k.b, 255});
-    DrawRectangleRec(Rectangle{x + letter, y, height * 0.2f, height}, Color{240, 243, 248, 255});
+    const float round = height * 0.16f;
+    look::Box(Rectangle{x, y, w, height}, Color{242, 245, 250, 255}, BLANK, 0.0f, round);
+    look::Box(Rectangle{x, y, letter + height * 0.10f, height}, Color{k.r, k.g, k.b, 255}, BLANK, 0.0f, round);
+    DrawRectangleRec(Rectangle{x + letter - round, y, round + height * 0.10f, height}, Color{k.r, k.g, k.b, 255});
+    look::Box(Rectangle{x, y, w, height}, BLANK, look::Mix(Color{k.r, k.g, k.b, 255}, RAYWHITE, 0.25f), 1.2f, round);
     DrawTextCentered(ClassName(c), x + letter * 0.5f, y + height * 0.16f, size, letter - 4.0f, RAYWHITE);
     DrawTextCentered(std::to_string(index), x + letter + (w - letter) * 0.5f, y + height * 0.16f, size, w - letter - 6.0f, Color{18, 22, 32, 255});
     return w;

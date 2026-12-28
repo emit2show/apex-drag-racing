@@ -229,13 +229,11 @@ void UiScreens::DrawCoach(const DragRaceSession& session, const InputState& in, 
     coach_speed_ += (want_speed - coach_speed_) * std::min(1.0f, dt * 14.0f);
 
     const Rectangle r{static_cast<float>(sw) * 0.5f - 330.0f, 76.0f, 660.0f, bar >= 0.0f ? 116.0f : 98.0f};
-    DrawRectangleRec(r, Color{12, 15, 23, 240});
-    DrawRectangleLinesEx(r, 2.0f, accent);
+    look::Box(r, Color{12, 15, 23, 240}, accent, 2.0f);
     DrawRibbon(title, r.x + 14.0f, r.y + 12.0f, 32.0f, accent);
     DrawTextWrapped(text, Rectangle{r.x + 20.0f, r.y + 52.0f, r.width - 40.0f, 44.0f}, 17, Color{226, 234, 248, 255});
     if (bar >= 0.0f) {
-        DrawRectangleRec(Rectangle{r.x + 20.0f, r.y + 98.0f, r.width - 40.0f, 7.0f}, Color{42, 50, 68, 255});
-        DrawRectangleRec(Rectangle{r.x + 20.0f, r.y + 98.0f, (r.width - 40.0f) * bar, 7.0f}, bar >= 1.0f ? kAhead : tile::kAmber);
+        DrawMeter(Rectangle{r.x + 20.0f, r.y + 96.0f, r.width - 40.0f, 10.0f}, bar, bar >= 1.0f ? kAhead : tile::kAmber);
     }
 }
 
@@ -244,8 +242,7 @@ void UiScreens::DrawStagingHelp(const DragRaceSession& session, const InputState
     const bool staging = session.Rules().manual_staging && (session.Phase() == RacePhase::STAGING || (session.Phase() == RacePhase::TREE_COUNTDOWN && session.TreeLightStep() <= 1));
     if (!staging && !(rolling && session.Phase() == RacePhase::TREE_COUNTDOWN)) return;
     const Rectangle r{static_cast<float>(sw) * 0.5f - 300.0f, 76.0f, 600.0f, 92.0f};
-    DrawRectangleRec(r, Color{12, 15, 23, 236});
-    DrawRectangleLinesEx(r, 2.0f, tile::kAmber);
+    look::Box(r, Color{12, 15, 23, 236}, tile::kAmber, 2.0f);
     if (rolling) {
         const int horns = session.TreeLightStep() - 1;
         DrawRibbon(TextFormat("LADO A LADO A %.0f KM/H", session.Rules().roll_mps * 3.6f), r.x + 14.0f, r.y + 10.0f, 32.0f);
@@ -276,8 +273,7 @@ void UiScreens::DrawStagingHelp(const DragRaceSession& session, const InputState
 void UiScreens::DrawGuidedOffer(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const InputState& in, EngineAudioSynth& audio, int sw, int sh) {
     DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 320.0f, 210.0f, 640.0f, 270.0f};
-    DrawRectangleRec(md, Color{17, 21, 31, 253});
-    DrawRectangleLinesEx(md, 2.0f, tile::kAmber);
+    look::Box(md, Color{17, 21, 31, 253}, tile::kAmber, 2.0f);
     DrawRibbon("A TUA PRIMEIRA CORRIDA", md.x + 22.0f, md.y + 20.0f, 36.0f);
     DrawTextWrapped("Queres uma corrida guiada? Digo-te o que fazer em cada momento, do aquecimento dos pneus à meta. Demora um minuto e não custa nada.\nPodes repeti-la quando quiseres na Pista Livre.",
                     Rectangle{md.x + 28.0f, md.y + 76.0f, md.width - 56.0f, 110.0f}, 19, Color{210, 220, 238, 255});
@@ -362,8 +358,7 @@ void UiScreens::HandleReplay(const GameDatabase& db, PlayerSaveData& save, SaveM
         const float shown = kPhotoFinishSec - photo_finish_sec_;
         // The line itself, as the camera of the judges sees it
         const Rectangle box{sw * 0.5f - 300.0f, 92.0f, 600.0f, 86.0f};
-        DrawRectangleRec(box, Color{10, 12, 18, 236});
-        DrawRectangleLinesEx(box, 2.0f, tile::kAmber);
+        look::Box(box, Color{10, 12, 18, 236}, tile::kAmber, 2.0f);
         DrawTextCentered("PHOTO-FINISH", box.x + 300.0f, box.y + 10.0f, 34, 560.0f, tile::kAmber);
         const bool mine = replay_.PlayerWon();
         const float apart = margin * std::max(5.0f, frame.player.speed_mps);
@@ -381,8 +376,7 @@ void UiScreens::HandleReplay(const GameDatabase& db, PlayerSaveData& save, SaveM
     const char* const now = TextFormat("%.2f s   %.0f km/h   %d.ª", ElapsedSec(replay_), p.speed_mps * 3.6f, std::max(1, p.gear));
     DrawText(now, sw - 28 - MeasureText(now, 24), 19, 24, RAYWHITE);
     const Rectangle line{24.0f, sh - 12.0f, sw - 48.0f, 4.0f};
-    DrawRectangleRec(line, Color{46, 54, 72, 255});
-    DrawRectangleRec(Rectangle{line.x, line.y, line.width * replay_time_ / std::max(0.1f, recorder_.Length()), line.height}, tile::kAmber);
+    DrawMeter(line, replay_time_ / std::max(0.1f, recorder_.Length()), tile::kAmber);
     const bool pad = in.using_gamepad;
     const bool again = DrawInteractiveButton(Rectangle{24.0f, sh - 54.0f, 230.0f, 36.0f}, pad ? "[X] Do início" : "Do início", false, Color{38, 138, 225, 255}) || in.x_pressed;
     const char* const views[3] = {"automática", "de lado", "na roda"};

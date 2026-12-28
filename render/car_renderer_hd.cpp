@@ -222,6 +222,8 @@ void CarRenderer::EnsureShaders() {
     shaders_ready_ = true;
 }
 
+const Texture2D* CarRenderer::showroom_ = nullptr;
+
 CarRenderAnchors CarRenderer::DrawCarShowroom(const GameDatabase& db, const OwnedCar& owned, CarRenderPose pose) {
     const CarDef* def = db.FindCar(owned.car_id);
     pose.beam = false;
@@ -231,8 +233,20 @@ CarRenderAnchors CarRenderer::DrawCarShowroom(const GameDatabase& db, const Owne
         DrawCar(db, owned, mirror);
         const int y = static_cast<int>(pose.ground_screen_y);
         const int h = static_cast<int>(def->visual.height_m * pose.px_per_meter);
-        DrawRectangleGradientV(0, y, GetScreenWidth(), h * 3 / 4, Color{33, 36, 48, 188}, Color{24, 26, 35, 255});
-        DrawRectangle(0, y + h * 3 / 4, GetScreenWidth(), h, Color{24, 26, 35, 255});
+        if (showroom_ != nullptr) {
+            // The floor again over the mirrored car, thicker the further it is from the wheels
+            const float sw = static_cast<float>(GetScreenWidth()), k = static_cast<float>(showroom_->height) / static_cast<float>(GetScreenHeight());
+            constexpr int kBands = 14;
+            const float band = static_cast<float>(h) * 1.05f / kBands;
+            for (int i = 0; i < kBands; ++i) {
+                const float top = static_cast<float>(y) + band * static_cast<float>(i);
+                const unsigned char a = static_cast<unsigned char>(255.0f * std::min(1.0f, 0.70f + 0.34f * static_cast<float>(i) / kBands));
+                DrawTexturePro(*showroom_, Rectangle{0.0f, top * k, static_cast<float>(showroom_->width), band * k}, Rectangle{0.0f, top, sw, band}, Vector2{0.0f, 0.0f}, 0.0f, Color{255, 255, 255, a});
+            }
+        } else {
+            DrawRectangleGradientV(0, y, GetScreenWidth(), h * 3 / 4, Color{33, 36, 48, 188}, Color{24, 26, 35, 255});
+            DrawRectangle(0, y + h * 3 / 4, GetScreenWidth(), h, Color{24, 26, 35, 255});
+        }
     }
     return DrawCar(db, owned, pose);
 }

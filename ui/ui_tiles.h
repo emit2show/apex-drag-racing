@@ -28,7 +28,11 @@ void DrawTileIcon(TileIcon icon, Vector2 centre, float size);
 
 // Box with one slanted side, the mark of every title in the game
 void DrawSlanted(Rectangle r, float slant, Color c);
-void DrawRibbon(const std::string& text, float x, float y, float height, Color back = tile::kAmber, Color ink = tile::kInk);
+// Returns the room it takes
+float DrawRibbon(const std::string& text, float x, float y, float height, Color color = tile::kAmber);
+
+// The bar at the top of a page, with its name. Returns where the name ends
+float DrawPageTitle(const std::string& text, int sw);
 
 // Flat panel of the tile pages
 void DrawPanel(Rectangle r);

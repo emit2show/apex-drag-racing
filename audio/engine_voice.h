@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/exhaust_pops.h"
+#include "../core/start_sounds.h"
 #include "../core/types.h"
 #include <array>
 #include <cstdint>
@@ -26,7 +27,11 @@ struct EngineSoundState {
     bool supercharger = false;
     float cut = 0.0f;            // 0..1, how hard a limiter is cutting right now, 0 = not on it
     int antilag = 0;             // 1 or 2 while the anti-lag burns fuel in the exhaust
-    bool starter = false;        // the starter motor is turning an engine that does not burn yet
+    bool starter = false;        // the starter motor is pushing
+    float burning = 1.0f;        // share of the cylinders that burn: less than all while it is catching, none when it is switched off
+    int start_try = 0;           // changes each time the key is turned
+    int start_recording = 0;
+    float start_pitch = 1.0f;
     bool scripted_pops = false;  // the race says when the exhaust pops; otherwise the voice finds out by the throttle
     uint32_t pop_id = 0;         // number of the last run of pops, and what it takes to repeat it
     uint32_t pop_seed = 0;
@@ -73,6 +78,8 @@ class EngineVoice {
 public:
     explicit EngineVoice(uint32_t seed) : noise_(seed) {}
     void SetState(const EngineSoundState& s);
+    void SetLevels(const SoundLevels& levels) { levels_ = levels; }
+    void SetStarts(const StartSounds* starts) { starts_ = starts; }  // has to outlive the voice
     // Adds this engine to one stereo sample: the exhaust leaves on the left (rear of the car), intake and turbo on the right
     void Render(float& left, float& right);
 
@@ -93,9 +100,11 @@ private:
     float RenderPops();
     float RenderGears();
     float RenderStarter();
+    float StartSample(double at) const;
     void StepLimiter();
 
     EngineSoundState state_;
+    SoundLevels levels_;
     SoundNoise noise_;
     SoundProfile built_{};
     bool configured_ = false;
@@ -135,8 +144,13 @@ private:
     float whine_ = 0.0f, whine_hz_ = 0.0f, whine_load_ = 0.0f, final_hz_ = 0.0f;
     float mesh_phase_ = 0.0f, final_phase_ = 0.0f, shaft_phase_ = 0.0f, tooth_ = 0.0f;
     float knock_ = 0.0f;         // Diesel: the fuel going off all at once, heard through the block
-    float starter_ = 0.0f, starter_phase_ = 0.0f, starter_clunk_ = 0.0f, starter_low_ = 0.0f;
-    bool cranking_ = false;
+    // The recording of the start: where it is, and where it was, that fades away under it
+    const StartSounds* starts_ = nullptr;
+    enum class StartPart { NONE, TURNING, CAUGHT, DROPPED };
+    StartPart start_part_ = StartPart::NONE;
+    int start_seen_ = 0;
+    double start_at_ = 0.0, start_old_ = 0.0;
+    float start_mix_ = 1.0f, start_level_ = 0.0f, start_dull_ = 0.0f;
     float turbo_phase_ = 0.0f;
     float blower_phase_ = 0.0f;
 

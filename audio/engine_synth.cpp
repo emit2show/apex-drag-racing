@@ -83,6 +83,11 @@ void EngineAudioSynth::SetParams(const SynthControlParams& params) {
     requests_.params = params;
 }
 
+void EngineAudioSynth::SetLevels(const SoundLevels& levels) {
+    const std::lock_guard<std::mutex> lock(requests_mutex_);
+    requests_.levels = levels;
+}
+
 void EngineAudioSynth::SetMusic(float level) {
     const std::lock_guard<std::mutex> lock(requests_mutex_);
     requests_.music = level;
@@ -91,7 +96,8 @@ void EngineAudioSynth::SetMusic(float level) {
 void EngineAudioSynth::TakeRequests() {
     const std::lock_guard<std::mutex> lock(requests_mutex_);
     params_ = requests_.params;
-    music_.SetLevel(requests_.music);
+    levels_ = requests_.levels;
+    music_.SetLevel(requests_.music * levels_.music);
     backfire_env_ = std::max(backfire_env_, requests_.backfire);
     if (requests_.bov > 0.0f) {
         bov_env_ = std::max(bov_env_, requests_.bov);
@@ -157,6 +163,8 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
     TakeRequests();
     player_voice_.SetState(params_.engine);
     rival_voice_.SetState(params_.rival);
+    player_voice_.SetLevels(levels_);
+    rival_voice_.SetLevels(levels_);
     tires_.Set(params_.tire_slip, params_.tire_slide_mps);
     const float gap = std::abs(params_.rival_distance_m);
     const float rival_gain = 0.46f / (1.0f + gap * 0.055f);
@@ -179,7 +187,7 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
         right += rival * (0.25f + rival_pan_);
 
         const float white = noise_.Next();
-        const float rubber = tires_.Render();
+        const float rubber = tires_.Render() * levels_.tires;
         left += rubber * 0.62f;
         right += rubber * 0.50f;
 
@@ -189,8 +197,8 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
         wind_slow_ += (white * 6.0f - wind_slow_) * 0.00012f;
         wind_lp_ += (white - wind_lp_) * (0.02f + 0.05f * wind_);
         const float air = wind_lp_ * wind_ * (0.55f + 0.35f * std::clamp(wind_slow_, -1.0f, 1.0f));
-        left += air;
-        right += air;
+        left += air * levels_.world;
+        right += air * levels_.world;
 
         // Rain: a steady hiss, and the odd heavier drop on the bodywork
         rain_ += (params_.rain - rain_) * 0.0002f;
@@ -198,15 +206,15 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
             rain_lp_ += (white - rain_lp_) * 0.45f;
             if (white > 0.9992f) drop_env_ = 0.5f;
             drop_env_ *= 0.994f;
-            left += ((white - rain_lp_) * 0.060f + rain_lp_ * drop_env_ * 0.20f) * rain_;
-            right += ((white - rain_lp_) * 0.052f + rain_lp_ * drop_env_ * 0.14f) * rain_;
+            left += ((white - rain_lp_) * 0.060f + rain_lp_ * drop_env_ * 0.20f) * rain_ * levels_.world;
+            right += ((white - rain_lp_) * 0.052f + rain_lp_ * drop_env_ * 0.14f) * rain_ * levels_.world;
         }
 
         nitro_level_ += ((params_.nitro_active ? 1.0f : 0.0f) - nitro_level_) * 0.0015f;
         if (nitro_level_ > 0.001f) {
             nitro_lp_ += (white - nitro_lp_) * 0.35f;
-            right += (white - nitro_lp_) * nitro_level_ * 0.13f;
-            left += (white - nitro_lp_) * nitro_level_ * 0.07f;
+            right += (white - nitro_lp_) * nitro_level_ * 0.13f * levels_.engine;
+            left += (white - nitro_lp_) * nitro_level_ * 0.07f * levels_.engine;
         }
 
         // The stands: many voices at once, that swell now and then and rise when something happens
@@ -219,7 +227,7 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
             crowd_lp_ += (white - crowd_lp_) * (0.10f + 0.10f * cheer_);
             crowd_lp2_ += (crowd_lp_ - crowd_lp2_) * 0.16f;
             crowd_hp_ += (crowd_lp2_ - crowd_hp_) * 0.045f;
-            const float voices = (crowd_lp2_ - crowd_hp_) * loud * (0.75f + 0.35f * std::clamp(crowd_slow_, -1.0f, 1.0f));
+            const float voices = (crowd_lp2_ - crowd_hp_) * loud * (0.75f + 0.35f * std::clamp(crowd_slow_, -1.0f, 1.0f)) * levels_.world;
             left += voices * 0.62f;
             right += voices * 0.55f;
         }
@@ -230,7 +238,7 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
         if (shift_env_ > 0.002f) {
             shift_phase_ += 78.0f / static_cast<float>(kSampleRate);
             shift_lp_ += (white - shift_lp_) * 0.30f;
-            effects += std::sin(shift_phase_ * 6.2831853f) * shift_env_ * 0.30f + (white - shift_lp_) * shift_env_ * shift_env_ * shift_env_ * 0.22f;
+            effects += (std::sin(shift_phase_ * 6.2831853f) * shift_env_ * 0.30f + (white - shift_lp_) * shift_env_ * shift_env_ * shift_env_ * 0.22f) * levels_.gears;
             shift_env_ *= 0.99865f;
         } else {
             shift_env_ = 0.0f;
@@ -246,9 +254,9 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
             tone_phase2_ -= std::floor(tone_phase2_);
             if (horn) {
                 tone_lp_ += (((tone_phase_ < 0.42f ? 1.0f : -1.0f) + (tone_phase2_ < 0.42f ? 1.0f : -1.0f)) - tone_lp_) * 0.24f;
-                effects += tone_lp_ * tone_env_ * 0.14f;
+                effects += tone_lp_ * tone_env_ * 0.14f * levels_.effects;
             } else {
-                effects += (std::sin(tone_phase_ * 6.2831853f) + 0.25f * std::sin(tone_phase2_ * 6.2831853f)) * tone_env_ * 0.13f;
+                effects += (std::sin(tone_phase_ * 6.2831853f) + 0.25f * std::sin(tone_phase2_ * 6.2831853f)) * tone_env_ * 0.13f * levels_.effects;
             }
         }
         // Blow-off valve: pressurised air chopped by the compressor
@@ -257,7 +265,7 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
             bov_flutter_phase_ -= std::floor(bov_flutter_phase_);
             const float chop = bov_flutter_phase_ < 0.55f ? 1.0f : 0.28f;
             bov_lp_ += (white - bov_lp_) * 0.42f;
-            effects += (bov_lp_ * 0.7f + (white - bov_lp_) * 0.5f) * bov_env_ * chop * 0.30f;
+            effects += (bov_lp_ * 0.7f + (white - bov_lp_) * 0.5f) * bov_env_ * chop * 0.30f * levels_.turbo;
             bov_env_ *= 0.99985f;
         } else {
             bov_env_ = 0.0f;
@@ -265,20 +273,20 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
         // Backfire: a dull thump with a sharp edge
         if (backfire_env_ > 0.002f) {
             backfire_lp_ += (white * 3.0f - backfire_lp_) * 0.07f;
-            effects += std::tanh(backfire_lp_ * 2.2f * backfire_env_ + white * backfire_env_ * backfire_env_ * 0.9f) * backfire_env_ * 0.52f;
+            effects += std::tanh(backfire_lp_ * 2.2f * backfire_env_ + white * backfire_env_ * backfire_env_ * 0.9f) * backfire_env_ * 0.52f * levels_.effects;
             backfire_env_ *= 0.9988f;
         } else {
             backfire_env_ = 0.0f;
         }
         if (explosion_env_ > 0.002f) {
             explosion_lp_ += (white * 4.0f - explosion_lp_) * 0.035f;
-            effects += std::tanh((explosion_lp_ * 3.0f + white * 0.6f * explosion_env_) * explosion_env_) * 0.75f;
+            effects += std::tanh((explosion_lp_ * 3.0f + white * 0.6f * explosion_env_) * explosion_env_) * 0.75f * levels_.engine;
             explosion_env_ *= 0.99994f;
         } else {
             explosion_env_ = 0.0f;
         }
         if (ui_click_env_ > 0.002f) {
-            effects += std::sin(ui_click_env_ * 140.0f) * ui_click_env_ * 0.35f;
+            effects += std::sin(ui_click_env_ * 140.0f) * ui_click_env_ * 0.35f * levels_.effects;
             ui_click_env_ *= 0.992f;
         } else {
             ui_click_env_ = 0.0f;
@@ -286,7 +294,7 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
 
         // Gentle limiter, so a burnout next to a rival never turns into harsh digital clipping
         auto finish = [&](float x) {
-            x = std::tanh((x + effects) * master_volume_ * 1.35f) * 0.96f;
+            x = std::tanh((x + effects) * master_volume_ * levels_.master * 1.35f) * 0.96f;
             return static_cast<int16_t>(x * 32700.0f);
         };
         stereo_out[i * 2] = finish(left);
