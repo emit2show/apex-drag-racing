@@ -457,7 +457,7 @@ void UiScreens::HandleStreet(GameDatabase& db, PlayerSaveData& save, const Input
     TrackRenderer::DrawPostcard(car_renderer, day, stage, true);
     DrawRectangleRec(stage, Color{8, 6, 20, 120});
     DrawCarIn(car_renderer, db, theirs, Rectangle{stage.x + 40.0f, stage.y, stage.width - 80.0f, stage.height}, 0.88f, 122.0f);
-    DrawRibbon(CarName(db, theirs), stage.x + 14.0f, stage.y + 16.0f, 38.0f, Color{150, 92, 230, 255}, RAYWHITE);
+    DrawRibbon(CarName(db, theirs), stage.x + 14.0f, stage.y + 16.0f, 38.0f, Color{150, 92, 230, 255});
     DrawTextFit(r.name + ", " + r.title, stage.x + 24.0f, stage.y + 64.0f, 18, 560.0f, Color{222, 212, 246, 255});
     DrawClassBadge(IndexOf(db, theirs), stage.x + stage.width - 106.0f, stage.y + 16.0f, 34.0f);
     const ComputedCarStats st = db.ComputeCarStats(theirs);
@@ -529,9 +529,7 @@ void UiScreens::DrawRollBosses(GameDatabase& db, PlayerSaveData& save, const Inp
         const Rectangle b{28.0f + tw * static_cast<float>(c), 64.0f, tw - 6.0f, 46.0f};
         const Color ink = ClassColor(ClassFromName(k.class_name)).ToRaylib();
         if (DrawInteractiveButton(b, (k.class_name + ":  " + k.name).c_str(), want == c, ink)) want = c;
-        const float cell = (b.width - 12.0f) / static_cast<float>(k.bosses.size());
-        const int down = next_in(c);
-        for (size_t i = 0; i < k.bosses.size(); ++i) DrawRectangleRec(Rectangle{b.x + 6.0f + cell * static_cast<float>(i), b.y + b.height - 6.0f, cell - 2.0f, 3.0f}, static_cast<int>(i) < down ? kGood : Color{255, 255, 255, 60});
+        DrawSteps(Rectangle{b.x + 6.0f, b.y + b.height - 7.0f, b.width - 12.0f, 3.0f}, next_in(c), static_cast<int>(k.bosses.size()), kGood);
     }
     const std::vector<RollBossDef>& bosses = classes[static_cast<size_t>(want)].bosses;
     const int count = static_cast<int>(bosses.size());
@@ -594,7 +592,7 @@ void UiScreens::DrawRollBosses(GameDatabase& db, PlayerSaveData& save, const Inp
     TrackRenderer::DrawPostcard(car_renderer, roll_.conditions, stage, true);
     DrawRectangleRec(stage, Color{8, 8, 14, 96});
     DrawCarIn(car_renderer, db, theirs, Rectangle{stage.x + 60.0f, stage.y, stage.width - 120.0f, stage.height}, 0.82f, 112.0f);
-    DrawRibbon(r.name, stage.x + 14.0f, stage.y + 14.0f, 36.0f, ClassColor(needed).ToRaylib(), RAYWHITE);
+    DrawRibbon(r.name, stage.x + 14.0f, stage.y + 14.0f, 36.0f, ClassColor(needed).ToRaylib());
     DrawTextFit(r.title, stage.x + 24.0f, stage.y + 58.0f, 17, 460.0f, Color{226, 232, 246, 255});
     DrawClassBadge(IndexOf(db, theirs), stage.x + stage.width - 104.0f, stage.y + 14.0f, 34.0f);
     const LiveryDef* livery = db.FindLivery(r.livery);

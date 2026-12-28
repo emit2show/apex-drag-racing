@@ -50,8 +50,8 @@ void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, Playe
     const ComputedCarStats stats = db.ComputeCarStats(car);
     const bool pad = in.using_gamepad;
     Backdrop(sw, sh);
-    DrawRibbon("ESCOLHE O VELOCÍMETRO", 14.0f, 10.0f, 34.0f);
-    DrawTextFit(pad ? "[L] [R] mudam de velocímetro, as setas escolhem as cores" : "Escolhe um à esquerda e pinta-o em baixo", 400.0f, 19.0f, 18, sw - 430.0f, RAYWHITE);
+    const float after_title = DrawPageTitle("ESCOLHE O VELOCÍMETRO", sw) + 18.0f;
+    DrawTextFit(pad ? "[L] [R] mudam de velocímetro, as setas escolhem as cores" : "Escolhe um à esquerda e pinta-o em baixo", after_title, 19.0f, 18, static_cast<float>(sw) - after_title - 24.0f, RAYWHITE);
 
     const int before = static_cast<int>(save.hud_style);
     int style = before;
@@ -183,8 +183,7 @@ void UiScreens::DrawHudEditor(const GameDatabase& db, const OwnedCar& car, Playe
     DrawRectangleLinesEx(Rectangle{sel.x - 4.0f, sel.y - 4.0f, sel.width + 8.0f, sel.height + 8.0f}, 2.0f, tile::kAmber);
 
     // ---- The panel ----------------------------------------------------------------------------------------------------------
-    DrawRectangleRec(panel, Color{13, 17, 26, 236});
-    DrawRectangleLinesEx(panel, 2.0f, Color{86, 100, 132, 255});
+    look::Box(panel, Color{13, 17, 26, 236}, Color{86, 100, 132, 255}, 2.0f);
     const float x = panel.x + 14.0f;
     float y = panel.y + 12.0f;
     for (int i = 0; i < 3; ++i) {

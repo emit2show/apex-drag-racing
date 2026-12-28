@@ -36,6 +36,9 @@ struct CarRenderAnchors {
     Vector2 body_size{0.0f, 0.0f};    // length and height in pixels
 };
 
+// A picture of the game, wherever this system keeps them. No data = there is none
+Image FindSpriteImage(const std::string& relative_path);
+
 class CarRenderer {
 public:
     ~CarRenderer();
@@ -48,6 +51,8 @@ public:
                              const CarRenderPose& pose);
 
     // Car parked on the polished showroom floor, with its mirror image
+    // The picture of the room, that fills the screen: its floor shows the cars standing on it. nullptr = a plain dark floor
+    static void SetShowroom(const Texture2D* room) { showroom_ = room; }
     CarRenderAnchors DrawCarShowroom(const GameDatabase& db, const OwnedCar& owned, CarRenderPose pose);
 
     // Radius of the rim as a share of the whole wheel
@@ -84,6 +89,8 @@ private:
     Shader rub_sh_{};
     Shader trim_sh_{};
     Shader glass_sh_{};
+
+    static const Texture2D* showroom_;
 };
 
 }  // namespace drag

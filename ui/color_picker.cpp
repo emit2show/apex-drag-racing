@@ -67,8 +67,7 @@ void ColorPicker::Draw(const GameDatabase& db, const InputState& in, EngineAudio
         }
     }
 
-    DrawRectangleRec(panel, Color{14, 18, 26, 250});
-    DrawRectangleLinesEx(panel, 1.8f, Color{80, 155, 245, 235});
+    look::Box(panel, Color{14, 18, 26, 250}, Color{80, 155, 245, 235}, 1.8f);
     DrawTextFit(title_, panel.x + 18.0f, panel.y + 14.0f, 20, panel.width - 130.0f, Color{250, 210, 60, 255});
     const Rectangle now{panel.x + panel.width - 98.0f, panel.y + 10.0f, 80.0f, 28.0f};
     DrawRectangleRec(now, Color{color.r, color.g, color.b, 255});

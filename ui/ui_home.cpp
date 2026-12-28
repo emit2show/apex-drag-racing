@@ -248,8 +248,9 @@ void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& sa
             break;
         case MenuAction::PHOTO: screen_ = AppScreen::PHOTO; break;
         case MenuAction::VERSUS: OpenVersus(db, save); break;
+        case MenuAction::ONLINE: OpenOnline(save); break;
         case MenuAction::SETTINGS:
-            edit_touch_ = false;
+            edit_touch_ = show_audio_ = false;
             screen_ = AppScreen::SETTINGS;
             break;
         case MenuAction::QUIT:
@@ -285,7 +286,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     if (active == nullptr) return;
     const CarDef* cdef = db.FindCar(active->car_id);
     const ComputedCarStats stats = db.ComputeCarStats(*active);
-    RevEngine(db, *active, stats, in, audio, dt, true);
+    RevEngine(db, *active, stats, in, audio, dt);
 
     // ---- Tabs ------------------------------------------------------------------------------------------------------
     constexpr int kTabs = 4;
@@ -297,16 +298,17 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     const float tab_w = 236.0f;
     const float tab_x = (static_cast<float>(sw) - tab_w * kTabs) * 0.5f;
     if (in.using_gamepad) {
-        DrawTextCentered("L", tab_x - 24.0f, 72.0f, 22, 40.0f, Color{160, 174, 204, 255});
-        DrawTextCentered("R", tab_x + tab_w * kTabs + 26.0f, 72.0f, 22, 40.0f, Color{160, 174, 204, 255});
+        DrawTextCentered("[L]", tab_x - 26.0f, 74.0f, 19, 40.0f, Color{160, 174, 204, 255});
+        DrawTextCentered("[R]", tab_x + tab_w * kTabs + 28.0f, 74.0f, 19, 40.0f, Color{160, 174, 204, 255});
     }
     for (int t = 0; t < kTabs; ++t) {
         const Rectangle r{tab_x + tab_w * static_cast<float>(t), 64.0f, tab_w - 6.0f, 38.0f};
         const bool on = home_tab_ == t;
         const bool over = !window && CheckCollisionPointRec(GetMousePosition(), r);
-        DrawSlanted(r, 11.0f, on ? tile::kAmber : (over ? Color{58, 68, 92, 250} : Color{24, 29, 41, 240}));
-        if (on) DrawSlanted(Rectangle{r.x - 3.0f, r.y + 38.0f, r.width, 4.0f}, 1.5f, tile::kRed);
-        DrawTextCentered(names[t], r.x + r.width * 0.5f + 5.0f, r.y + 9.0f, 21, r.width - 30.0f, on ? tile::kInk : Color{222, 230, 244, 255});
+        const Rectangle tab{r.x, r.y, tab_w + 6.0f, r.height};
+        look::ArrowTab(tab, on ? Color{92, 70, 24, 250} : over ? Color{44, 54, 76, 250} : Color{23, 29, 42, 244}, on ? look::kGold : look::kEdge, on ? 2.4f : 1.3f);
+        if (on) look::ArrowTab(Rectangle{tab.x - 2.0f, tab.y - 2.0f, tab.width + 4.0f, tab.height + 4.0f}, BLANK, look::Faint(look::kGold, 0.28f), 3.4f);
+        DrawTextCentered(names[t], tab.x + tab.width * 0.5f + 4.0f, r.y + 9.0f, 21, tab.width - 48.0f, on ? Color{255, 226, 150, 255} : Color{206, 216, 236, 255});
         if (over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) want = t;
     }
     if (want != home_tab_) {
@@ -368,14 +370,15 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(Middle(), "CARREIRA", next, TileIcon::NONE, tile::kRed, MenuAction::CAREER, true);
         add(LeftTile(0), "DESAFIO\nALEATÓRIO", "Escolhes a classe, a sorte dá-te o carro", TileIcon::DICE, tile::kSteel, MenuAction::CHALLENGE);
         add(LeftTile(1), "PISTA LIVRE", "Treina com o teu carro, sem rival nem apostas", TileIcon::ROAD, tile::kCoal, MenuAction::FREE_RUN);
-        const std::vector<Rectangle> rows = RightColumn({1.15f, 1.15f, 1, 1, 1, 1});
+        const std::vector<Rectangle> rows = RightColumn({1.15f, 1.15f, 1, 1, 1, 1, 1});
         const bool done = save.daily_done == Today();
         add(rows[0], "DESAFIO DO DIA", done ? std::string("Vencido! Amanhã há outro") : "Hoje é a classe " + std::string(ClassName(DailyClass())) + ", e paga o triplo", TileIcon::CALENDAR, done ? tile::kCoal : tile::kGreen, MenuAction::DAILY);
-        add(rows[1], "DOIS JOGADORES", "No mesmo ecrã, com modo kid", TileIcon::FLAG, tile::kRed, MenuAction::VERSUS);
-        add(rows[2], "TORNEIO", cup_.running ? std::string("Estás a meio de um: continua") : std::string("Oito carros, três rondas, uma taça"), TileIcon::TROPHY, cup_.running ? tile::kGreen : tile::kSteel, MenuAction::CUP);
-        add(rows[3], "CLANDESTINAS", "De noite, a dinheiro ou pelo carro", TileIcon::MOON, Color{78, 44, 132, 255}, MenuAction::STREET);
-        add(rows[4], "ARRANQUE LANÇADO", "Lado a lado, três buzinas e a fundo", TileIcon::HORN, tile::kCoal, MenuAction::ROLL);
-        add(rows[5], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
+        add(rows[1], "ONLINE", around_.Known() ? WhoIsAround() : "Contra um amigo, cada um em sua casa", TileIcon::KEY, tile::kRed, MenuAction::ONLINE);
+        add(rows[2], "DOIS JOGADORES", "No mesmo ecrã, com modo kid", TileIcon::FLAG, tile::kSteel, MenuAction::VERSUS);
+        add(rows[3], "TORNEIO", cup_.running ? std::string("Estás a meio de um: continua") : std::string("Oito carros, três rondas, uma taça"), TileIcon::TROPHY, cup_.running ? tile::kGreen : tile::kSteel, MenuAction::CUP);
+        add(rows[4], "CLANDESTINAS", "De noite, a dinheiro ou pelo carro", TileIcon::MOON, Color{78, 44, 132, 255}, MenuAction::STREET);
+        add(rows[5], "ARRANQUE LANÇADO", "Lado a lado, três buzinas e a fundo", TileIcon::HORN, tile::kCoal, MenuAction::ROLL);
+        add(rows[6], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
     } else {
         add(Middle(), "JOGOS GUARDADOS", TextFormat("Estás na gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots), TileIcon::NONE, tile::kCoal, MenuAction::SAVES, true);
         add(LeftTile(0), "AJUDA", "Guia de afinação, problemas e soluções", TileIcon::QUESTION, tile::kRed, MenuAction::HELP);
@@ -383,7 +386,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         const std::vector<Rectangle> rows = RightColumn({1.9f, 1, 1, 1});
         add(rows[0], news ? "NOVA\nVERSÃO!" : "ATUALIZAÇÕES", news ? "A versão " + OtaUpdater::Instance().Status().latest + " está pronta" : std::string("Tens a versão ") + OtaUpdater::kAppVersion, TileIcon::ARROW_DOWN, news ? tile::kGreen : tile::kCoal, MenuAction::UPDATES);
         add(rows[1], "PASSAR O JOGO", "Entre a Switch, o telemóvel e o PC, pelo Wi-Fi", TileIcon::DISK, tile::kSteel, MenuAction::SYNC);
-        add(rows[2], "DEFINIÇÕES", "Música, vibração, ajudas e botões do ecrã", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);
+        add(rows[2], "DEFINIÇÕES", "Áudio, vibração, ajudas e botões do ecrã", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);
         add(rows[3], "SAIR", "Grava e fecha o jogo", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
     }
 
@@ -406,11 +409,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             DrawCarInTile(car_renderer, db, rival_car, r, 0.66f);
             caption(IndexOf(db, rival_car), rival_def != nullptr ? rival_def->name : std::string(), rival.is_boss ? "BOSS" : "");
             DrawTextFit(std::string(career.ByClass() ? "Por classes" : "Sem limite") + "  |  " + career.name + "  |  tier " + std::to_string(tier.tier), r.x + 21.0f, r.y + 66.0f, 17, r.width - 40.0f, Color{230, 214, 216, 255});
-            const float cell = (r.width - 40.0f + 4.0f) / static_cast<float>(tier.rivals.size());
-            const int beaten = BeatenIn(save, tier);
-            for (size_t i = 0; i < tier.rivals.size(); ++i) {
-                DrawRectangleRec(Rectangle{r.x + 20.0f + cell * static_cast<float>(i), r.y + 92.0f, cell - 4.0f, 6.0f}, static_cast<int>(i) < beaten ? Color{92, 226, 134, 255} : Color{255, 255, 255, 60});
-            }
+            DrawSteps(Rectangle{r.x + 20.0f, r.y + 92.0f, r.width - 40.0f, 6.0f}, BeatenIn(save, tier), static_cast<int>(tier.rivals.size()), Color{92, 226, 134, 255});
         } else {
             DrawTileIcon(TileIcon::DISK, Vector2{r.x + 92.0f, r.y + 112.0f}, 150.0f);
             const std::string lines[5] = {"Dinheiro: " + FormatMoney(save.money), TextFormat("Carros: %zu", save.garage.size()), TextFormat("Vitórias: %d", save.total_wins), TextFormat("Derrotas: %d", save.total_losses),
@@ -427,7 +426,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     DrawTextFit(news ? "Há uma versão nova do jogo: " + OtaUpdater::Instance().Status().latest : progress, foot.x + 16.0f, foot.y + 13.0f, 16, foot.width * 0.62f, news ? Color{104, 240, 140, 255} : Color{182, 196, 222, 255});
     if (in.using_gamepad) {
         const char* const keys = news ? "[A] Escolher   [Y] Atualizar" : "[A] Escolher   [L] [R] Separadores";
-        DrawText(keys, static_cast<int>(foot.x + foot.width - 16.0f) - MeasureText(keys, 16), static_cast<int>(foot.y + 13.0f), 16, Color{222, 230, 246, 255});
+        look::Text(keys, foot.x + foot.width - 16.0f - look::TextWidth(keys, 16), foot.y + 13.0f, 16, Color{222, 230, 246, 255});
     } else if (news && !window && DrawInteractiveButton(Rectangle{foot.x + foot.width - 190.0f, foot.y + 5.0f, 180.0f, 32.0f}, "Atualizar", true, Color{38, 155, 85, 255})) {
         DoAction(MenuAction::UPDATES, db, save, save_mgr, dyno_sim, quit_req);
     }
@@ -457,7 +456,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
     const CarDef* cdef = db.FindCar(active->car_id);
     const EngineDef* engine = db.FindEngine(active->engine_id);
     const ComputedCarStats stats = db.ComputeCarStats(*active);
-    RevEngine(db, *active, stats, in, audio, dt, true);
+    RevEngine(db, *active, stats, in, audio, dt);
 
     std::vector<Tile> tiles;
     auto add = [&](Rectangle r, const char* title, const std::string& hint, TileIcon icon, Color color, MenuAction action, bool stage = false) {
@@ -487,7 +486,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
                 foot.x + 16.0f, foot.y + 13.0f, 16, foot.width - 340.0f, Color{182, 196, 222, 255});
     if (in.using_gamepad) {
         const char* const keys = "[A] Escolher   [B] Voltar";
-        DrawText(keys, static_cast<int>(foot.x + foot.width - 16.0f) - MeasureText(keys, 16), static_cast<int>(foot.y + 13.0f), 16, Color{222, 230, 246, 255});
+        look::Text(keys, foot.x + foot.width - 16.0f - look::TextWidth(keys, 16), foot.y + 13.0f, 16, Color{222, 230, 246, 255});
     }
     if (show_auto_build_) DrawAutoBuild(db, save, in, audio, sw, sh);
     else DoAction(static_cast<MenuAction>(action), db, save, save_mgr, dyno_sim, quit_req);

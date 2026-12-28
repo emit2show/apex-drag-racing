@@ -1,0 +1,10 @@
+{
+  "sheet": "assets/sounds/arranques.wav",
+  "starts": [
+    {"id": "gasolina_a", "diesel": false, "from": 0, "loop": [5536, 12000], "catch": 19040, "to": 33440, "beat_hz": 5.5},
+    {"id": "gasolina_b", "diesel": false, "from": 33760, "loop": [48000, 63808], "catch": 74240, "to": 84480, "beat_hz": 5.9},
+    {"id": "gasolina_c", "diesel": false, "from": 84800, "loop": [97056, 104864], "catch": 108639, "to": 131680, "beat_hz": 8.5},
+    {"id": "diesel_a", "diesel": true, "from": 132000, "loop": [138176, 158656], "catch": 162240, "to": 191040, "beat_hz": 4.4},
+    {"id": "diesel_b", "diesel": true, "from": 191360, "loop": [200160, 215520], "catch": 227040, "to": 250400, "beat_hz": 10.6}
+  ]
+}

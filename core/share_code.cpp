@@ -10,7 +10,8 @@ namespace drag {
 namespace {
 
 constexpr uint32_t kFirstParts = 1;   // only the parts there were at first
-constexpr uint32_t kAllParts = 2;
+constexpr uint32_t kSecondParts = 2;
+constexpr uint32_t kAllParts = 3;
 
 // Writes numbers bit by bit, or reads them back in the same order: one function describes the code both ways
 class Bits {
@@ -68,10 +69,10 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
     // The short code is enough while none of the newer parts is fitted
     uint32_t version = kFirstParts;
     for (size_t i = kFirstMechSlots; i < std::size(kMechSlots); ++i) {
-        if (db.PartStage(car.*kMechSlots[i].car) > 0) version = kAllParts;
+        if (db.PartStage(car.*kMechSlots[i].car) > 0) version = i < kSecondMechSlots ? kSecondParts : kAllParts;
     }
     bits.Field(version, 3);
-    if (version != kFirstParts && version != kAllParts) return false;
+    if (version < kFirstParts || version > kAllParts) return false;
 
     const auto own_id = [](const auto& x) { return x.id; };
     // Versions of a car are counted from the end, so that new cars never move them
@@ -92,7 +93,7 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
         car.car_id = id;
     }
     Choice(bits, car.engine_id, db.Engines(), 8, ok, own_id);
-    const size_t slots = version == kFirstParts ? kFirstMechSlots : std::size(kMechSlots);
+    const size_t slots = version == kFirstParts ? kFirstMechSlots : version == kSecondParts ? kSecondMechSlots : std::size(kMechSlots);
     for (size_t i = 0; i < slots; ++i) Choice(bits, car.*kMechSlots[i].car, db.GetMechPartsByCategory(kMechSlots[i].category), 3, ok, [](const MechPartDef* p) { return p->id; });
     Choice(bits, car.fi_id, db.ForcedInductions(), 4, ok, own_id);
     Choice(bits, car.nos_id, db.NitrousKits(), 3, ok, own_id);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "start_sounds.h"
 #include "types.h"
 #include <string>
 #include <unordered_map>
@@ -39,6 +40,9 @@ public:
         return nullptr;
     }
     const std::vector<FuelDef>& Fuels() const { return fuels_; }
+    const StartSounds& Starts() const { return starts_; }
+    // Where the rooms of the online races are, empty = nowhere
+    const std::string& OnlineServer() const { return online_server_; }
     // What is really in the tank: petrol for petrol engines and Diesel for the others, whatever the setup says
     // Cars before the versions of them with other engines, which come after
     size_t BaseCars() const { return base_cars_; }
@@ -119,6 +123,8 @@ private:
     std::vector<TrophyDef> trophies_;
     std::vector<FaultDef> faults_;
     std::vector<RivalDef> street_rivals_;
+    std::string online_server_;
+    StartSounds starts_;
     VinylCatalog vinyls_;
     std::vector<LiveryDef> liveries_;
     std::vector<RollClassDef> roll_classes_;

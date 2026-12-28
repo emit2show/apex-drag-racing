@@ -24,6 +24,28 @@ bool FailsNow(VehicleSimState& st, float chance_per_sec, float dt) {
     return static_cast<float>(st.luck >> 8) / 16777216.0f < chance_per_sec * dt;
 }
 
+float PopRoll(VehicleSimState& st) {
+    st.pop_dice ^= st.pop_dice << 13;
+    st.pop_dice ^= st.pop_dice >> 17;
+    st.pop_dice ^= st.pop_dice << 5;
+    return static_cast<float>(st.pop_dice >> 8) / 16777216.0f;
+}
+
+void StartPops(VehicleSimState& st, const ComputedCarStats& stats, PopCause cause) {
+    if (stats.diesel || st.engine_blown) return;
+    PopRoll(st);
+    st.pop_seed = st.pop_dice;
+    st.pop_cause = cause;
+    st.pop_revs = st.rpm / std::max(1000.0f, stats.redline_rpm);
+    ++st.pop_id;
+    st.pops.Start(st.pop_seed, cause, stats.crackle, st.pop_revs);
+}
+
+void Flame(VehicleSimState& st, float strength) {
+    st.backfire_intensity = std::max(st.backfire_intensity, std::min(1.4f, strength));
+    st.just_backfired = true;
+}
+
 }  // namespace
 
 void DragRaceSession::InitVehicleState(const GameDatabase& db,
@@ -31,6 +53,7 @@ void DragRaceSession::InitVehicleState(const GameDatabase& db,
                                        const ComputedCarStats& stats,
                                        VehicleSimState& st) {
     st = VehicleSimState{};
+    st.pop_dice = (static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count()) * (&st == &player_state_ ? 2654435761u : 1597334677u)) | 1u;
     st.position_m = -6.5f;
     st.rpm = stats.idle_rpm;
     st.gear = 1;
@@ -97,6 +120,8 @@ void DragRaceSession::Initialize(const GameDatabase& db,
     tree_timer_sec_ = 0.0f;
     tree_step_ = 0;
     staged_sec_ = 0.0f;
+    tree_called_ = rival_gone_ = false;
+    rival_off_m_ = 0.0f;
     if (rules_.start_engine_c > 0.0f) player_state_.engine_temp_c = rules_.start_engine_c;
     if (rules_.start_tire_c > 0.0f) player_state_.tire_temp_c = player_state_.tire_core_c = std::max(player_state_.tire_temp_c, rules_.start_tire_c);
     if (rules_.start_bottles >= 0) player_state_.nos_bottles = std::min(player_state_.nos_bottles, rules_.start_bottles);
@@ -144,6 +169,11 @@ void DragRaceSession::Cruise(const GameDatabase& db, const VehicleControlInput& 
 }
 
 void DragRaceSession::ForceStagePlayer() {
+    if (rules_.versus) {
+        // Each car goes to the line by itself, and the tree waits for both
+        if (phase_ == RacePhase::BURNOUT) burnout_timer_sec_ = 0.0f;
+        return;
+    }
     if (phase_ == RacePhase::BURNOUT && rules_.manual_staging) {
         // Up to the beams; the rest is with the pedal
         player_state_.position_m = -0.80f;
@@ -325,20 +355,13 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             // The wheel keeps turning by itself: only a slow change lets the pressure fall much
             st.current_boost_bar *= 1.0f - std::min(0.26f, st.shift_timer * 0.80f) * stats.shift_power_cut;
         }
-        if (st.rpm > stats.redline_rpm * 0.72f) {
-            st.backfire_intensity = 0.35f + 0.65f * stats.crackle;
-            st.just_backfired = true;
-            st.overrun_timer = 0.55f * stats.crackle;
-        }
+        if (st.rpm > stats.redline_rpm * 0.72f) StartPops(st, stats, PopCause::SHIFT);
     } else if (in.shift_down && st.gear > 0 && st.shift_timer <= 0.0f &&
                // Gearboxes with a computer refuse a change that would break the engine; a lever does not
                !(stats.shift_power_cut < 0.6f && st.gear > 1 && st.speed_mps / wheel_r * setup.ratio[static_cast<size_t>(st.gear - 2)] * 9.5492966f > stats.max_rpm)) {
         st.gear--;
         st.shift_timer = stats.shift_duration_sec * 0.85f;
-        if (st.rpm > stats.redline_rpm * 0.55f) {
-            st.backfire_intensity = 0.75f;
-            st.just_backfired = true;
-        }
+        if (st.rpm > stats.redline_rpm * 0.55f) StartPops(st, stats, PopCause::DOWNSHIFT);
     }
 
     if (st.shift_timer > 0.0f) {
@@ -350,21 +373,22 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     }
 
     float eff_throttle = (st.engine_blown || st.rev_limiter_timer > 0.0f) ? 0.0f : in.throttle;
-    // The pump of a Diesel gives less and less past the redline, instead of cutting: it leans on the limit without bouncing
-    if (stats.diesel && st.rpm > stats.redline_rpm) eff_throttle *= std::clamp((stats.max_rpm - st.rpm) / std::max(50.0f, stats.max_rpm - stats.redline_rpm), 0.0f, 1.0f);
+    // The factory map of a Diesel gives less and less fuel past the redline, instead of cutting: it leans on the limit without bouncing
+    if (stats.diesel && !stats.hard_cut && st.rpm > stats.redline_rpm) eff_throttle *= std::clamp((stats.max_rpm - st.rpm) / std::max(50.0f, stats.max_rpm - stats.redline_rpm), 0.0f, 1.0f);
     if (st.shift_timer > 0.0f) eff_throttle *= 1.0f - 0.92f * stats.shift_power_cut;
     if (st.missed_shift_timer > 0.0f) eff_throttle *= 0.25f;
 
     // Lifting off with revs on: a tuned engine keeps throwing fuel into the hot exhaust for a moment
-    if (st.last_throttle > 0.55f && in.throttle < 0.25f && st.rpm > stats.redline_rpm * 0.42f && stats.crackle > 0.10f) st.overrun_timer = 0.35f + 1.05f * stats.crackle;
-    st.last_throttle += (in.throttle - st.last_throttle) * std::min(1.0f, dt * 9.0f);
-    if (st.overrun_timer > 0.0f && !st.engine_blown) {
-        st.overrun_timer -= dt;
-        if (FailsNow(st, 4.0f + 9.0f * stats.crackle, dt)) {
-            st.backfire_intensity = std::max(st.backfire_intensity, 0.40f + 0.60f * stats.crackle);
-            st.just_backfired = true;
-        }
+    st.last_throttle = in.throttle;
+    if (in.throttle > 0.55f) st.pulling = true;
+    else if (st.pulling && in.throttle < 0.25f) {
+        st.pulling = false;
+        if (st.rpm > stats.redline_rpm * 0.42f) StartPops(st, stats, PopCause::LIFT);
     }
+    if (st.engine_blown || (in.throttle > 0.45f && st.pop_cause == PopCause::LIFT)) st.pops.Stop();
+    if (const float pop = st.pops.Step(dt); pop > 0.0f) Flame(st, pop);
+    st.cut_hold = std::max(0.0f, st.cut_hold - dt);
+    st.antilag_on = 0;
 
     // Launch control when staged or holding clutch at low speed
     bool launch_ctrl_active = (!in_burnout_phase && st.speed_mps < 1.2f &&
@@ -375,20 +399,17 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     if (stats.torque_converter) lc_rpm = std::min(lc_rpm, stats.stall_rpm * (stats.transbrake ? 1.0f : 0.80f));
     if (launch_ctrl_active && st.rpm > lc_rpm) {
         eff_throttle = 0.0f;
-        if (st.backfire_intensity < 0.25f) {
-            st.backfire_intensity = 0.65f;
-            st.just_backfired = true;
-        }
+        st.cut_hold = 0.10f;
+        st.cut_depth = stats.hard_cut ? 1.0f : 0.30f;
+        if (PopRoll(st) < (1.0f + 16.0f * stats.crackle) * dt) Flame(st, 0.25f + (0.35f + 0.75f * stats.crackle) * PopRoll(st));
     }
 
     const int anti_lag = db.PartStage(car.ecu_id) >= 2 && !stats.diesel ? car.tuning.antilag : 0;
     if (anti_lag > 0 && launch_ctrl_active && stats.has_turbo && st.luck != 0) {
         // Those flames go through the turbine
         st.engine_temp_c += (anti_lag == 2 ? 3.2f : 1.1f) * dt;
-        if (st.backfire_intensity < 0.15f && FailsNow(st, anti_lag == 2 ? 14.0f : 5.0f, dt)) {
-            st.backfire_intensity = anti_lag == 2 ? 1.0f : 0.6f;
-            st.just_backfired = true;
-        }
+        st.antilag_on = anti_lag;
+        if (st.backfire_intensity < 0.15f && PopRoll(st) < (anti_lag == 2 ? 14.0f : 5.0f) * dt) Flame(st, (anti_lag == 2 ? 0.55f : 0.35f) + 0.75f * PopRoll(st));
     }
 
     // Forced induction boost dynamics
@@ -654,16 +675,17 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         st.over_revved = true;
     }
 
-    if (st.rpm >= stats.max_rpm && !st.engine_blown) {
-        st.rev_limiter_timer = 0.050f;
-        if (st.backfire_intensity < 0.35f) {
-            st.backfire_intensity = 1.0f;
-            st.just_backfired = true;
-        }
+    // A remapped Diesel cuts a little past the redline, where the factory map would already be running out of fuel
+    const float cut_rpm = stats.diesel ? stats.redline_rpm + 0.45f * (stats.max_rpm - stats.redline_rpm) : stats.max_rpm;
+    if (st.rpm >= cut_rpm && !st.engine_blown && (stats.hard_cut || !stats.diesel)) {
+        st.rev_limiter_timer = stats.diesel ? 0.028f : 0.050f;
+        st.cut_hold = 0.13f;
+        st.cut_depth = stats.hard_cut ? 1.0f : 0.75f;
+        if (st.backfire_intensity < 0.35f && PopRoll(st) < 0.04f + 0.30f * stats.crackle) Flame(st, 0.30f + (0.30f + 0.80f * stats.crackle) * PopRoll(st));
     }
 
     if (stats.diesel) {
-        st.backfire_intensity = st.bov_event_strength = st.overrun_timer = 0.0f;
+        st.backfire_intensity = st.bov_event_strength = 0.0f;
         st.just_backfired = false;
         // Smoke is fuel without air: a lot while the turbo wakes up and after each change, a trail at full pressure. Nitrous burns it
         const float air = (1.0f + 0.58f * st.current_boost_bar) / (1.0f + 0.58f * target_boost);
@@ -1075,6 +1097,44 @@ float DragRaceSession::LaunchDelay(const GameDatabase& db, const Lane& lane) {
     return static_cast<float>(steps) * kFixedDt;
 }
 
+void DragRaceSession::HearRival(const VehicleSimState& news, float clock) {
+    VehicleSimState st = news;
+    // The news are already a little old: the car has moved on since then
+    const float mine = SinceGreen();
+    const float age = mine > -50.0f && clock > -50.0f ? std::clamp(mine - clock, 0.0f, 0.6f) : 0.0f;
+    st.speed_mps = std::max(0.0f, news.speed_mps + news.accel_mps2 * age);
+    st.position_m = news.position_m + (news.speed_mps + st.speed_mps) * 0.5f * age;
+    const VehicleSimState& old = opponent_state_;
+    // Small differences are walked off little by little instead of jumping
+    rival_off_m_ = st.position_m - old.position_m;
+    if (std::abs(rival_off_m_) < 9.0f && old.speed_mps > 0.5f) st.position_m = old.position_m;
+    else rival_off_m_ = 0.0f;
+    st.wheel_rotation_rad = old.wheel_rotation_rad;
+    st.best_shift_rpm = old.best_shift_rpm;
+    st.lights = old.lights;
+    st.nos_capacity_sec = old.nos_capacity_sec;
+    st.just_blew_engine = old.just_blew_engine || (news.engine_blown && !old.engine_blown);
+    st.just_blew_tire = old.just_blew_tire || (news.tire_blown && !old.tire_blown);
+    st.just_backfired = old.just_backfired || news.backfire_intensity > old.backfire_intensity + 0.1f;
+    st.bov_event_strength = old.current_boost_bar > news.current_boost_bar + 0.35f && news.last_throttle < 0.2f ? 0.8f : 0.0f;
+    opponent_state_ = st;
+}
+
+void DragRaceSession::CoastRival(float dt) {
+    VehicleSimState& st = opponent_state_;
+    if (st.speed_mps > 0.0f || rival_off_m_ != 0.0f) {
+        const float walk = rival_off_m_ * std::min(1.0f, dt * 7.0f);
+        rival_off_m_ -= walk;
+        st.position_m += st.speed_mps * dt + walk;
+        st.speed_mps = std::max(0.0f, st.speed_mps + st.accel_mps2 * dt);
+    }
+    st.wheel_rotation_rad += st.driven_wheel_omega * dt;
+    st.backfire_intensity = std::max(0.0f, st.backfire_intensity - dt * 6.5f);
+    st.bov_event_strength = std::max(0.0f, st.bov_event_strength - dt * 3.5f);
+    st.cut_hold = std::max(0.0f, st.cut_hold - dt);
+    st.shift_timer = std::max(0.0f, st.shift_timer - dt);
+}
+
 void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInput& first, const VehicleControlInput& second) {
     const float dt = kFixedDt;
     Lane lanes[2] = {{&player_car_, &player_stats_, &player_setup_, &player_state_, rules_.player_chute, first},
@@ -1086,10 +1146,14 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
         st.staged = true;
     };
 
+    const size_t here = rules_.remote_rival ? 1 : 2;    // cars that are driven on this device
+    if (rules_.remote_rival) CoastRival(dt);
+
     if (phase_ == RacePhase::BURNOUT || phase_ == RacePhase::STAGING) {
         const bool burnout = phase_ == RacePhase::BURNOUT;
         if (burnout) burnout_timer_sec_ -= dt;
-        for (const Lane& l : lanes) {
+        for (size_t i = 0; i < here; ++i) {
+            const Lane& l = lanes[i];
             VehicleSimState& st = *l.st;
             if (st.staged) {
                 // The first one at the line waits there for the other
@@ -1104,11 +1168,12 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
             step(l, in, burnout, false);
             if (st.position_m >= (burnout ? -0.20f : 0.0f)) park(st);
         }
-        const bool ready = player_state_.staged && opponent_state_.staged;
+        if (tree_called_) tree_call_sec_ -= dt;
+        const bool ready = player_state_.staged && (rules_.remote_rival ? tree_called_ && tree_call_sec_ <= 0.0f : opponent_state_.staged);
         if (ready) {
             player_state_.gear = opponent_state_.gear = 1;
             phase_ = RacePhase::TREE_COUNTDOWN;
-            tree_timer_sec_ = 0.0f;
+            tree_timer_sec_ = rules_.remote_rival ? std::min(1.0f, -tree_call_sec_) : 0.0f;  // whoever heard it late starts late
             lights_ = tree_step_ = 1;
         } else if (burnout && burnout_timer_sec_ <= 0.0f) {
             phase_ = RacePhase::STAGING;
@@ -1121,7 +1186,7 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
     if (racing) race_clock_sec_ += dt;
     else tree_timer_sec_ += dt;
     const float to_green = racing ? -race_clock_sec_ : kGreenSec - tree_timer_sec_;
-    for (size_t i = 0; i < 2; ++i) {
+    for (size_t i = 0; i < here; ++i) {
         const Lane& l = lanes[i];
         VehicleSimState& st = *l.st;
         VehicleControlInput in = l.foot;
@@ -1151,7 +1216,7 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
     auto done = [&](const VehicleSimState& st, const VehicleSimState& other) {
         return st.finished || (st.engine_blown && st.speed_mps < 0.8f) || race_clock_sec_ > 150.0f || (other.finished && race_clock_sec_ > other.telemetry.finish_time_sec + 20.0f);
     };
-    if (!done(player_state_, opponent_state_) || !done(opponent_state_, player_state_)) return;
+    if (!done(player_state_, opponent_state_) || (!rival_gone_ && !done(opponent_state_, player_state_))) return;
     post_finish_timer_ += dt;
     if (post_finish_timer_ < kCoolDownSec) return;
     phase_ = RacePhase::FINISHED;

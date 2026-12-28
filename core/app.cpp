@@ -76,8 +76,10 @@ bool DragRacingApp::Initialize() {
         return false;
     }
 
+    TrackRenderer::SetPlaces(db_.Places());
     save_mgr_.LoadOrInitialize(db_, save_);
     audio_.Initialize();
+    audio_.SetStarts(db_.Starts());
     ui_.Initialize(db_, save_);
 
     physics_accumulator_ = 0.0;
@@ -99,7 +101,7 @@ void DragRacingApp::Run() {
         float frame_dt = std::clamp(GetFrameTime(), 0.0001f, 0.10f);
 
         input_mgr_.SetRaceTouchActive(ui_.CurrentScreen() == AppScreen::RACE_ACTIVE &&
-                                      !ui_.IsRacePaused() && !ui_.ShowsReplay() &&
+                                      !ui_.IsRacePaused() && !ui_.MenuOverRace() && !ui_.ShowsReplay() &&
                                       race_session_.Phase() != RacePhase::FINISHED);
         input_mgr_.SetTouchSpots(save_.settings.touch);
         input_mgr_.SetVersus(ui_.Controls());
@@ -121,7 +123,7 @@ void DragRacingApp::Run() {
         physics_accumulator_ += static_cast<double>(frame_dt * ui_.RaceSpeed());
         int safety_steps = 0;
         while (physics_accumulator_ >= static_cast<double>(DragRaceSession::kFixedDt) && safety_steps < 12) {
-            if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused() && race_session_.Rules().versus) {
+            if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused() && race_session_.Rules().versus && !race_session_.Rules().remote_rival) {
                 std::array<VehicleControlInput, 2> feet;
                 for (size_t i = 0; i < 2; ++i) {
                     const DriverInput& d = in.driver[i];
@@ -138,7 +140,8 @@ void DragRacingApp::Run() {
                 v_in.shift_down = pending_shift_down_;
                 v_in.nitro = in.nitro_held;
 
-                race_session_.StepFixed(db_, v_in);
+                if (race_session_.Rules().remote_rival) race_session_.StepVersus(db_, v_in, VehicleControlInput{});
+                else race_session_.StepFixed(db_, v_in);
                 pending_shift_up_ = false;
                 pending_shift_down_ = false;
             } else if (ui_.CurrentScreen() == AppScreen::DYNO_ROOM) {
@@ -175,6 +178,7 @@ void DragRacingApp::Run() {
 
 void DragRacingApp::Shutdown() {
     if (!initialized_) return;
+    ui_.LeaveOnline();
     car_renderer_.UnloadCachedTextures();
     track_renderer_.UnloadTextures();
     if (ui_font_.texture.id != 0) {

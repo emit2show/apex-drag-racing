@@ -2,6 +2,15 @@
   "places": [
     {
       "id": "porto",
+      "depth": {
+        "tile": 1450.0,
+        "lamps": [[398.2, 60.2], [1422.2, 60.2]],
+        "layers": [
+          {"src": [0, 336], "y": 68.1, "h": 237.9, "speed": 3.0, "light": [0, 168]},
+          {"src": [340, 506], "y": -24.3, "h": 358.3, "speed": 9.5, "light": [170, 253]},
+          {"src": [850, 308], "y": 146.9, "h": 218.1, "speed": 64, "fast": 1162}
+        ]
+      },
       "name": "Marginal do Douro",
       "where": "Porto, Portugal",
       "altitude_m": 3,
@@ -28,6 +37,16 @@
     },
     {
       "id": "toquio",
+      "depth": {
+        "tile": 1450.0,
+        "lamps": [[341.3, 58.1]],
+        "layers": [
+          {"src": [0, 346], "y": 51.0, "h": 245.0, "speed": 3.0, "light": [0, 173]},
+          {"src": [350, 464], "y": -10.5, "h": 328.5, "speed": 9.0, "light": [175, 232]},
+          {"src": [818, 256], "y": 158.8, "h": 181.2, "speed": 27.0, "fast": 1078, "light": [409, 128]},
+          {"src": [1338, 534], "y": -13.1, "h": 378.1, "speed": 64, "fast": 1876}
+        ]
+      },
       "name": "Baía de Tóquio",
       "where": "Tóquio, Japão",
       "altitude_m": 5,
@@ -54,6 +73,16 @@
     },
     {
       "id": "fuji",
+      "depth": {
+        "tile": 1450.0,
+        "lamps": [[455.1, 43.4]],
+        "layers": [
+          {"src": [0, 416], "y": 5.5, "h": 294.5, "speed": 3.0},
+          {"src": [420, 380], "y": 47.0, "h": 269.0, "speed": 9.0},
+          {"src": [804, 256], "y": 158.8, "h": 181.2, "speed": 27.0, "fast": 1064, "light": [0, 128]},
+          {"src": [1324, 432], "y": 59.1, "h": 305.9, "speed": 64, "fast": 1760}
+        ]
+      },
       "name": "Reta do Monte Fuji",
       "where": "Shizuoka, Japão",
       "altitude_m": 580,

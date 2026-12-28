@@ -6527,7 +6527,7 @@
         "unevenness": 0.1,
         "rasp": 0.3
       },
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "unit",
       "smoke": 0.15
     },
     {
@@ -7332,7 +7332,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 1500,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.24,
       "torque_curve": [
         [
@@ -7396,7 +7396,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 1900,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.22,
       "torque_curve": [
         [
@@ -7460,7 +7460,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 2800,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.14,
       "torque_curve": [
         [
@@ -7524,7 +7524,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 3600,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "unit",
       "smoke": 0.13,
       "torque_curve": [
         [
@@ -7588,7 +7588,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 4400,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "unit",
       "smoke": 0.14,
       "torque_curve": [
         [
@@ -7652,7 +7652,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 5200,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.1,
       "torque_curve": [
         [
@@ -7716,7 +7716,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 14500,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "unit",
       "smoke": 0.12,
       "torque_curve": [
         [
@@ -7780,7 +7780,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 7800,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.02,
       "torque_curve": [
         [
@@ -7840,7 +7840,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 16500,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.02,
       "torque_curve": [
         [
@@ -7904,7 +7904,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 1700,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.24,
       "torque_curve": [
         [
@@ -7968,7 +7968,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 3200,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.18,
       "torque_curve": [
         [
@@ -8032,7 +8032,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 6500,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.08,
       "torque_curve": [
         [
@@ -8096,7 +8096,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 10500,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.05,
       "torque_curve": [
         [
@@ -8160,7 +8160,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 17500,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.02,
       "torque_curve": [
         [
@@ -8224,7 +8224,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 26000,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.02,
       "torque_curve": [
         [
@@ -8288,7 +8288,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 9800,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.04,
       "torque_curve": [
         [
@@ -8352,7 +8352,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 3400,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.22,
       "torque_curve": [
         [
@@ -8416,7 +8416,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 5400,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.18,
       "torque_curve": [
         [
@@ -8480,7 +8480,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 3300,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.14,
       "torque_curve": [
         [
@@ -8544,7 +8544,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 4600,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.06,
       "torque_curve": [
         [
@@ -8608,7 +8608,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 2600,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.04,
       "torque_curve": [
         [
@@ -8672,7 +8672,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 4800,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.05,
       "torque_curve": [
         [
@@ -8736,7 +8736,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 12500,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "pump",
       "smoke": 0.2,
       "torque_curve": [
         [
@@ -8800,7 +8800,7 @@
       "max_temp_c": 128.0,
       "swappable": true,
       "swap_price": 8200,
-      "fuel": "diesel",
+      "fuel": "diesel", "injection": "rail",
       "smoke": 0.05,
       "torque_curve": [
         [

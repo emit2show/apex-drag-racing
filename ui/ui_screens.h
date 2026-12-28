@@ -1,9 +1,13 @@
 #pragma once
 
+#include "../audio/engine_start.h"
 #include "../audio/engine_synth.h"
 #include "../core/game_db.h"
 #include "../core/input_manager.h"
 #include "../core/save_manager.h"
+#include "face_off.h"
+#include "../core/net_race.h"
+#include "../core/race_list.h"
 #include "../core/save_sync.h"
 #include "../core/types.h"
 #include "../physics/drag_physics.h"
@@ -47,14 +51,15 @@ enum class AppScreen : int {
     RECORDS = 18,
     PHOTO = 19,
     SETTINGS = 20,
-    VERSUS = 21
+    VERSUS = 21,
+    ONLINE = 22
 };
 
 // Everything a tile of the menus can do
 enum class MenuAction : int {
     NONE, MY_CARS, UPGRADES, PAINT, DYNO, SETUPS, ADVICE, DEALER, SELL, DEALER_CAREER, DEALER_D, DEALER_C, DEALER_B, DEALER_A, DEALER_S1, DEALER_S2,
     CAREER, CHALLENGE, FREE_RUN, DAILY, HANDICAP, SAVES, HUD, HELP, UPDATES, QUIT, AUTO_UPGRADE, BODYKITS, MECH, TUNING, SWAP,
-    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS, SYNC, VERSUS
+    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS, SYNC, VERSUS, ONLINE
 };
 
 // Rivals of a tier already beaten, without the boss, and the first one still to beat
@@ -168,6 +173,9 @@ public:
     // Presses the button that brings the gamepad closer to a tile, and A once it is there
     void SteerTo(MenuAction action, InputState& in) const;
     bool IsRacePaused() const { return race_paused_; }
+    const NetRace& Online() const { return net_; }
+    void LeaveOnline();     // at the end of the game: says goodbye and waits for the threads
+    bool MenuOverRace() const { return online_racing_ && online_menu_; }
     // Who commands what when there are two players
     VersusControls Controls() const;
     OwnedCar* GetActiveCar(PlayerSaveData& save) const;
@@ -238,6 +246,49 @@ private:
 
     void HandlePhoto(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                      ParticleSystem& particles, float dt, int sw, int sh);
+
+    // Two players far from each other: the code, the lobby with both cars, the race and its result
+    enum class OnlinePage { HOME, NAME, CODE };
+    void OpenOnline(const PlayerSaveData& save);
+    void HandleOnline(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, int sw, int sh);
+    void DrawOnlineName(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, int sw);
+    void DrawOnlineCode(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, int sw);
+    void DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
+    void DrawOnlineReveal(const GameDatabase& db, const PlayerSaveData& save, const OwnedCar& mine, CarRenderer& car_renderer, int sw, int sh);
+    void UpdateOnline(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, float dt);
+    void StartOnlineRace(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
+    void HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                          ParticleSystem& particles, const HudRenderer& hud_renderer, DragRaceSession& race_session, float dt, int sw, int sh);
+    NetRace::Person Me(const PlayerSaveData& save) const;
+    std::string WhoIsAround() const;    // empty while it is not known
+    void DrawOpenRaces(const GameDatabase& db, const PlayerSaveData& save, EngineAudioSynth& audio, const Rectangle& box);
+    NetRace net_;
+    RaceList around_;
+    int around_page_ = 0;
+    OnlinePage online_page_ = OnlinePage::HOME;
+    std::string online_typed_;
+    std::string online_name_;       // of the other one, as it was written on the screen
+    int online_index_ = 0;          // place in the garage of the car that races
+    OwnedCar online_theirs_;
+    bool online_theirs_ok_ = false;
+    int online_seen_car_ = 0;
+    int online_seen_race_ = 0;
+    std::array<int, 2> online_score_{};
+    bool online_racing_ = false;    // the race on the screen is one of these
+    bool online_menu_ = false;      // over a race that does not stop
+    bool online_counted_ = false;
+    float online_shown_ = 0.0f;
+    float online_say_in_ = 0.0f;    // until our car is told again
+    float online_both_ = 0.0f;      // seconds with both ready
+    int online_known_ = -1;         // the last car of the other one that was shown: until then only its shape is seen
+    FaceOff face_off_;
+
+    void DrawCarsOnStrip(const GameDatabase& db, CarRenderer& car_renderer, const RaceConditions& conditions, const Rectangle& view, const OwnedCar& mine, const OwnedCar* theirs, bool settled) const;
+    void DrawCarsTable(const GameDatabase& db, const Rectangle& table, const RaceConditions& conditions, const OwnedCar& mine_car, const OwnedCar& their_car) const;
+
+    // The page of the result of a race between two people
+    void DrawDuelResult(const GameDatabase& db, const DragRaceSession& race_session, const std::array<std::string, 2>& names, const std::array<int, 2>& score, const std::string& title, int sw, int sh) const;
+    void DrawRacePads(const PlayerSaveData& save, const InputState& in, bool can_stage) const;
 
     // Two players: choosing the cars, the race on a split screen and its result
     void OpenVersus(const GameDatabase& db, const PlayerSaveData& save);
@@ -347,9 +398,8 @@ private:
     bool hud_drag_ = false;
     float hud_panel_y_ = 12.0f;
 
-    // Lets the player hear a car that stands still: idle, and up to the limiter with the throttle
-    void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
-                   bool idle_audible);
+    // Lets the player hear a car that stands still: the throttle starts it and takes it up to the limiter
+    void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt);
 
     // Setups: the parts, tuning and looks of a car, to repeat on another one of the same model
     void DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
@@ -507,6 +557,11 @@ private:
     ParticleSystem versus_smoke_;
 
     bool edit_touch_ = false;
+    bool show_audio_ = false;       // the levels of each kind of sound
+    int audio_row_ = 0;
+    float audio_demo_ = -1.0f;      // seconds of the run that lets each level be heard, below 0 = silent
+    void DrawAudioLevels(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh);
+    void PlayAudioDemo(const GameDatabase& db, const PlayerSaveData& save, EngineAudioSynth& audio, float dt);
     int touch_sel_ = 6;
     int touch_preset_ = 0;
     bool touch_drag_ = false;
@@ -532,7 +587,9 @@ private:
     bool sync_settled_ = false;
     int sync_keep_ = -1;             // waiting for a yes: 1 this game stays, 0 the other one
     std::string sync_problem_;
-    float showroom_rpm_ = 900.0f;
+    // The engine of the car on show: off until the throttle is touched, and off again a while after it is left alone
+    EngineStart showroom_;
+    float showroom_brake_ = 0.0f;    // seconds of holding the brake
 
     // Dealership state
     int dealer_cat_idx_ = 0;

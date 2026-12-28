@@ -1110,7 +1110,7 @@ PLACES = {"porto": porto, "toquio": toquio, "fuji": fuji, "nevada": nevada, "mia
 
 
 # ------------------------------------------------------------------------------------------------ ceus
-def sky(name, top, mid, low, clouds=0.0, cloud_lit=(1, 1, 1), cloud_dark=(.6, .65, .72), stars=0, sun=None, seed=1, cover=.56):
+def sky(name, top, mid, low, clouds=0.0, cloud_lit=(1, 1, 1), cloud_dark=(.6, .65, .72), stars=0, sun=None, seed=1, cover=.56, gap=0.0):
     yy = np.linspace(0, 1, SKY_H)[:, None, None]
     a, b, c = (np.array(v) for v in (top, mid, low))
     rgb = np.where(yy < .55, a + (b - a) * (yy / .55), b + (c - b) * ((yy - .55) / .45)) * np.ones((1, SKY_W, 1))
@@ -1134,7 +1134,8 @@ def sky(name, top, mid, low, clouds=0.0, cloud_lit=(1, 1, 1), cloud_dark=(.6, .6
         m = fbm(SKY_W * 2, SKY_H, 5, 16, seed + 40, 6, .55)[:, :SKY_W]
         t = yy[..., 0]
         n = n * (1 - t) + m * t
-        k = np.clip((n - cover) * 5.0, 0, 1)
+        # gap: o rasgo limpo junto ao horizonte, por onde entra a ultima luz
+        k = np.clip((n - cover - gap * np.clip((t - .52) / .40, 0, 1)) * 5.0, 0, 1)
         k = (k * k * (3 - 2 * k)) * clouds
         up = np.roll(n, 9, 0)
         light = np.clip(.55 + (n - up) * 6.0 + (.62 - n) * 1.4, 0, 1)[..., None]
@@ -1149,6 +1150,7 @@ def skies():
     sky("dia", (.16, .42, .78), (.42, .66, .92), (.80, .89, .96), .85, seed=4, cover=.58, sun=(1010, 60, (1, .96, .84), 17, .55))
     sky("nublado", (.44, .50, .58), (.60, .65, .71), (.76, .79, .82), 1.0, (.86, .88, .91), (.46, .51, .58), seed=8, cover=.36)
     sky("chuva", (.20, .24, .30), (.32, .37, .43), (.48, .53, .58), 1.0, (.50, .55, .61), (.20, .24, .30), seed=15, cover=.30)
+    sky("crepusculo", (.15, .12, .29), (.52, .25, .43), (1.0, .55, .27), 1.0, (.86, .46, .46), (.17, .13, .27), seed=52, cover=.33, gap=.34, sun=(420, 338, (1, .60, .28), 1, .55))
     sky("poente", (.20, .20, .46), (.80, .40, .42), (1.0, .72, .40), .85, (1, .66, .44), (.44, .26, .42), seed=21, cover=.52, sun=(930, 268, (1, .72, .36), 24, .60))
     sky("noite", (.016, .024, .070), (.050, .062, .16), (.16, .13, .25), .5, (.17, .17, .28), (.05, .06, .13), stars=620, seed=27, cover=.60, sun=(300, 70, (.92, .94, 1), 13, .16))
     sky("noite_nublado", (.035, .040, .075), (.075, .080, .125), (.17, .155, .21), 1.0, (.20, .195, .26), (.055, .060, .10), seed=33, cover=.40)

@@ -84,15 +84,18 @@ alive desafio
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10
 tap 755 83; sleep 2
-page 1050 260 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
+# Online: a name, the page with the open races, and a code given by the real server
+page 1050 239 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; shot online
+tap 310 288; sleep 8; shot online_codigo; alive online; key_back; key_back
+page 1050 319 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
 tap 954 620; sleep 4; shot dois_aquecimento
 # The child only keeps a finger on his half
 hold 420 600 34000 & sleep 14; shot dois_corrida; sleep 9; shot dois_corrida_2; wait $!
 alive "dois jogadores"
 tap 1206 30; sleep 1; shot dois_pausa; tap 640 460; sleep 2; tap 755 83; sleep 2
-page 1050 353 torneio; back
-page 1050 440 clandestinas; back
-page 1050 526 arranque_lancado
+page 1050 394 torneio; back
+page 1050 469 clandestinas; back
+page 1050 544 arranque_lancado
 tap 1012 621; sleep 6; shot buzinas
 hold 1190 398 9000 & sleep 6; shot lancado; wait $!
 alive "arranque lançado"

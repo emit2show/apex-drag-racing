@@ -1,3 +1,21 @@
+**Novo na V0.9.3**
+
+- Corridas online, na Switch, no telemóvel e no PC: cria uma corrida aberta, que aparece numa lista para qualquer jogador entrar, ou uma privada, só para quem tiver o código. Sem contas nem palavras-passe, só um nome
+- Lobby antes da corrida: a comparação das carreiras à vista, mas o carro do outro só em silhueta, contra a luz do portão da garagem. Adivinha qual é: quando os dois estão prontos o portão desce, as luzes acendem-se e aparecem os carros
+- O menu mostra quantos jogadores estão online e quantos estão a correr
+- Visual novo em todos os menus: barras de blocos, botões e painéis com luz, separadores em seta, sinais do tempo e as letras do comando desenhadas
+- Porto, Tóquio e Monte Fuji feitos de novo, em 3D e com profundidade: o que está longe quase não mexe e o muro passa a voar. À noite acendem-se as janelas, uma a uma. As outras pistas vêm na próxima versão
+- Chuva ao pôr do sol com um céu próprio, de crepúsculo, e o asfalto molhado a refletir a última luz. O asfalto também foi feito de novo
+- Garagem e banco de potência novos, também em 3D
+- Página de áudio nas Definições: música, motor, rateres, caixa, turbo, pneus, ambiente e efeitos, cada um com o seu nível
+- Rateres diferentes de cada vez, em todos os carros a gasolina: um tiro, uma rajada ou nada, com força e tom sempre diferentes, e bem mais altos. As chamas saem ao mesmo tempo que o som
+- Corte seco nos Diesel com a ECU mexida, tipo metralhadora, afinado por gravações de motores a sério: os de bomba e os de bomba-injetor soam cada um à sua maneira
+- O corte dos motores a gasolina também ficou mais realista e irregular, na pista e no arranque com launch control
+- Peça nova na transmissão: carretos direitos, em três níveis, com o assobio das caixas de competição. As caixas sequenciais e as dog-box também assobiam
+- O motor a pegar foi refeito com gravações de carros a sério. Cada carro tem a sua maneira: os modernos pegam logo, os mais antigos custam a levar e às vezes vão abaixo à primeira
+- Nos menus o carro está desligado. Acelera para o pôr a trabalhar e carrega no travão durante um segundo para o desligar
+- O comando e o telemóvel vibram com o motor a pegar
+
 **Novo na V0.9.2**
 
 - 209 vinis novos, pelo menos 20 em cada categoria: riscas, corrida, tribais e fogo, laterais, padrões, formas, ícones, autocolantes de marcas inventadas e letras

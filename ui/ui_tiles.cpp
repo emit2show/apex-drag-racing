@@ -1,4 +1,5 @@
 #include "ui_tiles.h"
+#include "ui_style.h"
 #include "ui_text.h"
 #include "../render/icon_art.h"
 
@@ -8,6 +9,8 @@
 namespace drag {
 
 namespace {
+
+constexpr float kCorner = 8.0f;
 
 Color Lit(Color c, float k) {
     auto ch = [k](unsigned char v) { return static_cast<unsigned char>(std::clamp(static_cast<float>(v) * k, 0.0f, 255.0f)); };
@@ -32,24 +35,46 @@ void DrawSlanted(Rectangle r, float slant, Color c) {
     DrawTriangle(tl, br, tr, c);
 }
 
-void DrawRibbon(const std::string& text, float x, float y, float height, Color back, Color ink) {
+float DrawRibbon(const std::string& text, float x, float y, float height, Color color) {
     const int size = static_cast<int>(height * 0.66f);
-    const float w = static_cast<float>(MeasureText(text.c_str(), size)) + height * 1.1f;
+    const float w = static_cast<float>(MeasureText(text.c_str(), size)) + height * 0.86f;
     const float slant = height * 0.30f;
-    DrawSlanted(Rectangle{x + w + slant * 0.6f, y, height * 0.16f, height}, slant, tile::kRed);
-    DrawSlanted(Rectangle{x, y, w, height}, slant, back);
-    DrawText(text.c_str(), static_cast<int>(x + height * 0.62f), static_cast<int>(y + height * 0.17f), size, ink);
+    const Color ink = look::Readable(color);
+    DrawSlanted(Rectangle{x, y, w, height}, slant, Color{30, 37, 54, 236});
+    DrawSlanted(Rectangle{x, y + height - 2.4f, w, 2.4f}, slant * 0.07f, ink);
+    DrawSlanted(Rectangle{x, y, height * 0.12f, height}, slant, ink);
+    DrawText(text.c_str(), static_cast<int>(x + height * 0.50f), static_cast<int>(y + height * 0.16f), size, ink);
+    look::Chevrons(x + w + slant * 0.4f, y + height * 0.10f, height * 0.80f, 2, ink);
+    return w + height * 1.1f;
 }
 
-void DrawPanel(Rectangle r) {
-    DrawRectangleRec(r, tile::kNight);
-    DrawRectangleRec(Rectangle{r.x, r.y, r.width, 2.0f}, Color{74, 86, 112, 255});
+float DrawPageTitle(const std::string& text, int sw) {
+    constexpr float kTall = 54.0f;
+    const float width = static_cast<float>(sw);
+    DrawRectangleGradientV(0, 0, sw, static_cast<int>(kTall), Color{22, 28, 41, 252}, Color{13, 17, 26, 252});
+    const float w = static_cast<float>(MeasureText(text.c_str(), 26)) + 40.0f;
+    // The plate leans the other way and three arrows leave it
+    const float end = w + 62.0f;
+    const Vector2 plate[4] = {{0.0f, 0.0f}, {0.0f, kTall}, {end, kTall}, {end + 34.0f, 0.0f}};
+    DrawTriangle(plate[0], plate[1], plate[2], Color{38, 47, 68, 255});
+    DrawTriangle(plate[0], plate[2], plate[3], Color{38, 47, 68, 255});
+    DrawLineEx(Vector2{end, kTall}, Vector2{end + 34.0f, 0.0f}, 1.6f, Color{84, 100, 134, 255});
+    DrawRectangleRec(Rectangle{0.0f, kTall, width, 1.6f}, Color{66, 80, 110, 255});
+    DrawRectangleGradientH(0, static_cast<int>(kTall) - 2, static_cast<int>(end), 4, Color{255, 196, 72, 0}, Color{255, 196, 72, 235});
+    DrawText(text.c_str(), 24, 15, 26, Color{0, 0, 0, 120});
+    DrawText(text.c_str(), 23, 13, 26, look::kGold);
+    look::Chevrons(w + 2.0f, 6.0f, kTall - 12.0f, 3, look::kGold);
+    return end + 34.0f;
 }
+
+void DrawPanel(Rectangle r) { look::Box(r, look::Faint(tile::kNight, 0.98f), look::kEdge, 1.3f, std::min(8.0f, r.height * 0.2f)); }
 
 void DrawTileBack(const Tile& t, bool focused) {
     const Rectangle r = t.rect;
     const Color c = focused ? Lit(t.color, 1.28f) : t.color;
-    DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y), static_cast<int>(r.width), static_cast<int>(r.height), Lit(c, 1.10f), Lit(c, 0.62f));
+    look::Box(r, Lit(c, 0.70f), BLANK, 0.0f, kCorner);
+    DrawRectangleGradientV(static_cast<int>(r.x + 2.0f), static_cast<int>(r.y + kCorner), static_cast<int>(r.width - 4.0f), static_cast<int>(r.height - 2.0f * kCorner), Lit(c, 0.98f), Lit(c, 0.70f));
+    DrawRectangleRec(Rectangle{r.x + kCorner, r.y + 1.0f, r.width - 2.0f * kCorner, kCorner}, Lit(c, 0.98f));
     // Two strokes across, like the marks of a tyre
     const float s = r.height * 0.42f;
     DrawSlanted(Rectangle{r.x + r.width * 0.52f - s * 0.5f, r.y, r.width * 0.10f, r.height}, std::min(s, r.width * 0.30f), Color{255, 255, 255, 7});
@@ -124,13 +149,11 @@ void DrawTileFront(const Tile& t, bool focused, float time) {
 
     if (focused) {
         const float pulse = 0.5f + 0.5f * std::sin(time * 4.6f);
-        for (int i = 3; i >= 1; --i) {
-            const float g = 3.0f + static_cast<float>(i) * 3.0f;
-            DrawRectangleLinesEx(Rectangle{r.x - g, r.y - g, r.width + g * 2.0f, r.height + g * 2.0f}, 3.0f, Color{255, 190, 40, static_cast<unsigned char>((16.0f + 26.0f * pulse) * (4.0f - static_cast<float>(i)))});
-        }
-        DrawRectangleLinesEx(Rectangle{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f}, 4.0f, tile::kAmber);
+        const Rectangle ring{r.x - 3.0f, r.y - 3.0f, r.width + 6.0f, r.height + 6.0f};
+        look::Glow(ring, tile::kAmber, 0.6f + 0.9f * pulse, kCorner + 3.0f);
+        look::Box(ring, BLANK, tile::kAmber, 3.2f, kCorner + 3.0f);
     } else {
-        DrawRectangleLinesEx(r, 1.0f, Color{255, 255, 255, 26});
+        look::Box(r, BLANK, look::Faint(look::Readable(t.color), 0.42f), 1.3f, kCorner);
     }
 }
 

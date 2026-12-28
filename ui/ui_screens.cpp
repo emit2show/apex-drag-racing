@@ -40,11 +40,7 @@ void UiScreens::ShowToast(const std::string& msg, Color col) {
 }
 
 void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, bool using_gamepad, int sw) {
-    DrawRectangleGradientV(0, 0, sw, 54, Color{17, 20, 30, 252}, Color{9, 11, 17, 252});
-    DrawRectangle(0, 54, sw, 2, tile::kRed);
-    DrawRibbon(title, 14.0f, 10.0f, 34.0f);
-    int title_end_x = 14 + MeasureText(title, 22) + 78;
-    int info_x = std::max(335, title_end_x);
+    int info_x = std::max(335, static_cast<int>(DrawPageTitle(title, sw)) + 18);
 
     // Active car summary in center (only drawn when enough horizontal space remains)
     const OwnedCar* active = nullptr;
@@ -72,7 +68,7 @@ void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save
 
     const std::string money_txt = FormatMoney(save.money);
     int mw = MeasureText(money_txt.c_str(), 24);
-    DrawText(money_txt.c_str(), sw - mw - 24, 15, 24, Color{75, 240, 120, 255});
+    DrawText(money_txt.c_str(), sw - mw - 24, 15, 24, look::kGood);
 
     if (screen_ != AppScreen::GARAGE_HUB && screen_ != AppScreen::RACE_ACTIVE && !save.garage.empty()) {
         const char* back_lbl = using_gamepad ? "[B] Voltar" : "< Voltar";
@@ -104,7 +100,7 @@ void UiScreens::DrawRimPicker(const GameDatabase& db, OwnedCar& car, const Owned
 
     const int page = rim_cursor_ / kPerPage;
     DrawText(TextFormat("JANTES  %d/%d", page + 1, pages), static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, Color{250, 210, 60, 255});
-    DrawText("[L] / [R] mudar de página", static_cast<int>(panel.x + 340), static_cast<int>(panel.y + 18), 15, Color{150, 164, 190, 255});
+    look::Text("[L] [R] mudar de página", panel.x + 340.0f, panel.y + 18.0f, 15, Color{150, 164, 190, 255});
 
     const CarDef* cdef = db.FindCar(car.car_id);
     const float cell = (panel.width - 28.0f) / kCols;
@@ -150,8 +146,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
     const Rectangle md{sw * 0.5f - 340.0f, sh * 0.5f - 200.0f, 680.0f, 400.0f};
     const float x = md.x + 30.0f;
     const float inner = md.width - 60.0f;
-    DrawRectangleRec(md, Color{15, 20, 30, 252});
-    DrawRectangleLinesEx(md, 2.0f, Color{65, 175, 245, 245});
+    look::Box(md, Color{15, 20, 30, 252}, Color{65, 175, 245, 245}, 2.0f);
     DrawText("ATUALIZAÇÕES", static_cast<int>(x), static_cast<int>(md.y + 22), 24, Color{250, 210, 60, 255});
     DrawText(TextFormat("Versão instalada: %s", OtaUpdater::kAppVersion), static_cast<int>(x), static_cast<int>(md.y + 62), 18, Color{195, 215, 242, 255});
 
@@ -207,8 +202,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
     if (st.phase == UpdatePhase::DOWNLOADING) {
         const Rectangle bar{x, md.y + 196.0f, inner, 20.0f};
         const float done = (mb_total > 0.0f) ? std::clamp(mb_done / mb_total, 0.0f, 1.0f) : 0.0f;
-        DrawRectangleRec(bar, Color{38, 46, 64, 255});
-        if (done > 0.02f) DrawRectangleRec(Rectangle{bar.x, bar.y, bar.width * done, bar.height}, Color{70, 185, 255, 255});
+        DrawMeter(bar, done, Color{70, 185, 255, 255});
         DrawText(TextFormat("%.1f / %.1f MB", static_cast<double>(mb_done), static_cast<double>(mb_total)),
                  static_cast<int>(x), static_cast<int>(bar.y + 32), 17, Color{195, 215, 242, 255});
     }
@@ -230,23 +224,23 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
     }
 }
 
-void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt,
-                          bool idle_audible) {
-    const std::string who = car.car_id + car.engine_id;
+void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt) {
+    const std::string who = car.car_id + car.engine_id + car.camshaft_id;
     if (heard_car_ != who) {
         heard_car_ = who;
-        showroom_rpm_ = 0.0f;
+        showroom_.SetCar(StartStyleOf(db, car, stats));
     }
-    if (in.throttle > 0.1f) {
-        showroom_rpm_ = std::max(showroom_rpm_, stats.idle_rpm) + 5600.0f * in.throttle * dt;
-        if (showroom_rpm_ >= stats.redline_rpm) showroom_rpm_ = stats.redline_rpm - 180.0f;
-    } else if (showroom_rpm_ > 0.0f || idle_audible) {
-        showroom_rpm_ = std::clamp(showroom_rpm_ - 3400.0f * dt, stats.idle_rpm, stats.max_rpm);
-    }
+    // Holding the brake for a moment turns the key back
+    showroom_brake_ = in.brake > 0.5f && in.throttle < 0.1f ? showroom_brake_ + dt : 0.0f;
+    if (showroom_brake_ >= 1.0f) showroom_.TurnOff();
+    showroom_.Step(stats, in.throttle, 0.01f * static_cast<float>(GetRandomValue(0, 100)), dt);
     SynthControlParams sp;
-    sp.engine = MakeEngineSound(db, car, stats, std::max(showroom_rpm_, stats.idle_rpm), in.throttle, in.throttle > 0.2f ? std::min(car.tuning.boost_target_bar, 0.6f) : 0.0f);
-    sp.engine.active = showroom_rpm_ > 0.0f;
+    sp.engine = MakeEngineSound(db, car, stats, showroom_.Rpm(), showroom_.Throttle(), in.throttle > 0.2f && showroom_.Running() ? std::min(car.tuning.boost_target_bar, 0.6f) : 0.0f);
+    showroom_.Tell(sp.engine);
+    if (stats.diesel && !stats.hard_cut) sp.engine.cut = 0.0f;
     audio.SetParams(sp);
+    const StartFeel feel = showroom_.Feel();
+    Haptics::Instance().Feel(feel.low, feel.low_hz, feel.high, feel.high_hz);
 }
 
 void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
@@ -272,10 +266,8 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
     starter_idx_ = std::clamp(starter_idx_, 0, n - 1);
 
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawRectangle(0, 0, sw, 54, Color{10, 13, 20, 245});
-    DrawRectangle(0, 54, sw, 2, tile::kRed);
-    DrawRibbon("ESCOLHE O TEU PRIMEIRO CARRO", 14.0f, 10.0f, 34.0f);
-    DrawTextFit("Todos andam perto dos 120 CV. Ganha corridas, melhora-o e sobe na carreira.", 470.0f, 19.0f, 17, sw - 500.0f, Color{190, 204, 228, 255});
+    const float after_title = DrawPageTitle("ESCOLHE O TEU PRIMEIRO CARRO", sw) + 18.0f;
+    DrawTextFit("Todos andam perto dos 120 CV. Ganha corridas, melhora-o e sobe na carreira.", after_title, 19.0f, 17, static_cast<float>(sw) - after_title - 24.0f, Color{190, 204, 228, 255});
 
     const StarterDef& pick = starters[static_cast<size_t>(starter_idx_)];
     const CarDef* def = db.FindCar(pick.car_id);
@@ -292,8 +284,7 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
 
     // Spec card
     Rectangle card{790.0f, 76.0f, 462.0f, 400.0f};
-    DrawRectangleRec(card, Color{12, 16, 25, 238});
-    DrawRectangleLinesEx(card, 1.6f, Color{82, 104, 146, 230});
+    look::Box(card, Color{12, 16, 25, 238}, Color{82, 104, 146, 230}, 1.6f);
     DrawTextFit(def->name, card.x + 22.0f, card.y + 16.0f, 30, card.width - 44.0f, RAYWHITE);
     DrawTextFit(pick.tagline, card.x + 22.0f, card.y + 54.0f, 16, card.width - 44.0f, Color{250, 208, 92, 255});
 
@@ -301,9 +292,7 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
         const float y = card.y + 94.0f + row * 47.0f;
         DrawText(label, static_cast<int>(card.x + 22.0f), static_cast<int>(y), 17, Color{172, 186, 212, 255});
         DrawText(value.c_str(), static_cast<int>(card.x + card.width - 22.0f - MeasureText(value.c_str(), 19)), static_cast<int>(y - 1), 19, RAYWHITE);
-        Rectangle bg{card.x + 22.0f, y + 24.0f, card.width - 44.0f, 8.0f};
-        DrawRectangleRec(bg, Color{34, 40, 56, 255});
-        DrawRectangleRec(Rectangle{bg.x, bg.y, bg.width * std::clamp(norm, 0.05f, 1.0f), bg.height}, col);
+        DrawMeter(Rectangle{card.x + 22.0f, y + 23.0f, card.width - 44.0f, 11.0f}, std::max(norm, 0.05f), col);
     };
     stat(0, "Potência", TextFormat("%.0f CV", st.peak_hp), st.peak_hp / 160.0f, Color{236, 74, 74, 255});
     stat(1, "Binário", TextFormat("%.0f Nm", st.peak_torque_nm), st.peak_torque_nm / 200.0f, Color{240, 160, 44, 255});
@@ -450,7 +439,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     ComputedCarStats stats = db.ComputeCarStats(preview);
     const EngineDef* eng = db.FindEngine(sel_car->stock_engine_id);
 
-    RevEngine(db, preview, stats, in, audio, dt, false);
+    RevEngine(db, preview, stats, in, audio, dt);
 
     // Draw selected car in showroom left
     CarRenderPose pose;
@@ -461,8 +450,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     // Spec card bottom-left
     Rectangle info{36.0f, sh * 0.69f, 684.0f, 204.0f};
-    DrawRectangleRec(info, Color{14, 18, 26, 236});
-    DrawRectangleLinesEx(info, 1.8f, Color{72, 90, 122, 220});
+    look::Box(info, Color{14, 18, 26, 236}, Color{72, 90, 122, 220}, 1.8f);
 
     DrawText(TextFormat("#%03d  %s", sel_car->number, sel_car->name.c_str()),
              54, static_cast<int>(info.y + 12), 22, RAYWHITE);
@@ -558,8 +546,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
         g_pad_menu.Begin(raw_in, 5, 0);
         DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
         const Rectangle md{sw * 0.5f - 300.0f, 150.0f, 600.0f, 420.0f};
-        DrawRectangleRec(md, Color{15, 20, 30, 252});
-        DrawRectangleLinesEx(md, 2.0f, Color{80, 155, 245, 245});
+        look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
         DrawTextCentered("TESTAR ANTES DE COMPRAR", md.x + 300.0f, md.y + 22.0f, 24, 560.0f, Color{250, 210, 60, 255});
         DrawTextCentered(sel_car->name, md.x + 300.0f, md.y + 58.0f, 19, 560.0f, RAYWHITE);
         int picked = -1;
@@ -677,8 +664,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (vis_tab_idx_ == 2) vinyl_editor_.DrawSelection(*car, on_screen);
 
     Rectangle panel{715.0f, 106.0f, 545.0f, 540.0f};
-    DrawRectangleRec(panel, Color{14, 18, 26, 236});
-    DrawRectangleLinesEx(panel, 1.5f, Color{65, 80, 108, 215});
+    look::Box(panel, Color{14, 18, 26, 236}, Color{65, 80, 108, 215}, 1.5f);
 
     if (picking_rims) {
         DrawRimPicker(db, *car, *saved_car, in, audio, panel);
@@ -941,10 +927,7 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     sp.engine = MakeEngineSound(db, *car, dyno_sim.Stats(), dyno_sim.CurrentRpm(), dyno_sim.IsRunning() ? 1.0f : 0.05f, dyno_sim.CurrentBoostBar());
     sp.nitro_active = dyno_sim.IsRunning() && dyno_sim.NitroEnabled();
     audio.SetParams(sp);
-    if (dyno_sim.JustBackfired()) {
-        audio.TriggerBackfire(1.1f);
-        audio.TriggerBOV(0.8f);
-    }
+    if (dyno_sim.JustBackfired()) audio.TriggerBOV(0.8f);
 
     // Draw car strapped onto dyno rollers on left
     CarRenderPose pose;
@@ -989,8 +972,7 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
 
     // Real-Time Dyno Graph Panel on Right!
     Rectangle gbox{640.0f, 76.0f, 615.0f, 618.0f};
-    DrawRectangleRec(gbox, Color{12, 16, 24, 242});
-    DrawRectangleLinesEx(gbox, 1.8f, Color{75, 90, 118, 230});
+    look::Box(gbox, Color{12, 16, 24, 242}, Color{75, 90, 118, 230}, 1.8f);
 
     DrawText("CURVAS DE POTÊNCIA (CV) & BINÁRIO (Nm)", static_cast<int>(gbox.x + 22), static_cast<int>(gbox.y + 16), 19, RAYWHITE);
     DrawRectangle(static_cast<int>(gbox.x + 410), static_cast<int>(gbox.y + 20), 16, 10, Color{255, 78, 65, 255});
@@ -1181,17 +1163,15 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
     SynthControlParams sp;
     sp.engine = MakeEngineSound(db, race_car_, session.PlayerStats(), pst.rpm, throttle, pst.current_boost_bar);
     sp.engine.active = !pst.engine_blown && !silent;
-    sp.engine.ignition_cut = pst.rev_limiter_timer > 0.0f;
-    sp.engine.hot_cam = pst.vtec_on;
+    FollowRace(sp.engine, race_car_, pst);
     if (session.HasOpponent()) {
         const VehicleSimState& ost = session.Opponent();
         const bool pulling = session.Phase() == RacePhase::RACING && !ost.finished;
         sp.rival = MakeEngineSound(db, active_rival_car_, session.OpponentStats(), ost.rpm, rival_throttle >= 0.0f ? rival_throttle : (pulling ? 1.0f : 0.15f), ost.current_boost_bar);
         sp.rival.active = !ost.engine_blown && !silent;
-        sp.rival.ignition_cut = ost.rev_limiter_timer > 0.0f;
-        sp.rival.hot_cam = ost.vtec_on;
+        FollowRace(sp.rival, active_rival_car_, ost);
         // On a split screen each half has its own ears
-        sp.rival_distance_m = session.Rules().versus ? 0.0f : ost.position_m - pst.position_m;
+        sp.rival_distance_m = session.Rules().versus && !session.Rules().remote_rival ? 0.0f : ost.position_m - pst.position_m;
     }
     if (!silent) {
         sp.tire_slip = pst.wheel_slip_ratio;
@@ -1243,7 +1223,6 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
         if (pst.chute > 0.05f && pst.speed_mps > 25.0f) hands.Rumble(0.5f);
     }
 
-    if (pst.just_backfired) audio.TriggerBackfire(pst.backfire_intensity);
     if (pst.bov_event_strength > 0.7f) audio.TriggerBOV(pst.bov_event_strength);
     if (pst.just_blew_engine) {
         audio.TriggerEngineExplosion();
@@ -1255,10 +1234,40 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
     }
 }
 
+void UiScreens::DrawRacePads(const PlayerSaveData& save, const InputState& in, bool can_stage) const {
+    auto draw_touch_pad = [](Rectangle r, const char* lbl, bool held, Color accent) {
+        Color bg = held ? Color{accent.r, accent.g, accent.b, 195} : Color{14, 18, 28, 150};
+        Color brd = held ? RAYWHITE : Color{accent.r, accent.g, accent.b, 215};
+        DrawRectangleRec(r, bg);
+        DrawRectangleLinesEx(r, 2.0f, brd);
+        int fs = (r.height < 45.0f) ? 14 : 16;
+        int tw = MeasureText(lbl, fs);
+        DrawText(lbl, static_cast<int>(r.x + (r.width - tw) * 0.5f),
+                 static_cast<int>(r.y + (r.height - fs) * 0.5f), fs, RAYWHITE);
+    };
+    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_DOWN, save.settings.touch), "CAIXA -", in.shift_down_pressed, Color{110, 155, 235, 255});
+    if (can_stage) {
+        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::STAGE, save.settings.touch), "ALINHAR", in.stage_pressed, Color{245, 190, 45, 255});
+    }
+    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::BRAKE, save.settings.touch), "TRAVÃO", in.brake > 0.2f, Color{235, 65, 65, 255});
+    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::CLUTCH, save.settings.touch), "EMBRAIAGEM", in.clutch > 0.2f, Color{235, 165, 45, 255});
+
+    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::NITRO, save.settings.touch), "NITRO", in.nitro_held, Color{55, 205, 255, 255});
+    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_UP, save.settings.touch), "CAIXA +", in.shift_up_pressed, Color{95, 215, 130, 255});
+    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::THROTTLE, save.settings.touch), "ACELERADOR", in.throttle > 0.2f, Color{65, 235, 110, 255});
+
+    draw_touch_pad(RaceTouchLayout::kHud, "HUD", false, Color{135, 150, 180, 255});
+    draw_touch_pad(RaceTouchLayout::kPause, "PAUSA", false, Color{205, 135, 75, 255});
+}
+
 void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                                  EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                  ParticleSystem& particles, HudRenderer& hud_renderer,
                                  DragRaceSession& race_session, float dt, int sw, int sh) {
+    if (online_racing_) {
+        HandleOnlineRace(db, save, save_mgr, in, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, sw, sh);
+        return;
+    }
     if (versus_racing_) {
         HandleVersusRace(db, save, in, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, sw, sh);
         return;
@@ -1329,31 +1338,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         DrawStagingHelp(race_session, in, sw);
     }
 
-    if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) {
-        auto draw_touch_pad = [](Rectangle r, const char* lbl, bool held, Color accent) {
-            Color bg = held ? Color{accent.r, accent.g, accent.b, 195} : Color{14, 18, 28, 150};
-            Color brd = held ? RAYWHITE : Color{accent.r, accent.g, accent.b, 215};
-            DrawRectangleRec(r, bg);
-            DrawRectangleLinesEx(r, 2.0f, brd);
-            int fs = (r.height < 45.0f) ? 14 : 16;
-            int tw = MeasureText(lbl, fs);
-            DrawText(lbl, static_cast<int>(r.x + (r.width - tw) * 0.5f),
-                     static_cast<int>(r.y + (r.height - fs) * 0.5f), fs, RAYWHITE);
-        };
-        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_DOWN, save.settings.touch), "CAIXA -", in.shift_down_pressed, Color{110, 155, 235, 255});
-        if (race_session.Phase() == RacePhase::BURNOUT) {
-            draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::STAGE, save.settings.touch), "ALINHAR", in.stage_pressed, Color{245, 190, 45, 255});
-        }
-        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::BRAKE, save.settings.touch), "TRAVÃO", in.brake > 0.2f, Color{235, 65, 65, 255});
-        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::CLUTCH, save.settings.touch), "EMBRAIAGEM", in.clutch > 0.2f, Color{235, 165, 45, 255});
-
-        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::NITRO, save.settings.touch), "NITRO", in.nitro_held, Color{55, 205, 255, 255});
-        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_UP, save.settings.touch), "CAIXA +", in.shift_up_pressed, Color{95, 215, 130, 255});
-        draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::THROTTLE, save.settings.touch), "ACELERADOR", in.throttle > 0.2f, Color{65, 235, 110, 255});
-
-        draw_touch_pad(RaceTouchLayout::kHud, "HUD", false, Color{135, 150, 180, 255});
-        draw_touch_pad(RaceTouchLayout::kPause, "PAUSA", false, Color{205, 135, 75, 255});
-    }
+    if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
 
     // Pause Modal
     if (race_paused_ && race_session.Phase() != RacePhase::FINISHED) {
@@ -1604,6 +1589,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
     audio.SetParams(SynthControlParams{});  // silence, unless the screen below has an engine running
 
     LoadGhosts(db, save_mgr);
+    UpdateOnline(db, save, race_session, particles, dt);
     switch (screen_) {
         case AppScreen::STARTER_SELECT:
             HandleStarterSelect(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
@@ -1671,6 +1657,9 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
         case AppScreen::VERSUS:
             HandleVersus(db, save, save_mgr, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
             break;
+        case AppScreen::ONLINE:
+            HandleOnline(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
+            break;
         case AppScreen::RACE_ACTIVE:
             HandleActiveRace(db, save, save_mgr, input, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, screen_w, screen_h);
             break;
@@ -1679,7 +1668,8 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
     // Music between races, quieter while somebody revs an engine
     const bool racing = screen_ == AppScreen::RACE_ACTIVE;
     const bool quiet = screen_ == AppScreen::DYNO_ROOM || input.throttle > 0.1f;
-    audio.SetMusic(save.settings.music && !racing ? (quiet ? 0.12f : 0.50f) : 0.0f);
+    audio.SetLevels(save.settings.sound);
+    audio.SetMusic(racing ? 0.0f : (quiet ? 0.12f : 0.50f));
     for (int i = 0; i < 2; ++i) {
         Haptics::Of(i).SetEnabled(save.settings.vibration);
         Haptics::Of(i).Update(dt);
@@ -1695,8 +1685,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
     if (toast_timer_ > 0.0f && !toast_text_.empty()) {
         int tw = MeasureText(toast_text_.c_str(), 17);
         Rectangle tr{screen_w * 0.5f - (tw + 36) * 0.5f, screen_ == AppScreen::RACE_ACTIVE ? 70.0f : (banner_sec_ > 0.0f ? 64.0f : 9.0f), static_cast<float>(tw + 36), 36.0f};
-        DrawRectangleRec(tr, Color{10, 14, 22, 240});
-        DrawRectangleLinesEx(tr, 2.0f, toast_color_);
+        look::Box(tr, Color{10, 14, 22, 240}, toast_color_, 2.0f);
         DrawText(toast_text_.c_str(), static_cast<int>(tr.x + 18), static_cast<int>(tr.y + 10), 17, toast_color_);
     }
 }

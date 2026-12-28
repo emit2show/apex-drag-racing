@@ -45,31 +45,6 @@ Color Lit(Color c, float k) {
     return Color{up(c.r), up(c.g), up(c.b), c.a};
 }
 
-Texture2D MakeAsphalt(bool streaked) {
-    const int w = 512;
-    const int h = 128;
-    std::vector<Color> px(static_cast<size_t>(w * h));
-    for (int y = 0; y < h; ++y) {
-        for (int x = 0; x < w; ++x) {
-            float n = 0.0f;
-            if (streaked) {
-                for (int k = -2; k <= 2; ++k) n += Hash01((x / 40 + k + 512) % 13, y) * 0.2f;
-                n = n * 0.75f + Hash01(x / 90, y + 900) * 0.25f;
-            } else {
-                n = Hash01(x, y) * 0.55f + Hash01(x / 2, y / 2 + 300) * 0.30f + Hash01(x / 7, y / 5 + 700) * 0.15f;
-            }
-            bool bright = n > 0.52f;
-            float a = std::abs(n - 0.52f) * (streaked ? 0.75f : 0.62f);
-            unsigned char c = bright ? 190 : 0;
-            px[static_cast<size_t>(y * w + x)] = Color{c, c, static_cast<unsigned char>(bright ? 205 : 0), static_cast<unsigned char>(std::min(1.0f, a) * 255.0f)};
-        }
-    }
-    Image img{px.data(), w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
-    Texture2D t = LoadTextureFromImage(img);
-    SetTextureFilter(t, TEXTURE_FILTER_BILINEAR);
-    return t;
-}
-
 // Repeats a strip horizontally without relying on texture wrap modes (kept portable for GLES2).
 void DrawScrollingStrip(const Texture2D& t, Rectangle area, float scroll_px, float tile_w, float src_y, float src_h, Color tint) {
     float x = area.x - Wrap(scroll_px, tile_w);
@@ -89,16 +64,24 @@ void TrackRenderer::UnloadTextures() {
         UnloadRenderTexture(ghost_picture_);
         ghost_picture_ = RenderTexture2D{};
     }
+    for (Texture2D& room : rooms_) {
+        if (room.id != 0) UnloadTexture(room);
+        room = Texture2D{};
+    }
+    CarRenderer::SetShowroom(nullptr);
     if (asphalt_.id != 0) UnloadTexture(asphalt_);
-    if (asphalt_streak_.id != 0) UnloadTexture(asphalt_streak_);
     asphalt_ = Texture2D{};
-    asphalt_streak_ = Texture2D{};
+    asphalt_tried_ = false;
 }
 
 void TrackRenderer::EnsureTextures() {
-    if (asphalt_.id != 0) return;
-    asphalt_ = MakeAsphalt(false);
-    asphalt_streak_ = MakeAsphalt(true);
+    if (asphalt_tried_) return;
+    asphalt_tried_ = true;
+    Image img = FindSpriteImage("assets/scenery/asfalto.png");
+    if (img.data == nullptr) return;
+    asphalt_ = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(asphalt_, TEXTURE_FILTER_BILINEAR);
 }
 
 void TrackRenderer::NewRun() {
@@ -225,10 +208,10 @@ TrackRenderer::Look TrackRenderer::LookOf(const RaceConditions& c) {
         case Weather::RAIN:
             if (c.hour != Hour::NIGHT) {
                 k = Look{"ceu_chuva", Color{136, 146, 164, 255}, 0.50f, 0.82f, 1.15f, Color{58, 63, 73, 255}, Color{30, 33, 40, 255}, 0.50f, true, Color{0, 0, 0, 0}};
-                if (c.hour == Hour::SUNSET) k.tint = Color{126, 112, 120, 255};
+                if (c.hour == Hour::SUNSET) k = Look{"ceu_crepusculo", Color{176, 126, 146, 255}, 0.82f, 0.80f, 1.10f, Color{78, 58, 78, 255}, Color{34, 27, 40, 255}, 0.50f, true, Color{0, 0, 0, 0}, Color{255, 142, 88, 74}};
             }
             k.mirror = 0.50f;
-            k.haze = c.hour == Hour::NIGHT ? Color{46, 50, 72, 70} : Color{140, 150, 164, 84};
+            k.haze = c.hour == Hour::NIGHT ? Color{46, 50, 72, 70} : c.hour == Hour::SUNSET ? Color{196, 104, 108, 62} : Color{140, 150, 164, 84};
             break;
         case Weather::FOG:
             k.haze = c.hour == Hour::NIGHT ? Color{66, 68, 88, 176} : (c.hour == Hour::SUNSET ? Color{226, 176, 148, 176} : Color{206, 212, 220, 190});
@@ -241,14 +224,68 @@ TrackRenderer::Look TrackRenderer::LookOf(const RaceConditions& c) {
     return k;
 }
 
-void TrackRenderer::DrawBackdrop(const SceneView& v) {
+const std::vector<TrackPlace>* TrackRenderer::places_ = nullptr;
+
+const SceneDepth* TrackRenderer::DepthOf(const std::string& scene) {
+    if (places_ == nullptr) return nullptr;
+    for (const TrackPlace& p : *places_) {
+        if (p.id == scene) return p.depth.layers.empty() ? nullptr : &p.depth;
+    }
+    return nullptr;
+}
+
+void TrackRenderer::DrawLayers(const SceneView& v, size_t from, size_t to) {
+    const SceneDepth& d = *v.depth;
+    const float wide = static_cast<float>(v.w) + 28.0f;
+    for (size_t i = from; i < to; ++i) {
+        const SceneLayer& l = d.layers[i];
+        const Rectangle area{-14.0f, l.y, wide, l.h};
+        const float scroll = v.cam_m * l.px_per_m + 300.0f;
+        // From some 15 m/s on the eye does not follow it any more
+        const float fast = l.fast_y >= 0.0f ? std::clamp((v.speed * l.px_per_m - 900.0f) / 1500.0f, 0.0f, 1.0f) : 0.0f;
+        if (fast > 0.0f) DrawScrollingStrip(*v.scene, area, scroll, d.tile_px, l.fast_y, l.src_h, look_.tint);
+        if (fast < 1.0f) DrawScrollingStrip(*v.scene, area, scroll, d.tile_px, l.src_y, l.src_h, Alpha(look_.tint, 1.0f - fast));
+        if (l.light_h > 0.0f && v.lights != nullptr && look_.lights > 0.02f) {
+            BeginBlendMode(BLEND_ADDITIVE);
+            DrawScrollingStrip(*v.lights, area, scroll, d.tile_px, l.light_y, l.light_h, Color{255, 255, 255, static_cast<unsigned char>(255.0f * look_.lights)});
+            EndBlendMode();
+        }
+        if (i + 1 == d.layers.size() && look_.lights > 0.02f) {
+            const float k = d.tile_px / static_cast<float>(v.scene->width);
+            BeginBlendMode(BLEND_ADDITIVE);
+            for (const auto& lamp : d.lamps) {
+                for (float x = area.x - Wrap(scroll, d.tile_px) + lamp[0] * k; x < area.x + wide + 90.0f; x += d.tile_px) {
+                    const Vector2 at{x, l.y + lamp[1] * l.h / l.src_h};
+                    DrawGlow(at, 92.0f, 78.0f, Alpha(Color{255, 190, 110, 255}, 0.42f * look_.lights));
+                    DrawGlow(at, 18.0f, 20.0f, Alpha(Color{255, 232, 190, 255}, 0.95f * look_.lights));
+                    DrawGlow(Vector2{x, kAsphaltTop + 4.0f}, 150.0f, 34.0f, Alpha(Color{255, 186, 110, 255}, 0.30f * look_.lights));
+                }
+            }
+            EndBlendMode();
+        }
+        if (look_.haze.a > 0) {
+            const Color thick = Alpha(look_.haze, static_cast<float>(look_.haze.a) / 255.0f / (1.4f + static_cast<float>(i)));
+            DrawRectangleGradientV(-14, -20, v.w + 28, static_cast<int>(l.y + l.h) + 20, Alpha(thick, static_cast<float>(thick.a) / 765.0f), thick);
+        }
+    }
+}
+
+void TrackRenderer::DrawSky(const SceneView& v) {
     if (v.sky != nullptr) {
         DrawTexturePro(*v.sky, Rectangle{0.0f, 0.0f, static_cast<float>(v.sky->width), static_cast<float>(v.sky->height)},
                        Rectangle{-14.0f, -22.0f, static_cast<float>(v.w) + 28.0f, kHorizonY + 26.0f}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
     } else {
         DrawRectangleGradientV(0, -20, v.w, static_cast<int>(kHorizonY) + 24, Color{5, 7, 18, 255}, Color{74, 42, 76, 255});
     }
+}
 
+void TrackRenderer::DrawBackdrop(const SceneView& v) {
+    if (v.depth != nullptr && v.scene != nullptr) {
+        DrawSky(v);
+        DrawLayers(v, 0, v.depth->layers.size() - 1);
+        return;
+    }
+    DrawSky(v);
     // Far and near strips share one picture; the lights of each one are a second picture added on top
     if (v.scene != nullptr) {
         struct Strip { float src_y, h, metres; };
@@ -278,10 +315,11 @@ void TrackRenderer::DrawBackdrop(const SceneView& v) {
 
 void TrackRenderer::DrawPostcard(CarRenderer& car_renderer, const RaceConditions& day, Rectangle box, bool may_load) {
     const Look look = LookOf(day);
-    const Texture2D* sky = car_renderer.TryGetOptionalSprite(std::string("assets/scenery/") + look.sky + ".png", may_load);
     const std::string name = "assets/scenery/" + (day.scene.empty() ? std::string("texas") : day.scene);
-    const Texture2D* scene = car_renderer.TryGetOptionalSprite(name + ".png", may_load);
-    const Texture2D* lights = car_renderer.TryGetOptionalSprite(name + "_luz.png", may_load);
+    const SceneDepth* const depth = DepthOf(day.scene);
+    const Texture2D* sky = car_renderer.TryGetOptionalSprite(std::string("assets/scenery/") + look.sky + ".png", may_load);
+    const Texture2D* scene = car_renderer.TryGetOptionalSprite(name + (depth != nullptr ? "_camadas.png" : ".png"), may_load);
+    const Texture2D* lights = car_renderer.TryGetOptionalSprite(name + (depth != nullptr ? "_luzes.png" : "_luz.png"), may_load);
     const float road = box.height * 0.24f;
     const float tall = box.height - road;
     // Everything stays inside the box by itself: clipping would miss it on phones, where the picture has black bars
@@ -289,7 +327,26 @@ void TrackRenderer::DrawPostcard(CarRenderer& car_renderer, const RaceConditions
     if (sky != nullptr) {
         DrawTexturePro(*sky, Rectangle{0.0f, 0.0f, static_cast<float>(sky->width), static_cast<float>(sky->height)}, Rectangle{box.x, box.y, box.width, tall}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
     }
-    if (scene != nullptr) {
+    if (scene != nullptr && depth != nullptr) {
+        // As tall as the box, from the wall up; what is above the box is left out
+        const float k = std::max(tall / kAsphaltTop, box.width / depth->tile_px);
+        for (const SceneLayer& l : depth->layers) {
+            const float bottom = box.y + tall - (kAsphaltTop - l.y - l.h) * k;
+            const float shown = std::min(l.h * k, bottom - box.y);
+            if (shown <= 1.0f) continue;
+            const float src = l.src_h * shown / (l.h * k);
+            const float from = 300.0f, show = std::min(static_cast<float>(scene->width) - from, box.width / k * static_cast<float>(scene->width) / depth->tile_px);
+            const float left = std::min(from, static_cast<float>(scene->width) - show);
+            const Rectangle to{box.x, bottom - shown, box.width, shown};
+            DrawTexturePro(*scene, Rectangle{left, l.src_y + l.src_h - src, show, src - 1.0f}, to, Vector2{0.0f, 0.0f}, 0.0f, look.tint);
+            if (l.light_h > 0.0f && lights != nullptr && look.lights > 0.02f) {
+                const float half = static_cast<float>(lights->width) / static_cast<float>(scene->width);
+                BeginBlendMode(BLEND_ADDITIVE);
+                DrawTexturePro(*lights, Rectangle{left * half, l.light_y + l.light_h - src * half, show * half, src * half}, to, Vector2{0.0f, 0.0f}, 0.0f, Color{255, 255, 255, static_cast<unsigned char>(255.0f * look.lights)});
+                EndBlendMode();
+            }
+        }
+    } else if (scene != nullptr) {
         const float k = tall / 320.0f;
         const float show = std::min(static_cast<float>(scene->width), box.width / k);
         for (const Vector2 strip : {Vector2{0.0f, 270.0f}, Vector2{270.0f, 210.0f}}) {
@@ -343,6 +400,11 @@ void TrackRenderer::DrawLamps(const SceneView& v) {
 }
 
 void TrackRenderer::DrawBarrier(const SceneView& v) {
+    if (v.depth != nullptr && v.scene != nullptr) {
+        DrawLayers(v, v.depth->layers.size() - 1, v.depth->layers.size());
+        DrawRectangleGradientV(0, static_cast<int>(kAsphaltTop - 3), v.w, 12, Color{0, 0, 0, 120}, Color{0, 0, 0, 0});
+        return;
+    }
     const float lit = look_.walls;
     DrawRectangleGradientV(0, static_cast<int>(kWallTop), v.w, static_cast<int>(kWallH), Lit(Color{88, 93, 108, 255}, lit), Lit(Color{40, 43, 52, 255}, lit));
     DrawRectangle(0, static_cast<int>(kWallTop), v.w, 3, Color{156, 164, 182, 255});
@@ -385,18 +447,26 @@ void TrackRenderer::DrawAsphaltDetail(const SceneView& v) {
     groove(kOppGround - 3.0f, 17.0f);
     groove(kPlayerGround - 6.0f, 34.0f);
 
-    // Grain close to standstill cross-fades into motion streaks at speed; nearer bands scroll faster
-    const float fast = std::clamp((v.speed - 9.0f) / 26.0f, 0.0f, 1.0f);
-    const int bands = 4;
-    float y = kAsphaltTop;
-    for (int b = 0; b < bands; ++b) {
-        float bh = (v.h + 24.0f - kAsphaltTop) * (0.16f + 0.06f * b);
-        float scale = 0.86f + 0.16f * b;
-        Rectangle area{0.0f, y, static_cast<float>(v.w), bh};
-        float scroll = v.cam_m * v.ppm * scale;
-        if (fast < 0.99f) DrawScrollingStrip(asphalt_, area, scroll, 512.0f * scale, b * 32.0f, 32.0f, Color{255, 255, 255, static_cast<unsigned char>(120.0f * (1.0f - fast))});
-        if (fast > 0.01f) DrawScrollingStrip(asphalt_streak_, area, scroll, 900.0f * scale, b * 32.0f, 32.0f, Color{255, 255, 255, static_cast<unsigned char>(165.0f * fast)});
-        y += bh;
+    // Stones close to standstill cross-fade into motion streaks at speed; nearer bands are bigger and scroll faster
+    if (asphalt_.id != 0) {
+        const float fast = std::clamp((v.speed - 5.0f) / 20.0f, 0.0f, 1.0f);
+        const int bands = 12;
+        const float road = v.h + 24.0f - kAsphaltTop;
+        const float strip = static_cast<float>(asphalt_.height) * 0.5f / static_cast<float>(bands);
+        const auto edge = [&](int b) {
+            const float t = static_cast<float>(b) / static_cast<float>(bands);
+            return kAsphaltTop + road * t * (0.52f + 0.48f * t);
+        };
+        for (int b = 0; b < bands; ++b) {
+            const float y = std::floor(edge(b));
+            const Rectangle area{0.0f, y, static_cast<float>(v.w), std::floor(edge(b + 1)) - y};
+            const float scale = 0.80f + 0.70f * (y - kAsphaltTop) / road;
+            const float scroll = v.cam_m * v.ppm * scale + 173.0f * static_cast<float>(b);
+            const float top = strip * static_cast<float>(b);
+            const auto coat = [&](float k) { return Color{255, 255, 255, static_cast<unsigned char>(255.0f * k)}; };
+            if (fast < 0.99f) DrawScrollingStrip(asphalt_, area, scroll, 1024.0f * scale, top, strip, coat(1.0f - fast));
+            if (fast > 0.01f) DrawScrollingStrip(asphalt_, area, scroll, 1500.0f * scale, static_cast<float>(asphalt_.height) * 0.5f + top, strip, coat(fast));
+        }
     }
 
     // Pools of light from the towers
@@ -508,7 +578,7 @@ void TrackRenderer::DrawWeather(const SceneView& v, Weather weather, bool in_fro
         BeginBlendMode(BLEND_ADDITIVE);
         for (int i = 0; i < 7; ++i) {
             const float x = Wrap(static_cast<float>(i) * 263.0f - v.cam_m * v.ppm, static_cast<float>(v.w) + 640.0f) - 320.0f;
-            DrawGlow(Vector2{x, kPlayerGround + 18.0f - Hash01(i, 4) * 120.0f}, 240.0f, 11.0f, Color{150, 172, 206, 40});
+            DrawGlow(Vector2{x, kPlayerGround + 18.0f - Hash01(i, 4) * 120.0f}, 240.0f, 11.0f, look_.sheen);
         }
         EndBlendMode();
         return;
@@ -605,10 +675,11 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     const RaceConditions& day = session.Rules().conditions;
     look_ = LookOf(day);
     SceneView v;
-    v.sky = car_renderer.TryGetOptionalSprite(std::string("assets/scenery/") + look_.sky + ".png");
     const std::string scene = "assets/scenery/" + (day.scene.empty() ? std::string("texas") : day.scene);
-    v.scene = car_renderer.TryGetOptionalSprite(scene + ".png");
-    v.lights = car_renderer.TryGetOptionalSprite(scene + "_luz.png");
+    v.depth = DepthOf(day.scene);
+    v.sky = car_renderer.TryGetOptionalSprite(std::string("assets/scenery/") + look_.sky + ".png");
+    v.scene = car_renderer.TryGetOptionalSprite(scene + (v.depth != nullptr ? "_camadas.png" : ".png"));
+    v.lights = car_renderer.TryGetOptionalSprite(scene + (v.depth != nullptr ? "_luzes.png" : "_luz.png"));
     v.w = screen_w;
     v.h = screen_h;
     v.cam_m = p_st.position_m;
@@ -834,57 +905,23 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
 }
 
 void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_room, float dyno_roller_rot) {
-    EnsureTextures();
-    const int floor_y = static_cast<int>(screen_h * 0.60f);
-
-    // Back wall: dark cladding, ribs and a coloured light strip
-    DrawRectangleGradientV(0, 0, screen_w, floor_y, Color{17, 19, 28, 255}, Color{38, 42, 58, 255});
-    for (int i = 0; i < 22; ++i) {
-        int x = i * 60;
-        DrawRectangle(x, 54, 1, floor_y - 54, Color{255, 255, 255, 10});
-        DrawRectangle(x + 1, 54, 2, floor_y - 54, Color{0, 0, 0, 70});
-    }
-    const Color accent = is_dyno_room ? Color{255, 96, 34, 255} : Color{34, 132, 255, 255};
-    DrawRectangle(0, floor_y - 92, screen_w, 3, accent);
-    BeginBlendMode(BLEND_ADDITIVE);
-    for (int i = 0; i < 6; ++i) DrawGlow(Vector2{i * 250.0f, floor_y - 91.0f}, 240.0f, 60.0f, Alpha(accent, 0.22f));
-    EndBlendMode();
-
-    // Tool chest, wheel rack and stacked tyres
-    const Rectangle chest{34.0f, floor_y - 104.0f, 132.0f, 104.0f};
-    DrawRectangleRounded(chest, 0.06f, 4, Color{150, 24, 32, 255});
-    for (int d = 0; d < 5; ++d) {
-        DrawRectangleV(Vector2{chest.x + 7.0f, chest.y + 10.0f + d * 18.0f}, Vector2{chest.width - 14.0f, 14.0f}, Color{182, 34, 42, 255});
-        DrawRectangleV(Vector2{chest.x + 38.0f, chest.y + 14.0f + d * 18.0f}, Vector2{chest.width - 76.0f, 3.0f}, Color{226, 230, 238, 220});
-    }
-    const int kRack[4] = {ArtRimForCar(16), ArtRimForCar(36), ArtRimForCar(33), ArtRimForCar(51)};
-    for (int i = 0; i < 4 && HasWheelAtlas(); ++i) {
-        CarRenderer::DrawWheelShowcase(Vector2{232.0f + i * 66.0f, floor_y - 176.0f}, 27.0f, 0.71f, kRack[i], Color{225, 225, 225, 0}, Color{70, 74, 84, 255}, 0.3f, false);
-    }
-    DrawRectangle(196, floor_y - 147, 268, 5, Color{74, 80, 98, 255});
-    for (int c = 0; c < 2; ++c) {
-        for (int k = 0; k < 4; ++k) {
-            Rectangle t{610.0f + c * 66.0f, floor_y - 23.0f - k * 23.0f, 60.0f, 22.0f};
-            DrawRectangleRounded(t, 0.55f, 6, Color{18, 19, 23, 255});
-            DrawRectangleRounded(Rectangle{t.x + 4.0f, t.y + 8.0f, t.width - 8.0f, 2.0f}, 1.0f, 2, Color{46, 49, 58, 255});
+    Texture2D& room = rooms_[is_dyno_room ? 1 : 0];
+    if (room.id == 0) {
+        const Image img = FindSpriteImage(is_dyno_room ? "assets/scenery/dyno.png" : "assets/scenery/garagem.png");
+        if (img.data != nullptr) {
+            room = LoadTextureFromImage(img);
+            UnloadImage(img);
+            SetTextureFilter(room, TEXTURE_FILTER_BILINEAR);
         }
     }
-
-    // Polished floor
-    DrawRectangleGradientV(0, floor_y, screen_w, screen_h - floor_y, Color{44, 48, 62, 255}, Color{17, 18, 25, 255});
-    DrawRectangleGradientV(0, floor_y, screen_w, 14, Color{0, 0, 0, 130}, Color{0, 0, 0, 0});
-
-    // Overhead softboxes: lamp, haze and their reflection
-    for (int i = 0; i < 3; ++i) {
-        float lx = 70.0f + i * 215.0f;
-        DrawRectangleRounded(Rectangle{lx, 60.0f, 176.0f, 9.0f}, 1.0f, 4, Color{250, 252, 255, 255});
-        BeginBlendMode(BLEND_ADDITIVE);
-        DrawGlow(Vector2{lx + 88.0f, 64.0f}, 170.0f, 52.0f, Color{190, 212, 255, 120});
-        const Texture2D& beam = BeamTexture();
-        DrawTexturePro(beam, Rectangle{0.0f, 0.0f, static_cast<float>(beam.width), static_cast<float>(beam.height)},
-                       Rectangle{lx + 88.0f, 66.0f, 430.0f, 470.0f}, Vector2{0.0f, 235.0f}, 90.0f, Color{190, 212, 255, 44});
-        DrawGlow(Vector2{lx + 88.0f, floor_y + 62.0f}, 150.0f, 46.0f, Color{170, 196, 245, 60});
-        EndBlendMode();
+    const float floor_y = static_cast<float>(screen_h) * 0.60f;
+    if (room.id != 0) {
+        DrawTexturePro(room, Rectangle{0.0f, 0.0f, static_cast<float>(room.width), static_cast<float>(room.height)}, Rectangle{0.0f, 0.0f, static_cast<float>(screen_w), static_cast<float>(screen_h)}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+        CarRenderer::SetShowroom(&room);
+    } else {
+        DrawRectangleGradientV(0, 0, screen_w, static_cast<int>(floor_y), Color{17, 19, 28, 255}, Color{38, 42, 58, 255});
+        DrawRectangleGradientV(0, static_cast<int>(floor_y), screen_w, screen_h - static_cast<int>(floor_y), Color{44, 48, 62, 255}, Color{17, 18, 25, 255});
+        CarRenderer::SetShowroom(nullptr);
     }
 
     // Dust drifting through the light

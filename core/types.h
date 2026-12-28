@@ -102,6 +102,10 @@ struct RGBAColor {
 
 enum class EngineLayout : int { INLINE, BOXER4, BANKED, V8_CROSS, V10_ODD, ROTARY };
 
+// How a Diesel gets its fuel, which decides how it sounds when a remapped ECU cuts it: a distributor pump, a pump in each
+// injector or a common rail
+enum class Injection { PUMP, UNIT, RAIL };
+
 struct SoundProfile {
     int cylinders = 4;
     float unevenness = 0.1f;  // how different the cylinders are from each other
@@ -109,6 +113,7 @@ struct SoundProfile {
     EngineLayout layout = EngineLayout::INLINE;
     float displacement_l = 2.0f;
     bool diesel = false;
+    Injection injection = Injection::RAIL;
     uint32_t seed = 1;        // small fixed differences, so that no two engines sound the same
 };
 
@@ -177,6 +182,7 @@ struct MechPartDef {
     float drag_mult = 1.0f;
     float driveline_mult = 1.0f;    // share of the power that is not lost on the way to the wheels
     float power_cut_mult = 1.0f;    // drive lost in each shift
+    float gear_whine = 0.0f;        // 0..1, song of straight-cut teeth
     std::string text;               // empty = described by the shop
 };
 
@@ -358,6 +364,7 @@ struct CarDef {
     std::string name;
     std::string category;
     std::string drivetrain;  // FWD, RWD, AWD
+    int year = 2000;
     float weight_kg = 1300.0f;
     std::string stock_engine_id;
     std::string stock_tires_id = "tires_stock";
@@ -523,6 +530,20 @@ struct HelpSection {
     std::vector<HelpTopic> topics;
 };
 
+// One of the pictures a place is made of, from what is behind to what is beside the track. All of them are strips of one sheet
+struct SceneLayer {
+    float src_y = 0.0f, src_h = 0.0f;       // on the sheet
+    float fast_y = -1.0f;                   // the same one smeared by the speed, below 0 = there is none
+    float y = 0.0f, h = 0.0f;               // on the screen
+    float px_per_m = 0.0f;                  // how fast it goes by: the nearer, the faster
+    float light_y = 0.0f, light_h = 0.0f;   // its windows at night, on the sheet of the lights. No height = none
+};
+struct SceneDepth {
+    float tile_px = 0.0f;                   // width on the screen until it repeats
+    std::vector<SceneLayer> layers;         // the last one stands where the wall of the track is
+    std::vector<std::array<float, 2>> lamps;  // heads of the street lamps on the last strip, on the sheet
+};
+
 struct TrackPlace {
     std::string id;
     std::string name;
@@ -534,6 +555,7 @@ struct TrackPlace {
     float air_max_c = 25.0f;
     float prep_min = 0.95f;
     float prep_max = 1.0f;
+    SceneDepth depth;                       // without layers it has the plain picture
 };
 
 // Which wheels push the car. Every car can be converted; the differences between two of them are what the conversion changes
@@ -604,6 +626,7 @@ struct OwnedCar {
     std::string bars_id = "bars_stock";
     std::string undertray_id = "undertray_stock";
     std::string shifter_id = "shifter_stock";
+    std::string gearset_id = "gearset_stock";
 
     // Forced induction & nitrous
     std::string fi_id = "fi_stock";
@@ -713,8 +736,10 @@ inline constexpr MechSlot kMechSlots[] = {
     {"traction_bars", "bars_id", "Barras de tração", &OwnedCar::bars_id, nullptr},
     {"undertray", "undertray_id", "Fundo", &OwnedCar::undertray_id, nullptr},
     {"shifter", "shifter_id", "Comando da caixa", &OwnedCar::shifter_id, nullptr},
+    {"gearset", "gearset_id", "Carretos", &OwnedCar::gearset_id, nullptr},
 };
 inline constexpr size_t kFirstMechSlots = 15;   // the ones that share codes knew at first
+inline constexpr size_t kSecondMechSlots = 25;  // and in their second version
 
 inline EngineKit OwnedCar::Kit() const {
     EngineKit k;
@@ -851,8 +876,24 @@ struct TouchSpot {
 };
 inline constexpr int kTouchButtons = 7;
 
+// How loud each kind of sound is: 0 = silent, 1 = as it was made
+struct SoundLevels {
+    static constexpr float kMost = 1.5f;
+    float master = 1.0f;
+    float music = 1.0f;
+    float engine = 1.0f;
+    float pops = 1.0f;
+    float gears = 1.0f;     // the whine of straight teeth and the thump of each change
+    float turbo = 1.0f;     // whistle, blow-off valve and blower
+    float tires = 1.0f;
+    float world = 1.0f;     // wind, rain and the stands
+    float effects = 1.0f;   // lights, horns and buttons
+    bool gear_whine = true;
+};
+
 struct GameSettings {
-    bool music = true;
+    std::string pilot;              // how friends see this player in the online races
+    SoundLevels sound;
     bool vibration = true;
     bool chutes = true;             // the quickest classes carry a parachute
     bool manual_staging = false;    // creep into the beams instead of being taken there
@@ -944,6 +985,8 @@ struct ComputedCarStats {
     bool diesel = false;
     float smoke = 0.0f;                 // 0..1 how much more fuel than air this Diesel can be given
     float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust
+    bool hard_cut = false;              // a remapped ECU stops the fuel at once on the limiter, and gives it back at once
+    float gear_whine = 0.0f;            // 0..1 how much the straight-cut gears sing
     float drag_mult = 1.0f;
     float spool_mult = 1.0f;
     float spool_lag = 1.0f;

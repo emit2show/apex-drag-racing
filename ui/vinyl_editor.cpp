@@ -631,8 +631,8 @@ void VinylEditor::DrawCatalog(const GameDatabase& db, OwnedCar& car, const Input
     if (in.tab_next) category_ = (category_ + 1) % categories;
 
     DrawText("ESCOLHE O VINIL", static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, Color{250, 210, 60, 255});
-    const char* hint = in.using_gamepad ? "[L] / [R] categoria" : "";
-    DrawText(hint, static_cast<int>(panel.x + panel.width - 18.0f - MeasureText(hint, 15)), static_cast<int>(panel.y + 18), 15, Color{150, 164, 190, 255});
+    const char* hint = in.using_gamepad ? "[L] [R] categoria" : "";
+    look::Text(hint, panel.x + panel.width - 18.0f - look::TextWidth(hint, 15), panel.y + 18.0f, 15, Color{150, 164, 190, 255});
     const int per_row = (categories + 1) / 2;
     const float tw = (panel.width - 28.0f) / static_cast<float>(per_row);
     for (int i = 0; i < categories; ++i) {

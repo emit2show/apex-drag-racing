@@ -11,6 +11,36 @@ namespace drag {
 
 namespace {
 
+// A mono wave of 16 bits, read by hand: the raylib of the Switch comes without its audio half
+std::vector<float> ReadWave(const std::string& path, float& rate) {
+    std::vector<float> out;
+    int size = 0;
+    unsigned char* const file = LoadFileData(path.c_str(), &size);
+    const auto number = [&](int at, int bytes) {
+        unsigned int v = 0;
+        for (int i = 0; i < bytes; ++i) v |= static_cast<unsigned int>(file[at + i]) << (8 * i);
+        return v;
+    };
+    const auto named = [&](int at, const char* id) { return std::equal(id, id + 4, file + at); };
+    bool plain = false;
+    if (file != nullptr && size > 12 && named(0, "RIFF") && named(8, "WAVE")) {
+        for (int at = 12; at + 8 <= size;) {
+            const int body = at + 8;
+            const int length = static_cast<int>(std::min(number(at + 4, 4), static_cast<unsigned int>(size - body)));
+            if (named(at, "fmt ") && length >= 16) {
+                plain = number(body, 2) == 1 && number(body + 2, 2) == 1 && number(body + 14, 2) == 16;
+                rate = static_cast<float>(number(body + 4, 4));
+            } else if (named(at, "data") && plain) {
+                out.reserve(static_cast<size_t>(length / 2));
+                for (int i = 0; i + 1 < length; i += 2) out.push_back(static_cast<float>(static_cast<int16_t>(number(body + i, 2))) / 32768.0f);
+            }
+            at = body + length + (length & 1);
+        }
+    }
+    UnloadFileData(file);
+    return out;
+}
+
 PaintFinish ParsePaintFinish(const std::string& s) {
     if (s == "SOLID") return PaintFinish::SOLID;
     if (s == "PEARL") return PaintFinish::PEARL;
@@ -204,6 +234,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 e.sound.rasp = js.at("rasp").get<float>();
                 e.sound.displacement_l = e.displacement_l;
                 e.sound.diesel = e.diesel;
+                const std::string injection = je.value("injection", "rail");
+                e.sound.injection = injection == "pump" ? Injection::PUMP : injection == "unit" ? Injection::UNIT : Injection::RAIL;
                 e.sound.seed = 2166136261u;
                 for (char ch : e.id) e.sound.seed = (e.sound.seed ^ static_cast<unsigned char>(ch)) * 16777619u;
                 if (e.layout == "BOXER4") e.sound.layout = EngineLayout::BOXER4;
@@ -238,10 +270,43 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 p.weather = {jw.at("clear").get<int>(), jw.at("cloudy").get<int>(), jw.at("rain").get<int>(), jw.at("fog").get<int>(), jw.at("sand").get<int>()};
                 const auto& jh = jp.at("hours");
                 p.hours = {jh.at("day").get<int>(), jh.at("sunset").get<int>(), jh.at("night").get<int>()};
+                if (const auto jd = jp.find("depth"); jd != jp.end()) {
+                    p.depth.tile_px = jd->at("tile").get<float>();
+                    for (const auto& lamp : jd->at("lamps")) p.depth.lamps.push_back({lamp.at(0).get<float>(), lamp.at(1).get<float>()});
+                    for (const auto& jl : jd->at("layers")) {
+                        p.depth.layers.push_back({jl.at("src").at(0).get<float>(), jl.at("src").at(1).get<float>(), jl.value("fast", -1.0f), jl.at("y").get<float>(), jl.at("h").get<float>(), jl.at("speed").get<float>()});
+                        if (const auto light = jl.find("light"); light != jl.end()) {
+                            p.depth.layers.back().light_y = light->at(0).get<float>();
+                            p.depth.layers.back().light_h = light->at(1).get<float>();
+                        }
+                    }
+                }
                 places_.push_back(std::move(p));
             }
         }
 
+        {
+            nlohmann::json j;
+            if (!load_json_doc("online.json", j)) return false;
+            online_server_ = j.value("server", "");
+        }
+        {
+            nlohmann::json j;
+            if (!load_json_doc("sounds.json", j)) return false;
+            starts_ = StartSounds{};
+#ifdef __ANDROID__
+            const std::string sheet = "data/" + j.at("sheet").get<std::string>();
+#else
+            const std::string sheet = ResolveDataFilePath(j.at("sheet").get<std::string>());
+#endif
+            starts_.samples = ReadWave(sheet, starts_.rate);
+            if (!starts_.samples.empty()) {
+                for (const auto& js : j.at("starts")) {
+                    const auto& loop = js.at("loop");
+                    starts_.list.push_back({js.at("id").get<std::string>(), js.at("diesel").get<bool>(), js.at("beat_hz").get<float>(), js.at("from").get<int>(), loop.at(0).get<int>(), loop.at(1).get<int>(), js.at("catch").get<int>(), js.at("to").get<int>()});
+                }
+            }
+        }
         {
             nlohmann::json j;
             if (!load_json_doc("help.json", j)) return false;
@@ -309,6 +374,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.octane_bonus = jm.value("octane_bonus", 0.0f);
                 m.drag_mult = jm.value("drag_mult", 1.0f);
                 m.driveline_mult = jm.value("driveline_mult", 1.0f);
+                m.gear_whine = jm.value("gear_whine", 0.0f);
                 m.power_cut_mult = jm.value("power_cut_mult", 1.0f);
                 m.text = jm.value("text", "");
                 if (jm.contains("caliper_color")) {
@@ -503,6 +569,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 c.id = jc.at("id").get<std::string>();
                 c.name = jc.at("name").get<std::string>();
                 c.category = jc.at("category").get<std::string>();
+                c.year = jc.at("year").get<int>();
                 c.drivetrain = jc.at("drivetrain").get<std::string>();
                 c.weight_kg = jc.at("weight_kg").get<float>();
                 c.stock_engine_id = jc.at("stock_engine_id").get<std::string>();
@@ -1008,6 +1075,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         slide_bonus += mp->slide_bonus;
         driveline_mult *= mp->driveline_mult;
         power_cut_mult *= mp->power_cut_mult;
+        st.gear_whine = std::max(st.gear_whine, mp->gear_whine);
         flywheel_mult *= mp->flywheel_mult;
         if (mp->category == "differential") diff_lock = mp->diff_lock * (mp->stage >= 3 ? 1.0f : std::clamp(owned.tuning.diff_lock, 0.0f, 1.0f));
         // It takes an open exhaust to hear it, and a remapped ECU to throw fuel at it
@@ -1015,6 +1083,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         if (mp->category == "ecu") {
             st.traction_control = std::max(mp->traction_control, car->traction_control);
             st.crackle += static_cast<float>(mp->stage) * 0.16f;
+            st.hard_cut = mp->stage >= 1;
         }
         if (mp->category == "clutch") clutch_mult = mp->clutch_capacity_mult;
         brake_mult *= mp->brake_force_mult;
@@ -1035,6 +1104,10 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         weight += box->weight_kg;
         st.torque_converter = (box->type == "AUTO");
         st.transbrake = box->transbrake;
+        // Racing gearboxes come with straight teeth, and so do the ones made for drag strips
+        if (box->type == "SEQ") st.gear_whine = std::max(st.gear_whine, 0.80f);
+        else if (box->type == "DOG") st.gear_whine = std::max(st.gear_whine, 0.70f);
+        else if (box->transbrake) st.gear_whine = std::max(st.gear_whine, 0.35f);
     } else {
         st.torque_converter = (car->chassis.gearbox_type == "AUTO");
     }

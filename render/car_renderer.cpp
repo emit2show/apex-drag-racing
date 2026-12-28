@@ -266,6 +266,8 @@ void CarRenderer::UnloadCachedTextures() {
 
 namespace {
 
+}  // namespace
+
 Image FindSpriteImage(const std::string& relative_path) {
 #ifdef __ANDROID__
     for (const auto& c : {std::string("data/") + relative_path, relative_path}) {
@@ -303,8 +305,6 @@ Image FindSpriteImage(const std::string& relative_path) {
 #endif
     return Image{};
 }
-
-}  // namespace
 
 void CarRenderer::EnsureAtlases(const GameDatabase& db) {
     if (atlases_checked_) return;

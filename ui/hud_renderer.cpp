@@ -1,6 +1,7 @@
 #include "hud_renderer.h"
 #include "hud_art.h"
 #include "ui_text.h"
+#include "ui_widgets.h"
 
 #include <rlgl.h>
 #include <algorithm>
@@ -11,6 +12,19 @@
 namespace drag {
 
 namespace {
+
+// A dark band, soft at both ends, behind words that float over the scenery
+void DrawShade(float cx, float y, float text_w, float text_h, float strength) {
+    const Color dark{8, 11, 18, static_cast<unsigned char>(176.0f * strength)};
+    const Color clear{8, 11, 18, 0};
+    const int half = static_cast<int>(text_w * 0.5f);
+    const int soft = 70;
+    const int top = static_cast<int>(y - 7.0f);
+    const int tall = static_cast<int>(text_h + 12.0f);
+    DrawRectangle(static_cast<int>(cx) - half, top, half * 2, tall, dark);
+    DrawRectangleGradientH(static_cast<int>(cx) - half - soft, top, soft, tall, clear, dark);
+    DrawRectangleGradientH(static_cast<int>(cx) + half, top, soft, tall, dark, clear);
+}
 
 void At(Vector2 centre, float scale, float half_w, float half_h) {
     rlPushMatrix();
@@ -101,7 +115,7 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     DrawRectangleRoundedLinesEx(mode_box, 0.2f, 6, 1.4f, edge);
     if (session.HasOpponent()) {
         DrawTextFit(opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{255, 200, 72, 255});
-        DrawTextFit(is_pink_slips || cash_stake < 0 ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge || session.Rules().prize_race ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
+        DrawTextFit(session.Rules().remote_rival ? std::string("Corrida online") : is_pink_slips || cash_stake < 0 ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge || session.Rules().prize_race ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
                     is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
     } else {
         DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
@@ -153,12 +167,9 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         for (size_t i = 0; i < gauges.size(); ++i) {
             const Gauge& g = gauges[i];
             const float x = strip.x + 16.0f + static_cast<float>(i) * 152.0f;
-            DrawText(g.label, static_cast<int>(x), static_cast<int>(strip.y + 7), 15, Color{172, 186, 212, 255});
+            look::Text(g.label, x, strip.y + 7.0f, 15, Color{172, 186, 212, 255});
             DrawText(g.value.c_str(), static_cast<int>(x + 136.0f) - MeasureText(g.value.c_str(), 16), static_cast<int>(strip.y + 6), 16, RAYWHITE);
-            const Rectangle bg{x, strip.y + 28.0f, 136.0f, 8.0f};
-            DrawRectangleRounded(bg, 1.0f, 4, Color{36, 42, 58, 255});
-            const float w = bg.width * std::clamp(g.norm, 0.0f, 1.0f);
-            if (w > 5.0f) DrawRectangleRounded(Rectangle{bg.x, bg.y, w, bg.height}, 1.0f, 4, g.col);
+            DrawMeter(Rectangle{x, strip.y + 27.0f, 136.0f, 10.0f}, g.norm, g.col);
         }
     }
 
@@ -169,12 +180,15 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         Color col = (st.shift_grade == 3) ? Color{72, 250, 132, 255} : (st.shift_grade == 2) ? Color{250, 214, 82, 255} : Color{255, 128, 90, 255};
         col.a = static_cast<unsigned char>(255.0f * std::min(1.0f, k * 2.0f));
         const int fs = (st.shift_grade == 3) ? 36 : 28;
-        DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(118.0f - (1.0f - k) * 18.0f), fs, col);
+        const float y = 118.0f - (1.0f - k) * 18.0f;
+        DrawShade(sw * 0.5f, y, static_cast<float>(MeasureText(txt, fs)), static_cast<float>(fs), static_cast<float>(col.a) / 255.0f);
+        DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(y), fs, col);
     }
     if (st.clutch_slipping && session.Phase() == RacePhase::RACING) {
         const char* why = st.clutch_health <= 0.01f ? "EMBRAIAGEM QUEIMADA: na próxima larga-a de uma vez"
                         : st.clutch_health < 0.5f   ? "A EMBRAIAGEM ESTÁ A QUEIMAR: solta-a ou alivia o acelerador"
                                                     : "A EMBRAIAGEM ESTÁ A PATINAR: precisas de uma mais forte";
+        DrawShade(sw * 0.5f, 96.0f, std::min(700.0f, static_cast<float>(MeasureText(why, 18))), 18.0f, 1.0f);
         DrawTextCentered(why, sw * 0.5f, 96.0f, 18, 700.0f, Color{255, 170, 72, 255});
     }
 
