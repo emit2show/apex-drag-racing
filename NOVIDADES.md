@@ -1,3 +1,8 @@
+**Novo na V0.9.2**
+
+- 209 vinis novos, pelo menos 20 em cada categoria: riscas, corrida, tribais e fogo, laterais, padrões, formas, ícones, autocolantes de marcas inventadas e letras
+- Nas letras há agora o alfabeto de corrida completo, as letras com acento, o Ç e mais pontuação
+
 **Novo na V0.9.1**
 
 - Corrigido na Switch: ao juntar um segundo comando, ou ao separar os Joy-Con, o jogo ficava bloqueado
