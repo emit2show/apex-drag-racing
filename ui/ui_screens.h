@@ -46,14 +46,15 @@ enum class AppScreen : int {
     USED_CARS = 17,
     RECORDS = 18,
     PHOTO = 19,
-    SETTINGS = 20
+    SETTINGS = 20,
+    VERSUS = 21
 };
 
 // Everything a tile of the menus can do
 enum class MenuAction : int {
     NONE, MY_CARS, UPGRADES, PAINT, DYNO, SETUPS, ADVICE, DEALER, SELL, DEALER_CAREER, DEALER_D, DEALER_C, DEALER_B, DEALER_A, DEALER_S1, DEALER_S2,
     CAREER, CHALLENGE, FREE_RUN, DAILY, HANDICAP, SAVES, HUD, HELP, UPDATES, QUIT, AUTO_UPGRADE, BODYKITS, MECH, TUNING, SWAP,
-    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS, SYNC
+    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS, SYNC, VERSUS
 };
 
 // Rivals of a tier already beaten, without the boss, and the first one still to beat
@@ -167,6 +168,8 @@ public:
     // Presses the button that brings the gamepad closer to a tile, and A once it is there
     void SteerTo(MenuAction action, InputState& in) const;
     bool IsRacePaused() const { return race_paused_; }
+    // Who commands what when there are two players
+    VersusControls Controls() const;
     OwnedCar* GetActiveCar(PlayerSaveData& save) const;
 
 private:
@@ -201,7 +204,7 @@ private:
     void DrawGuidedOffer(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     void OpenReplay(const DragRaceSession& session, ParticleSystem& particles);
     void HandleReplay(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles, float dt, int sw, int sh);
-    void PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent);
+    void PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent, float rival_throttle = -1.0f);
     void SavePhotoOf(const std::function<void(int, int)>& draw, PlayerSaveData& save, SaveManager& save_mgr);
 
     // The time slip: its graph, and what it is made of
@@ -235,6 +238,20 @@ private:
 
     void HandlePhoto(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                      ParticleSystem& particles, float dt, int sw, int sh);
+
+    // Two players: choosing the cars, the race on a split screen and its result
+    void OpenVersus(const GameDatabase& db, const PlayerSaveData& save);
+    void LeaveVersus();
+    const std::vector<size_t>& VersusList(int source) const;   // cars on sale of a class, from the slowest to the quickest
+    void PickVersusCar(const GameDatabase& db, const PlayerSaveData& save, size_t player);
+    void HandleVersus(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                      DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
+    void StartVersus(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
+    void HandleVersusRace(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                          ParticleSystem& particles, const HudRenderer& hud_renderer, DragRaceSession& race_session, float dt, int sw, int sh);
+    void DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, const HudRenderer& hud_renderer, const DragRaceSession& view, size_t player) const;
+    void DrawVersusMiddle(const DragRaceSession& session, int sw) const;
+    void DrawVersusResult(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, DragRaceSession& race_session, ParticleSystem& particles, float dt, int sw, int sh);
 
     void HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh);
     void DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh);
@@ -468,6 +485,26 @@ private:
     };
     PhotoSetup photo_;
     DragRaceSession photo_session_;
+
+    struct VersusSide {
+        int source = 0;             // 0 = the garage, then each class of the dealer
+        int index = 0;
+        OwnedCar car;
+    };
+    std::array<VersusSide, 2> versus_{};
+    std::vector<std::vector<size_t>> versus_lists_;
+    int versus_distance_ = 0;
+    uint32_t versus_day_ = 1;
+    bool versus_swapped_ = false;
+    bool versus_racing_ = false;    // the race on the screen is one of these
+    std::array<bool, 2> versus_kid_{};
+    std::array<int, 2> versus_score_{};
+    bool versus_counted_ = false;
+    float versus_shown_ = 0.0f;     // seconds since the result came up
+    int heard_other_gear_ = 1;
+    DragRaceSession versus_view_;   // the same race, seen by the second player
+    TrackRenderer versus_track_;
+    ParticleSystem versus_smoke_;
 
     bool edit_touch_ = false;
     int touch_sel_ = 6;

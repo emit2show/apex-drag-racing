@@ -3,6 +3,7 @@
 #include "../core/game_db.h"
 #include "../core/types.h"
 #include "vehicle_setup.h"
+#include <array>
 #include <cstdint>
 
 namespace drag {
@@ -121,6 +122,7 @@ struct VehicleSimState {
     float chute = 0.0f;             // 0..1, how open the parachute is
     float exhaust_flame = 1.0f;     // how visible a backfire is: small engines without a turbo only pop
 
+    bool kid = false;               // driven for a small child: nothing breaks and every change is perfect
     bool staged = false;
     bool finished = false;
     TelemetryData telemetry;
@@ -153,6 +155,10 @@ struct RaceRules {
     float start_engine_c = 0.0f;    // 0 = rested
     float start_tire_c = 0.0f;
     int start_bottles = -1;         // -1 = all of them
+    // Two players on the same screen. Each one drives his car, and in the mode for children the pedal is all there is
+    bool versus = false;
+    bool player_kid = false;
+    bool opponent_kid = false;
     bool steady_rival = false;      // the rival never makes a mistake (tables and simulations)
     // Handicap race: each driver says his time beforehand and the slower one leaves first. 0 = heads-up
     float player_dial_sec = 0.0f;
@@ -178,6 +184,13 @@ public:
 
     // Fixed-timestep advance (called inside accumulator loop)
     void StepFixed(const GameDatabase& db, const VehicleControlInput& player_input);
+
+    // The same step with a person in each lane
+    void StepVersus(const GameDatabase& db, const VehicleControlInput& first, const VehicleControlInput& second);
+    // What the driver of the other lane sees: his car first, with his own lights
+    RaceFrame MirrorFrame() const;
+    int SharedLights() const { return lights_; }   // the tree without anybody's red light
+    bool NobodyWon() const { return nobody_won_; }
 
     RaceFrame Frame() const { return RaceFrame{player_state_, opponent_state_, phase_, tree_step_, race_clock_sec_}; }
     void ShowFrame(const RaceFrame& f);  // for the replay
@@ -233,6 +246,23 @@ private:
     float FinishEt(const VehicleSimState& st) const { return st.finished ? st.telemetry.finish_time_sec - st.telemetry.reaction_time_sec : 0.0f; }
     bool BrokeOut(const VehicleSimState& st, float dial) const { return rules_.Handicap() && st.finished && FinishEt(st) < dial - 0.0005f; }
     bool DecideWinner() const;
+    static bool Jumped(VehicleSimState& st, float time_to_green);
+    int LightsAt(float lane_time) const;
+    void CoolDown(VehicleSimState& st, bool chute, VehicleControlInput& in) const;
+    void TimeLane(VehicleSimState& st, float lane_clock) const;
+
+    struct Lane {
+        const OwnedCar* car;
+        const ComputedCarStats* stats;
+        const VehicleSetup* setup;
+        VehicleSimState* st;
+        bool chute;
+        VehicleControlInput foot;
+    };
+    // The hands of the car of a child. `go`: the car has been let go
+    VehicleControlInput KidHands(const Lane& lane, bool go) const;
+    // Seconds from letting this car go to leaving the last beam
+    float LaunchDelay(const GameDatabase& db, const Lane& lane);
     float RivalDice();              // 0..1
     float GreenSec() const;
     void Cruise(const GameDatabase& db, const VehicleControlInput& in, const OwnedCar& car, const ComputedCarStats& stats, const VehicleSetup& setup, VehicleSimState& st);
@@ -260,7 +290,10 @@ private:
     float tree_timer_sec_ = 0.0f;
     int tree_step_ = 0;
     float race_clock_sec_ = 0.0f;
+    int lights_ = 0;
     bool player_won_ = false;
+    bool nobody_won_ = false;
+    std::array<bool, 2> kid_go_{};
     float post_finish_timer_ = 0.0f;
     float staged_sec_ = 0.0f;       // both cars in the beams and standing still
 

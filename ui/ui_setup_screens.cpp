@@ -138,6 +138,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     rules.manual_staging = save.settings.manual_staging && !rules.coached && rules.roll_mps <= 0.0f;
     rules.player_chute = carries_chute(car);
     race_event_ = RaceEvent::NONE;
+    versus_racing_ = false;
     race_car_ = car;
     test_drive_ = test;
     if (!test) save.played_at = static_cast<int64_t>(std::time(nullptr));

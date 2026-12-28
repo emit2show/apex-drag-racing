@@ -45,6 +45,7 @@ private:
     UiScreens ui_;
 
     double physics_accumulator_ = 0.0;
+    std::array<std::array<bool, 2>, 2> pending_versus_{};   // changes of gear of both players, up and down
     bool pending_shift_up_ = false;
     bool pending_shift_down_ = false;
     bool initialized_ = false;

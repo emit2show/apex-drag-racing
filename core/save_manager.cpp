@@ -519,6 +519,7 @@ bool SaveManager::ReadGame(const GameDatabase& db, const std::string& text, Play
             s.vibration = js->value("vibration", s.vibration);
             s.chutes = js->value("chutes", s.chutes);
             s.manual_staging = js->value("manual_staging", s.manual_staging);
+            s.versus_kid = {js->value("kid_1", s.versus_kid[0]), js->value("kid_2", s.versus_kid[1])};
             if (const auto jt = js->find("touch"); jt != js->end() && jt->is_array() && jt->size() == s.touch.size()) {
                 for (size_t i = 0; i < s.touch.size(); ++i) {
                     s.touch[i] = TouchSpot{jt->at(i).value("dx", 0.0f), jt->at(i).value("dy", 0.0f), std::clamp(jt->at(i).value("scale", 1.0f), 0.6f, 1.6f)};
@@ -640,7 +641,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["traction_help"] = save_data.traction_help;
         j["last_career"] = save_data.last_career;
         const GameSettings& s = save_data.settings;
-        j["settings"] = {{"music", s.music}, {"vibration", s.vibration}, {"chutes", s.chutes}, {"manual_staging", s.manual_staging}, {"touch", nlohmann::json::array()}};
+        j["settings"] = {{"music", s.music}, {"vibration", s.vibration}, {"chutes", s.chutes}, {"manual_staging", s.manual_staging}, {"kid_1", s.versus_kid[0]}, {"kid_2", s.versus_kid[1]}, {"touch", nlohmann::json::array()}};
         for (const TouchSpot& t : s.touch) j["settings"]["touch"].push_back({{"dx", t.dx}, {"dy", t.dy}, {"scale", t.scale}});
         j["counters"] = save_data.counters;
         j["trophies"] = save_data.trophies;

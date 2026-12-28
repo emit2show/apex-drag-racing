@@ -856,6 +856,7 @@ struct GameSettings {
     bool vibration = true;
     bool chutes = true;             // the quickest classes carry a parachute
     bool manual_staging = false;    // creep into the beams instead of being taken there
+    std::array<bool, 2> versus_kid{};        // two players: who is a small child
     std::array<TouchSpot, kTouchButtons> touch{};
     HudSettings hud;
 };

@@ -1,3 +1,10 @@
+**Novo na V0.9**
+
+- Dois jogadores no mesmo ecrã, em Let's Race: cada um escolhe o seu carro, da garagem ou emprestado do concessionário, escolhem a distância e arrancam os dois, cada um na sua metade do ecrã
+- Modo kid, para qualquer um dos jogadores: basta carregar para acelerar, seja em que botão for. Arranca sempre bem sem travar, as mudanças entram sozinhas na altura perfeita e o carro não avaria nem fura
+- Joga-se com dois comandos, com um par de Joy-Con dividido pelos dois, no ecrã do telemóvel ou no mesmo teclado. Cada comando vibra com o seu carro
+- Contam-se as vitórias de cada um. Não se ganha nem se perde dinheiro
+
 **Novo na V0.8.1**
 
 - Passar o jogo entre a Switch, o telemóvel e o PC, pelo Wi-Fi de casa e sem contas: em Opções, Passar o jogo, um aparelho mostra um código e no outro escreves esse código

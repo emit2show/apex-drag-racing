@@ -20,7 +20,9 @@ public:
         if (!used_) id_ = 0;
         used_ = false;
     }
-    void Begin(const InputState& in, int id, int first_focus) {
+    // `straight`: the pages with two columns go along the row or the column first, and only then to what is closer
+    void Begin(const InputState& in, int id, int first_focus, bool straight = false) {
+        straight_ = straight;
         const bool opened = id_ != id;
         if (opened) {
             id_ = id;
@@ -52,7 +54,7 @@ public:
 
 private:
     void Move(float dx, float dy) {
-        const Rectangle& from = rects_[static_cast<size_t>(focus_)];
+        const Rectangle from = rects_[static_cast<size_t>(focus_)];
         const Vector2 c{from.x + from.width * 0.5f, from.y + from.height * 0.5f};
         float best = 1.0e9f;
         for (size_t i = 0; i < rects_.size(); ++i) {
@@ -60,7 +62,9 @@ private:
             const float ahead = d.x * dx + d.y * dy;
             const float aside = std::abs(d.x * dy) + std::abs(d.y * dx);
             if (ahead < 4.0f) continue;
-            const float cost = ahead + aside * 0.35f;
+            const Rectangle& to = rects_[i];
+            const bool in_line = dx != 0.0f ? to.y < from.y + from.height && from.y < to.y + to.height : to.x < from.x + from.width && from.x < to.x + to.width;
+            const float cost = ahead + aside * 0.35f + (straight_ && !in_line ? 600.0f : 0.0f);
             if (cost < best) {
                 best = cost;
                 focus_ = static_cast<int>(i);
@@ -74,6 +78,7 @@ private:
     bool active_ = false;
     bool used_ = false;
     bool press_ = false;
+    bool straight_ = false;
 };
 
 extern PadMenu g_pad_menu;

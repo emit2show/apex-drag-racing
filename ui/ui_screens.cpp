@@ -1175,7 +1175,7 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     save_mgr.Save(save);
 }
 
-void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent) {
+void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& session, EngineAudioSynth& audio, float throttle, bool silent, float rival_throttle) {
     // Engines, tyres and wind follow the live physics of both cars
     const VehicleSimState& pst = session.Player();
     SynthControlParams sp;
@@ -1186,11 +1186,12 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
     if (session.HasOpponent()) {
         const VehicleSimState& ost = session.Opponent();
         const bool pulling = session.Phase() == RacePhase::RACING && !ost.finished;
-        sp.rival = MakeEngineSound(db, active_rival_car_, session.OpponentStats(), ost.rpm, pulling ? 1.0f : 0.15f, ost.current_boost_bar);
+        sp.rival = MakeEngineSound(db, active_rival_car_, session.OpponentStats(), ost.rpm, rival_throttle >= 0.0f ? rival_throttle : (pulling ? 1.0f : 0.15f), ost.current_boost_bar);
         sp.rival.active = !ost.engine_blown && !silent;
         sp.rival.ignition_cut = ost.rev_limiter_timer > 0.0f;
         sp.rival.hot_cam = ost.vtec_on;
-        sp.rival_distance_m = ost.position_m - pst.position_m;
+        // On a split screen each half has its own ears
+        sp.rival_distance_m = session.Rules().versus ? 0.0f : ost.position_m - pst.position_m;
     }
     if (!silent) {
         sp.tire_slip = pst.wheel_slip_ratio;
@@ -1206,7 +1207,7 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
     audio.SetParams(sp);
 
     // Lights, gears, the launch and the line, each heard once
-    const int tree = session.TreeLightStep();
+    const int tree = session.Rules().versus ? session.SharedLights() : session.TreeLightStep();
     if (!silent && tree != heard_tree_) {
         if (session.Rules().roll_mps > 0.0f) {
             if (tree == 2 || tree == 3 || tree == 5) audio.TriggerTone(Tone::HORN);
@@ -1258,6 +1259,10 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
                                  EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                  ParticleSystem& particles, HudRenderer& hud_renderer,
                                  DragRaceSession& race_session, float dt, int sw, int sh) {
+    if (versus_racing_) {
+        HandleVersusRace(db, save, in, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, sw, sh);
+        return;
+    }
     if (show_replay_) {
         HandleReplay(db, save, save_mgr, in, audio, car_renderer, track_renderer, particles, dt, sw, sh);
         return;
@@ -1663,6 +1668,9 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
         case AppScreen::SETTINGS:
             HandleSettings(db, save, save_mgr, input, audio, track_renderer, dt, screen_w, screen_h);
             break;
+        case AppScreen::VERSUS:
+            HandleVersus(db, save, save_mgr, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            break;
         case AppScreen::RACE_ACTIVE:
             HandleActiveRace(db, save, save_mgr, input, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, screen_w, screen_h);
             break;
@@ -1672,8 +1680,10 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
     const bool racing = screen_ == AppScreen::RACE_ACTIVE;
     const bool quiet = screen_ == AppScreen::DYNO_ROOM || input.throttle > 0.1f;
     audio.SetMusic(save.settings.music && !racing ? (quiet ? 0.12f : 0.50f) : 0.0f);
-    Haptics::Instance().SetEnabled(save.settings.vibration);
-    Haptics::Instance().Update(dt);
+    for (int i = 0; i < 2; ++i) {
+        Haptics::Of(i).SetEnabled(save.settings.vibration);
+        Haptics::Of(i).Update(dt);
+    }
 
     DrawCurtain(dt, screen_w, screen_h);
     if (!racing || reward_summary_.settled) {

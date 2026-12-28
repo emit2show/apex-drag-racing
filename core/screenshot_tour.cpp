@@ -140,13 +140,16 @@ constexpr const char* kScript[] = {
     "@HUD", "w6", "37a_velocimetro.png", "l", "l", "l", ".", "R", "R", "D", "R", "R", "R", "D", "R", "R", ".", "37b_cores.png", "X", ".", "37c_posicao.png", "r", ".", "37d_luzes.png", "R", "R", "U", "U", "U", "U", "U", "U", "Z", "z", ".", "37e_luzes.png", "r", ".", "37f_vtec.png", "-", "l", "-", "A", ".", "D", "L", "L", "U", "L", "L", "L", "U", "L", "L", "r", "r", "r", "A", ".",
     "@SETTINGS", "w6", "36a_definicoes.png", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
     // Saved games, and out through the menu
+    // Two players: another car for each one, a child in the second lane, and a race to the end
+    "@VERSUS", "w9", "39a_dois.png", "A", "D", "R", "A", "U", "U", "A", ".", "39b_dois_kid.png", "+", "w20", "39c_dois_aquecer.png", "w46", "39d_dois_luzes.png", "w30", "39e_dois_corrida.png", "P", ".", "39f_dois_pausa.png", "A", "~", "w30",
+    "39g_dois_resultado.png", "D", "A", ".", "39h_dois_mudar.png", "B", ".",
     "@SYNC", ".", "38a_passar.png", "A", ".", ".", "38b_codigo.png", "B", ".", "R", "A", ".", "A", "R", "A", "D", "A", ".", "38c_escrever.png", "B", ".", "B", ".", "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
 
 MenuAction TileNamed(const std::string& name) {
     static const std::pair<const char*, MenuAction> names[] = {
         {"@MY_CARS", MenuAction::MY_CARS}, {"@DEALER", MenuAction::DEALER}, {"@UPGRADES", MenuAction::UPGRADES}, {"@MECH", MenuAction::MECH}, {"@AUTO_UPGRADE", MenuAction::AUTO_UPGRADE},
         {"@PAINT", MenuAction::PAINT}, {"@SETUPS", MenuAction::SETUPS}, {"@TUNING", MenuAction::TUNING}, {"@CHALLENGE", MenuAction::CHALLENGE}, {"@DAILY", MenuAction::DAILY},
-        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@SYNC", MenuAction::SYNC}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
+        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@SYNC", MenuAction::SYNC}, {"@VERSUS", MenuAction::VERSUS}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
         {"@RECORDS", MenuAction::RECORDS}, {"@PHOTO", MenuAction::PHOTO}, {"@SETTINGS", MenuAction::SETTINGS}, {"@HUD", MenuAction::HUD}, {"@QUIT", MenuAction::QUIT}};
     for (const auto& [key, action] : names) {
         if (name == key) return action;
@@ -326,7 +329,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         next_stage(TourStage::SCRIPT);
     }
 
-    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 540) {
+    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 600) {
         InputState in;
         in.using_gamepad = true;
         const char* shot_name = nullptr;
@@ -510,7 +513,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                 }
                 if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
                     const VehicleSimState& p = race_session_.Player();
-                    in.throttle = 1.0f;
+                    in.throttle = in.driver[0].throttle = in.driver[1].throttle = 1.0f;
                     if (race_session_.Phase() == RacePhase::BURNOUT) {
                         // The lesson is followed to the letter: warm tyres first
                         const bool cold = race_session_.Rules().coached && p.tire_temp_c < race_session_.PlayerStats().optimal_tire_temp_c * 0.90f;
@@ -541,7 +544,11 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                 v_in.shift_up = pending_shift_up_;
                 v_in.shift_down = false;
                 v_in.nitro = in.nitro_held;
-                race_session_.StepFixed(db_, v_in);
+                // In a race for two the other one is a child, who only presses
+                VehicleControlInput child;
+                child.throttle = 1.0f;
+                if (race_session_.Rules().versus) race_session_.StepVersus(db_, v_in, child);
+                else race_session_.StepFixed(db_, v_in);
             } else if (ui_.CurrentScreen() == AppScreen::DYNO_ROOM) {
                 dyno_sim_.StepFixed(db_, DragRaceSession::kFixedDt);
             }
