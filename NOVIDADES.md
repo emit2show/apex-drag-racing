@@ -4,7 +4,8 @@
 - Lobby antes da corrida: a comparação das carreiras à vista, mas o carro do outro só em silhueta, contra a luz do portão da garagem. Adivinha qual é: quando os dois estão prontos o portão desce, as luzes acendem-se e aparecem os carros
 - O menu mostra quantos jogadores estão online e quantos estão a correr
 - Visual novo em todos os menus: barras de blocos, botões e painéis com luz, separadores em seta, sinais do tempo e as letras do comando desenhadas
-- As 12 pistas foram feitas de novo, em 3D e com profundidade: o que está longe quase não mexe e o muro passa a voar. À noite acendem-se as janelas, uma a uma
+- Porto, Tóquio e Monte Fuji feitos de novo, em 3D e com profundidade: o que está longe quase não mexe e o muro passa a voar. À noite acendem-se as janelas, uma a uma. As outras pistas vêm na próxima versão
+- Chuva ao pôr do sol com um céu próprio, de crepúsculo, e o asfalto molhado a refletir a última luz. O asfalto também foi feito de novo
 - Garagem e banco de potência novos, também em 3D
 - Página de áudio nas Definições: música, motor, rateres, caixa, turbo, pneus, ambiente e efeitos, cada um com o seu nível
 - Rateres diferentes de cada vez, em todos os carros a gasolina: um tiro, uma rajada ou nada, com força e tom sempre diferentes, e bem mais altos. As chamas saem ao mesmo tempo que o som
