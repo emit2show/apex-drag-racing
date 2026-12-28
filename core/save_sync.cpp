@@ -1,4 +1,5 @@
 #include "save_sync.h"
+#include "background.h"
 #include "net_socket.h"
 
 #include <nlohmann/json.hpp>
@@ -6,7 +7,6 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
-#include <random>
 
 namespace drag {
 
@@ -63,8 +63,7 @@ void SaveSync::Host(const std::string& game, const std::string& version, const s
     listener_ = net::Listen(kPort);
     if (listener_ < 0) return Fail("Não consegui abrir a ligação neste aparelho. Fecha o jogo, abre-o outra vez e tenta de novo.");
 
-    std::random_device dice;
-    const uint32_t number = (address & 0xFFFFu) * kSecrets + dice() % kSecrets;
+    const uint32_t number = (address & 0xFFFFu) * kSecrets + AnyNumber() % kSecrets;
     code_ = std::to_string(number);
     code_.insert(0, static_cast<size_t>(kCodeDigits) - code_.size(), '0');
     phase_ = Phase::WAITING;

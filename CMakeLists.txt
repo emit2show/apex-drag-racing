@@ -106,6 +106,7 @@ set(DRAG_SOURCES
     core/net_socket.cpp
     core/net_race.cpp
     core/relay_link.cpp
+    core/background.cpp
     core/race_list.cpp
     physics/car_news.cpp
     ui/ui_setup_screens.cpp
