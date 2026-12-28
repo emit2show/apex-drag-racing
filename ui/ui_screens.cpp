@@ -943,13 +943,13 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     }
 
     // Controls bottom-left
-    if (DrawInteractiveButton(Rectangle{55.0f, sh * 0.74f, 255.0f, 50.0f}, "INICIAR TESTE DYNO [A/ENTER]", true, Color{225, 95, 28, 255}) || in.confirm) {
+    if (DrawInteractiveButton(Rectangle{55.0f, sh * 0.74f, 255.0f, 50.0f}, in.using_gamepad ? "[A] INICIAR TESTE" : "INICIAR TESTE", true, Color{225, 95, 28, 255}) || in.confirm) {
         dyno_sim.Configure(db, *car, dyno_sim.NitroEnabled());
         dyno_sim.StartPull();
     }
     bool has_nos = (car->nos_id != "nos_none");
     if (DrawInteractiveButton(Rectangle{328.0f, sh * 0.74f, 275.0f, 50.0f},
-                              dyno_sim.NitroEnabled() ? "NITRO NO DYNO: ON [X/F]" : "NITRO NO DYNO: OFF [X/F]",
+                              (std::string(in.using_gamepad ? "[X] " : "") + (dyno_sim.NitroEnabled() ? "NITRO: LIGADO" : "NITRO: DESLIGADO")).c_str(),
                               dyno_sim.NitroEnabled(),
                               has_nos ? Color{32, 165, 235, 255} : Color{65, 70, 80, 255}) || in.special_action) {
         if (has_nos) {
@@ -962,7 +962,7 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     }
 
     // Live Digital Readouts bottom-left
-    DrawRectangleRec(Rectangle{55.0f, sh * 0.83f, 548.0f, 96.0f}, Color{14, 18, 26, 236});
+    look::Box(Rectangle{55.0f, sh * 0.83f, 548.0f, 96.0f});
     DrawText(TextFormat("RPM ATUAL: %.0f   |   BOOST: %.2f Bar", dyno_sim.CurrentRpm(), dyno_sim.CurrentBoostBar()),
              74, static_cast<int>(sh * 0.83f + 14), 18, RAYWHITE);
     DrawText(TextFormat("PICO POTÊNCIA: %.1f CV @ %.0f RPM", dyno_sim.PeakHp(), dyno_sim.PeakHpRpm()),
@@ -1235,16 +1235,7 @@ void UiScreens::PlayRaceAudio(const GameDatabase& db, const DragRaceSession& ses
 }
 
 void UiScreens::DrawRacePads(const PlayerSaveData& save, const InputState& in, bool can_stage) const {
-    auto draw_touch_pad = [](Rectangle r, const char* lbl, bool held, Color accent) {
-        Color bg = held ? Color{accent.r, accent.g, accent.b, 195} : Color{14, 18, 28, 150};
-        Color brd = held ? RAYWHITE : Color{accent.r, accent.g, accent.b, 215};
-        DrawRectangleRec(r, bg);
-        DrawRectangleLinesEx(r, 2.0f, brd);
-        int fs = (r.height < 45.0f) ? 14 : 16;
-        int tw = MeasureText(lbl, fs);
-        DrawText(lbl, static_cast<int>(r.x + (r.width - tw) * 0.5f),
-                 static_cast<int>(r.y + (r.height - fs) * 0.5f), fs, RAYWHITE);
-    };
+    const auto draw_touch_pad = [](Rectangle r, const char* name, bool held, Color c) { look::TouchPad(r, name, c, held); };
     draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_DOWN, save.settings.touch), "CAIXA -", in.shift_down_pressed, Color{110, 155, 235, 255});
     if (can_stage) {
         draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::STAGE, save.settings.touch), "ALINHAR", in.stage_pressed, Color{245, 190, 45, 255});

@@ -28,6 +28,7 @@ void Chevrons(float x, float y, float height, int count, Color c, bool ahead = t
 // One step of a path, with a point at the end and a notch at the start
 void ArrowTab(Rectangle r, Color fill, Color edge, float edge_width);
 void Stripes(Rectangle r, Color c);               // diagonal, as on what is closed
+void TouchPad(Rectangle r, const char* name, Color c, bool held);   // a button under a thumb, with the race showing through
 
 enum class Sign { WARNING, SLIPPERY, LOCK, COINS, FLAG, SUN, CLOUD, RAIN, FOG, SAND, NIGHT, KEY };
 void DrawSign(Sign s, Vector2 centre, float size, Color c);

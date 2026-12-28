@@ -1,3 +1,8 @@
+**Novo na V0.9.4**
+
+- As outras 9 pistas também foram feitas de novo, em 3D e com profundidade: Nevada, Miami, Dubai, Alpes, Londres, Rio, Santorini, Detroit e Texas. Porto, Tóquio e Monte Fuji levaram retoques
+- Botões do ecrã táctil com o visual novo, também a dois jogadores e na página onde os pões no sítio
+
 **Novo na V0.9.3**
 
 - Corridas online, na Switch, no telemóvel e no PC: cria uma corrida aberta, que aparece numa lista para qualquer jogador entrar, ou uma privada, só para quem tiver o código. Sem contas nem palavras-passe, só um nome

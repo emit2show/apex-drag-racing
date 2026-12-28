@@ -85,7 +85,6 @@ private:
         Color tint{56, 62, 92, 255};         // sunlight on the scenery
         float lights = 1.0f;                 // windows and street lamps
         float ambient = 0.90f;               // light on the cars
-        float walls = 1.0f;
         Color asphalt_far{42, 44, 54, 255};
         Color asphalt_near{19, 20, 27, 255};
         float mirror = 0.27f;                // how much the asphalt reflects
@@ -103,7 +102,6 @@ private:
     void UpdateCamera(const DragRaceSession& session, float dt);
     static void DrawSky(const SceneView& v);
     void DrawBackdrop(const SceneView& v);
-    void DrawLamps(const SceneView& v);
     void DrawWeather(const SceneView& v, Weather weather, bool in_front);
     void DrawBarrier(const SceneView& v);
     void DrawAsphalt(const SceneView& v);

@@ -408,9 +408,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
         const bool held[VersusTouchLayout::COUNT] = {d.shift_down, d.nitro, d.brake > 0.2f, d.clutch > 0.2f, d.shift_up, d.throttle > 0.2f};
         for (int i = 0; i < VersusTouchLayout::COUNT; ++i) {
             const Rectangle r = VersusTouchLayout::Of(static_cast<int>(player), i);
-            DrawRectangleRec(r, held[i] ? Color{kInks[i].r, kInks[i].g, kInks[i].b, 195} : Color{14, 18, 28, 150});
-            DrawRectangleLinesEx(r, 2.0f, held[i] ? RAYWHITE : kInks[i]);
-            DrawTextCentered(kNames[i], r.x + r.width * 0.5f, r.y + r.height * 0.5f - 8.0f, 16, r.width - 8.0f, RAYWHITE);
+            look::TouchPad(r, kNames[i], kInks[i], held[i]);
         }
     } else if (!kid) {
         // Only what can go wrong

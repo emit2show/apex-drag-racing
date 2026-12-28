@@ -270,15 +270,14 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 p.weather = {jw.at("clear").get<int>(), jw.at("cloudy").get<int>(), jw.at("rain").get<int>(), jw.at("fog").get<int>(), jw.at("sand").get<int>()};
                 const auto& jh = jp.at("hours");
                 p.hours = {jh.at("day").get<int>(), jh.at("sunset").get<int>(), jh.at("night").get<int>()};
-                if (const auto jd = jp.find("depth"); jd != jp.end()) {
-                    p.depth.tile_px = jd->at("tile").get<float>();
-                    for (const auto& lamp : jd->at("lamps")) p.depth.lamps.push_back({lamp.at(0).get<float>(), lamp.at(1).get<float>()});
-                    for (const auto& jl : jd->at("layers")) {
-                        p.depth.layers.push_back({jl.at("src").at(0).get<float>(), jl.at("src").at(1).get<float>(), jl.value("fast", -1.0f), jl.at("y").get<float>(), jl.at("h").get<float>(), jl.at("speed").get<float>()});
-                        if (const auto light = jl.find("light"); light != jl.end()) {
-                            p.depth.layers.back().light_y = light->at(0).get<float>();
-                            p.depth.layers.back().light_h = light->at(1).get<float>();
-                        }
+                const auto& jd = jp.at("depth");
+                p.depth.tile_px = jd.at("tile").get<float>();
+                for (const auto& lamp : jd.at("lamps")) p.depth.lamps.push_back({lamp.at(0).get<float>(), lamp.at(1).get<float>()});
+                for (const auto& jl : jd.at("layers")) {
+                    p.depth.layers.push_back({jl.at("src").at(0).get<float>(), jl.at("src").at(1).get<float>(), jl.value("fast", -1.0f), jl.at("y").get<float>(), jl.at("h").get<float>(), jl.at("speed").get<float>()});
+                    if (const auto light = jl.find("light"); light != jl.end()) {
+                        p.depth.layers.back().light_y = light->at(0).get<float>();
+                        p.depth.layers.back().light_h = light->at(1).get<float>();
                     }
                 }
                 places_.push_back(std::move(p));
