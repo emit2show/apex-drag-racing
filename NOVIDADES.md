@@ -1,6 +1,8 @@
 **Novo na V0.7.3**
 
 - 6 vinis novos da pista, em Laterais: semáforo de partida, borracha no asfalto, conta-rotações, banco de potência, 402 metros e passagens de caixa
+- Índice dos carros mais justo: agora conta com as mudanças da caixa e a força em cada rotação. Os turbo sobem, muitos atmosféricos e carros pesados descem, e alguns carros mudam de classe
+- Adversários das carreiras e bosses do arranque lançado escolhidos de novo com o índice novo
 - Quem compila o jogo pode juntar os seus próprios vinis, a partir de imagens na pasta vinis_customizados
 
 **Novo na V0.7.2**
