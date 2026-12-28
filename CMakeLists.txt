@@ -56,6 +56,7 @@ set(DRAG_SOURCES
     core/car_care.cpp
     core/crash_log.cpp
     core/save_manager.cpp
+    core/save_sync.cpp
     core/ota_updater.cpp
     core/input_manager.cpp
     core/haptics.cpp
@@ -82,6 +83,7 @@ set(DRAG_SOURCES
     ui/hud_renderer.cpp
     ui/ui_screens.cpp
     ui/ui_home.cpp
+    ui/ui_sync.cpp
     ui/ui_shop.cpp
     ui/ui_challenge.cpp
     ui/ui_replay.cpp

@@ -80,7 +80,7 @@ bool Valid(Socket s) { return s >= 0; }
 bool OpenNetwork() { return true; }
 #endif
 
-#ifdef MSG_NOSIGNAL
+#if defined(MSG_NOSIGNAL) && !defined(__SWITCH__)
 constexpr int kSendFlags = MSG_NOSIGNAL;  // the other side going away is not a reason to close the game
 #else
 constexpr int kSendFlags = 0;
@@ -348,8 +348,8 @@ void SaveSync::Update() {
     if (phase_ == Phase::IDLE || phase_ == Phase::FAILED) return;
     const auto now = Clock::now();
     if (phase_ == Phase::DONE) {
-        // The decision may still be on its way out
-        if (link_ >= 0 && (!Move() || out_.empty())) CloseLink();
+        // The decision may still be on its way: the one that took it only hangs up after the other side does
+        if (link_ >= 0 && (!Move() || (!hosting_ && out_.empty()) || now - heard_ > kPatience)) CloseLink();
         if (listener_ >= 0) CloseHandleOf(listener_);
         listener_ = -1;
         return;
@@ -387,7 +387,7 @@ void SaveSync::Update() {
     }
     if (link_ >= 0 && (!there || now - heard_ > kSilence)) {
         if (hosting_ && !greeted_) return CloseLink();
-        Fail("A ligação perdeu-se antes de escolheres. Nada mudou em nenhum dos aparelhos.");
+        Fail("A ligação perdeu-se antes de a escolha chegar. Neste aparelho não mudou nada.");
     }
 }
 

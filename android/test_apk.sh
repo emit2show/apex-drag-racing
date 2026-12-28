@@ -105,7 +105,8 @@ page 1050 148 usados
 tap 240 660; sleep 2; shot estragado; back
 tap 991 83; sleep 2; shot opcoes
 alive menus
-page 1050 465 definicoes
+page 1050 375 passar_o_jogo; back
+page 1050 487 definicoes
 page 303 576 botoes_do_ecra; tap 800 154; sleep 2
 page 977 576 luzes; tap 240 283; sleep 2; shot posicao; key_back
 shot velocimetro; key_back

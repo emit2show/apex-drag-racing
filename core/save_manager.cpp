@@ -472,6 +472,7 @@ bool SaveManager::Replace(const GameDatabase& db, const std::string& pack, Playe
     if (!current.choosing_starter && (!Save(current) || !WriteText(CopyPath(slot_), Pack(slot_)))) return false;  // without a copy nothing is replaced
     arrived.hud_style = current.hud_style;
     arrived.settings = current.settings;
+    EnsurePlayableState(db, arrived);
     const nlohmann::json j = nlohmann::json::parse(pack);
     if (!Save(arrived)) return false;
     WriteText(GhostPath(slot_), j.contains("ghosts") && j["ghosts"].is_string() ? j["ghosts"].get<std::string>() : std::string());

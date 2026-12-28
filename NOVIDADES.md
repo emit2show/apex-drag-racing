@@ -1,3 +1,10 @@
+**Novo na V0.8.1**
+
+- Passar o jogo entre a Switch, o telemóvel e o PC, pelo Wi-Fi de casa e sem contas: em Opções, Passar o jogo, um aparelho mostra um código e no outro escreves esse código
+- Vês os dois jogos lado a lado, com o dinheiro, os carros, as vitórias e a última corrida, e escolhes qual fica nos dois
+- O jogo substituído fica guardado numa cópia: em Jogos Guardados, Recuperar o anterior
+- As definições, o velocímetro e os botões do ecrã continuam como os tens em cada aparelho
+
 **Novo na V0.8**
 
 - 17 carros novos, cada um com as suas jantes e quatro kits: R8 V10, M5 F90, GR Yaris, Golf R Mk8, Ibiza 6L Cupra TDI, AX GTi, Civic FK8, Mégane RS, F-150 Lightning, Grand Cherokee Trackhawk, Ram SRT-10, Skyline Hakosuka, 3000GT VR-4, 300ZX, Challenger Demon 170, Abarth 595 e Espace F1

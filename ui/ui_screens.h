@@ -4,6 +4,7 @@
 #include "../core/game_db.h"
 #include "../core/input_manager.h"
 #include "../core/save_manager.h"
+#include "../core/save_sync.h"
 #include "../core/types.h"
 #include "../physics/drag_physics.h"
 #include "../physics/dyno_sim.h"
@@ -52,7 +53,7 @@ enum class AppScreen : int {
 enum class MenuAction : int {
     NONE, MY_CARS, UPGRADES, PAINT, DYNO, SETUPS, ADVICE, DEALER, SELL, DEALER_CAREER, DEALER_D, DEALER_C, DEALER_B, DEALER_A, DEALER_S1, DEALER_S2,
     CAREER, CHALLENGE, FREE_RUN, DAILY, HANDICAP, SAVES, HUD, HELP, UPDATES, QUIT, AUTO_UPGRADE, BODYKITS, MECH, TUNING, SWAP,
-    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS
+    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS, SYNC
 };
 
 // Rivals of a tier already beaten, without the boss, and the first one still to beat
@@ -340,6 +341,11 @@ private:
     void OpenSaves(const GameDatabase& db, const PlayerSaveData& save, SaveManager& save_mgr);
     void DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
 
+    // The game being played, to and from another device
+    void OpenSync(const PlayerSaveData& save, SaveManager& save_mgr);
+    void DrawSync(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
+    void DrawSyncGame(const GameDatabase& db, const PlayerSaveData& game, const std::string& title, bool newest, Rectangle r, CarRenderer& car_renderer) const;
+
     void SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DragRaceSession& race_session);
 
     AppScreen screen_ = AppScreen::GARAGE_HUB;
@@ -479,6 +485,16 @@ private:
     std::string garage_class_;   // the career sent the player here for a car of this class, empty = came from the menu
     int starter_idx_ = 0;
     bool show_saves_ = false;
+    bool slot_copy_ = false;         // there is a copy of the game that was in this place before the last swap
+    bool show_sync_ = false;
+    SaveSync sync_;
+    bool sync_typing_ = false;
+    std::string sync_typed_;
+    PlayerSaveData sync_theirs_;     // the game of the other device
+    bool sync_read_ = false;
+    bool sync_settled_ = false;
+    int sync_keep_ = -1;             // waiting for a yes: 1 this game stays, 0 the other one
+    std::string sync_problem_;
     float showroom_rpm_ = 900.0f;
 
     // Dealership state
