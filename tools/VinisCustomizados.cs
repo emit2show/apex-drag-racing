@@ -11,7 +11,7 @@ using System.Text;
 
 public static class VinisCustomizados
 {
-    const int Cell = 160, Columns = 16, Margin = 9, Spread = 7, S = 4;
+    const int Cell = 160, Columns = 24, Margin = 9, Spread = 7, S = 4;
     const int N = Cell * S, Max = 96;
 
     public static int Run(string root)
