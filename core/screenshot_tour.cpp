@@ -140,7 +140,7 @@ constexpr const char* kScript[] = {
     "@HUD", "w6", "37a_velocimetro.png", "l", "l", "l", ".", "R", "R", "D", "R", "R", "R", "D", "R", "R", ".", "37b_cores.png", "X", ".", "37c_posicao.png", "r", ".", "37d_luzes.png", "R", "R", "U", "U", "U", "U", "U", "U", "Z", "z", ".", "37e_luzes.png", "r", ".", "37f_vtec.png", "-", "l", "-", "A", ".", "D", "L", "L", "U", "L", "L", "L", "U", "L", "L", "r", "r", "r", "A", ".",
     "@SETTINGS", "w6", "36a_definicoes.png", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
     // Saved games, and out through the menu
-    "@SYNC", ".", "38a_passar.png", "A", ".", ".", "38b_codigo.png", "B", ".", "38b2.png", "R", ".", "38b3.png", "A", ".", "38b4.png", "A", "R", "A", "D", "A", ".", "38c_escrever.png", "B", ".", "B", ".", "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
+    "@SYNC", ".", "38a_passar.png", "A", ".", ".", "38b_codigo.png", "B", ".", "R", "A", ".", "A", "R", "A", "D", "A", ".", "38c_escrever.png", "B", ".", "B", ".", "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
 
 MenuAction TileNamed(const std::string& name) {
     static const std::pair<const char*, MenuAction> names[] = {
@@ -326,7 +326,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         next_stage(TourStage::SCRIPT);
     }
 
-    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 420) {
+    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 540) {
         InputState in;
         in.using_gamepad = true;
         const char* shot_name = nullptr;
