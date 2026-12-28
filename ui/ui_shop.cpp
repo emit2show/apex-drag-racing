@@ -792,7 +792,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     const CarDef* cdef = db.FindCar(draft_car_.car_id);
     const OwnedCar& shown = shop_level_ == 2 && !entries[static_cast<size_t>(mech_item_idx_)].in_draft ? entries[static_cast<size_t>(mech_item_idx_)].car : draft_car_;
     const ComputedCarStats shown_stats = db.ComputeCarStats(shown);
-    RevEngine(db, shown, shown_stats, in, audio, dt);
+    RevEngine(db, shown, shown_stats, in, audio, dt, window ? Rectangle{} : Rectangle{946.0f, engines ? 68.0f : 396.0f, 310.0f, 52.0f});
     const Rectangle zone = engines ? Rectangle{560.0f, 62.0f, 700.0f, 218.0f} : Rectangle{560.0f, 62.0f, 700.0f, 392.0f};
     CarRenderPose pose;
     pose.px_per_meter = std::min(engines ? 98.0f : 138.0f, (zone.width - 60.0f) / (cdef != nullptr ? cdef->visual.length_m : 4.5f));

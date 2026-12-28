@@ -11,6 +11,9 @@ namespace {
 
 constexpr double kFirstPatience = 5.0;
 constexpr double kMostPatience = 60.0;
+// A line may die without a word, with a phone in a pocket: silence for this long and it is asked again
+constexpr double kStaleOnScreen = 25.0;
+constexpr double kStale = 240.0;
 constexpr size_t kMostRaces = 40;
 
 double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -19,14 +22,27 @@ double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock:
 
 void RaceList::Stop() {
     link_.reset();
-    known_ = false;
+    known_ = asking_ = false;
     online_ = racing_ = 0;
     races_.clear();
 }
 
-void RaceList::Update(const std::string& server) {
+void RaceList::Refresh() {
+    if (asking_) return;
+    link_.reset();
+    patience_ = kFirstPatience;
+    again_at_ = 0.0;
+    asking_ = true;
+    heard_at_ = Clock();
+}
+
+void RaceList::Update(const std::string& server, bool looking) {
     if (server.empty() || !RelayLink::Possible()) return;
     const double now = Clock();
+    if (known_ && now - heard_at_ > (looking ? kStaleOnScreen : kStale)) {
+        asking_ = false;
+        Refresh();
+    }
     if (link_ == nullptr) {
         if (now < again_at_) return;
         link_ = std::make_unique<RelayLink>(server, "/lista");
@@ -48,6 +64,8 @@ void RaceList::Read(const std::string& text) {
         return it != j.end() && it->is_number_integer() ? std::clamp(it->get<int>(), 0, 99999) : 0;
     };
     known_ = true;
+    asking_ = false;
+    heard_at_ = Clock();
     online_ = std::max(1, number("online"));
     racing_ = number("racing");
     races_.clear();

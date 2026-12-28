@@ -191,7 +191,8 @@ void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRac
 // Two cars standing on the strip where they will race. The second one may not be there yet
 void UiScreens::DrawCarsOnStrip(const GameDatabase& db, CarRenderer& car_renderer, const RaceConditions& conditions, const Rectangle& view, const OwnedCar& mine, const OwnedCar* theirs, bool settled) const {
     TrackRenderer::DrawPostcard(car_renderer, conditions, view, settled);
-    DrawRectangleGradientV(static_cast<int>(view.x), static_cast<int>(view.y), static_cast<int>(view.width), 64, Color{6, 9, 15, 215}, Color{6, 9, 15, 0});
+    DrawRectangleGradientV(static_cast<int>(view.x), static_cast<int>(view.y), static_cast<int>(view.width), 52, Color{6, 9, 15, 236}, Color{6, 9, 15, 196});
+    DrawRectangleGradientV(static_cast<int>(view.x), static_cast<int>(view.y) + 52, static_cast<int>(view.width), 34, Color{6, 9, 15, 196}, Color{6, 9, 15, 0});
     const float half = view.width * 0.5f;
     auto show = [&](const OwnedCar& c, float x) {
         const CarDef* const def = db.FindCar(c.car_id);

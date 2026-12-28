@@ -1,4 +1,5 @@
 #include "ui_style.h"
+#include "ui_text.h"
 
 #include <algorithm>
 #include <array>
@@ -271,6 +272,14 @@ void Text(const std::string& text, float x, float y, int size, Color c) {
             DrawText(k.name, static_cast<int>(x + (w - static_cast<float>(MeasureText(k.name, letter))) * 0.5f + 0.5f), static_cast<int>(mid - static_cast<float>(letter) * 0.5f), letter, ink);
             x += w + KeyGap(size);
         });
+}
+
+void TouchPad(Rectangle r, const char* name, Color c, bool held) {
+    if (held) Glow(r, c, 0.9f, 12.0f);
+    Box(r, held ? Color{static_cast<unsigned char>(c.r * 0.72f), static_cast<unsigned char>(c.g * 0.72f), static_cast<unsigned char>(c.b * 0.72f), 214} : Color{13, 18, 28, 158}, held ? Mix(c, RAYWHITE, 0.55f) : Faint(c, 0.86f), held ? 2.6f : 1.8f, 12.0f);
+    Shine(Rectangle{r.x + 3.0f, r.y + 3.0f, r.width - 6.0f, r.height - 6.0f}, held ? RAYWHITE : c, held ? 0.20f : 0.26f);
+    const int size = r.height < 45.0f ? 14 : 16;
+    DrawTextCentered(name, r.x + r.width * 0.5f, r.y + (r.height - static_cast<float>(size)) * 0.5f, size, r.width - 8.0f, RAYWHITE);
 }
 
 }  // namespace drag::look

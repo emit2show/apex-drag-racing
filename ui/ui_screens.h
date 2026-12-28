@@ -261,7 +261,7 @@ private:
                           ParticleSystem& particles, const HudRenderer& hud_renderer, DragRaceSession& race_session, float dt, int sw, int sh);
     NetRace::Person Me(const PlayerSaveData& save) const;
     std::string WhoIsAround() const;    // empty while it is not known
-    void DrawOpenRaces(const GameDatabase& db, const PlayerSaveData& save, EngineAudioSynth& audio, const Rectangle& box);
+    void DrawOpenRaces(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, const Rectangle& box);
     NetRace net_;
     RaceList around_;
     int around_page_ = 0;
@@ -399,7 +399,9 @@ private:
     float hud_panel_y_ = 12.0f;
 
     // Lets the player hear a car that stands still: the throttle starts it and takes it up to the limiter
-    void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt);
+    // `pads`: where two buttons for the thumbs fit, throttle and key, when there is no controller in the hands
+    void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt, const Rectangle& pads);
+    void DrawRevPads() const;
 
     // Setups: the parts, tuning and looks of a car, to repeat on another one of the same model
     void DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
@@ -590,6 +592,8 @@ private:
     // The engine of the car on show: off until the throttle is touched, and off again a while after it is left alone
     EngineStart showroom_;
     float showroom_brake_ = 0.0f;    // seconds of holding the brake
+    float showroom_pedal_ = 0.0f;    // the throttle under the thumb
+    Rectangle rev_pads_{};           // on this frame, empty = none
 
     // Dealership state
     int dealer_cat_idx_ = 0;

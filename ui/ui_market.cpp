@@ -233,7 +233,7 @@ void UiScreens::HandleUsedCars(GameDatabase& db, PlayerSaveData& save, SaveManag
     if (def == nullptr) return;
     const ComputedCarStats st = db.ComputeCarStats(u.car);
     const bool wreck = u.races > 0;
-    if (!wreck) RevEngine(db, u.car, st, in, audio, dt);
+    if (!wreck) RevEngine(db, u.car, st, in, audio, dt, Rectangle{926.0f, 156.0f, 310.0f, 52.0f});
     const Rectangle stage{484.0f, 70.0f, 768.0f, 330.0f};
     Tile t;
     t.rect = stage;

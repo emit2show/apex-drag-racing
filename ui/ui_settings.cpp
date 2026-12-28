@@ -302,9 +302,7 @@ void UiScreens::DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, con
         t.dx = at.x + at.width * 0.5f - (home.x + home.width * 0.5f);
         t.dy = at.y + at.height * 0.5f - (home.y + home.height * 0.5f);
         const bool sel = b == touch_sel_;
-        DrawRectangleRec(at, sel ? Color{255, 190, 40, 90} : Color{14, 18, 28, 170});
-        DrawRectangleLinesEx(at, sel ? 3.0f : 2.0f, sel ? tile::kAmber : Color{150, 170, 210, 220});
-        DrawTextCentered(kButtonNames[b], at.x + at.width * 0.5f, at.y + at.height * 0.5f - 8.0f, 16, at.width - 8.0f, RAYWHITE);
+        look::TouchPad(at, kButtonNames[b], sel ? look::kGold : Color{150, 170, 210, 255}, sel);
     }
 
     const bool done = DrawInteractiveButton(Rectangle{664.0f, by, 266.0f, 50.0f}, pad ? "[A] Guardar" : "Guardar", true, Color{36, 150, 88, 255}) || in.confirm || in.cancel;
