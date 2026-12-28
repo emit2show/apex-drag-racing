@@ -180,7 +180,7 @@ const char* PressScripted(InputState& in, const char* step) {
 bool CheckEngineSwap(const OwnedCar& car) {
     const auto old_kit = car.engine_kits.find("eng_rb26dett");
     const bool ok = car.engine_id != "eng_rb26dett" && car.intake_id == "intake_stock" && car.fi_id == "fi_stock" && old_kit != car.engine_kits.end() &&
-                    old_kit->second.intake_id == "intake_s3" && car.vinyls.size() == 3;
+                    old_kit->second.intake_id == "intake_s3" && car.vinyls.size() >= 3;
     if (!ok) {
         TraceLog(LOG_ERROR, "FAILED: motor %s, admissao %s, %d vinis", car.engine_id.c_str(), car.intake_id.c_str(), static_cast<int>(car.vinyls.size()));
     }

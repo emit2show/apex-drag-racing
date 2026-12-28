@@ -6267,6 +6267,1051 @@
         "unevenness": 0.08,
         "rasp": 0.55
       }
+    },
+    {
+      "id": "eng_s63_44tt",
+      "code": "S63B44",
+      "name": "4.4L Twin-Turbo V8 (S63)",
+      "layout": "V8",
+      "displacement_l": 4.4,
+      "weight_kg": 229,
+      "idle_rpm": 800,
+      "redline_rpm": 7000,
+      "max_rpm": 7300,
+      "stock_aspiration": "TWIN_TURBO",
+      "stock_boost_bar": 1.3,
+      "peak_torque_nm": 750,
+      "peak_hp": 635,
+      "thermal_capacity": 1.62,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 78000,
+      "torque_curve": [
+        [
+          800,
+          375.0
+        ],
+        [
+          1500,
+          579.5
+        ],
+        [
+          1800,
+          750.0
+        ],
+        [
+          2200,
+          750
+        ],
+        [
+          3000,
+          750
+        ],
+        [
+          5950,
+          750
+        ],
+        [
+          5975,
+          751.9
+        ],
+        [
+          6000,
+          754.3
+        ],
+        [
+          7000,
+          641.1
+        ],
+        [
+          7300,
+          487.2
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.3,
+        "rasp": 0.52
+      }
+    },
+    {
+      "id": "eng_g16e",
+      "code": "G16E-GTS",
+      "name": "1.6L Turbo 3 cilindros (G16E)",
+      "layout": "I3",
+      "displacement_l": 1.6,
+      "weight_kg": 109,
+      "idle_rpm": 850,
+      "redline_rpm": 7000,
+      "max_rpm": 7300,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 1.45,
+      "peak_torque_nm": 360,
+      "peak_hp": 261,
+      "thermal_capacity": 1.26,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 16500,
+      "torque_curve": [
+        [
+          850,
+          180.0
+        ],
+        [
+          1500,
+          203.6
+        ],
+        [
+          2200,
+          261.6
+        ],
+        [
+          3000,
+          360.0
+        ],
+        [
+          4600,
+          360
+        ],
+        [
+          5550,
+          326.7
+        ],
+        [
+          6500,
+          286.2
+        ],
+        [
+          7000,
+          266.4
+        ],
+        [
+          7300,
+          202.5
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 3,
+        "unevenness": 0.1,
+        "rasp": 0.72
+      }
+    },
+    {
+      "id": "eng_ea888_evo4",
+      "code": "EA888-R",
+      "name": "2.0L Turbo (EA888 evo4)",
+      "layout": "I4",
+      "displacement_l": 2.0,
+      "weight_kg": 140,
+      "idle_rpm": 800,
+      "redline_rpm": 6700,
+      "max_rpm": 7000,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 1.3,
+      "peak_torque_nm": 420,
+      "peak_hp": 320,
+      "thermal_capacity": 1.31,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 17500,
+      "torque_curve": [
+        [
+          800,
+          210.0
+        ],
+        [
+          1500,
+          283.3
+        ],
+        [
+          2100,
+          420.0
+        ],
+        [
+          2200,
+          420
+        ],
+        [
+          3000,
+          420
+        ],
+        [
+          5350,
+          420
+        ],
+        [
+          5375,
+          421.1
+        ],
+        [
+          5400,
+          422.3
+        ],
+        [
+          6700,
+          330.8
+        ],
+        [
+          7000,
+          251.4
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.08,
+        "rasp": 0.62
+      }
+    },
+    {
+      "id": "eng_19tdi_pd160",
+      "code": "BPX-PD160",
+      "name": "1.9L TDI bomba-injetor (PD160)",
+      "layout": "I4",
+      "displacement_l": 1.9,
+      "weight_kg": 158,
+      "idle_rpm": 850,
+      "redline_rpm": 4750,
+      "max_rpm": 5050,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 1.4,
+      "peak_torque_nm": 330,
+      "peak_hp": 160,
+      "thermal_capacity": 1.3,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 9800,
+      "torque_curve": [
+        [
+          850,
+          165.0
+        ],
+        [
+          1500,
+          238.0
+        ],
+        [
+          1900,
+          330.0
+        ],
+        [
+          2200,
+          330
+        ],
+        [
+          2600,
+          330
+        ],
+        [
+          3000,
+          322.3
+        ],
+        [
+          3175,
+          318.3
+        ],
+        [
+          3750,
+          304.1
+        ],
+        [
+          4750,
+          231.1
+        ],
+        [
+          5050,
+          175.6
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.1,
+        "rasp": 0.3
+      },
+      "fuel": "diesel"
+    },
+    {
+      "id": "eng_tu3s",
+      "code": "TU3J2S",
+      "name": "1.4L 8v (TU3)",
+      "layout": "I4",
+      "displacement_l": 1.4,
+      "weight_kg": 96,
+      "idle_rpm": 900,
+      "redline_rpm": 6800,
+      "max_rpm": 7100,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 120,
+      "peak_hp": 100,
+      "thermal_capacity": 1.23,
+      "max_temp_c": 130.0,
+      "swappable": false,
+      "swap_price": 3600,
+      "torque_curve": [
+        [
+          900,
+          81.6
+        ],
+        [
+          1500,
+          92.3
+        ],
+        [
+          2200,
+          100.7
+        ],
+        [
+          3000,
+          109.0
+        ],
+        [
+          4200,
+          120.0
+        ],
+        [
+          4300,
+          120
+        ],
+        [
+          5450,
+          114.6
+        ],
+        [
+          6600,
+          108.0
+        ],
+        [
+          6800,
+          105.0
+        ],
+        [
+          7100,
+          79.8
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.08,
+        "rasp": 0.62
+      }
+    },
+    {
+      "id": "eng_k20c1",
+      "code": "K20C1",
+      "name": "2.0L VTEC Turbo (K20C1)",
+      "layout": "I4",
+      "displacement_l": 2.0,
+      "weight_kg": 140,
+      "idle_rpm": 800,
+      "redline_rpm": 7000,
+      "max_rpm": 7300,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 1.55,
+      "peak_torque_nm": 400,
+      "peak_hp": 320,
+      "thermal_capacity": 1.31,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 26500,
+      "torque_curve": [
+        [
+          800,
+          200.0
+        ],
+        [
+          1500,
+          244.3
+        ],
+        [
+          2200,
+          343.8
+        ],
+        [
+          2500,
+          400.0
+        ],
+        [
+          3000,
+          400
+        ],
+        [
+          4500,
+          400
+        ],
+        [
+          5500,
+          377.9
+        ],
+        [
+          6500,
+          350.9
+        ],
+        [
+          7000,
+          326.6
+        ],
+        [
+          7300,
+          248.2
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.08,
+        "rasp": 0.62
+      }
+    },
+    {
+      "id": "eng_m5pt",
+      "code": "M5Pt-TROPHY",
+      "name": "1.8L Turbo (M5Pt)",
+      "layout": "I4",
+      "displacement_l": 1.8,
+      "weight_kg": 130,
+      "idle_rpm": 800,
+      "redline_rpm": 6800,
+      "max_rpm": 7100,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 1.45,
+      "peak_torque_nm": 420,
+      "peak_hp": 300,
+      "thermal_capacity": 1.28,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 16800,
+      "torque_curve": [
+        [
+          800,
+          210.0
+        ],
+        [
+          1500,
+          248.5
+        ],
+        [
+          2200,
+          335.0
+        ],
+        [
+          2700,
+          420.0
+        ],
+        [
+          3000,
+          420
+        ],
+        [
+          4800,
+          420
+        ],
+        [
+          5400,
+          391.3
+        ],
+        [
+          6000,
+          356.4
+        ],
+        [
+          6800,
+          313.6
+        ],
+        [
+          7100,
+          238.3
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.08,
+        "rasp": 0.62
+      }
+    },
+    {
+      "id": "eng_triton54sc",
+      "code": "TRITON-5.4SC",
+      "name": "5.4L V8 Supercharged (Triton)",
+      "layout": "V8",
+      "displacement_l": 5.4,
+      "weight_kg": 272,
+      "idle_rpm": 750,
+      "redline_rpm": 5500,
+      "max_rpm": 5800,
+      "stock_aspiration": "SUPERCHARGER",
+      "stock_boost_bar": 0.55,
+      "peak_torque_nm": 610,
+      "peak_hp": 380,
+      "thermal_capacity": 1.75,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 19500,
+      "torque_curve": [
+        [
+          750,
+          305.0
+        ],
+        [
+          1500,
+          344.4
+        ],
+        [
+          2200,
+          425.8
+        ],
+        [
+          3000,
+          560.0
+        ],
+        [
+          3250,
+          610.0
+        ],
+        [
+          3300,
+          610
+        ],
+        [
+          4025,
+          592.0
+        ],
+        [
+          4750,
+          570.2
+        ],
+        [
+          5500,
+          489.1
+        ],
+        [
+          5800,
+          371.7
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.48,
+        "rasp": 0.34
+      }
+    },
+    {
+      "id": "eng_hemi62_707",
+      "code": "HEMI-6.2SC",
+      "name": "6.2L V8 Supercharged (707)",
+      "layout": "V8",
+      "displacement_l": 6.2,
+      "weight_kg": 312,
+      "idle_rpm": 800,
+      "redline_rpm": 6200,
+      "max_rpm": 6500,
+      "stock_aspiration": "SUPERCHARGER",
+      "stock_boost_bar": 0.8,
+      "peak_torque_nm": 875,
+      "peak_hp": 707,
+      "thermal_capacity": 1.86,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 68000,
+      "torque_curve": [
+        [
+          800,
+          437.5
+        ],
+        [
+          1500,
+          460.1
+        ],
+        [
+          2200,
+          510.9
+        ],
+        [
+          3000,
+          595.8
+        ],
+        [
+          4800,
+          875.0
+        ],
+        [
+          4850,
+          875
+        ],
+        [
+          5425,
+          859.1
+        ],
+        [
+          6000,
+          839.8
+        ],
+        [
+          6200,
+          814.6
+        ],
+        [
+          6500,
+          619.1
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.48,
+        "rasp": 0.34
+      }
+    },
+    {
+      "id": "eng_viper83",
+      "code": "VIPER-8.3",
+      "name": "8.3L V10 (Viper 8.3)",
+      "layout": "V10",
+      "displacement_l": 8.3,
+      "weight_kg": 290,
+      "idle_rpm": 800,
+      "redline_rpm": 6000,
+      "max_rpm": 6300,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 712,
+      "peak_hp": 500,
+      "thermal_capacity": 2.13,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 46000,
+      "torque_curve": [
+        [
+          800,
+          484.2
+        ],
+        [
+          1500,
+          553.8
+        ],
+        [
+          2200,
+          601.3
+        ],
+        [
+          3000,
+          648.5
+        ],
+        [
+          4200,
+          712.0
+        ],
+        [
+          4250,
+          712
+        ],
+        [
+          4925,
+          677.9
+        ],
+        [
+          5600,
+          636.3
+        ],
+        [
+          6000,
+          595.4
+        ],
+        [
+          6300,
+          452.5
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 10,
+        "unevenness": 0.14,
+        "rasp": 0.84
+      }
+    },
+    {
+      "id": "eng_s20",
+      "code": "S20",
+      "name": "2.0L 24v 6 em linha (S20)",
+      "layout": "I6",
+      "displacement_l": 2.0,
+      "weight_kg": 199,
+      "idle_rpm": 850,
+      "redline_rpm": 7500,
+      "max_rpm": 7800,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 177,
+      "peak_hp": 160,
+      "thermal_capacity": 1.31,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 22000,
+      "torque_curve": [
+        [
+          850,
+          120.4
+        ],
+        [
+          1500,
+          133.1
+        ],
+        [
+          2200,
+          142.4
+        ],
+        [
+          3000,
+          151.6
+        ],
+        [
+          5600,
+          177.0
+        ],
+        [
+          5650,
+          177
+        ],
+        [
+          6325,
+          170.6
+        ],
+        [
+          7000,
+          162.9
+        ],
+        [
+          7500,
+          152.4
+        ],
+        [
+          7800,
+          115.8
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 6,
+        "unevenness": 0.05,
+        "rasp": 0.74
+      }
+    },
+    {
+      "id": "eng_6g72tt",
+      "code": "6G72TT",
+      "name": "3.0L Twin-Turbo V6 (6G72)",
+      "layout": "V6",
+      "displacement_l": 3.0,
+      "weight_kg": 220,
+      "idle_rpm": 800,
+      "redline_rpm": 7000,
+      "max_rpm": 7300,
+      "stock_aspiration": "TWIN_TURBO",
+      "stock_boost_bar": 0.85,
+      "peak_torque_nm": 427,
+      "peak_hp": 320,
+      "thermal_capacity": 1.44,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 14500,
+      "torque_curve": [
+        [
+          800,
+          213.5
+        ],
+        [
+          1500,
+          260.7
+        ],
+        [
+          2200,
+          367.0
+        ],
+        [
+          2500,
+          427.0
+        ],
+        [
+          3000,
+          427
+        ],
+        [
+          4600,
+          427
+        ],
+        [
+          5300,
+          405.9
+        ],
+        [
+          6000,
+          380.1
+        ],
+        [
+          7000,
+          323.1
+        ],
+        [
+          7300,
+          245.6
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 6,
+        "unevenness": 0.16,
+        "rasp": 0.56
+      }
+    },
+    {
+      "id": "eng_vg30dett",
+      "code": "VG30DETT",
+      "name": "3.0L Twin-Turbo V6 (VG30)",
+      "layout": "V6",
+      "displacement_l": 3.0,
+      "weight_kg": 222,
+      "idle_rpm": 800,
+      "redline_rpm": 7000,
+      "max_rpm": 7300,
+      "stock_aspiration": "TWIN_TURBO",
+      "stock_boost_bar": 0.7,
+      "peak_torque_nm": 384,
+      "peak_hp": 300,
+      "thermal_capacity": 1.44,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 16500,
+      "torque_curve": [
+        [
+          800,
+          192.0
+        ],
+        [
+          1500,
+          210.2
+        ],
+        [
+          2200,
+          251.1
+        ],
+        [
+          3000,
+          319.4
+        ],
+        [
+          3600,
+          384.0
+        ],
+        [
+          4400,
+          384
+        ],
+        [
+          5400,
+          361.5
+        ],
+        [
+          6400,
+          334.1
+        ],
+        [
+          7000,
+          305.9
+        ],
+        [
+          7300,
+          232.5
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 6,
+        "unevenness": 0.16,
+        "rasp": 0.58
+      }
+    },
+    {
+      "id": "eng_hemi62_170",
+      "code": "HEMI-DEMON-170",
+      "name": "6.2L V8 Supercharged (Demon 170)",
+      "layout": "V8",
+      "displacement_l": 6.2,
+      "weight_kg": 318,
+      "idle_rpm": 850,
+      "redline_rpm": 6700,
+      "max_rpm": 7000,
+      "stock_aspiration": "SUPERCHARGER",
+      "stock_boost_bar": 1.47,
+      "peak_torque_nm": 1281,
+      "peak_hp": 1025,
+      "thermal_capacity": 1.86,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 148000,
+      "torque_curve": [
+        [
+          850,
+          640.5
+        ],
+        [
+          1500,
+          679.9
+        ],
+        [
+          2200,
+          777.1
+        ],
+        [
+          3000,
+          941.9
+        ],
+        [
+          4200,
+          1281.0
+        ],
+        [
+          4250,
+          1281
+        ],
+        [
+          5375,
+          1210.2
+        ],
+        [
+          6500,
+          1123.9
+        ],
+        [
+          6700,
+          1092.8
+        ],
+        [
+          7000,
+          830.5
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 8,
+        "unevenness": 0.48,
+        "rasp": 0.34
+      }
+    },
+    {
+      "id": "eng_14tjet",
+      "code": "312A-TJET",
+      "name": "1.4L Turbo (T-Jet)",
+      "layout": "I4",
+      "displacement_l": 1.4,
+      "weight_kg": 112,
+      "idle_rpm": 800,
+      "redline_rpm": 6500,
+      "max_rpm": 6800,
+      "stock_aspiration": "TURBO",
+      "stock_boost_bar": 1.35,
+      "peak_torque_nm": 250,
+      "peak_hp": 180,
+      "thermal_capacity": 1.23,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 7600,
+      "torque_curve": [
+        [
+          800,
+          125.0
+        ],
+        [
+          1500,
+          146.0
+        ],
+        [
+          2200,
+          193.2
+        ],
+        [
+          2800,
+          250.0
+        ],
+        [
+          3000,
+          250
+        ],
+        [
+          4000,
+          250
+        ],
+        [
+          4750,
+          242.5
+        ],
+        [
+          5500,
+          233.2
+        ],
+        [
+          6500,
+          195.1
+        ],
+        [
+          6800,
+          148.3
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 4,
+        "unevenness": 0.08,
+        "rasp": 0.62
+      }
+    },
+    {
+      "id": "eng_rs5_v10",
+      "code": "RS5-V10",
+      "name": "3.5L V10 de Formula (RS5)",
+      "layout": "V10",
+      "displacement_l": 3.5,
+      "weight_kg": 137,
+      "idle_rpm": 2200,
+      "redline_rpm": 12800,
+      "max_rpm": 13200,
+      "stock_aspiration": "NA",
+      "stock_boost_bar": 0.0,
+      "peak_torque_nm": 480,
+      "peak_hp": 800,
+      "thermal_capacity": 1.51,
+      "max_temp_c": 130.0,
+      "swappable": true,
+      "swap_price": 260000,
+      "torque_curve": [
+        [
+          2200,
+          326.4
+        ],
+        [
+          3000,
+          354.8
+        ],
+        [
+          9800,
+          480.0
+        ],
+        [
+          10000,
+          480
+        ],
+        [
+          11200,
+          470.9
+        ],
+        [
+          12400,
+          459.8
+        ],
+        [
+          12800,
+          446.5
+        ],
+        [
+          13200,
+          339.3
+        ]
+      ],
+      "sound_profile": {
+        "cylinders": 10,
+        "unevenness": 0.14,
+        "rasp": 0.95
+      }
     }
   ]
 }
