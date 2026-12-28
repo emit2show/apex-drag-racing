@@ -129,7 +129,7 @@ else()
 endif()
 
 if(WIN32)
-    target_link_libraries(drag_racing PRIVATE winmm gdi32 opengl32)
+    target_link_libraries(drag_racing PRIVATE winmm gdi32 opengl32 ws2_32)
     if(MINGW)
         # Bundle MinGW runtime statically so drag_racing.exe runs standalone on Windows
         target_link_options(drag_racing PRIVATE -static -static-libgcc -static-libstdc++)

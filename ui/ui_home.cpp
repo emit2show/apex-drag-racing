@@ -335,7 +335,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 if (stock.from == 0 || car.price < stock.from) stock.from = car.price;
             }
         }
-        add(Middle(), "CONCESSIONÁRIO", TextFormat("%zu carros, e podes testar todos antes de comprar", db.Cars().size()), TileIcon::NONE, tile::kSteel, MenuAction::DEALER, true);
+        add(Middle(), "CONCESSIONÁRIO", TextFormat("%zu carros, e podes testar todos antes de comprar", db.BaseCars()), TileIcon::NONE, tile::kSteel, MenuAction::DEALER, true);
         add(LeftTile(0), "PARA A TUA\nCARREIRA", tier.class_name.empty() ? std::string("A carreira sem limite aceita qualquer carro") : "Os carros da classe " + tier.class_name + ", a que o teu tier pede", TileIcon::FLAG, tile::kRed, MenuAction::DEALER_CAREER);
         add(LeftTile(1), "VENDER", save.garage.size() == 1 ? std::string("Tens um carro na garagem") : TextFormat("Tens %zu carros na garagem", save.garage.size()), TileIcon::TAG, tile::kCoal, MenuAction::SELL);
         static constexpr const char* const kClasses[6] = {"CLASSE D", "CLASSE C", "CLASSE B", "CLASSE A", "CLASSE S1", "CLASSE S2"};

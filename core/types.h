@@ -871,6 +871,7 @@ struct WorkshopCar {
 struct PlayerSaveData {
     bool choosing_starter = false;  // new game: the first car has not been picked yet
     int64_t money = 2500;
+    int64_t played_at = 0;          // when the last race started, in seconds since 1970
     int active_car_uid = 1;
     int next_uid = 2;
     std::map<std::string, int> career_tier;  // career id -> highest open tier
