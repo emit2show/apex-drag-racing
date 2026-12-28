@@ -1,3 +1,7 @@
+**Novo na V0.9.5**
+
+- No telemóvel, os botões de ligar, acelerar e desligar o motor subiram para junto do carro. No fundo do ecrã alguns telemóveis tomavam o toque por um gesto e saíam do jogo
+
 **Novo na V0.9.4**
 
 - As outras 9 pistas também foram feitas de novo, em 3D e com profundidade: Nevada, Miami, Dubai, Alpes, Londres, Rio, Santorini, Detroit e Texas. Porto, Tóquio e Monte Fuji levaram retoques
