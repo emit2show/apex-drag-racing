@@ -13,7 +13,7 @@ namespace drag {
 // directly on the car. Layers can be reordered, copied and removed.
 class VinylEditor {
 public:
-    static constexpr int kMaxLayers = 40;
+    static constexpr int kMaxLayers = 100;
     static constexpr size_t kMaxOwn = 20;  // paint jobs the player can keep
 
     void Reset();

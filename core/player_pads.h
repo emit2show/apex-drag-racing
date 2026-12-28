@@ -29,17 +29,13 @@ public:
     int Read();                   // how many there are, up to two
     const PadReading& Pad(int i) const { return pads_[static_cast<size_t>(i)]; }
 
-    // The page of the console that says who holds what, where a pair of Joy-Con can be split in two
-    static constexpr bool CanPair() {
-#ifdef __SWITCH__
-        return true;
-#else
-        return false;
-#endif
-    }
-    static bool Pair();
-    // Two halves of the same pair become one gamepad again
-    static void Join();
+    // What can be done with the Joy-Con of the Switch: a pair is one controller, or one for each player
+    enum class Pairing : int { NONE, WHOLE, HALVES, ON_CONSOLE };
+    static Pairing Now();
+    static bool Split();
+    static bool Join();
+    // The controllers go back to how they are for a single player
+    static void Leave();
 
 private:
     std::array<PadReading, kPlayers> pads_{};

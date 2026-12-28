@@ -9,6 +9,15 @@
 #include <algorithm>
 #include <cmath>
 
+#ifdef __SWITCH__
+// SDL opens the page of controllers of the console, over the game, whenever a controller joins or changes: with a second
+// one the console froze. The linker (--wrap in the Makefile) sends its calls here instead, and nothing opens
+extern "C" {
+Result __wrap_hidLaShowControllerSupport(HidLaControllerSupportResultInfo*, const HidLaControllerSupportArg*) { return 0; }
+Result __wrap_hidLaShowControllerSupportForSystem(HidLaControllerSupportResultInfo*, const HidLaControllerSupportArg*, bool) { return 0; }
+}
+#endif
+
 namespace drag {
 
 bool PadReading::Anything() const {
@@ -86,7 +95,6 @@ int PlayerPads::Read() {
     static bool ready = false;
     if (!ready) {
         ready = true;
-        padConfigureInput(8, HidNpadStyleSet_NpadStandard);
         for (int i = 0; i < 9; ++i) padInitializeWithMask(&states[i], 1ull << kIds[i]);
     }
     int found = 0;
@@ -99,25 +107,54 @@ int PlayerPads::Read() {
     return found;
 }
 
-bool PlayerPads::Pair() {
-    hidSetNpadJoyHoldType(HidNpadJoyHoldType_Horizontal);
-    HidLaControllerSupportArg arg;
-    hidLaCreateControllerSupportArg(&arg);
-    arg.hdr.player_count_min = 2;
-    arg.hdr.player_count_max = 2;
-    arg.hdr.enable_take_over_connection = 1;
-    arg.hdr.enable_left_justify = 1;
-    arg.hdr.enable_permit_joy_dual = 1;
-    HidLaControllerSupportResultInfo info{};
-    return R_SUCCEEDED(hidLaShowControllerSupport(&info, &arg));
+namespace {
+
+bool g_split = false;  // by this game, so that it can be undone
+
+}  // namespace
+
+PlayerPads::Pairing PlayerPads::Now() {
+    bool left = false, right = false;
+    for (int i = 1; i < 9; ++i) {
+        const u32 style = hidGetNpadStyleSet(kIds[i]);
+        if ((style & HidNpadStyleTag_NpadJoyDual) != 0) return Pairing::WHOLE;
+        left = left || (style & HidNpadStyleTag_NpadJoyLeft) != 0;
+        right = right || (style & HidNpadStyleTag_NpadJoyRight) != 0;
+    }
+    if (left && right) return Pairing::HALVES;
+    return (hidGetNpadStyleSet(HidNpadIdType_Handheld) & HidNpadStyleTag_NpadHandheld) != 0 ? Pairing::ON_CONSOLE : Pairing::NONE;
 }
 
-void PlayerPads::Join() {
+bool PlayerPads::Split() {
+    // Both halves change hands inside the game. The page of the console for this is never opened: it froze the game
+    hidSetNpadJoyHoldType(HidNpadJoyHoldType_Horizontal);
+    bool done = false;
+    for (int i = 1; i < 9; ++i) {
+        if ((hidGetNpadStyleSet(kIds[i]) & HidNpadStyleTag_NpadJoyDual) == 0) continue;
+        const bool has_left = (hidGetNpadDeviceType(kIds[i]) & HidDeviceTypeBits_JoyLeft) != 0;
+        done = R_SUCCEEDED(hidSetNpadJoyAssignmentModeSingle(kIds[i], has_left ? HidNpadJoyDeviceType_Left : HidNpadJoyDeviceType_Right)) || done;
+    }
+    g_split = g_split || done;
+    return done;
+}
+
+bool PlayerPads::Join() {
+    int left = 0, right = 0;
+    for (int i = 8; i > 0; --i) {
+        const u32 style = hidGetNpadStyleSet(kIds[i]);
+        if ((style & HidNpadStyleTag_NpadJoyLeft) != 0) left = i;
+        if ((style & HidNpadStyleTag_NpadJoyRight) != 0) right = i;
+    }
+    if (left == 0 || right == 0) return false;
+    hidSetNpadJoyAssignmentModeDual(kIds[left]);
+    hidSetNpadJoyAssignmentModeDual(kIds[right]);
+    g_split = false;
+    return R_SUCCEEDED(hidMergeSingleJoyAsDualJoy(kIds[std::min(left, right)], kIds[std::max(left, right)]));
+}
+
+void PlayerPads::Leave() {
     for (int i = 0; i < kPlayers; ++i) Haptics::Of(i).SetMotors(-1, 0);
-    const u32 first = hidGetNpadStyleSet(HidNpadIdType_No1);
-    const u32 second = hidGetNpadStyleSet(HidNpadIdType_No2);
-    const auto halves = [](u32 one, u32 other) { return (one & HidNpadStyleTag_NpadJoyLeft) != 0 && (other & HidNpadStyleTag_NpadJoyRight) != 0; };
-    if (halves(first, second) || halves(second, first)) hidMergeSingleJoyAsDualJoy(HidNpadIdType_No1, HidNpadIdType_No2);
+    if (g_split) Join();
 }
 
 #else
@@ -157,9 +194,13 @@ int PlayerPads::Read() {
     return found;
 }
 
-bool PlayerPads::Pair() { return false; }
+PlayerPads::Pairing PlayerPads::Now() { return Pairing::NONE; }
 
-void PlayerPads::Join() {}
+bool PlayerPads::Split() { return false; }
+
+bool PlayerPads::Join() { return false; }
+
+void PlayerPads::Leave() {}
 
 #endif
 

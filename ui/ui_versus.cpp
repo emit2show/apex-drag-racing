@@ -124,7 +124,7 @@ void UiScreens::OpenVersus(const GameDatabase& db, const PlayerSaveData& save) {
 void UiScreens::LeaveVersus() {
     versus_racing_ = false;
     race_paused_ = false;
-    PlayerPads::Join();
+    PlayerPads::Leave();
     screen_ = AppScreen::GARAGE_HUB;
 }
 
@@ -205,18 +205,24 @@ void UiScreens::HandleVersus(GameDatabase& db, PlayerSaveData& save, SaveManager
         ++versus_day_;
         audio.TriggerUiClick();
     }
-    const float half = PlayerPads::CanPair() ? 302.0f : 612.0f;
+#ifdef __SWITCH__
+    constexpr bool kJoyCon = true;
+#else
+    constexpr bool kJoyCon = false;
+#endif
+    const PlayerPads::Pairing pairing = PlayerPads::Now();
+    const float half = kJoyCon ? 302.0f : 612.0f;
     if (DrawInteractiveButton(Rectangle{20.0f, 588.0f, half, 64.0f}, "Trocar os comandos entre os dois", versus_swapped_, tile::kSteel)) {
         versus_swapped_ = !versus_swapped_;
         audio.TriggerUiClick();
     }
-    const bool pair = PlayerPads::CanPair() && DrawInteractiveButton(Rectangle{330.0f, 588.0f, 302.0f, 64.0f}, "Ligar ou separar comandos", false, tile::kSteel);
+    const bool pair = kJoyCon && DrawInteractiveButton(Rectangle{330.0f, 588.0f, 302.0f, 64.0f}, pairing == PlayerPads::Pairing::HALVES ? "Juntar os dois Joy-Con" : "Separar os dois Joy-Con", false, tile::kSteel);
     const bool go = DrawInteractiveButton(Rectangle{648.0f, 588.0f, 612.0f, 64.0f}, pad ? "[+] ARRANCAR" : "ARRANCAR", true, Color{38, 155, 85, 255});
     g_pad_menu.End();
 
     const char* const tip = in.pads >= 2 ? "Quem tem o outro comando escolhe o seu carro com esquerda e direita. Aqui não se ganha nem se perde dinheiro."
 #if defined(__SWITCH__)
-                                         : "Com um par de Joy-Con, dá um a cada um: em Ligar ou separar comandos, prime SL e SR em cada um. Na consola portátil, também se joga pelo ecrã.";
+                                         : "Com um par de Joy-Con, carrega em Separar e dá um a cada jogador. Outros comandos: basta ligá-los. Também se joga pelo ecrã.";
 #elif defined(__ANDROID__)
                                          : "Cada um conduz na sua metade do ecrã. Se ligares comandos por Bluetooth, ficam com eles por ordem.";
 #else
@@ -225,7 +231,19 @@ void UiScreens::HandleVersus(GameDatabase& db, PlayerSaveData& save, SaveManager
     DrawTextCentered(tip, static_cast<float>(sw) * 0.5f, 676.0f, 17, static_cast<float>(sw) - 60.0f, kSoft);
 
     if (pair) {
-        if (!PlayerPads::Pair()) ShowToast("A consola não abriu a página dos comandos. Usa a do menu HOME.", Color{255, 190, 90, 255});
+        const Color warn{255, 190, 90, 255};
+        audio.TriggerUiClick();
+        if (pairing == PlayerPads::Pairing::HALVES) {
+            if (PlayerPads::Join()) ShowToast("Os dois Joy-Con são outra vez um só comando.");
+        } else if (pairing == PlayerPads::Pairing::ON_CONSOLE) {
+            ShowToast("Primeiro tira os Joy-Con dos lados da consola.", warn);
+        } else if (pairing == PlayerPads::Pairing::NONE) {
+            ShowToast("Não encontrei nenhum par de Joy-Con.", warn);
+        } else if (PlayerPads::Split()) {
+            ShowToast("Separados: um Joy-Con para cada um, deitados.");
+        } else {
+            ShowToast("Não consegui separar os Joy-Con.", warn);
+        }
     } else if (go || in.plus_pressed) {
         StartVersus(db, save, race_session, particles);
         audio.TriggerBackfire(0.6f);
