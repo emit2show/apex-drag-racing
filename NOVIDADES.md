@@ -1,3 +1,7 @@
+**Novo na V0.9.7**
+
+- No lobby das corridas online podes ir à garagem escolher outro carro, à mecânica montar peças ou à afinação, sem perder a ligação. Ao voltar atrás estás outra vez no lobby, e o jogo avisa-te se o outro já estiver pronto
+
 **Novo na V0.9.6**
 
 - Corrigido na Switch: o jogo abria e fechava logo, da V0.9.3 à V0.9.5. Quem tiver uma dessas versões tem de copiar o drag_racing.nro novo por cima do antigo. A gravação não se perde

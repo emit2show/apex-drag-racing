@@ -84,17 +84,46 @@ void UiScreens::OpenOnline(const PlayerSaveData& save) {
     online_typed_.clear();
     online_score_ = {};
     online_racing_ = online_menu_ = false;
+    online_away_ = false;
+    FindOnlineCar(save);
+    screen_ = AppScreen::ONLINE;
+}
+
+void UiScreens::FindOnlineCar(const PlayerSaveData& save) {
     online_index_ = 0;
     for (size_t i = 0; i < save.garage.size(); ++i) {
         if (save.garage[i].uid == save.active_car_uid) online_index_ = static_cast<int>(i);
     }
-    screen_ = AppScreen::ONLINE;
+}
+
+// Out of the lobby for a moment, with the line open: another car, other parts or another setup
+void UiScreens::PrepareOnlineCar(MenuAction where, const PlayerSaveData& save) {
+    net_.SetReady(false);
+    online_away_ = true;
+    online_told_ = net_.OtherReady();
+    parent_ = AppScreen::GARAGE_HUB;
+    header_back_clicked_ = false;
+    if (where == MenuAction::MY_CARS) {
+        garage_cursor_ = online_index_;
+        garage_class_.clear();
+        screen_ = AppScreen::MY_CARS;
+    } else if (where == MenuAction::TUNING) {
+        tune_tab_ = 0;
+        tune_row_idx_ = 0;
+        screen_ = AppScreen::TUNING_MENU;
+    } else {
+        OpenShop(save.garage[static_cast<size_t>(online_index_)], -1, -1, AppScreen::GARAGE_HUB);
+    }
 }
 
 // ---- What the connection brings, whatever the page ---------------------------------------------------------------------
 
 void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, float dt) {
     around_.Update(db.OnlineServer(), screen_ == AppScreen::ONLINE && online_page_ == OnlinePage::HOME);
+    if (online_away_ && (screen_ == AppScreen::GARAGE_HUB || screen_ == AppScreen::UPGRADES_HUB || screen_ == AppScreen::ONLINE)) {
+        online_away_ = false;
+        screen_ = AppScreen::ONLINE;
+    }
     if (net_.Now() == NetRace::Phase::IDLE) return;
     const bool alone_before = net_.Now() == NetRace::Phase::FAILED;
     const bool talking = net_.Now() == NetRace::Phase::LOBBY;
@@ -104,6 +133,8 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
         if (racing && !alone_before) {
             race_session.RivalIsGone();
             ShowToast(net_.Problem() + (race_session.Phase() == RacePhase::FINISHED ? "" : " Podes acabar a corrida."), Color{255, 190, 90, 255});
+        } else if (online_away_ && !alone_before) {
+            ShowToast(net_.Problem(), Color{255, 190, 90, 255});
         }
         return;
     }
@@ -124,8 +155,10 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
         online_seen_car_ = net_.OtherCarNumber();
         online_theirs_ok_ = SaveManager::ReadCarText(db, net_.OtherCar(), online_theirs_);
     }
+    if (online_away_ && net_.OtherReady() && !online_told_) ShowToast(online_name_ + " está pronto. Volta atrás quando acabares.", Color{104, 240, 140, 255});
+    online_told_ = net_.OtherReady();
     if (!save.garage.empty()) {
-        online_index_ = std::clamp(online_index_, 0, static_cast<int>(save.garage.size()) - 1);
+        if (!racing) FindOnlineCar(save);
         if (!racing) net_.ShowCar(SaveManager::CarText(save.garage[static_cast<size_t>(online_index_)]));
     }
     // Both ready: a moment to see it, and off they go
@@ -235,7 +268,7 @@ void UiScreens::HandleOnline(GameDatabase& db, PlayerSaveData& save, SaveManager
     if (host || closed) {
         NetRace::Card card;
         if (!save.garage.empty()) {
-            online_index_ = std::clamp(online_index_, 0, static_cast<int>(save.garage.size()) - 1);
+            FindOnlineCar(save);
             const OwnedCar& mine = save.garage[static_cast<size_t>(online_index_)];
             const CarDef* const def = db.FindCar(mine.car_id);
             const int index = IndexOf(db, mine);
@@ -375,7 +408,6 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
         DrawTextCentered("Ainda não tens nenhum carro.", mid, static_cast<float>(sh) * 0.45f, 26, 800.0f, RAYWHITE);
         return;
     }
-    const int count = static_cast<int>(save.garage.size());
     const OwnedCar& mine = save.garage[static_cast<size_t>(online_index_)];
     const NetRace::Rules& chosen = net_.Chosen();
     const RaceConditions day = db.RollConditions(chosen.day);
@@ -438,21 +470,21 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
 
     // ---- The car of each one, and the race, that is chosen by whoever opened it ----
     g_pad_menu.Begin(in, 95, 0);
-    int turn = 0;
-    if (DrawInteractiveButton(Rectangle{20.0f, 593.0f, 70.0f, 42.0f}, "<", false)) turn = -1;
-    DrawPanel(Rectangle{94.0f, 593.0f, 232.0f, 42.0f});
-    DrawTextCentered(TextFormat("O teu carro (%d de %d)", online_index_ + 1, count), 210.0f, 605.0f, 18, 220.0f, RAYWHITE);
-    if (DrawInteractiveButton(Rectangle{330.0f, 593.0f, 70.0f, 42.0f}, ">", false)) turn = 1;
+    MenuAction prepare = MenuAction::NONE;
+    const bool pad = in.using_gamepad;
+    if (DrawInteractiveButton(Rectangle{20.0f, 593.0f, 160.0f, 42.0f}, pad ? "[Y] Garagem" : "Garagem", false, Color{44, 118, 226, 255}) || in.y_pressed) prepare = MenuAction::MY_CARS;
+    if (DrawInteractiveButton(Rectangle{186.0f, 593.0f, 160.0f, 42.0f}, pad ? "[X] Mecânica" : "Mecânica", false, Color{196, 44, 52, 255}) || in.x_pressed) prepare = MenuAction::MECH;
+    if (DrawInteractiveButton(Rectangle{352.0f, 593.0f, 160.0f, 42.0f}, pad ? "[-] Afinação" : "Afinação", false, Color{38, 155, 85, 255}) || in.minus_pressed) prepare = MenuAction::TUNING;
     static constexpr const char* kLengths[3] = {"1/4 de milha", "1/2 milha", "1 milha"};
     if (net_.Hosting()) {
         bool changed = false;
         for (int d = 0; d < 3; ++d) {
-            if (DrawInteractiveButton(Rectangle{420.0f + 172.0f * static_cast<float>(d), 593.0f, 168.0f, 42.0f}, kLengths[d], versus_distance_ == d, Color{38, 138, 235, 255}) && versus_distance_ != d) {
+            if (DrawInteractiveButton(Rectangle{532.0f + 144.0f * static_cast<float>(d), 593.0f, 138.0f, 42.0f}, kLengths[d], versus_distance_ == d, Color{38, 138, 235, 255}) && versus_distance_ != d) {
                 versus_distance_ = d;
                 changed = true;
             }
         }
-        if (DrawInteractiveButton(Rectangle{954.0f, 593.0f, 306.0f, 42.0f}, "Mudar de pista", false, tile::kSteel)) {
+        if (DrawInteractiveButton(Rectangle{970.0f, 593.0f, 290.0f, 42.0f}, "Mudar de pista", false, tile::kSteel)) {
             ++versus_day_;
             changed = true;
         }
@@ -463,8 +495,8 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
             audio.TriggerUiClick();
         }
     } else {
-        DrawPanel(Rectangle{420.0f, 593.0f, 840.0f, 42.0f});
-        DrawTextCentered(online_name_ + " escolheu esta pista e " + kLengths[chosen.distance], 840.0f, 605.0f, 19, 800.0f, RAYWHITE);
+        DrawPanel(Rectangle{532.0f, 593.0f, 728.0f, 42.0f});
+        DrawTextCentered(online_name_ + " escolheu esta pista e " + kLengths[chosen.distance], 896.0f, 605.0f, 19, 700.0f, RAYWHITE);
     }
     const std::string big = net_.Ready() ? (net_.OtherReady() ? std::string("PARA A PISTA!") : "PRONTO! À espera de " + online_name_ + Dots()) : std::string(in.using_gamepad ? "[+] ESTOU PRONTO" : "ESTOU PRONTO");
     const bool press = DrawInteractiveButton(Rectangle{20.0f, 641.0f, 1240.0f, 50.0f}, big.c_str(), true, net_.Ready() ? Color{36, 150, 88, 255} : Color{214, 120, 20, 255}) || in.plus_pressed;
@@ -474,9 +506,8 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
     if (press && online_theirs_ok_ && !(net_.Ready() && net_.OtherReady())) {
         net_.SetReady(!net_.Ready());
         audio.TriggerUiClick();
-    } else if (turn != 0 && count > 1) {
-        online_index_ = (online_index_ + turn + count) % count;
-        if (net_.Ready()) net_.SetReady(false);
+    } else if (prepare != MenuAction::NONE && !(net_.Ready() && net_.OtherReady())) {
+        PrepareOnlineCar(prepare, save);
         audio.TriggerUiClick();
     }
 }
