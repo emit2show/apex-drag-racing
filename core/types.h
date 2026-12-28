@@ -108,6 +108,7 @@ struct SoundProfile {
     float rasp = 0.5f;
     EngineLayout layout = EngineLayout::INLINE;
     float displacement_l = 2.0f;
+    bool diesel = false;
     uint32_t seed = 1;        // small fixed differences, so that no two engines sound the same
 };
 
@@ -134,6 +135,9 @@ struct EngineDef {
     // share of the torque the mild one has lost by then
     float vtec_rpm = 0.0f;
     float vtec_step = 0.0f;
+    // Burns when it is injected: no spark, no knock, short revs, and black smoke when there is more fuel than air
+    bool diesel = false;
+    float smoke = 0.0f;          // 0..1, how much it smokes as it left the factory
     SoundProfile sound;
 };
 
@@ -185,6 +189,7 @@ struct FuelDef {
     float heat = 1.0f;
     int run_price = 0;              // what one run costs
     int min_ecu = 0;                // stage of the ECU it needs
+    bool diesel = false;            // for engines of that kind only
 };
 
 struct ForcedInductionDef {
@@ -348,6 +353,8 @@ private:
 struct CarDef {
     int number = 1;
     std::string id;
+    std::string version_of;  // the same model with another engine: the id of the car that lends it the body, the wheels and the kits
+    const std::string& ArtId() const { return version_of.empty() ? id : version_of; }
     std::string name;
     std::string category;
     std::string drivetrain;  // FWD, RWD, AWD
@@ -364,6 +371,35 @@ struct CarDef {
     ChassisDef chassis;
 };
 
+// How far each corner of a vinyl is from where a rectangle would have it, as a share of its width and height
+struct VinylCorners {
+    enum : int { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, COUNT };
+    std::array<float, COUNT> dx{};  // to the right
+    std::array<float, COUNT> dy{};  // down
+
+    bool Square() const {
+        for (size_t i = 0; i < dx.size(); ++i) {
+            if (dx[i] != 0.0f || dy[i] != 0.0f) return false;
+        }
+        return true;
+    }
+    // Where the corner is, with the middle of the vinyl at 0 and its sides at -0.5 and 0.5
+    float X(int corner) const { return ((corner == TOP_LEFT || corner == BOTTOM_LEFT) ? -0.5f : 0.5f) + dx[static_cast<size_t>(corner)]; }
+    float Y(int corner) const { return (corner <= TOP_RIGHT ? -0.5f : 0.5f) + dy[static_cast<size_t>(corner)]; }
+    // The same seen in a mirror
+    VinylCorners Mirrored() const {
+        return VinylCorners{{-dx[TOP_RIGHT], -dx[TOP_LEFT], -dx[BOTTOM_LEFT], -dx[BOTTOM_RIGHT]}, {dy[TOP_RIGHT], dy[TOP_LEFT], dy[BOTTOM_LEFT], dy[BOTTOM_RIGHT]}};
+    }
+    // A corner may meet another one, making a triangle, but the shape never folds over itself
+    bool Convex() const {
+        for (int i = 0; i < COUNT; ++i) {
+            const int b = (i + 1) % COUNT, c = (i + 2) % COUNT;
+            if ((X(b) - X(i)) * (Y(c) - Y(b)) - (Y(b) - Y(i)) * (X(c) - X(b)) < -1e-4f) return false;
+        }
+        return true;
+    }
+};
+
 struct VinylLayer {
     static constexpr int kMaxGroups = 9;
     static constexpr int kMaxCuts = 8;  // layers that may rub out the same group
@@ -374,6 +410,7 @@ struct VinylLayer {
     float scale_x = 0.35f;      // size, as a share of the body length and height
     float scale_y = 0.16f;
     float rotation_deg = 0.0f;
+    VinylCorners corners;
     bool mirrored = false;
     int group = 0;              // layers with the same number are handled together; 0 = none
     bool erase = false;         // rubs out the layers under it
@@ -407,6 +444,7 @@ struct VinylCatalog {
     int cell = 160;
     int columns = 12;
     int margin = 9;             // empty pixels around each shape
+    bool has_custom = false;    // the shapes of the player (tools/VinisCustomizados.cs) come in a second picture, below the first
     std::vector<std::pair<std::string, std::string>> categories;  // id, name
     std::vector<VinylShapeDef> shapes;
 
@@ -901,6 +939,8 @@ struct ComputedCarStats {
     float diff_gain = 0.0f;             // grip won by tying the driven wheels together
     float boost_heat_mult = 1.0f;
     float airflow_mult = 1.0f;
+    bool diesel = false;
+    float smoke = 0.0f;                 // 0..1 how much more fuel than air this Diesel can be given
     float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust
     float drag_mult = 1.0f;
     float spool_mult = 1.0f;

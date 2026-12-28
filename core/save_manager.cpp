@@ -40,6 +40,10 @@ nlohmann::json VinylsToJson(const std::vector<VinylLayer>& layers) {
         jv["scale_y"] = vl.scale_y;
         jv["rotation_deg"] = vl.rotation_deg;
         jv["color"] = ColorToJson(vl.color);
+        if (!vl.corners.Square()) {
+            jv["corners_x"] = vl.corners.dx;
+            jv["corners_y"] = vl.corners.dy;
+        }
         out.push_back(jv);
     }
     return out;
@@ -67,6 +71,14 @@ std::vector<VinylLayer> JsonToVinyls(const nlohmann::json& list) {
         vl.scale_y = jv.value("scale_y", 0.16f);
         vl.rotation_deg = jv.value("rotation_deg", 0.0f);
         if (jv.contains("color")) vl.color = JsonToColor(jv["color"], vl.color);
+        if (jv.contains("corners_x") && jv.contains("corners_y")) {
+            VinylCorners c;
+            for (size_t i = 0; i < c.dx.size() && i < jv["corners_x"].size() && i < jv["corners_y"].size(); ++i) {
+                c.dx[i] = jv["corners_x"][i].get<float>();
+                c.dy[i] = jv["corners_y"][i].get<float>();
+            }
+            if (c.Convex()) vl.corners = c;
+        }
         out.push_back(vl);
     }
     return out;

@@ -11,7 +11,7 @@ void UnloadVinylArt();
 bool HasVinylAtlas();
 
 // Raw quad centred on the origin of the current matrix; the caller's shader turns the distance field into an edge
-void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color);
+void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners = VinylCorners{});
 
 // Where the shape lives in the atlas (0..1) and how much larger than the shape its cell is
 struct VinylCell {
@@ -21,10 +21,10 @@ struct VinylCell {
 VinylCell FindVinylCell(const std::string& shape);
 
 // The same with its own shader, for flat drawing
-void DrawVinylFlat(const std::string& shape, float width, float height, bool mirrored, Color color);
+void DrawVinylFlat(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners = VinylCorners{});
 
 // Flat picture for menus, fitted inside a box with the proportions the shape has on a car
-void DrawVinylIcon(const std::string& shape, Rectangle box, Color color);
+void DrawVinylIcon(const std::string& shape, Rectangle box, Color color, const VinylCorners& corners = VinylCorners{});
 
 // Shared by every shader that reads the atlas: coverage from the distance field, using screen derivatives when available
 extern const char* const kVinylEdgeGlsl;

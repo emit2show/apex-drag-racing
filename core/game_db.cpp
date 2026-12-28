@@ -192,6 +192,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 e.swap_price = je.at("swap_price").get<int>();
                 e.vtec_rpm = je.value("vtec_rpm", 0.0f);
                 e.vtec_step = je.value("vtec_step", 0.0f);
+                e.diesel = je.value("fuel", "") == "diesel";
+                e.smoke = je.value("smoke", 0.0f);
 
                 for (const auto& pt : je.at("torque_curve")) {
                     e.torque_curve.emplace_back(pt[0].get<float>(), pt[1].get<float>());
@@ -201,6 +203,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 e.sound.unevenness = js.at("unevenness").get<float>();
                 e.sound.rasp = js.at("rasp").get<float>();
                 e.sound.displacement_l = e.displacement_l;
+                e.sound.diesel = e.diesel;
                 e.sound.seed = 2166136261u;
                 for (char ch : e.id) e.sound.seed = (e.sound.seed ^ static_cast<unsigned char>(ch)) * 16777619u;
                 if (e.layout == "BOXER4") e.sound.layout = EngineLayout::BOXER4;
@@ -362,7 +365,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             for (const auto& jf : j.at("fuels")) {
                 fuels_.push_back(FuelDef{jf.at("id").get<std::string>(), jf.at("name").get<std::string>(), jf.at("description").get<std::string>(),
                                          jf.at("octane").get<float>(), jf.at("power").get<float>(), jf.at("heat").get<float>(),
-                                         jf.at("run_price").get<int>(), jf.at("min_ecu").get<int>()});
+                                         jf.at("run_price").get<int>(), jf.at("min_ecu").get<int>(), jf.value("diesel", false)});
             }
             for (const auto& jb : j.at("nitrous_bottles")) bottle_prices_.emplace_back(jb.at("count").get<int>(), jb.at("price").get<int>());
             for (const auto& jn : j.at("nitrous")) {
@@ -417,6 +420,19 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 vinyls_.shapes.push_back(VinylShapeDef{js.at("id").get<std::string>(), js.at("name").get<std::string>(), js.at("category").get<std::string>(),
                                                        js.at("cell").get<int>(), js.at("width_m").get<float>(), js.at("height_m").get<float>()});
             }
+            // The shapes made by the player, only in games compiled with some
+            const std::string error_before = out_error;
+            nlohmann::json jo;
+            if (load_json_doc("vinyls_custom.json", jo)) {
+                const int first = j.at("rows").get<int>() * vinyls_.columns;
+                for (const auto& js : jo.at("shapes")) {
+                    vinyls_.shapes.push_back(VinylShapeDef{js.at("id").get<std::string>(), js.at("name").get<std::string>(), "custom",
+                                                           first + js.at("cell").get<int>(), js.at("width_m").get<float>(), js.at("height_m").get<float>()});
+                }
+                vinyls_.categories.emplace_back("custom", "Customizados");
+                vinyls_.has_custom = true;
+            }
+            out_error = error_before;
             nlohmann::json jl;
             if (!load_json_doc("liveries.json", jl)) return false;
             for (const auto& jp : jl.at("liveries")) {
@@ -476,9 +492,11 @@ bool GameDatabase::LoadAll(std::string& out_error) {
         }
 
         // 3. Load cars.json (at least 60 cars required)
+        nlohmann::json versions;
         {
             nlohmann::json j;
             if (!load_json_doc("cars.json", j)) return false;
+            versions = j.value("versions", nlohmann::json::array());
             for (const auto& jc : j.at("cars")) {
                 CarDef c;
                 c.number = jc.at("number").get<int>();
@@ -638,6 +656,25 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             } else {
                 out_error = wheel_error;
             }
+        }
+        // The same cars with other engines: everything that is not said comes from the car they are a version of
+        base_cars_ = cars_.size();
+        for (const auto& jv : versions) {
+            const CarDef* base = FindCar(jv.at("of").get<std::string>());
+            if (base == nullptr) continue;
+            CarDef c = *base;
+            c.version_of = base->id;
+            c.id = jv.at("id").get<std::string>();
+            c.name = jv.at("name").get<std::string>();
+            c.stock_engine_id = jv.at("engine").get<std::string>();
+            c.price = jv.at("price").get<int>();
+            c.weight_kg = jv.at("weight_kg").get<float>();
+            c.final_drive = jv.at("final_drive").get<float>();
+            c.drivetrain = jv.value("drivetrain", c.drivetrain);
+            c.traction_control = jv.value("traction_control", c.traction_control);
+            c.default_color = ParseRGBArray(jv.at("color"));
+            car_index_[c.id] = cars_.size();
+            cars_.push_back(std::move(c));
         }
     } catch (const std::exception& ex) {
         out_error = std::string("Erro JSON: ") + ex.what();
@@ -881,6 +918,30 @@ OwnedCar GameDatabase::BuildRivalOnDay(const RivalDef& rival, const RaceConditio
     return grip_now(wet) > grip_now(oc) ? wet : oc;
 }
 
+const FuelDef& GameDatabase::FuelOf(const OwnedCar& owned) const {
+    const EngineDef* eng = FindEngine(owned.engine_id);
+    const bool diesel = eng != nullptr && eng->diesel;
+    const FuelDef* chosen = FindFuel(owned.tuning.fuel_id);
+    if (chosen != nullptr && chosen->diesel == diesel) return *chosen;
+    // Rivals ask for the best there is, the others start with the ordinary one
+    const FuelDef* first = nullptr;
+    const FuelDef* last = nullptr;
+    for (const FuelDef& f : fuels_) {
+        if (f.diesel != diesel) continue;
+        if (first == nullptr || f.id == "gas98") first = &f;
+        last = &f;
+    }
+    const FuelDef* const found = chosen != nullptr && chosen->id == "race" ? last : first;
+    return found != nullptr ? *found : fuels_.front();
+}
+
+float GameDatabase::PartTorque(const EngineDef& eng, const MechPartDef& part) {
+    if (!eng.diesel) return part.torque_mult;
+    // A Diesel has no spark plugs and gets little from a hotter cam, but a lot from the map that decides how much is injected
+    const float share = part.category == "ignition" ? 0.0f : (part.category == "camshaft" ? 0.4f : (part.category == "ecu" ? 1.9f : 1.0f));
+    return 1.0f + (part.torque_mult - 1.0f) * share;
+}
+
 float GameDatabase::InterpolateRawTorque(const EngineDef& eng, float rpm) const {
     if (eng.torque_curve.empty()) return 150.0f;
     if (rpm <= eng.torque_curve.front().first) return eng.torque_curve.front().second;
@@ -928,7 +989,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
         if (mp == nullptr) continue;
         weight += mp->weight_delta_kg;
         weight_mult *= mp->weight_mult;
-        rpm_bonus += mp->rpm_bonus;
+        rpm_bonus += PartRevs(*eng, *mp);
         max_temp_bonus += mp->max_temp_bonus_c;
         shift_mult *= mp->shift_time_mult;
         grip_bonus += mp->grip_bonus;
@@ -1011,6 +1072,15 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     st.exhaust_bass = std::clamp(exhaust_bass, 0.0f, 1.0f);
     if (const MechPartDef* ex = FindMechPart(owned.exhaust_id); ex == nullptr || ex->stage == 0) st.crackle *= 0.15f;
     st.crackle = std::clamp(st.crackle, 0.0f, 1.0f);
+    if (eng->diesel) {
+        // Nothing goes off in the exhaust. What gets out is soot: more fuel, a bigger turbo that wakes up later and no filter
+        st.crackle = 0.0f;
+        st.diesel = true;
+        const float cleaner = 0.06f * static_cast<float>(PartStage(owned.intercooler_id)) + 0.05f * static_cast<float>(PartStage(owned.water_id));
+        st.smoke = std::clamp(eng->smoke + 0.17f * static_cast<float>(PartStage(owned.ecu_id)) + 0.05f * static_cast<float>(PartStage(owned.exhaust_id)) + (fi != nullptr && fi->type != "STOCK" ? 0.12f : 0.0f) +
+                                  (0.84f - owned.tuning.lambda) * 4.5f - cleaner, 0.0f, 1.0f);
+        st.engine_inertia *= 1.30f;
+    }
 
     if (fi != nullptr && fi->type != "STOCK") {
         st.max_boost_bar = fi->max_boost_bar;
@@ -1086,8 +1156,8 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
         const MechPartDef* mp = FindMechPart(id);
         if (mp != nullptr) {
             denser += mp->boost_torque;
-            mech_torque_mult *= mp->torque_mult;
-            rpm_bonus += mp->rpm_bonus;
+            mech_torque_mult *= PartTorque(*eng, *mp);
+            rpm_bonus += PartRevs(*eng, *mp);
         }
     }
 
@@ -1114,11 +1184,16 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
 
     // Spark and mixture: each has one best point, and the factory map stays short of it to be safe
     const CarTuning& t = owned.tuning;
-    const float best_lambda = (current_boost_bar > 0.15f) ? 0.82f : 0.88f;
-    const float spark = (1.0f - 0.0014f * (t.ignition_deg - 5.0f) * (t.ignition_deg - 5.0f)) / 0.965f;
-    const float mixture = (1.0f - 7.0f * (t.lambda - best_lambda) * (t.lambda - best_lambda)) / (1.0f - 7.0f * (0.84f - best_lambda) * (0.84f - best_lambda));
-    final_tq *= std::max(0.5f, spark * mixture);
-    if (const FuelDef* fuel = FindFuel(t.fuel_id)) final_tq *= fuel->power;
+    if (eng->diesel) {
+        // Any amount of fuel burns while there is air for it: more of it is more torque, more heat and more smoke
+        final_tq *= (1.0f - 0.0014f * (t.ignition_deg - 5.0f) * (t.ignition_deg - 5.0f)) / 0.965f * (1.0f + (0.84f - t.lambda) * 1.4f);
+    } else {
+        const float best_lambda = (current_boost_bar > 0.15f) ? 0.82f : 0.88f;
+        const float spark = (1.0f - 0.0014f * (t.ignition_deg - 5.0f) * (t.ignition_deg - 5.0f)) / 0.965f;
+        const float mixture = (1.0f - 7.0f * (t.lambda - best_lambda) * (t.lambda - best_lambda)) / (1.0f - 7.0f * (0.84f - best_lambda) * (0.84f - best_lambda));
+        final_tq *= std::max(0.5f, spark * mixture);
+    }
+    final_tq *= FuelOf(owned).power;
     // A turbo makes up for part of the air that is missing
     const bool boosted = current_boost_bar > 0.15f;
     final_tq *= boosted ? 1.0f + (air_density - 1.0f) * 0.55f : air_density;

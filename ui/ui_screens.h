@@ -18,6 +18,7 @@
 #include "vinyl_editor.h"
 #include <array>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -484,6 +485,7 @@ private:
     int dealer_cat_idx_ = 0;
     int dealer_car_idx_ = 0;
     int dealer_class_ = -1;      // -1 = every class
+    std::map<std::string, std::string> dealer_version_;  // which engine is chosen for the models that have several
     std::string heard_car_;      // whose engine is running in the showroom
 
     // Mechanical upgrades state

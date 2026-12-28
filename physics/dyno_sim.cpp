@@ -93,7 +93,7 @@ void DynoSimulator::StepFixed(const GameDatabase& db, float dt) {
         current_rpm_ = stats_.redline_rpm;
         running_ = false;
         completed_ = true;
-        just_backfired_ = true;
+        just_backfired_ = !stats_.diesel;
     }
 }
 

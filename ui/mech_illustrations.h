@@ -396,7 +396,7 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
 
 // Filters of the engine list
 inline constexpr const char* kEngineTypes[9] = {"Todos", "L4", "L5", "L6", "V6", "V8", "V10, V12, W", "Boxer", "Rotativo"};
-inline constexpr const char* kEngineTraits[5] = {"Todos", "VTEC", "Turbo", "Compressor", "Atmosférico"};
+inline constexpr const char* kEngineTraits[6] = {"Todos", "Diesel", "VTEC", "Turbo", "Compressor", "Atmosférico"};
 inline constexpr const char* kEngineOrders[3] = {"preço", "potência", "peso"};
 
 inline int EngineType(const EngineDef& e) {
@@ -413,10 +413,11 @@ inline int EngineType(const EngineDef& e) {
 
 inline bool EngineHasTrait(const EngineDef& e, int trait) {
     switch (trait) {
-        case 1: return e.vtec_rpm > 0.0f;
-        case 2: return e.stock_aspiration.find("TURBO") != std::string::npos;
-        case 3: return e.stock_aspiration == "SUPERCHARGER";
-        case 4: return e.stock_aspiration == "NA";
+        case 1: return e.diesel;
+        case 2: return e.vtec_rpm > 0.0f;
+        case 3: return e.stock_aspiration.find("TURBO") != std::string::npos;
+        case 4: return e.stock_aspiration == "SUPERCHARGER";
+        case 5: return e.stock_aspiration == "NA";
         default: return true;
     }
 }
@@ -433,8 +434,9 @@ inline std::string EngineSummary(const EngineDef& e) {
     const std::string& l = e.layout;
     std::string kind = l == "ROTARY" ? "Rotativo" : l == "BOXER4" ? "Boxer 4" : l == "FLAT6" ? "Boxer 6" : l == "V8_FLAT" ? "V8 plano" : l[0] == 'I' ? "L" + l.substr(1) : l;
     if (e.vtec_rpm > 0.0f) kind += " VTEC";
-    if (EngineHasTrait(e, 2)) kind += " turbo";
-    if (EngineHasTrait(e, 3)) kind += " compressor";
+    if (e.diesel) kind += " Diesel";
+    if (EngineHasTrait(e, 3)) kind += " turbo";
+    if (EngineHasTrait(e, 4)) kind += " compressor";
     return kind + TextFormat("  |  %.1f L  |  %.0f CV  |  %.0f Nm  |  %.0f kg  |  %.0f rpm", e.displacement_l, e.peak_hp, e.peak_torque_nm, e.weight_kg, e.redline_rpm);
 }
 

@@ -64,7 +64,8 @@ TuningLimits TuningLimits::Of(const GameDatabase& db, const OwnedCar& car) {
     l.ignition_deg = ecu >= 2 ? 10.0f : (ecu == 1 ? 4.0f : 0.0f);
     l.mixture = ecu >= 2;
     l.vtec = ecu >= 2 && db.VtecPoint(car) > 0.0f;
-    l.antilag = ecu >= 2 && db.ComputeCarStats(car).has_turbo;
+    const ComputedCarStats st = db.ComputeCarStats(car);
+    l.antilag = ecu >= 2 && st.has_turbo && !st.diesel;
     l.dampers = db.PartStage(car.suspension_id) > 0;
     const int diff = db.PartStage(car.diff_id);
     l.differential = diff > 0 && diff < 3;
@@ -90,6 +91,7 @@ std::string SafeFuel(const GameDatabase& db, const OwnedCar& car, float air_c) {
     const ComputedCarStats st = db.ComputeCarStats(c);
     const float boost = std::min(c.tuning.boost_target_bar, st.max_boost_bar);
     for (const FuelDef& f : db.Fuels()) {
+        if (f.diesel != st.diesel) continue;
         if (db.PartStage(c.ecu_id) < f.min_ecu) continue;
         c.tuning.fuel_id = f.id;
         if (db.KnockExcess(c, boost, c.nos_id != "nos_none", air_c, 100.0f) <= 0.0f) return f.id;
@@ -114,7 +116,7 @@ void AutoTune(const GameDatabase& db, OwnedCar& car, const RaceConditions& condi
         while (t.boost_target_bar > st.max_boost_bar * 0.25f && knocks(0.4f)) t.boost_target_bar -= 0.02f;
     }
     if (lim.mixture) {
-        t.lambda = st.max_boost_bar > 0.01f ? 0.82f : 0.88f;
+        t.lambda = st.diesel ? 0.78f : (st.max_boost_bar > 0.01f ? 0.82f : 0.88f);
         while (t.lambda > 0.80f && knocks(0.4f)) t.lambda -= 0.01f;
     }
     if (lim.ignition_deg > 0.0f) {
@@ -148,7 +150,8 @@ void AutoTune(const GameDatabase& db, OwnedCar& car, const RaceConditions& condi
     for (int i = 0; i < 6 && st.max_boost_bar > 0.01f; ++i) {
         const SimResult r = SimulateRun(db, car, conditions, distance_m, traction_help);
         if (r.et_sec > 0.0f && r.engine_temp_c < st.max_safe_temp_c - 12.0f) break;
-        t.boost_target_bar *= 0.90f;
+        if (st.diesel && lim.mixture && t.lambda < 0.86f) t.lambda += 0.02f;  // less smoke, less heat
+        else t.boost_target_bar *= 0.90f;
     }
 
     // Launch and gearing are measured on the strip
@@ -186,9 +189,11 @@ std::vector<Advice> AdviseCar(const GameDatabase& db, const OwnedCar& car) {
         out.push_back({knock > 3.0f ? Level::DANGER : Level::IMPROVE,
                        Format("Faltam %.0f octanas: o motor vai detonar. Muda de combustível, baixa a pressão do turbo ou atrasa a ignição.", std::ceil(knock))});
     } else if (lim.ignition_deg > 0.0f && knock < -4.0f && t.ignition_deg < std::min(4.0f, lim.ignition_deg)) {
-        out.push_back({Level::IMPROVE, "O combustível ainda tem folga: avança a ignição 1 grau de cada vez, até aos +5, para ganhares cavalos."});
+        out.push_back({Level::IMPROVE, st.diesel ? "Avança a injeção 1 grau de cada vez, até aos +5, para ganhares cavalos." : "O combustível ainda tem folga: avança a ignição 1 grau de cada vez, até aos +5, para ganhares cavalos."});
     }
-    if (lim.mixture && t.lambda > 0.92f) out.push_back({Level::DANGER, "A mistura está demasiado pobre: aquece o motor e aproxima-o da detonação. Baixa o lambda para perto de 0.85."});
+    if (st.diesel && st.smoke > 0.75f) out.push_back({Level::IMPROVE, "Deita muito fumo: há gasóleo a mais para o ar que entra. Um intercooler, mais pressão ou menos gasóleo aproveitam-no melhor e aquecem menos o motor."});
+    if (st.diesel && st.smoke < 0.30f && lim.mixture) out.push_back({Level::IMPROVE, "Quase não deita fumo: aguenta mais gasóleo. Baixa o lambda aos poucos para ganhares binário."});
+    if (!st.diesel && lim.mixture && t.lambda > 0.92f) out.push_back({Level::DANGER, "A mistura está demasiado pobre: aquece o motor e aproxima-o da detonação. Baixa o lambda para perto de 0.85."});
     if (st.max_boost_bar > 0.01f && boost < st.max_boost_bar * 0.55f && knock < -3.0f) out.push_back({Level::IMPROVE, "O turbo está com pouca pressão para o que aguenta. Podes subir."});
 
     // Can the tyres carry what first gear sends them?

@@ -88,6 +88,9 @@ finish_jobs
 echo "[3/5] Dados e ícone..."
 cp "$ROOT_DIR/icon.jpg" "$WORK_DIR/res/drawable/icon.jpg"
 rm -rf "$WORK_DIR/assets/data"
+if [ -n "$EXE" ]; then
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$ROOT_DIR/tools/vinis_customizados.ps1" || echo "AVISO: os vinis customizados não foram preparados"
+fi
 cp -r "$ROOT_DIR/data" "$WORK_DIR/assets/"
 "$BUILD_TOOLS/aapt2$EXE" compile --dir "$WORK_DIR/res" -o "$WORK_DIR/compiled_res/res.zip"
 # Android refuses an update with a lower number than the installed one: V1.2.3 is 10203

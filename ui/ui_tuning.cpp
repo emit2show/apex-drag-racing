@@ -29,6 +29,12 @@ const Tip kTipStall{"Rotação do conversor",
                     "Até onde o motor sobe antes de o carro andar. Turbos grandes pedem um valor alto para encherem na linha. Alto demais, perdes força a escorregar em cada passagem."};
 const Tip kTipFuel{"Combustível",
                    "As octanas dizem quanta pressão e ignição o motor aguenta sem detonar. Usa o mais barato que deixe a barra da detonação no verde. O preço é por corrida."};
+const Tip kTipDieselFuel{"Gasóleo",
+                         "Um Diesel não detona como os motores a gasolina, por isso aqui não há octanas. O gasóleo de corrida queima mais depressa e deixa menos fumo. O preço é por corrida."};
+const Tip kTipInjection{"Avanço da injeção",
+                        "Injetar mais cedo dá tempo ao gasóleo para queimar todo. Cada grau dá um pouco mais de força até aos +5; depois disso só perdes."};
+const Tip kTipDieselMixture{"Quantidade de gasóleo",
+                            "Número mais baixo = mais gasóleo: mais binário, mais calor e mais fumo preto. De origem fica nos 1.30, limpo. Abaixo de 1.15 larga uma nuvem até o turbo encher."};
 const Tip kTipVtec{"Ponto do VTEC",
                    "Rotação a que entra a came brava. Cedo demais o motor perde força em baixo; tarde demais fica preso na came mansa. O ponto certo é onde as duas dão o mesmo: aí não se sente degrau. Vê no banco de potência."};
 const Tip kTipBoost{"Pressão do turbo",
@@ -107,7 +113,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     // The time this setup should make, worked out again a moment after the last change
     float stamp = tune.final_drive * 7.0f + tune.launch_control_rpm * 0.013f + tune.stall_rpm * 0.017f + tune.boost_target_bar * 11.0f + tune.ignition_deg * 1.3f + tune.lambda * 97.0f +
                   tune.damper_front * 3.1f + tune.damper_rear * 5.3f + tune.diff_lock * 7.7f + tune.wheelie_bar * 1.9f + tune.suspension_stiffness * 13.0f + tune.ride_height_offset_mm * 0.37f +
-                  tune.tire_pressure_psi * 0.71f + static_cast<float>(tune.antilag) * 23.0f + stats.vtec_rpm * 0.041f + db.FindFuel(tune.fuel_id)->octane * 0.9f + (save.traction_help ? 501.0f : 0.0f) +
+                  tune.tire_pressure_psi * 0.71f + static_cast<float>(tune.antilag) * 23.0f + stats.vtec_rpm * 0.041f + db.FuelOf(*car).octane * 0.9f + db.FuelOf(*car).power * 53.0f + (save.traction_help ? 501.0f : 0.0f) +
                   static_cast<float>(free_run_dist_idx_) * 1009.0f + static_cast<float>(car->uid) * 211.0f;
     for (size_t g = 0; g < tune.gear_ratios.size(); ++g) stamp += tune.gear_ratios[g] * (31.0f + static_cast<float>(g) * 3.0f);
     if (stamp != tune_stamp_) {
@@ -257,30 +263,36 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
                    stats.torque_converter ? TextFormat("o conversor de origem segura-o às %.0f RPM", stats.stall_rpm * 0.8f) : nullptr);
         }
     } else if (tune_tab_ == 1) {
-        const FuelDef* fuel = db.FindFuel(tune.fuel_id);
-        const int move = choice(TextFormat("<  %s  -  %s por corrida  >", fuel != nullptr ? fuel->name.c_str() : "", FormatMoney(fuel != nullptr ? fuel->run_price : 0).c_str()), true, Color{150, 104, 24, 255}, kTipFuel);
+        const FuelDef* fuel = &db.FuelOf(*car);
+        const int move = choice(TextFormat("<  %s  -  %s por corrida  >", fuel->name.c_str(), FormatMoney(fuel->run_price).c_str()), true, Color{150, 104, 24, 255}, stats.diesel ? kTipDieselFuel : kTipFuel);
         if (move != 0) {
             const auto& fuels = db.Fuels();
             int at = 0;
             for (size_t i = 0; i < fuels.size(); ++i) {
-                if (fuels[i].id == tune.fuel_id) at = static_cast<int>(i);
+                if (fuels[i].id == fuel->id) at = static_cast<int>(i);
             }
             const int n = static_cast<int>(fuels.size());
             for (int k = 0; k < n; ++k) {
                 at = (at + move + n) % n;
+                if (fuels[static_cast<size_t>(at)].diesel != stats.diesel) continue;
                 if (db.PartStage(car->ecu_id) >= fuels[static_cast<size_t>(at)].min_ecu) break;
                 ShowToast(fuels[static_cast<size_t>(at)].name + ": precisa de uma ECU programável.", Color{255, 190, 90, 255});
             }
             tune.fuel_id = fuels[static_cast<size_t>(at)].id;
         }
-        if (tune_row_idx_ == 0 && fuel != nullptr) note = fuel->description;
+        if (tune_row_idx_ == 0) note = fuel->description;
         const float bar = std::clamp(tune.boost_target_bar, 0.0f, stats.max_boost_bar);
         tune.boost_target_bar = bar;
         slider("Pressão do turbo", tune.boost_target_bar, 0.0f, stats.max_boost_bar, 0.02f, TextFormat("%.2f bar", bar), Color{255, 85, 95, 255}, kTipBoost,
                stats.max_boost_bar > 0.01f ? nullptr : "este motor não tem turbo nem compressor");
-        slider("Avanço da ignição", tune.ignition_deg, -lim.ignition_deg, lim.ignition_deg, 0.5f, TextFormat("%+.1f graus", tune.ignition_deg), Color{255, 206, 70, 255}, kTipSpark,
+        slider(stats.diesel ? "Avanço da injeção" : "Avanço da ignição", tune.ignition_deg, -lim.ignition_deg, lim.ignition_deg, 0.5f, TextFormat("%+.1f graus", tune.ignition_deg), Color{255, 206, 70, 255}, stats.diesel ? kTipInjection : kTipSpark,
                lim.ignition_deg > 0.0f ? nullptr : "precisa de uma ECU reprogramada");
-        slider("Mistura (lambda)", tune.lambda, 0.72f, 1.00f, 0.01f, TextFormat("%.2f %s", tune.lambda, tune.lambda < 0.80f ? "rica" : (tune.lambda > 0.90f ? "pobre" : "")), Color{110, 214, 170, 255}, kTipMixture,
+        if (stats.diesel) {
+            // The same setting on the scale of a Diesel, that always has air to spare
+            const float shown = 1.30f + (tune.lambda - 0.84f) * 2.2f;
+            slider("Gasóleo (lambda)", tune.lambda, 0.72f, 1.00f, 0.01f, TextFormat("%.2f %s", shown, stats.smoke > 0.70f ? "fumo preto" : (stats.smoke > 0.35f ? "algum fumo" : "limpo")), Color{110, 214, 170, 255}, kTipDieselMixture,
+                   lim.mixture ? nullptr : "precisa de uma ECU programável");
+        } else slider("Mistura (lambda)", tune.lambda, 0.72f, 1.00f, 0.01f, TextFormat("%.2f %s", tune.lambda, tune.lambda < 0.80f ? "rica" : (tune.lambda > 0.90f ? "pobre" : "")), Color{110, 214, 170, 255}, kTipMixture,
                lim.mixture ? nullptr : "precisa de uma ECU programável");
         if (stats.vtec_rpm > 0.0f) {
             OwnedCar factory = *car;
@@ -299,7 +311,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
             if (step != 0) tune.antilag = (tune.antilag + step + 3) % 3;
         } else {
             float none = 0.0f;
-            slider("Anti-lag", none, 0.0f, 1.0f, 1.0f, "", GRAY, kTipAntilag, "precisa de turbo e de uma ECU programável");
+            slider("Anti-lag", none, 0.0f, 1.0f, 1.0f, "", GRAY, kTipAntilag, stats.diesel ? "um Diesel não precisa" : "precisa de turbo e de uma ECU programável");
         }
         if (choice(save.traction_help ? "Ajuda de tração: LIGADA" : "Ajuda de tração: DESLIGADA (real)", save.traction_help, Color{58, 112, 190, 255}, kTipHelp) != 0) save.traction_help = !save.traction_help;
     } else if (tune_tab_ == 2) {
@@ -395,11 +407,24 @@ void UiScreens::DrawEngineMapCard(const GameDatabase& db, const OwnedCar& car, c
     const float boost = std::clamp(car.tuning.boost_target_bar, 0.0f, stats.max_boost_bar);
     const bool nitro = car.nos_id != "nos_none";
     const float missing = db.KnockExcess(car, boost, nitro, 22.0f, 100.0f);
-    const FuelDef* fuel = db.FindFuel(car.tuning.fuel_id);
-    const float octane = fuel != nullptr ? fuel->octane : 95.0f;
+    const float octane = db.FuelOf(car).octane;
 
     DrawTextFit(TextFormat("%.0f CV às %.0f RPM", stats.peak_hp, stats.peak_hp_rpm), card.x + 16.0f, card.y + 10.0f, 22, 320.0f, RAYWHITE);
     DrawTextFit(TextFormat("%.0f Nm às %.0f RPM", stats.peak_torque_nm, stats.peak_torque_rpm), card.x + 340.0f, card.y + 13.0f, 18, 250.0f, Color{96, 220, 255, 255});
+
+    if (stats.diesel) {
+        // No octane here: what counts is how much of the fuel finds no air
+        const Rectangle r{card.x + 18.0f, card.y + 84.0f, card.width - 36.0f, 24.0f};
+        DrawTextFit("Fumo: gasóleo a mais para o ar que entra", r.x, r.y - 32.0f, 16, r.width, Color{186, 200, 226, 255});
+        DrawRectangleGradientH(static_cast<int>(r.x), static_cast<int>(r.y), static_cast<int>(r.width), static_cast<int>(r.height), Color{176, 186, 204, 255}, Color{16, 16, 18, 255});
+        DrawRectangleLinesEx(r, 1.0f, Color{120, 132, 158, 255});
+        const float at = r.x + r.width * std::clamp(stats.smoke, 0.0f, 1.0f);
+        DrawRectangleRec(Rectangle{at - 3.0f, r.y - 6.0f, 6.0f, r.height + 12.0f}, Color{250, 210, 55, 255});
+        const char* const words = stats.smoke > 0.70f ? "Nuvem preta até o turbo encher, e um rasto daí em diante." : stats.smoke > 0.35f ? "Fumo no arranque e a cada mudança." : stats.smoke > 0.12f ? "Um bafo cinzento ao acelerar a fundo." : "Limpo: quase não se vê fumo.";
+        DrawTextFit(words, r.x, r.y + 42.0f, 17, r.width, RAYWHITE);
+        DrawTextFit(stats.smoke > 0.60f ? "Todo esse gasóleo aquece o motor: vigia a temperatura nas corridas longas." : "Ainda aceita mais gasóleo, com uma ECU programável.", r.x, r.y + 68.0f, 16, r.width, Color{186, 200, 226, 255});
+        return;
+    }
 
     // Octane that the map asks for, on a scale where the colours follow the fuel in the tank
     const Rectangle bar{card.x + 18.0f, card.y + 84.0f, card.width - 36.0f, 24.0f};

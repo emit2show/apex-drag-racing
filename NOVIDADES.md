@@ -1,3 +1,16 @@
+**Novo na V0.8**
+
+- 17 carros novos, cada um com as suas jantes e quatro kits: R8 V10, M5 F90, GR Yaris, Golf R Mk8, Ibiza 6L Cupra TDI, AX GTi, Civic FK8, Mégane RS, F-150 Lightning, Grand Cherokee Trackhawk, Ram SRT-10, Skyline Hakosuka, 3000GT VR-4, 300ZX, Challenger Demon 170, Abarth 595 e Espace F1
+- 27 versões de carros que já havia: no Concessionário, esquerda e direita trocam o motor. Golf GTI ou GTD, Ibiza a gasolina ou TDI, 330Cd, 335d, Passat e Phaeton TDI, 205 Turbo D, Ram a Diesel e outras
+- Diesel a sério: 25 motores com as rotações, o binário e o som de cada um. Batem ao ralenti, puxam logo em baixo e no limite perdem força em vez de cortar
+- Fumo de Diesel: de origem quase nenhum; com o mapa mexido, uma nuvem preta no arranque e em cada mudança, até o turbo encher
+- Gasóleo, avanço da injeção e filtro de motores Diesel na Afinação e na Mecânica
+- Vinis com cantos moldáveis: puxa cada canto, achata um lado e faz um triângulo, ou inclina-o todo. Enquanto o colocas, carrega em Dar forma ou no [-]: a partir daí o analógico direito inclina, L/R escolhem o canto e ZL/ZR achatam
+- 130 vinis novos, em todas as categorias, e mais 6 da pista
+- Índice dos carros mais justo: conta com as mudanças da caixa e a força em cada rotação. Alguns carros mudam de classe
+- Adversários das carreiras escolhidos de novo, já com os carros novos, e bosses do arranque lançado acertados com o índice
+- Quem compila o jogo pode juntar os seus próprios vinis, a partir de imagens na pasta vinis_customizados
+
 **Novo na V0.7.2**
 
 - Grupos de vinis: junta várias camadas e mexe, roda, copia, sobe ou apaga todas de uma vez

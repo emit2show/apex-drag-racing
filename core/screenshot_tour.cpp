@@ -98,7 +98,7 @@ constexpr const char* kScript[] = {
     // The four pages of the main menu
     ".", "01g_menu_corrida.png", "l", "l", ".", ".", "01h_menu_comprar.png", "l", ".", ".", "01i_menu_opcoes.png",
     // Test drive from the dealership, and another gauge from the pause menu
-    "@MY_CARS", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "@DEALER", "D", "D", "X", "X", "X", ".", "02d_classe.png", "X", "X", "X", "X", "D", "D", "Y", ".", "02b_testar.png", "D", "A",
+    "@MY_CARS", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "@DEALER", "r", "r", "r", "D", "D", "D", "D", ".", "02e_versao.png", "R", ".", "02f_diesel.png", "l", "l", "l", "D", "D", "X", "X", "X", ".", "02d_classe.png", "X", "X", "X", "X", "D", "D", "Y", ".", "02b_testar.png", "D", "A",
     ".", ".", ".", ".", ".", ".", "02c_teste.png", "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
     // The shop: categories, places and parts
     "@UPGRADES", ".", "03_melhorias.png", "@MECH", ".", "03a_loja.png", "A", ".", "03b_motor.png", "A", "L", ".", "03c_admissao.png", "l", ".", "03d_nitro.png", "l", "l", "l", "l", "l", ".", "03d_cilindrada.png", "l", "l", ".", "03d_agua.png", "l", "l", ".", "03d_coletor.png", "l", ".", "03e_turbos.png",
@@ -111,9 +111,9 @@ constexpr const char* kScript[] = {
     "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
     "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
-    "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png",
+    "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png",
-    "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "B", ".",
+    "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "-", "X", "X", "X", ".", "A", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "B", ".",
     // Keep the setup of this car and look at its price again
     "@SETUPS", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
     // Tuning: every tab, then the automatic one
@@ -172,6 +172,7 @@ const char* PressScripted(InputState& in, const char* step) {
         case 'P': in.pause_pressed = true; break;
         case '+': in.plus_pressed = true; break;
         case '-': in.minus_pressed = true; break;
+        case '/': in.right_stick.x = 1.0f; break;
         default: break;
     }
     return nullptr;
@@ -180,7 +181,7 @@ const char* PressScripted(InputState& in, const char* step) {
 bool CheckEngineSwap(const OwnedCar& car) {
     const auto old_kit = car.engine_kits.find("eng_rb26dett");
     const bool ok = car.engine_id != "eng_rb26dett" && car.intake_id == "intake_stock" && car.fi_id == "fi_stock" && old_kit != car.engine_kits.end() &&
-                    old_kit->second.intake_id == "intake_s3" && car.vinyls.size() == 3;
+                    old_kit->second.intake_id == "intake_s3" && car.vinyls.size() >= 3;
     if (!ok) {
         TraceLog(LOG_ERROR, "FAILED: motor %s, admissao %s, %d vinis", car.engine_id.c_str(), car.intake_id.c_str(), static_cast<int>(car.vinyls.size()));
     }

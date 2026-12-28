@@ -340,6 +340,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     }
 
     float eff_throttle = (st.engine_blown || st.rev_limiter_timer > 0.0f) ? 0.0f : in.throttle;
+    // The pump of a Diesel gives less and less past the redline, instead of cutting: it leans on the limit without bouncing
+    if (stats.diesel && st.rpm > stats.redline_rpm) eff_throttle *= std::clamp((stats.max_rpm - st.rpm) / std::max(50.0f, stats.max_rpm - stats.redline_rpm), 0.0f, 1.0f);
     if (st.shift_timer > 0.0f) eff_throttle *= 1.0f - 0.92f * stats.shift_power_cut;
     if (st.missed_shift_timer > 0.0f) eff_throttle *= 0.25f;
 
@@ -369,7 +371,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         }
     }
 
-    const int anti_lag = db.PartStage(car.ecu_id) >= 2 ? car.tuning.antilag : 0;
+    const int anti_lag = db.PartStage(car.ecu_id) >= 2 && !stats.diesel ? car.tuning.antilag : 0;
     if (anti_lag > 0 && launch_ctrl_active && stats.has_turbo && st.luck != 0) {
         // Those flames go through the turbine
         st.engine_temp_c += (anti_lag == 2 ? 3.2f : 1.1f) * dt;
@@ -649,6 +651,18 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         }
     }
 
+    if (stats.diesel) {
+        st.backfire_intensity = st.bov_event_strength = st.overrun_timer = 0.0f;
+        st.just_backfired = false;
+        // Smoke is fuel without air: a lot while the turbo wakes up and after each change, a trail at full pressure. Nitrous burns it
+        const float air = (1.0f + 0.58f * st.current_boost_bar) / (1.0f + 0.58f * target_boost);
+        float want = st.engine_blown ? 0.0f : eff_throttle * stats.smoke * (0.10f + 0.24f * stats.smoke + 2.0f * std::max(0.0f, 1.0f - air));
+        st.fuel_steady += (eff_throttle - st.fuel_steady) * std::min(1.0f, dt * 3.2f);
+        want += 1.25f * stats.smoke * std::max(0.0f, eff_throttle - st.fuel_steady);
+        if (st.nitro_firing) want *= 0.3f;
+        st.soot += (std::clamp(want, 0.0f, 1.0f) - st.soot) * std::min(1.0f, dt * 11.0f);
+    }
+
     const float slide_v = ww * wheel_r - v;
     st.tread_slide_mps = std::abs(slide_v);
     st.wheel_slip_ratio = std::clamp((slide_v - std::max(0.9f, stats.tire_slip_peak * 1.35f * v)) / 9.0f, 0.0f, 2.5f);
@@ -706,15 +720,19 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (st.rev_limiter_timer > 0.0f || st.rpm > stats.redline_rpm) {
             heat_gen += 7.5f;
         }
-        if (st.current_boost_bar > 0.8f) {
+        // A Diesel is built for the pressure it came with
+        const float easy_bar = stats.diesel ? std::max(0.8f, edef->stock_boost_bar * 1.05f) : 0.8f;
+        if (st.current_boost_bar > easy_bar) {
             float fi_heat = (fi != nullptr) ? fi->heat_factor : 1.1f;
-            heat_gen += (st.current_boost_bar - 0.8f) * 4.8f * fi_heat * stats.boost_heat_mult * in.throttle;
+            heat_gen += (st.current_boost_bar - easy_bar) * 4.8f * fi_heat * stats.boost_heat_mult * in.throttle;
         }
         if (st.nitro_firing && nos != nullptr) {
             heat_gen += nos->heat_per_sec;
         }
-        heat_gen *= 1.0f + (car.tuning.lambda - 0.84f) * 2.4f + 0.012f * st.knock;
-        if (const FuelDef* burnt = db.FindFuel(car.tuning.fuel_id)) heat_gen *= burnt->heat;
+        // Little fuel makes a petrol engine hotter, and a lot of it a Diesel
+        heat_gen *= 1.0f + (car.tuning.lambda - 0.84f) * (stats.diesel ? -3.5f : 2.4f) + 0.012f * st.knock;
+        if (stats.diesel) heat_gen += std::max(0.0f, stats.smoke - 0.45f) * 2.2f * eff_throttle;
+        heat_gen *= db.FuelOf(car).heat;
 
         // Hot internals, cams and mapping change the heat; so does the cooler fuel
         const MechPartDef* internals = db.FindMechPart(car.internals_id);

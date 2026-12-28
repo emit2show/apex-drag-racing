@@ -39,6 +39,13 @@ public:
         return nullptr;
     }
     const std::vector<FuelDef>& Fuels() const { return fuels_; }
+    // What is really in the tank: petrol for petrol engines and Diesel for the others, whatever the setup says
+    // Cars before the versions of them with other engines, which come after
+    size_t BaseCars() const { return base_cars_; }
+    const FuelDef& FuelOf(const OwnedCar& owned) const;
+    // What a part does to the torque of this engine
+    static float PartTorque(const EngineDef& eng, const MechPartDef& part);
+    static float PartRevs(const EngineDef& eng, const MechPartDef& part) { return part.rpm_bonus * (eng.diesel ? 0.35f : 1.0f); }
     const FuelDef* FindFuel(const std::string& id) const {
         for (const auto& f : fuels_) {
             if (f.id == id) return &f;
@@ -94,6 +101,7 @@ private:
     float InterpolateRawTorque(const EngineDef& eng, float rpm) const;
 
     std::vector<CarDef> cars_;
+    size_t base_cars_ = 0;
     std::vector<EngineDef> engines_;
     std::vector<MechPartDef> mech_parts_;
     std::vector<ForcedInductionDef> forced_inductions_;

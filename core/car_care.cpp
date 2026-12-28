@@ -91,8 +91,8 @@ RaceConditions GameDatabase::RollConditions(uint32_t day) const {
 
 float GameDatabase::KnockExcess(const OwnedCar& owned, float boost_bar, bool nitro_active, float air_c, float engine_c) const {
     const EngineDef* eng = FindEngine(owned.engine_id);
-    const FuelDef* fuel = FindFuel(owned.tuning.fuel_id);
-    if (eng == nullptr || fuel == nullptr) return 0.0f;
+    if (eng == nullptr) return 0.0f;
+    if (eng->diesel) return -10.0f;  // it lives of what would break the others
     const MechPartDef* cooler = FindMechPart(owned.intercooler_id);
     // Engines that left the factory with a turbo have the low compression it asks for
     const float cooled = boost_bar * (0.60f + 0.40f * (cooler != nullptr ? cooler->boost_heat_mult : 1.0f));
@@ -106,7 +106,7 @@ float GameDatabase::KnockExcess(const OwnedCar& owned, float boost_bar, bool nit
     if (const MechPartDef* spark = FindMechPart(owned.ignition_id)) need -= spark->octane_bonus;
     // Water and methanol are only sprayed with the turbo working
     if (const MechPartDef* water = FindMechPart(owned.water_id)) need -= water->octane_bonus * std::clamp(boost_bar / 0.6f, 0.0f, 1.0f);
-    return need - fuel->octane;
+    return need - FuelOf(owned).octane;
 }
 
 }  // namespace drag

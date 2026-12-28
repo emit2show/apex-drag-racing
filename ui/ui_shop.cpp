@@ -284,6 +284,10 @@ bool Offered(const GameDatabase& db, const OwnedCar& car, int slot) {
     const std::string kind = BoostKind(db, car);
     if (slot == kWastegate) return kind == "SINGLE_TURBO" || kind == "TWIN_TURBO";
     if (slot == kBooster || slot == kIntercooler || slot == kWaterMeth) return kind != "STOCK";
+    if (slot == kIgnition) {
+        const EngineDef* e = db.FindEngine(car.engine_id);
+        return e == nullptr || !e->diesel;  // no spark plugs there
+    }
     if (slot == kHead || slot == kStroke) {
         const EngineDef* e = db.FindEngine(car.engine_id);
         return e == nullptr || e->layout != "ROTARY";
@@ -513,6 +517,7 @@ Gain GainOf(const GameDatabase& db, int slot, const std::string& id, const Owned
         case kWastegate: return tell((sb.spool_mult / std::max(0.1f, sa.spool_mult) - 1.0f) * 100.0f, 0.5f, "%+.0f%% resposta", false);
         case kIgnition:
         case kWaterMeth: {
+            if (sb.diesel) return tell((sb.smoke - sa.smoke) * 100.0f, 0.5f, "%+.0f%% fumo", true);
             const MechPartDef* from = db.FindMechPart(slot == kIgnition ? a.ignition_id : a.water_id);
             const MechPartDef* to = db.FindMechPart(slot == kIgnition ? b.ignition_id : b.water_id);
             return tell((to != nullptr ? to->octane_bonus : 0.0f) - (from != nullptr ? from->octane_bonus : 0.0f), 0.05f, "%+.1f octanas", false);

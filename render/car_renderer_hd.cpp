@@ -92,7 +92,19 @@ const char* kVinylFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex; uniform sampler2D paintTex;\n"
     "uniform vec2 uPivot; uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uRot; uniform float uMirrorY; uniform float uHideWing; uniform float uAmbient;\n"
     "#ifndef RUB_OUT\n"
-    "uniform float uCuts; uniform vec4 uCutAt[MAX_CUTS]; uniform vec4 uCutSize[MAX_CUTS]; uniform vec4 uCutCell[MAX_CUTS];\n"  // the layers that rub out the group of this one
+    "uniform float uCuts; uniform vec4 uCutAt[MAX_CUTS]; uniform vec4 uCutSize[MAX_CUTS]; uniform vec4 uCutCell[MAX_CUTS]; uniform vec4 uCutX[MAX_CUTS]; uniform vec4 uCutY[MAX_CUTS];\n"  // the layers that rub out the group of this one
+    // Undoes the corners out of place: where in the square shape is this point of the bent one. Outside, it gives (-1, -1).
+    "float crossed(vec2 a, vec2 b){ return a.x*b.y-a.y*b.x; }\n"
+    "vec2 straight(vec2 p, vec4 x, vec4 y){\n"
+    "  vec2 a=vec2(x.x,y.x); vec2 e=vec2(x.y,y.y)-a; vec2 f=vec2(x.w,y.w)-a; vec2 g=a-vec2(x.y,y.y)+vec2(x.z,y.z)-vec2(x.w,y.w); vec2 h=p-a;\n"
+    "  float k2=crossed(g,f); float k1=crossed(e,f)+crossed(h,g); float k0=crossed(h,e);\n"
+    "  vec2 v=vec2(0.0);\n"
+    "  if(abs(k2)<0.0005) v=vec2(-k0/(abs(k1)<0.00001?0.00001:k1));\n"
+    "  else { float w=k1*k1-4.0*k0*k2; if(w<0.0) return vec2(-1.0); w=sqrt(w); v=vec2(-k1-w,-k1+w)*0.5/k2; }\n"
+    "  for(int i=0;i<2;i++){ float t=i==0?v.x:v.y; vec2 s=e+g*t; vec2 r=vec2(dot(h-f*t,s)/max(dot(s,s),0.0000001),t);\n"
+    "    if(r.x>=0.0&&r.x<=1.0&&r.y>=0.0&&r.y<=1.0) return r; }\n"
+    "  return vec2(-1.0);\n"
+    "}\n"
     "#endif\n"
     "void main(){\n"
     "  vec2 q=fragPos; if(uMirrorY>0.0) q.y=2.0*uMirrorY-q.y;\n"
@@ -106,7 +118,9 @@ const char* kVinylFs =
     "  OUT=vec4(paintAt(uv,p.r,uAmbient),a);\n"
     "#else\n"
     "  for(int i=0;i<MAX_CUTS;i++) if(float(i)<uCuts){\n"
-    "    vec2 e=q-uCutAt[i].xy; e=vec2(e.x*uCutAt[i].z+e.y*uCutAt[i].w, -e.x*uCutAt[i].w+e.y*uCutAt[i].z)*uCutSize[i].xy+0.5;\n"
+    "    vec2 e=q-uCutAt[i].xy; e=vec2(e.x*uCutAt[i].z+e.y*uCutAt[i].w, -e.x*uCutAt[i].w+e.y*uCutAt[i].z)*uCutSize[i].xy;\n"
+    "    float bent=uCutSize[i].w;\n"  // how much larger the cell is than its shape, negative when mirrored; 0 = no corner moved
+    "    if(abs(bent)>0.5){ vec2 s=straight(e,uCutX[i],uCutY[i]); e=s.x<0.0?vec2(-1.0):(s-0.5)*vec2(sign(bent),1.0)/abs(bent)+0.5; } else e+=0.5;\n"
     "    vec2 in01=step(0.0,e)*step(e,vec2(1.0));\n"
     "    a*=1.0-vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*uCutSize[i].z*in01.x*in01.y;\n"
     "  }\n"
@@ -229,7 +243,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const CarVisualProfile& vis = cdef.visual;
 
     // ---- Artwork layers -------------------------------------------------------------------------------------------
-    const std::string base_path = "assets/cars/" + cdef.id;
+    const std::string base_path = "assets/cars/" + cdef.ArtId();
     // A kit replaces the whole body; one this car does not have leaves the stock body
     const auto kit = vis.kits.find(owned.bodykit_preset);
     const bool kit_art = kit != vis.kits.end();
@@ -555,7 +569,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         if (rubs) set_paint(rub_sh_);
         // The layers over number `k` that rub out its group, handed to the shader
         auto set_cuts = [&](size_t k) {
-            std::array<Vector4, VinylLayer::kMaxCuts> where{}, size{}, cell{};
+            std::array<Vector4, VinylLayer::kMaxCuts> where{}, size{}, cell{}, bent_x{}, bent_y{};
             size_t n = 0;
             for (size_t e = k + 1; e < owned.vinyls.size() && n < where.size() && owned.vinyls[k].group > 0; ++e) {
                 const VinylLayer& cut = owned.vinyls[e];
@@ -566,6 +580,11 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
                 where[n] = Vector4{at.x, at.y, std::cos(turn), std::sin(turn)};
                 size[n] = Vector4{(cut.mirrored ? -1.0f : 1.0f) / std::max(1.0f, cut.scale_x * len * c.grow), 1.0f / std::max(1.0f, cut.scale_y * hgt * c.grow), static_cast<float>(cut.color.a) / 255.0f, 0.0f};
                 cell[n] = Vector4{c.uv.x, c.uv.y, c.uv.width, c.uv.height};
+                if (!cut.corners.Square()) {
+                    size[n] = Vector4{1.0f / std::max(1.0f, cut.scale_x * len), 1.0f / std::max(1.0f, cut.scale_y * hgt), size[n].z, cut.mirrored ? -c.grow : c.grow};
+                    bent_x[n] = Vector4{cut.corners.X(0), cut.corners.X(1), cut.corners.X(2), cut.corners.X(3)};
+                    bent_y[n] = Vector4{cut.corners.Y(0), cut.corners.Y(1), cut.corners.Y(2), cut.corners.Y(3)};
+                }
                 ++n;
             }
             SetF(vinyl_sh_, "uCuts", static_cast<float>(n));
@@ -574,6 +593,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutAt"), where.data(), SHADER_UNIFORM_VEC4, count);
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutSize"), size.data(), SHADER_UNIFORM_VEC4, count);
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutCell"), cell.data(), SHADER_UNIFORM_VEC4, count);
+            SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutX"), bent_x.data(), SHADER_UNIFORM_VEC4, count);
+            SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutY"), bent_y.data(), SHADER_UNIFORM_VEC4, count);
         };
         const bool cuts = std::any_of(owned.vinyls.begin(), owned.vinyls.end(), [](const VinylLayer& v) { return v.erase && v.erase_group > 0; });
         SetF(vinyl_sh_, "uCuts", 0.0f);
@@ -598,7 +619,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             rlPushMatrix();
             rlTranslatef(c.x, c.y, 0.0f);
             rlRotatef(vl.rotation_deg - pose.chassis_pitch_deg, 0.0f, 0.0f, 1.0f);
-            DrawVinylQuad(vl.shape, vl.scale_x * len, vl.scale_y * hgt, vl.mirrored, vl.color.ToRaylib());
+            DrawVinylQuad(vl.shape, vl.scale_x * len, vl.scale_y * hgt, vl.mirrored, vl.color.ToRaylib(), vl.corners);
             rlPopMatrix();
         }
         EndShaderMode();

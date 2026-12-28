@@ -143,7 +143,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     active_race_is_career_ = rival != nullptr && !active_race_is_bracket_;
     active_race_is_challenge_ = false;
     if (rival != nullptr || test) race_ghost_on_ = false;
-    if (const FuelDef* fuel = db.FindFuel(car.tuning.fuel_id); fuel != nullptr && !test) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
+    if (!test) save.money = std::max<int64_t>(0, save.money - db.FuelOf(car).run_price);
     if (rival != nullptr) {
         active_rival_ = *rival;
         active_rival_car_ = db.BuildRivalOnDay(*rival, rules.conditions);
@@ -165,7 +165,7 @@ void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRac
         race_ghost_on_ = true;
     }
     reward_summary_ = RaceRewardSummary{};
-    if (const FuelDef* fuel = db.FindFuel(race_car_.tuning.fuel_id); fuel != nullptr && !test_drive_) save.money = std::max<int64_t>(0, save.money - fuel->run_price);
+    if (!test_drive_) save.money = std::max<int64_t>(0, save.money - db.FuelOf(race_car_).run_price);
     RaceRules rules = race_session.Rules();
     rules.traction_help = save.traction_help;
     rules.manual_staging = save.settings.manual_staging && !rules.coached;
@@ -524,8 +524,8 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const
     RaceRules rules;
     rules.conditions = conditions;
     rules.traction_help = save.traction_help;
-    const FuelDef* fuel = db.FindFuel(player_car->tuning.fuel_id);
-    const std::string fuel_line = fuel != nullptr ? TextFormat("%s: %s por corrida", fuel->name.c_str(), FormatMoney(fuel->run_price).c_str()) : "";
+    const FuelDef& fuel = db.FuelOf(*player_car);
+    const std::string fuel_line = TextFormat("%s: %s por corrida", fuel.name.c_str(), FormatMoney(fuel.run_price).c_str());
     const Rectangle go_box{panel.x + 20.0f, panel.y + panel.height - 74.0f, 530.0f, 58.0f};
 
     if (!free_bracket_) {
@@ -710,8 +710,9 @@ float UiScreens::DrawEngineFilters(const GameDatabase& db, const std::string& st
         audio.TriggerUiClick();
     }
     y += 70.0f;
+    const float tw = (list.width - 15.0f) / static_cast<float>(kTraits);
     for (int t = 0; t < kTraits; ++t) {
-        const Rectangle r{list.x + 10.0f + w * static_cast<float>(t), y, w - 5.0f, 28.0f};
+        const Rectangle r{list.x + 10.0f + tw * static_cast<float>(t), y, tw - 5.0f, 28.0f};
         if (chip(r, kEngineTraits[t], by_trait[static_cast<size_t>(t)], engine_trait_ == t, Color{126, 62, 190, 255})) trait = t;
     }
     y += 33.0f;

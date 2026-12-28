@@ -24,6 +24,7 @@ struct EngineSoundState {
     bool turbo = false;
     bool supercharger = false;
     bool ignition_cut = false;   // rev limiter
+    bool diesel = false;
     SoundProfile profile;
 };
 
@@ -106,6 +107,7 @@ private:
     float pop_keep_ = 0.9975f;
     float overrun_ = 0.0f;       // seconds of pops left after lifting off
     bool pulling_ = false;
+    float knock_ = 0.0f;         // Diesel: the fuel going off all at once, heard through the block
     float turbo_phase_ = 0.0f;
     float blower_phase_ = 0.0f;
 
@@ -117,6 +119,8 @@ private:
     ResonantFilter body_;
     ResonantFilter intake_;
     ResonantFilter whistle_;
+    ResonantFilter block_;
+    ResonantFilter ring_;
 };
 
 // Rubber sliding on asphalt: a howl of a few unstable narrow bands while the tread sticks and slips, drowned by a rough
