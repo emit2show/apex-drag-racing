@@ -364,6 +364,35 @@ struct CarDef {
     ChassisDef chassis;
 };
 
+// How far each corner of a vinyl is from where a rectangle would have it, as a share of its width and height
+struct VinylCorners {
+    enum : int { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, COUNT };
+    std::array<float, COUNT> dx{};  // to the right
+    std::array<float, COUNT> dy{};  // down
+
+    bool Square() const {
+        for (size_t i = 0; i < dx.size(); ++i) {
+            if (dx[i] != 0.0f || dy[i] != 0.0f) return false;
+        }
+        return true;
+    }
+    // Where the corner is, with the middle of the vinyl at 0 and its sides at -0.5 and 0.5
+    float X(int corner) const { return ((corner == TOP_LEFT || corner == BOTTOM_LEFT) ? -0.5f : 0.5f) + dx[static_cast<size_t>(corner)]; }
+    float Y(int corner) const { return (corner <= TOP_RIGHT ? -0.5f : 0.5f) + dy[static_cast<size_t>(corner)]; }
+    // The same seen in a mirror
+    VinylCorners Mirrored() const {
+        return VinylCorners{{-dx[TOP_RIGHT], -dx[TOP_LEFT], -dx[BOTTOM_LEFT], -dx[BOTTOM_RIGHT]}, {dy[TOP_RIGHT], dy[TOP_LEFT], dy[BOTTOM_LEFT], dy[BOTTOM_RIGHT]}};
+    }
+    // A corner may meet another one, making a triangle, but the shape never folds over itself
+    bool Convex() const {
+        for (int i = 0; i < COUNT; ++i) {
+            const int b = (i + 1) % COUNT, c = (i + 2) % COUNT;
+            if ((X(b) - X(i)) * (Y(c) - Y(b)) - (Y(b) - Y(i)) * (X(c) - X(b)) < -1e-4f) return false;
+        }
+        return true;
+    }
+};
+
 struct VinylLayer {
     static constexpr int kMaxGroups = 9;
     static constexpr int kMaxCuts = 8;  // layers that may rub out the same group
@@ -374,6 +403,7 @@ struct VinylLayer {
     float scale_x = 0.35f;      // size, as a share of the body length and height
     float scale_y = 0.16f;
     float rotation_deg = 0.0f;
+    VinylCorners corners;
     bool mirrored = false;
     int group = 0;              // layers with the same number are handled together; 0 = none
     bool erase = false;         // rubs out the layers under it

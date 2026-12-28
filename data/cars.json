@@ -12942,7 +12942,7 @@
     {
       "number": 116,
       "id": "car_116_vortex_v10",
-      "name": "Vortex V10 Coupé",
+      "name": "R8 V10 Performance",
       "category": "Supercar",
       "drivetrain": "AWD",
       "weight_kg": 1595,
@@ -13056,7 +13056,7 @@
     {
       "number": 117,
       "id": "car_117_bavaria_m50",
-      "name": "Bavaria M50 CS",
+      "name": "Bavaria M5 CS F90",
       "category": "Euro",
       "drivetrain": "AWD",
       "weight_kg": 1825,
@@ -13175,7 +13175,7 @@
     {
       "number": 118,
       "id": "car_118_kuroi_gr3",
-      "name": "Kuroi GR-3 Rally",
+      "name": "GR Yaris 1.6 Turbo",
       "category": "PocketRocket",
       "drivetrain": "AWD",
       "weight_kg": 1280,
@@ -13288,7 +13288,7 @@
     {
       "number": 119,
       "id": "car_119_volks_mk8r",
-      "name": "Volks R-Line Mk8",
+      "name": "Golf R Mk8",
       "category": "Euro",
       "drivetrain": "AWD",
       "weight_kg": 1551,
@@ -13402,7 +13402,7 @@
     {
       "number": 120,
       "id": "car_120_iberia_6l",
-      "name": "Ibéria 6L 1.9 TDI",
+      "name": "Ibiza 6L Cupra TDI",
       "category": "PocketRocket",
       "drivetrain": "FWD",
       "weight_kg": 1215,
@@ -13514,7 +13514,7 @@
     {
       "number": 121,
       "id": "car_121_gaulois_ax14",
-      "name": "Gaulois AX-14 Sport",
+      "name": "AX GTi 1.4",
       "category": "PocketRocket",
       "drivetrain": "FWD",
       "weight_kg": 800,
@@ -13621,7 +13621,7 @@
     {
       "number": 122,
       "id": "car_122_kaze_fk",
-      "name": "Kaze Type-R FK",
+      "name": "Civic FK8 Type-R",
       "category": "JDM",
       "drivetrain": "FWD",
       "weight_kg": 1380,
@@ -13734,7 +13734,7 @@
     {
       "number": 123,
       "id": "car_123_lumiere_rs3",
-      "name": "Lumière RS-3 Trophy",
+      "name": "Mégane RS Trophy",
       "category": "Euro",
       "drivetrain": "FWD",
       "weight_kg": 1430,
@@ -13847,7 +13847,7 @@
     {
       "number": 124,
       "id": "car_124_thunderbolt_svt",
-      "name": "Thunderbolt SVT-54",
+      "name": "F-150 SVT Lightning",
       "category": "Muscle",
       "drivetrain": "RWD",
       "weight_kg": 2120,
@@ -13957,7 +13957,7 @@
     {
       "number": 125,
       "id": "car_125_apex_hawk",
-      "name": "Apex Hawk 6.2 SC",
+      "name": "Grand Cherokee Trackhawk",
       "category": "Muscle",
       "drivetrain": "AWD",
       "weight_kg": 2433,
@@ -14072,7 +14072,7 @@
     {
       "number": 126,
       "id": "car_126_bison_v10",
-      "name": "Bison V10 Street",
+      "name": "Ram SRT-10 V10",
       "category": "Muscle",
       "drivetrain": "RWD",
       "weight_kg": 2330,
@@ -14184,7 +14184,7 @@
     {
       "number": 127,
       "id": "car_127_kaizen_2000gt",
-      "name": "Kaizen 2000-GT '71",
+      "name": "Kaizen Skyline 2000 GT-R '71",
       "category": "JDM",
       "drivetrain": "RWD",
       "weight_kg": 1100,
@@ -14299,7 +14299,7 @@
     {
       "number": 128,
       "id": "car_128_shogun_vr4",
-      "name": "Shogun 3000 VR-4",
+      "name": "3000GT VR-4",
       "category": "JDM",
       "drivetrain": "AWD",
       "weight_kg": 1710,
@@ -14415,7 +14415,7 @@
     {
       "number": 129,
       "id": "car_129_zephyr_300",
-      "name": "Zephyr 300 Twin",
+      "name": "Fairlady 300ZX Z32 Twin-Turbo",
       "category": "JDM",
       "drivetrain": "RWD",
       "weight_kg": 1580,
@@ -14530,7 +14530,7 @@
     {
       "number": 130,
       "id": "car_130_hellhound_170",
-      "name": "Hellhound 170 Drag",
+      "name": "Challenger Demon 170 Drag",
       "category": "Muscle",
       "drivetrain": "RWD",
       "weight_kg": 1640,
@@ -14645,7 +14645,7 @@
     {
       "number": 133,
       "id": "car_133_scorpione_595",
-      "name": "Scorpione 595 Evo",
+      "name": "500 Abarth 595",
       "category": "PocketRocket",
       "drivetrain": "FWD",
       "weight_kg": 1110,
@@ -14752,7 +14752,7 @@
     {
       "number": 134,
       "id": "car_134_espace_v10",
-      "name": "Espace V10 Proto",
+      "name": "Espace F1 V10",
       "category": "Supercar",
       "drivetrain": "RWD",
       "weight_kg": 1300,

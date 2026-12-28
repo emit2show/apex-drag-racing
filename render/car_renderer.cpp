@@ -658,7 +658,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
         rlPushMatrix();
         rlTranslatef(vcenter.x, vcenter.y, 0.0f);
         rlRotatef(rot, 0.0f, 0.0f, 1.0f);
-        DrawVinylFlat(vl.shape, vw, vh, vl.mirrored, vc);
+        DrawVinylFlat(vl.shape, vw, vh, vl.mirrored, vc, vl.corners);
         rlPopMatrix();
     }
 

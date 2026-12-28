@@ -1,7 +1,7 @@
 {
  "cell": 160,
- "columns": 12,
- "rows": 14,
+ "columns": 16,
+ "rows": 18,
  "margin": 9,
  "categories": [
   {
@@ -1019,10 +1019,898 @@
    "height_m": 0.24
   },
   {
+   "id": "pinline",
+   "name": "Filete",
+   "category": "stripes",
+   "cell": 122,
+   "width_m": 4.4,
+   "height_m": 0.05
+  },
+  {
+   "id": "quad",
+   "name": "Quatro filetes",
+   "category": "stripes",
+   "cell": 123,
+   "width_m": 4.4,
+   "height_m": 0.32
+  },
+  {
+   "id": "grow",
+   "name": "Filetes a crescer",
+   "category": "stripes",
+   "cell": 124,
+   "width_m": 4.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "wedge",
+   "name": "Cunha dupla",
+   "category": "stripes",
+   "cell": 125,
+   "width_m": 3.4,
+   "height_m": 0.34
+  },
+  {
+   "id": "broken",
+   "name": "Faixa partida",
+   "category": "stripes",
+   "cell": 126,
+   "width_m": 4.4,
+   "height_m": 0.22
+  },
+  {
+   "id": "kink",
+   "name": "Faixa com degrau",
+   "category": "stripes",
+   "cell": 127,
+   "width_m": 3.6,
+   "height_m": 0.56
+  },
+  {
+   "id": "converge",
+   "name": "Riscas convergentes",
+   "category": "stripes",
+   "cell": 128,
+   "width_m": 3.2,
+   "height_m": 0.6
+  },
+  {
+   "id": "retro",
+   "name": "Curva dos anos 70",
+   "category": "stripes",
+   "cell": 129,
+   "width_m": 3.6,
+   "height_m": 0.7
+  },
+  {
+   "id": "rally3",
+   "name": "Três cortes",
+   "category": "stripes",
+   "cell": 130,
+   "width_m": 0.9,
+   "height_m": 0.6
+  },
+  {
+   "id": "zigzag",
+   "name": "Ziguezague",
+   "category": "stripes",
+   "cell": 131,
+   "width_m": 2.8,
+   "height_m": 0.3
+  },
+  {
+   "id": "ribbon",
+   "name": "Fita torcida",
+   "category": "stripes",
+   "cell": 132,
+   "width_m": 3.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "slashfade",
+   "name": "Cortes a desvanecer",
+   "category": "stripes",
+   "cell": 133,
+   "width_m": 2.6,
+   "height_m": 0.36
+  },
+  {
+   "id": "edge",
+   "name": "Faixa serrada",
+   "category": "stripes",
+   "cell": 134,
+   "width_m": 4.4,
+   "height_m": 0.24
+  },
+  {
+   "id": "hood",
+   "name": "Faixa de capô",
+   "category": "stripes",
+   "cell": 135,
+   "width_m": 1.5,
+   "height_m": 0.44
+  },
+  {
+   "id": "flagpair",
+   "name": "Bandeiras cruzadas",
+   "category": "race",
+   "cell": 136,
+   "width_m": 0.8,
+   "height_m": 0.56
+  },
+  {
+   "id": "podium",
+   "name": "Pódio",
+   "category": "race",
+   "cell": 137,
+   "width_m": 0.6,
+   "height_m": 0.44
+  },
+  {
+   "id": "trophy",
+   "name": "Taça",
+   "category": "race",
+   "cell": 138,
+   "width_m": 0.38,
+   "height_m": 0.48
+  },
+  {
+   "id": "stopwatch",
+   "name": "Cronómetro",
+   "category": "race",
+   "cell": 139,
+   "width_m": 0.4,
+   "height_m": 0.48
+  },
+  {
+   "id": "tyre",
+   "name": "Pneu",
+   "category": "race",
+   "cell": 140,
+   "width_m": 0.5,
+   "height_m": 0.5
+  },
+  {
+   "id": "helmet",
+   "name": "Capacete",
+   "category": "race",
+   "cell": 141,
+   "width_m": 0.5,
+   "height_m": 0.42
+  },
+  {
+   "id": "gauge",
+   "name": "Manómetro",
+   "category": "race",
+   "cell": 142,
+   "width_m": 0.46,
+   "height_m": 0.46
+  },
+  {
+   "id": "sparkplug",
+   "name": "Vela",
+   "category": "race",
+   "cell": 143,
+   "width_m": 0.24,
+   "height_m": 0.6
+  },
+  {
+   "id": "crank",
+   "name": "Cambota",
+   "category": "race",
+   "cell": 144,
+   "width_m": 1.0,
+   "height_m": 0.34
+  },
+  {
+   "id": "shiftgate",
+   "name": "Grelha da caixa",
+   "category": "race",
+   "cell": 145,
+   "width_m": 0.34,
+   "height_m": 0.34
+  },
+  {
+   "id": "startlight",
+   "name": "Semáforo",
+   "category": "race",
+   "cell": 146,
+   "width_m": 0.26,
+   "height_m": 0.7
+  },
+  {
+   "id": "medal",
+   "name": "Medalha",
+   "category": "race",
+   "cell": 147,
+   "width_m": 0.34,
+   "height_m": 0.5
+  },
+  {
+   "id": "arrowbars",
+   "name": "Seta com riscas",
+   "category": "race",
+   "cell": 148,
+   "width_m": 1.1,
+   "height_m": 0.36
+  },
+  {
+   "id": "flames_curl",
+   "name": "Chamas enroladas",
+   "category": "fire",
+   "cell": 149,
+   "width_m": 2.2,
+   "height_m": 0.6
+  },
+  {
+   "id": "flames_split",
+   "name": "Chamas em leque",
+   "category": "fire",
+   "cell": 150,
+   "width_m": 2.0,
+   "height_m": 0.76
+  },
+  {
+   "id": "flame_ring",
+   "name": "Aro em chamas",
+   "category": "fire",
+   "cell": 151,
+   "width_m": 0.56,
+   "height_m": 0.56
+  },
+  {
+   "id": "embers",
+   "name": "Brasas",
+   "category": "fire",
+   "cell": 152,
+   "width_m": 1.8,
+   "height_m": 0.7
+  },
+  {
+   "id": "tribal_d",
+   "name": "Tribal asa",
+   "category": "fire",
+   "cell": 153,
+   "width_m": 1.8,
+   "height_m": 0.62
+  },
+  {
+   "id": "tribal_e",
+   "name": "Tribal nó",
+   "category": "fire",
+   "cell": 154,
+   "width_m": 1.4,
+   "height_m": 0.6
+  },
+  {
+   "id": "tribal_f",
+   "name": "Tribal dragão",
+   "category": "fire",
+   "cell": 155,
+   "width_m": 2.3,
+   "height_m": 0.62
+  },
+  {
+   "id": "thorns",
+   "name": "Arame farpado",
+   "category": "fire",
+   "cell": 156,
+   "width_m": 2.4,
+   "height_m": 0.22
+  },
+  {
+   "id": "lava",
+   "name": "Lava a escorrer",
+   "category": "fire",
+   "cell": 157,
+   "width_m": 1.8,
+   "height_m": 0.7
+  },
+  {
+   "id": "slashx",
+   "name": "Golpe cruzado",
+   "category": "fire",
+   "cell": 158,
+   "width_m": 0.8,
+   "height_m": 0.6
+  },
+  {
+   "id": "bite",
+   "name": "Dentes afiados",
+   "category": "fire",
+   "cell": 159,
+   "width_m": 1.5,
+   "height_m": 0.56
+  },
+  {
+   "id": "bolts",
+   "name": "Relâmpago ramificado",
+   "category": "fire",
+   "cell": 160,
+   "width_m": 2.2,
+   "height_m": 0.6
+  },
+  {
+   "id": "ondachoque",
+   "name": "Onda de choque",
+   "category": "side",
+   "cell": 161,
+   "width_m": 2.8,
+   "height_m": 0.62
+  },
+  {
+   "id": "prisma",
+   "name": "Prisma",
+   "category": "side",
+   "cell": 162,
+   "width_m": 2.8,
+   "height_m": 0.64
+  },
+  {
+   "id": "asa",
+   "name": "Asa aberta",
+   "category": "side",
+   "cell": 163,
+   "width_m": 2.7,
+   "height_m": 0.66
+  },
+  {
+   "id": "marca",
+   "name": "Marca de travagem",
+   "category": "side",
+   "cell": 164,
+   "width_m": 2.9,
+   "height_m": 0.44
+  },
+  {
+   "id": "fita",
+   "name": "Fita ao vento",
+   "category": "side",
+   "cell": 165,
+   "width_m": 2.8,
+   "height_m": 0.6
+  },
+  {
+   "id": "hexaflow",
+   "name": "Hexágonos em fuga",
+   "category": "side",
+   "cell": 166,
+   "width_m": 2.8,
+   "height_m": 0.62
+  },
+  {
+   "id": "lamina",
+   "name": "Lâmina larga",
+   "category": "side",
+   "cell": 167,
+   "width_m": 3.0,
+   "height_m": 0.52
+  },
+  {
+   "id": "recorte",
+   "name": "Recorte técnico",
+   "category": "side",
+   "cell": 168,
+   "width_m": 2.8,
+   "height_m": 0.56
+  },
+  {
+   "id": "serpente",
+   "name": "Serpente",
+   "category": "side",
+   "cell": 169,
+   "width_m": 2.8,
+   "height_m": 0.6
+  },
+  {
+   "id": "batimento",
+   "name": "Batimento",
+   "category": "side",
+   "cell": 170,
+   "width_m": 3.0,
+   "height_m": 0.5
+  },
+  {
+   "id": "grelhaviva",
+   "name": "Grelha a desfazer",
+   "category": "side",
+   "cell": 171,
+   "width_m": 2.8,
+   "height_m": 0.62
+  },
+  {
+   "id": "gume",
+   "name": "Gume triplo",
+   "category": "side",
+   "cell": 172,
+   "width_m": 3.0,
+   "height_m": 0.46
+  },
+  {
+   "id": "vortice",
+   "name": "Vórtice",
+   "category": "side",
+   "cell": 173,
+   "width_m": 2.8,
+   "height_m": 0.66
+  },
+  {
+   "id": "scales",
+   "name": "Escamas",
+   "category": "wrap",
+   "cell": 174,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "zebra",
+   "name": "Zebra",
+   "category": "wrap",
+   "cell": 175,
+   "width_m": 2.8,
+   "height_m": 0.9
+  },
+  {
+   "id": "leopard",
+   "name": "Leopardo",
+   "category": "wrap",
+   "cell": 176,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "giraffe",
+   "name": "Girafa",
+   "category": "wrap",
+   "cell": 177,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "splinter",
+   "name": "Camuflado de cortes",
+   "category": "wrap",
+   "cell": 178,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "digital",
+   "name": "Camuflado digital",
+   "category": "wrap",
+   "cell": 179,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "carbon",
+   "name": "Carbono entrançado",
+   "category": "wrap",
+   "cell": 180,
+   "width_m": 2.2,
+   "height_m": 0.8
+  },
+  {
+   "id": "plaid",
+   "name": "Xadrez escocês",
+   "category": "wrap",
+   "cell": 181,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "dots",
+   "name": "Bolinhas",
+   "category": "wrap",
+   "cell": 182,
+   "width_m": 2.2,
+   "height_m": 0.8
+  },
+  {
+   "id": "triangles",
+   "name": "Triângulos soltos",
+   "category": "wrap",
+   "cell": 183,
+   "width_m": 2.4,
+   "height_m": 0.9
+  },
+  {
+   "id": "clouds",
+   "name": "Nuvens",
+   "category": "wrap",
+   "cell": 184,
+   "width_m": 4.4,
+   "height_m": 0.56
+  },
+  {
+   "id": "grid80",
+   "name": "Horizonte dos anos 80",
+   "category": "wrap",
+   "cell": 185,
+   "width_m": 2.8,
+   "height_m": 0.8
+  },
+  {
+   "id": "brick",
+   "name": "Tijolos",
+   "category": "wrap",
+   "cell": 186,
+   "width_m": 2.4,
+   "height_m": 0.8
+  },
+  {
+   "id": "inkdrops",
+   "name": "Tinta atirada",
+   "category": "wrap",
+   "cell": 187,
+   "width_m": 2.8,
+   "height_m": 0.9
+  },
+  {
+   "id": "octagon",
+   "name": "Octógono",
+   "category": "shapes",
+   "cell": 188,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "heptagon",
+   "name": "Heptágono",
+   "category": "shapes",
+   "cell": 189,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "star6",
+   "name": "Estrela de seis",
+   "category": "shapes",
+   "cell": 190,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "star8",
+   "name": "Estrela de oito",
+   "category": "shapes",
+   "cell": 191,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "ringthin",
+   "name": "Aro fino",
+   "category": "shapes",
+   "cell": 192,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "hexframe",
+   "name": "Aro hexagonal",
+   "category": "shapes",
+   "cell": 193,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "triframe",
+   "name": "Aro triangular",
+   "category": "shapes",
+   "cell": 194,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "diamondframe",
+   "name": "Aro em losango",
+   "category": "shapes",
+   "cell": 195,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "starframe",
+   "name": "Aro em estrela",
+   "category": "shapes",
+   "cell": 196,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "xmark",
+   "name": "Cruz em X",
+   "category": "shapes",
+   "cell": 197,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "pill",
+   "name": "Cápsula",
+   "category": "shapes",
+   "cell": 198,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "shield",
+   "name": "Escudo",
+   "category": "shapes",
+   "cell": 199,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "arch",
+   "name": "Arco",
+   "category": "shapes",
+   "cell": 200,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "leaf",
+   "name": "Folha",
+   "category": "shapes",
+   "cell": 201,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "notch",
+   "name": "Retângulo cortado",
+   "category": "shapes",
+   "cell": 202,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "blob",
+   "name": "Mancha",
+   "category": "shapes",
+   "cell": 203,
+   "width_m": 0.4,
+   "height_m": 0.4
+  },
+  {
+   "id": "wolf",
+   "name": "Lobo",
+   "category": "icons",
+   "cell": 204,
+   "width_m": 0.46,
+   "height_m": 0.46
+  },
+  {
+   "id": "bull",
+   "name": "Touro",
+   "category": "icons",
+   "cell": 205,
+   "width_m": 0.56,
+   "height_m": 0.44
+  },
+  {
+   "id": "eagle",
+   "name": "Águia",
+   "category": "icons",
+   "cell": 206,
+   "width_m": 0.9,
+   "height_m": 0.5
+  },
+  {
+   "id": "spider",
+   "name": "Aranha",
+   "category": "icons",
+   "cell": 207,
+   "width_m": 0.46,
+   "height_m": 0.46
+  },
+  {
+   "id": "scorpion",
+   "name": "Escorpião",
+   "category": "icons",
+   "cell": 208,
+   "width_m": 0.5,
+   "height_m": 0.5
+  },
+  {
+   "id": "shark",
+   "name": "Tubarão",
+   "category": "icons",
+   "cell": 209,
+   "width_m": 0.9,
+   "height_m": 0.4
+  },
+  {
+   "id": "rose",
+   "name": "Rosa",
+   "category": "icons",
+   "cell": 210,
+   "width_m": 0.36,
+   "height_m": 0.46
+  },
+  {
+   "id": "dice",
+   "name": "Dado",
+   "category": "icons",
+   "cell": 211,
+   "width_m": 0.34,
+   "height_m": 0.34
+  },
+  {
+   "id": "clover",
+   "name": "Trevo",
+   "category": "icons",
+   "cell": 212,
+   "width_m": 0.36,
+   "height_m": 0.44
+  },
+  {
+   "id": "anchor",
+   "name": "Âncora",
+   "category": "icons",
+   "cell": 213,
+   "width_m": 0.36,
+   "height_m": 0.44
+  },
+  {
+   "id": "rooster",
+   "name": "Galo",
+   "category": "icons",
+   "cell": 214,
+   "width_m": 0.42,
+   "height_m": 0.5
+  },
+  {
+   "id": "katana",
+   "name": "Espadas cruzadas",
+   "category": "icons",
+   "cell": 215,
+   "width_m": 0.7,
+   "height_m": 0.6
+  },
+  {
+   "id": "rocket",
+   "name": "Foguetão",
+   "category": "icons",
+   "cell": 216,
+   "width_m": 0.36,
+   "height_m": 0.56
+  },
+  {
+   "id": "smile",
+   "name": "Sorriso maroto",
+   "category": "icons",
+   "cell": 217,
+   "width_m": 0.36,
+   "height_m": 0.36
+  },
+  {
+   "id": "compass",
+   "name": "Rosa dos ventos",
+   "category": "icons",
+   "cell": 218,
+   "width_m": 0.44,
+   "height_m": 0.44
+  },
+  {
+   "id": "st_trovao",
+   "name": "Trovão Escapes",
+   "category": "stickers",
+   "cell": 219,
+   "width_m": 0.95,
+   "height_m": 0.28
+  },
+  {
+   "id": "st_lince",
+   "name": "Lince Óleos",
+   "category": "stickers",
+   "cell": 220,
+   "width_m": 0.6,
+   "height_m": 0.46
+  },
+  {
+   "id": "st_vulcao",
+   "name": "Vulcão Travões",
+   "category": "stickers",
+   "cell": 221,
+   "width_m": 0.9,
+   "height_m": 0.3
+  },
+  {
+   "id": "st_nove",
+   "name": "Nove Mil Rpm",
+   "category": "stickers",
+   "cell": 222,
+   "width_m": 0.6,
+   "height_m": 0.34
+  },
+  {
+   "id": "st_foca",
+   "name": "Foca Injeção",
+   "category": "stickers",
+   "cell": 223,
+   "width_m": 0.74,
+   "height_m": 0.26
+  },
+  {
+   "id": "st_rebenta",
+   "name": "Rebenta a Reta",
+   "category": "stickers",
+   "cell": 224,
+   "width_m": 0.9,
+   "height_m": 0.34
+  },
+  {
+   "id": "st_diesel",
+   "name": "Fumo Negro",
+   "category": "stickers",
+   "cell": 225,
+   "width_m": 0.8,
+   "height_m": 0.3
+  },
+  {
+   "id": "st_tdi",
+   "name": "Binário em Baixo",
+   "category": "stickers",
+   "cell": 226,
+   "width_m": 0.74,
+   "height_m": 0.26
+  },
+  {
+   "id": "st_garagem",
+   "name": "Garagem da Avó",
+   "category": "stickers",
+   "cell": 227,
+   "width_m": 0.66,
+   "height_m": 0.4
+  },
+  {
+   "id": "st_vidro",
+   "name": "Frágil",
+   "category": "stickers",
+   "cell": 228,
+   "width_m": 0.46,
+   "height_m": 0.32
+  },
+  {
+   "id": "st_peso",
+   "name": "Sem Peso",
+   "category": "stickers",
+   "cell": 229,
+   "width_m": 0.52,
+   "height_m": 0.22
+  },
+  {
+   "id": "st_kaminari",
+   "name": "Relâmpago 73",
+   "category": "stickers",
+   "cell": 230,
+   "width_m": 0.5,
+   "height_m": 0.5
+  },
+  {
+   "id": "st_qr",
+   "name": "Código quadrado",
+   "category": "stickers",
+   "cell": 231,
+   "width_m": 0.28,
+   "height_m": 0.28
+  },
+  {
+   "id": "st_combustivel",
+   "name": "Só Gasóleo",
+   "category": "stickers",
+   "cell": 232,
+   "width_m": 0.34,
+   "height_m": 0.4
+  },
+  {
    "id": "char_0",
    "name": "0",
    "category": "text",
-   "cell": 122,
+   "cell": 233,
    "width_m": 0.229,
    "height_m": 0.4
   },
@@ -1030,7 +1918,7 @@
    "id": "char_1",
    "name": "1",
    "category": "text",
-   "cell": 123,
+   "cell": 234,
    "width_m": 0.13,
    "height_m": 0.4
   },
@@ -1038,7 +1926,7 @@
    "id": "char_2",
    "name": "2",
    "category": "text",
-   "cell": 124,
+   "cell": 235,
    "width_m": 0.234,
    "height_m": 0.4
   },
@@ -1046,7 +1934,7 @@
    "id": "char_3",
    "name": "3",
    "category": "text",
-   "cell": 125,
+   "cell": 236,
    "width_m": 0.224,
    "height_m": 0.4
   },
@@ -1054,7 +1942,7 @@
    "id": "char_4",
    "name": "4",
    "category": "text",
-   "cell": 126,
+   "cell": 237,
    "width_m": 0.262,
    "height_m": 0.4
   },
@@ -1062,7 +1950,7 @@
    "id": "char_5",
    "name": "5",
    "category": "text",
-   "cell": 127,
+   "cell": 238,
    "width_m": 0.225,
    "height_m": 0.4
   },
@@ -1070,7 +1958,7 @@
    "id": "char_6",
    "name": "6",
    "category": "text",
-   "cell": 128,
+   "cell": 239,
    "width_m": 0.223,
    "height_m": 0.4
   },
@@ -1078,7 +1966,7 @@
    "id": "char_7",
    "name": "7",
    "category": "text",
-   "cell": 129,
+   "cell": 240,
    "width_m": 0.229,
    "height_m": 0.4
   },
@@ -1086,7 +1974,7 @@
    "id": "char_8",
    "name": "8",
    "category": "text",
-   "cell": 130,
+   "cell": 241,
    "width_m": 0.222,
    "height_m": 0.4
   },
@@ -1094,7 +1982,7 @@
    "id": "char_9",
    "name": "9",
    "category": "text",
-   "cell": 131,
+   "cell": 242,
    "width_m": 0.222,
    "height_m": 0.4
   },
@@ -1102,7 +1990,7 @@
    "id": "char_A",
    "name": "A",
    "category": "text",
-   "cell": 132,
+   "cell": 243,
    "width_m": 0.289,
    "height_m": 0.4
   },
@@ -1110,7 +1998,7 @@
    "id": "char_B",
    "name": "B",
    "category": "text",
-   "cell": 133,
+   "cell": 244,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -1118,7 +2006,7 @@
    "id": "char_C",
    "name": "C",
    "category": "text",
-   "cell": 134,
+   "cell": 245,
    "width_m": 0.245,
    "height_m": 0.4
   },
@@ -1126,7 +2014,7 @@
    "id": "char_D",
    "name": "D",
    "category": "text",
-   "cell": 135,
+   "cell": 246,
    "width_m": 0.246,
    "height_m": 0.4
   },
@@ -1134,7 +2022,7 @@
    "id": "char_E",
    "name": "E",
    "category": "text",
-   "cell": 136,
+   "cell": 247,
    "width_m": 0.233,
    "height_m": 0.4
   },
@@ -1142,7 +2030,7 @@
    "id": "char_F",
    "name": "F",
    "category": "text",
-   "cell": 137,
+   "cell": 248,
    "width_m": 0.233,
    "height_m": 0.4
   },
@@ -1150,7 +2038,7 @@
    "id": "char_G",
    "name": "G",
    "category": "text",
-   "cell": 138,
+   "cell": 249,
    "width_m": 0.245,
    "height_m": 0.4
   },
@@ -1158,7 +2046,7 @@
    "id": "char_H",
    "name": "H",
    "category": "text",
-   "cell": 139,
+   "cell": 250,
    "width_m": 0.246,
    "height_m": 0.4
   },
@@ -1166,7 +2054,7 @@
    "id": "char_I",
    "name": "I",
    "category": "text",
-   "cell": 140,
+   "cell": 251,
    "width_m": 0.065,
    "height_m": 0.4
   },
@@ -1174,7 +2062,7 @@
    "id": "char_J",
    "name": "J",
    "category": "text",
-   "cell": 141,
+   "cell": 252,
    "width_m": 0.241,
    "height_m": 0.4
   },
@@ -1182,7 +2070,7 @@
    "id": "char_K",
    "name": "K",
    "category": "text",
-   "cell": 142,
+   "cell": 253,
    "width_m": 0.265,
    "height_m": 0.4
   },
@@ -1190,7 +2078,7 @@
    "id": "char_L",
    "name": "L",
    "category": "text",
-   "cell": 143,
+   "cell": 254,
    "width_m": 0.231,
    "height_m": 0.4
   },
@@ -1198,7 +2086,7 @@
    "id": "char_M",
    "name": "M",
    "category": "text",
-   "cell": 144,
+   "cell": 255,
    "width_m": 0.287,
    "height_m": 0.4
   },
@@ -1206,7 +2094,7 @@
    "id": "char_N",
    "name": "N",
    "category": "text",
-   "cell": 145,
+   "cell": 256,
    "width_m": 0.263,
    "height_m": 0.4
   },
@@ -1214,7 +2102,7 @@
    "id": "char_O",
    "name": "O",
    "category": "text",
-   "cell": 146,
+   "cell": 257,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -1222,7 +2110,7 @@
    "id": "char_P",
    "name": "P",
    "category": "text",
-   "cell": 147,
+   "cell": 258,
    "width_m": 0.25,
    "height_m": 0.4
   },
@@ -1230,7 +2118,7 @@
    "id": "char_Q",
    "name": "Q",
    "category": "text",
-   "cell": 148,
+   "cell": 259,
    "width_m": 0.211,
    "height_m": 0.4
   },
@@ -1238,7 +2126,7 @@
    "id": "char_R",
    "name": "R",
    "category": "text",
-   "cell": 149,
+   "cell": 260,
    "width_m": 0.25,
    "height_m": 0.4
   },
@@ -1246,7 +2134,7 @@
    "id": "char_S",
    "name": "S",
    "category": "text",
-   "cell": 150,
+   "cell": 261,
    "width_m": 0.244,
    "height_m": 0.4
   },
@@ -1254,7 +2142,7 @@
    "id": "char_T",
    "name": "T",
    "category": "text",
-   "cell": 151,
+   "cell": 262,
    "width_m": 0.258,
    "height_m": 0.4
   },
@@ -1262,7 +2150,7 @@
    "id": "char_U",
    "name": "U",
    "category": "text",
-   "cell": 152,
+   "cell": 263,
    "width_m": 0.248,
    "height_m": 0.4
   },
@@ -1270,7 +2158,7 @@
    "id": "char_V",
    "name": "V",
    "category": "text",
-   "cell": 153,
+   "cell": 264,
    "width_m": 0.275,
    "height_m": 0.4
   },
@@ -1278,7 +2166,7 @@
    "id": "char_W",
    "name": "W",
    "category": "text",
-   "cell": 154,
+   "cell": 265,
    "width_m": 0.412,
    "height_m": 0.4
   },
@@ -1286,7 +2174,7 @@
    "id": "char_X",
    "name": "X",
    "category": "text",
-   "cell": 155,
+   "cell": 266,
    "width_m": 0.271,
    "height_m": 0.4
   },
@@ -1294,7 +2182,7 @@
    "id": "char_Y",
    "name": "Y",
    "category": "text",
-   "cell": 156,
+   "cell": 267,
    "width_m": 0.265,
    "height_m": 0.4
   },
@@ -1302,8 +2190,160 @@
    "id": "char_Z",
    "name": "Z",
    "category": "text",
-   "cell": 157,
+   "cell": 268,
    "width_m": 0.234,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_0",
+   "name": "0 de corrida",
+   "category": "text",
+   "cell": 269,
+   "width_m": 0.345,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_1",
+   "name": "1 de corrida",
+   "category": "text",
+   "cell": 270,
+   "width_m": 0.172,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_2",
+   "name": "2 de corrida",
+   "category": "text",
+   "cell": 271,
+   "width_m": 0.331,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_3",
+   "name": "3 de corrida",
+   "category": "text",
+   "cell": 272,
+   "width_m": 0.332,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_4",
+   "name": "4 de corrida",
+   "category": "text",
+   "cell": 273,
+   "width_m": 0.317,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_5",
+   "name": "5 de corrida",
+   "category": "text",
+   "cell": 274,
+   "width_m": 0.334,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_6",
+   "name": "6 de corrida",
+   "category": "text",
+   "cell": 275,
+   "width_m": 0.332,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_7",
+   "name": "7 de corrida",
+   "category": "text",
+   "cell": 276,
+   "width_m": 0.298,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_8",
+   "name": "8 de corrida",
+   "category": "text",
+   "cell": 277,
+   "width_m": 0.338,
+   "height_m": 0.4
+  },
+  {
+   "id": "race_9",
+   "name": "9 de corrida",
+   "category": "text",
+   "cell": 278,
+   "width_m": 0.329,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_hash",
+   "name": "Cardinal",
+   "category": "text",
+   "cell": 279,
+   "width_m": 0.333,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_amp",
+   "name": "E comercial",
+   "category": "text",
+   "cell": 280,
+   "width_m": 0.307,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_excl",
+   "name": "Exclamação",
+   "category": "text",
+   "cell": 281,
+   "width_m": 0.08,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_quest",
+   "name": "Interrogação",
+   "category": "text",
+   "cell": 282,
+   "width_m": 0.225,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_percent",
+   "name": "Percentagem",
+   "category": "text",
+   "cell": 283,
+   "width_m": 0.378,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_plus",
+   "name": "Mais",
+   "category": "text",
+   "cell": 284,
+   "width_m": 0.399,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_slash",
+   "name": "Barra",
+   "category": "text",
+   "cell": 285,
+   "width_m": 0.192,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_euro",
+   "name": "Euro",
+   "category": "text",
+   "cell": 286,
+   "width_m": 0.262,
+   "height_m": 0.4
+  },
+  {
+   "id": "sign_at",
+   "name": "Arroba",
+   "category": "text",
+   "cell": 287,
+   "width_m": 0.387,
    "height_m": 0.4
   }
  ]

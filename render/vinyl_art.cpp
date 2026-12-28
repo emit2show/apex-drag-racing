@@ -74,7 +74,7 @@ VinylCell FindVinylCell(const std::string& shape) {
     return out;
 }
 
-void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color) {
+void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners) {
     const VinylShapeDef* def = g_catalog.Find(shape);
     if (def == nullptr || g_atlas.id == 0) return;
     const float cell = static_cast<float>(g_catalog.cell);
@@ -83,26 +83,67 @@ void DrawVinylQuad(const std::string& shape, float width, float height, bool mir
                         mirrored ? -cell : cell, cell};
     const float w = width * grow;
     const float h = height * grow;
-    DrawTexturePro(g_atlas, src, Rectangle{0.0f, 0.0f, w, h}, Vector2{w * 0.5f, h * 0.5f}, 0.0f, color);
+    if (corners.Square()) {
+        DrawTexturePro(g_atlas, src, Rectangle{0.0f, 0.0f, w, h}, Vector2{w * 0.5f, h * 0.5f}, 0.0f, color);
+        return;
+    }
+    // Corners out of place: a small net follows them, so the drawing bends without a crease
+    constexpr int kNet = 10;
+    auto at = [&](int i, int k) {
+        const float u = 0.5f + (static_cast<float>(i) / static_cast<float>(kNet) - 0.5f) * grow;
+        const float v = 0.5f + (static_cast<float>(k) / static_cast<float>(kNet) - 0.5f) * grow;
+        const float share[VinylCorners::COUNT] = {(1.0f - u) * (1.0f - v), u * (1.0f - v), u * v, (1.0f - u) * v};
+        Vector2 p{0.0f, 0.0f};
+        for (int c = 0; c < VinylCorners::COUNT; ++c) {
+            p.x += share[c] * corners.X(c) * width;
+            p.y += share[c] * corners.Y(c) * height;
+        }
+        return p;
+    };
+    rlSetTexture(g_atlas.id);
+    rlBegin(RL_QUADS);
+    rlColor4ub(color.r, color.g, color.b, color.a);
+    rlNormal3f(0.0f, 0.0f, 1.0f);
+    for (int i = 0; i < kNet; ++i) {
+        for (int k = 0; k < kNet; ++k) {
+            static constexpr int kTurn[4][2] = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+            for (const auto& t : kTurn) {
+                const float u = static_cast<float>(i + t[0]) / static_cast<float>(kNet), v = static_cast<float>(k + t[1]) / static_cast<float>(kNet);
+                rlTexCoord2f((src.x + (mirrored ? 1.0f - u : u) * cell) / static_cast<float>(g_atlas.width), (src.y + v * cell) / static_cast<float>(g_atlas.height));
+                const Vector2 p = at(i + t[0], k + t[1]);
+                rlVertex2f(p.x, p.y);
+            }
+        }
+    }
+    rlEnd();
+    rlSetTexture(0);
 }
 
-void DrawVinylFlat(const std::string& shape, float width, float height, bool mirrored, Color color) {
+void DrawVinylFlat(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners) {
     if (g_atlas.id == 0) return;
     BeginShaderMode(g_icon_sh);
-    DrawVinylQuad(shape, width, height, mirrored, color);
+    DrawVinylQuad(shape, width, height, mirrored, color, corners);
     EndShaderMode();
 }
 
-void DrawVinylIcon(const std::string& shape, Rectangle box, Color color) {
+void DrawVinylIcon(const std::string& shape, Rectangle box, Color color, const VinylCorners& corners) {
     const VinylShapeDef* def = g_catalog.Find(shape);
     if (def == nullptr || g_atlas.id == 0) return;
     // Long stripes would be hairlines in a square box: keep them readable
     const float aspect = std::clamp(def->width_m / std::max(0.01f, def->height_m), 0.4f, 4.5f);
-    const float w = std::min(box.width, box.height * aspect);
+    float x0 = corners.X(0), x1 = x0, y0 = corners.Y(0), y1 = y0;
+    for (int c = 1; c < VinylCorners::COUNT; ++c) {
+        x0 = std::min(x0, corners.X(c));
+        x1 = std::max(x1, corners.X(c));
+        y0 = std::min(y0, corners.Y(c));
+        y1 = std::max(y1, corners.Y(c));
+    }
+    const float across = std::max(0.2f, x1 - x0), tall = std::max(0.2f, y1 - y0);
+    const float w = std::min(box.width / across, box.height / tall * aspect);
     const float h = w / aspect;
     rlPushMatrix();
-    rlTranslatef(box.x + box.width * 0.5f, box.y + box.height * 0.5f, 0.0f);
-    DrawVinylFlat(shape, w, h, false, color);
+    rlTranslatef(box.x + box.width * 0.5f - (x0 + x1) * 0.5f * w, box.y + box.height * 0.5f - (y0 + y1) * 0.5f * h, 0.0f);
+    DrawVinylFlat(shape, w, h, false, color, corners);
     rlPopMatrix();
 }
 

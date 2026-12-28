@@ -44,6 +44,7 @@ private:
     bool StartPicking(const OwnedCar& car, int group);
     void GatherGroups(OwnedCar& car);
     bool MoveBlock(OwnedCar& car, int step);
+    void ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh);
     void FrameGroup(const OwnedCar& car, float length, float height);
     void ApplyFrame(OwnedCar& car, float length, float height) const;
 
@@ -61,6 +62,10 @@ private:
     bool frame_ready_ = false;
     VinylLayer frame_;       // box around that group, and how it was at the start
     VinylLayer frame_was_;
+    bool shaping_ = false;   // the corners of the layer are being moved, instead of the layer
+    int corner_ = VinylCorners::TOP_RIGHT;
+    VinylCorners shape_was_;
+    bool pulling_ = false;
     LiveryDef was_;          // the paint before trying liveries on
     int livery_class_ = 1;
     bool changed_ = false;
