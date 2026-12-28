@@ -36,7 +36,6 @@ struct InputState {
     bool plus_pressed = false;    // [+]: main action of the current screen (pay and install, change gearbox)
     bool minus_pressed = false;   // [-]: secondary list or reset
     bool stage_pressed = false;
-    bool stick_pressed = false;   // either stick pushed in: second mode of a screen that is already full of buttons
 
     // Held controls, for direct manipulation (vinyl editor)
     Vector2 left_stick{0.0f, 0.0f};
@@ -55,7 +54,7 @@ struct InputState {
         s.nav_up = s.nav_down = s.nav_left = s.nav_right = false;
         s.tab_prev = s.tab_next = s.subtab_prev = s.subtab_next = false;
         s.confirm = s.cancel = s.special_action = s.x_pressed = s.y_pressed = false;
-        s.pause_pressed = s.plus_pressed = s.minus_pressed = s.hud_cycle_pressed = s.stick_pressed = false;
+        s.pause_pressed = s.plus_pressed = s.minus_pressed = s.hud_cycle_pressed = false;
         return s;
     }
 };

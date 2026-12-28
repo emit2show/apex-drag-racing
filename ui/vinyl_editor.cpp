@@ -58,6 +58,9 @@ void NextRub(const std::vector<VinylLayer>& layers, VinylLayer& vl, int step) {
 // Slow near the centre of the stick for precision, fast at the edge
 float curve(float v) { return v * (0.25f + 0.75f * std::abs(v)); }
 
+// To the nearest eighth of a turn
+void Straighten(VinylLayer& vl) { vl.rotation_deg = std::round(vl.rotation_deg / 45.0f) * 45.0f; }
+
 bool SameColor(const RGBAColor& a, const RGBAColor& b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; }
 
 // Where a corner of the layer is on the screen, `out` pixels away from its edge
@@ -794,7 +797,7 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
     const bool pad = in.using_gamepad;
     const float by = static_cast<float>(sh) - 60.0f;
     DrawRectangle(0, 0, sw - 320, 54, Color{10, 13, 20, 255});
-    DrawTextFit("MOLDAR OS CANTOS", 22.0f, 15.0f, 23, 560.0f, Color{120, 226, 236, 255});
+    DrawTextFit("DAR FORMA AO VINIL", 22.0f, 15.0f, 23, 560.0f, Color{120, 226, 236, 255});
     static const char* const kNames[VinylCorners::COUNT] = {"em cima, atrás", "em cima, à frente", "em baixo, à frente", "em baixo, atrás"};
     DrawTextFit(std::string("Canto escolhido: ") + kNames[corner_], 330.0f, 19.0f, 17, 480.0f, RAYWHITE);
 
@@ -813,27 +816,33 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
     DrawTextCentered("canto", 225.0f, by - 20.0f, 14, 130.0f, Color{170, 184, 210, 255});
     const bool point = DrawInteractiveButton(Rectangle{306.0f, by, 176.0f, 46.0f}, pad ? "[X] Triângulo" : "Triângulo", false, Color{44, 118, 226, 255});
     const bool square = DrawInteractiveButton(Rectangle{488.0f, by, 176.0f, 46.0f}, pad ? "[Y] Retângulo" : "Retângulo", false, Color{70, 84, 116, 255});
+    const bool level = pad && DrawInteractiveButton(Rectangle{static_cast<float>(sw) - 136.0f, by, 124.0f, 46.0f}, "[+] Endireitar", false, Color{70, 84, 116, 255});
+    const Rectangle lean_l{678.0f, by, 68.0f, 46.0f}, lean_r{752.0f, by, 68.0f, 46.0f};
+    DrawInteractiveButton(lean_l, "\\ \\", false);
+    DrawInteractiveButton(lean_r, "/ /", false);
+    DrawTextCentered("inclinar", 749.0f, by - 20.0f, 14, 130.0f, Color{170, 184, 210, 255});
     const bool undo = DrawInteractiveButton(Rectangle{830.0f, by, 134.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{176, 46, 50, 255});
     const bool done = DrawInteractiveButton(Rectangle{970.0f, by, 168.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
-    DrawTextFit(pad ? "Analógico esquerdo: mover o canto     L/R: outro canto     ZL/ZR: achatar o lado     D-pad: acerto fino" : "Arrasta um canto com o dedo ou com o rato. Triângulo muda a ponta de lado.",
-                306.0f, by - 24.0f, 15, 830.0f, Color{190, 204, 228, 255});
+    DrawTextFit(pad ? "Esq.: canto   Dir.: inclinar   L/R: outro canto   ZL/ZR: achatar" : "Arrasta um canto. Triângulo muda a ponta de lado.",
+                306.0f, by - 24.0f, 14, 372.0f, Color{190, 204, 228, 255});
 
     const int was = corner_;
     if (in.tab_prev || prev) corner_ = (corner_ + VinylCorners::COUNT - 1) % VinylCorners::COUNT;
     if (in.tab_next || next) corner_ = (corner_ + 1) % VinylCorners::COUNT;
 
+    constexpr float kFarthest = 3.0f;
     // Moves one corner as far as the shape allows
     auto move = [&](int corner, float dx, float dy) {
         VinylCorners t = vl.corners;
         const size_t i = static_cast<size_t>(corner);
-        t.dx[i] = std::clamp(t.dx[i] + dx, -1.0f, 1.0f);
-        t.dy[i] = std::clamp(t.dy[i] + dy, -1.0f, 1.0f);
+        t.dx[i] = std::clamp(t.dx[i] + dx, -kFarthest, kFarthest);
+        t.dy[i] = std::clamp(t.dy[i] + dy, -kFarthest, kFarthest);
         if (!t.Convex()) {
             // Along the edge that stops it, at least in one direction
             t.dx[i] = vl.corners.dx[i];
             if (!t.Convex()) {
                 t.dy[i] = vl.corners.dy[i];
-                t.dx[i] = std::clamp(vl.corners.dx[i] + dx, -1.0f, 1.0f);
+                t.dx[i] = std::clamp(vl.corners.dx[i] + dx, -kFarthest, kFarthest);
             }
         }
         if (t.Convex()) vl.corners = t;
@@ -848,6 +857,20 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
         py += (in.nav_down ? 1.5f : 0.0f) - (in.nav_up ? 1.5f : 0.0f);
     }
     if (px != 0.0f || py != 0.0f) move_px(px, py);
+
+    // Leaning: what is above goes one way and what is below the other, or the front goes up and the back down
+    const float lean = (curve(in.right_stick.x) * 300.0f + (ButtonHeld(lean_r) ? 130.0f : 0.0f) - (ButtonHeld(lean_l) ? 130.0f : 0.0f)) * dt / w;
+    const float climb = -curve(in.right_stick.y) * 300.0f * dt / h;
+    if (lean != 0.0f || climb != 0.0f) {
+        VinylCorners t = vl.corners;
+        for (int i = 0; i < VinylCorners::COUNT; ++i) {
+            const size_t k = static_cast<size_t>(i);
+            t.dx[k] -= 2.0f * lean * vl.corners.Y(i);
+            t.dy[k] -= 2.0f * climb * vl.corners.X(i);
+        }
+        const auto allowed = [](float v) { return std::abs(v) <= kFarthest; };
+        if (t.Convex() && std::all_of(t.dx.begin(), t.dx.end(), allowed) && std::all_of(t.dy.begin(), t.dy.end(), allowed)) vl.corners = t;
+    }
 
     // The side of the chosen corner, closing or opening evenly
     const bool front = corner_ == VinylCorners::TOP_RIGHT || corner_ == VinylCorners::BOTTOM_RIGHT;
@@ -904,6 +927,10 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
         }
         audio.TriggerUiClick();
     }
+    if (level || in.plus_pressed) {
+        Straighten(vl);
+        audio.TriggerUiClick();
+    }
     if (square || in.y_pressed) {
         vl.corners = VinylCorners{};
         audio.TriggerUiClick();
@@ -914,7 +941,7 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
         shaping_ = false;
         fresh_ = true;
         audio.TriggerUiClick();
-    } else if (done || in.confirm || in.stick_pressed) {
+    } else if (done || in.confirm || in.minus_pressed) {
         shaping_ = false;
         fresh_ = true;
         audio.TriggerUiClick();
@@ -957,7 +984,6 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     // Actions, also usable by touch
     const bool pad = in.using_gamepad;
     const float by = static_cast<float>(sh) - 60.0f;
-    const bool shape = moving_ == 0 && DrawInteractiveButton(Rectangle{static_cast<float>(sw) - 136.0f, by, 124.0f, 46.0f}, pad ? "[R3] Cantos" : "Cantos", !vl.corners.Square(), Color{24, 138, 150, 255});
     const Rectangle shrink{16.0f, by, 62.0f, 46.0f}, grow{84.0f, by, 62.0f, 46.0f}, turn_l{160.0f, by, 62.0f, 46.0f}, turn_r{228.0f, by, 62.0f, 46.0f};
     DrawInteractiveButton(shrink, "-", false);
     DrawInteractiveButton(grow, "+", false);
@@ -968,7 +994,11 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     const bool mirror = DrawInteractiveButton(Rectangle{306.0f, by, 128.0f, 46.0f}, pad ? "[X] Espelhar" : "Espelhar", vl.mirrored, Color{44, 118, 226, 255});
     const bool recolor = DrawInteractiveButton(Rectangle{440.0f, by, 92.0f, 46.0f}, pad ? "[Y] Cor" : "Cor", false, vl.erase ? Color{50, 56, 68, 255} : Color{150, 70, 190, 255});
     const bool rub = DrawInteractiveButton(Rectangle{538.0f, by, 146.0f, 46.0f}, ((pad ? "[+] Borracha" : "Borracha") + std::string(!vl.erase ? "" : (vl.erase_group == 0 ? ": tudo" : TextFormat(": grupo %d", vl.erase_group)))).c_str(), vl.erase, Color{200, 112, 30, 255});
-    const bool level = DrawInteractiveButton(Rectangle{690.0f, by, 134.0f, 46.0f}, pad ? "[-] Endireitar" : "Endireitar", false, Color{70, 84, 116, 255});
+    // One layer can be given another shape; a whole group can only be straightened
+    const bool single = moving_ == 0;
+    const Rectangle side_place{static_cast<float>(sw) - 136.0f, by, 124.0f, 46.0f}, main_place{690.0f, by, 134.0f, 46.0f};
+    const bool shape = single && DrawInteractiveButton(main_place, pad ? "[-] Dar forma" : "Dar forma", !vl.corners.Square(), Color{24, 138, 150, 255});
+    const bool level = (!single || !pad) && DrawInteractiveButton(single ? side_place : main_place, pad ? "[-] Endireitar" : "Endireitar", false, Color{70, 84, 116, 255});
     const bool undo = DrawInteractiveButton(Rectangle{830.0f, by, 134.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{176, 46, 50, 255});
     const bool done = DrawInteractiveButton(Rectangle{970.0f, by, 168.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
     if (pad) {
@@ -988,7 +1018,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         return;
     }
 
-    if (moving_ == 0 && (shape || in.stick_pressed)) {
+    if (single && (shape || in.minus_pressed)) {
         shaping_ = true;
         shape_was_ = vl.corners;
         pulling_ = false;
@@ -1043,7 +1073,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         audio.TriggerUiClick();
     }
     if (level || in.minus_pressed) {
-        vl.rotation_deg = std::round(vl.rotation_deg / 45.0f) * 45.0f;
+        Straighten(vl);
         audio.TriggerUiClick();
     }
     if (moving_ > 0) ApplyFrame(car, length, height);

@@ -8595,7 +8595,7 @@
       "code": "1.3 MultiJet",
       "name": "1.3L 16v common-rail 95 (MultiJet)",
       "layout": "I4",
-      "displacement_l": 1.25,
+      "displacement_l": 1.3,
       "weight_kg": 130,
       "idle_rpm": 850,
       "redline_rpm": 5000,

@@ -37,7 +37,7 @@
         },
         {
           "title": "Vinis, borracha e pinturas",
-          "text": "Em Pintura e Design, Vinis: cada carro leva até 40 camadas, e a de cima fica à frente.\nBorracha: escolhe uma forma e carrega em Usar para apagar. Ela recorta todos os vinis que estão por baixo e deixa ver a pintura do carro. Os que puseres depois, por cima, não são apagados.\nPodes trocar um vinil normal por borracha, e ao contrário, enquanto o colocas.\nGrupos: na lista de camadas, Juntar em grupo deixa-te marcar várias. Depois mexes, copias, sobes ou apagas todas de uma vez.\nCada borracha pode apagar tudo o que está por baixo ou só um grupo: carrega em Borracha até aparecer o grupo que queres. Os vinis fora desse grupo ficam inteiros. Um grupo também pode ser usado todo como borracha.\nPara guardares uma pintura tua: Pinturas completas, Minhas, Guardar a deste carro. Leva a cor, o acabamento e os vinis, e serve em qualquer carro."
+          "text": "Em Pintura e Design, Vinis: cada carro leva até 40 camadas, e a de cima fica à frente.\nBorracha: escolhe uma forma e carrega em Usar para apagar. Ela recorta todos os vinis que estão por baixo e deixa ver a pintura do carro. Os que puseres depois, por cima, não são apagados.\nPodes trocar um vinil normal por borracha, e ao contrário, enquanto o colocas.\nDar forma: enquanto colocas um vinil, carrega em Dar forma ou no [-] para mexer em cada canto. Nesse modo o analógico direito inclina o vinil, L/R escolhem o canto e ZL/ZR achatam o lado. Triângulo achata um lado de uma vez, e Retângulo volta ao normal.\nGrupos: na lista de camadas, Juntar em grupo deixa-te marcar várias. Depois mexes, copias, sobes ou apagas todas de uma vez.\nCada borracha pode apagar tudo o que está por baixo ou só um grupo: carrega em Borracha até aparecer o grupo que queres. Os vinis fora desse grupo ficam inteiros. Um grupo também pode ser usado todo como borracha.\nPara guardares uma pintura tua: Pinturas completas, Minhas, Guardar a deste carro. Leva a cor, o acabamento e os vinis, e serve em qualquer carro."
         },
         {
           "title": "Carros usados, fotografias e códigos",
@@ -96,6 +96,10 @@
         {
           "title": "Combustíveis",
           "text": "Gasolina 95: a mais barata, para motores de série.\nGasolina 98: o normal.\nE85: aguenta muita pressão e arrefece, mas precisa de ECU programável.\nGasolina de corrida: quase não detona. É cara, por isso só compensa com muita pressão.\nO preço é cobrado em cada corrida."
+        },
+        {
+          "title": "Diesel",
+          "text": "No Concessionário, esquerda e direita trocam o motor dos carros que têm várias versões, a gasolina ou Diesel.\nUm Diesel tem muita força em baixo e acaba cedo: passa a mudança perto das 4500 rotações, não das 7000. Precisa de um diferencial final mais comprido.\nNão tem velas nem detona, por isso não há octanas. No limite não corta: vai perdendo força.\nNa Afinação, Gasóleo é a quantidade injetada: mais gasóleo dá mais binário, mais calor e mais fumo preto.\nDe origem quase não deita fumo. Com a ECU mexida larga uma nuvem no arranque e em cada mudança, até o turbo encher. Intercooler, água-metanol e nitro limpam-no."
         },
         {
           "title": "VTEC",

@@ -47,6 +47,8 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 
 ## Arte dos carros, kits e jantes
 - As imagens em `data/assets/cars/` e `data/assets/wheels.png`, e os ficheiros `data/car_anchors.json` e `data/wheels.json`, são gerados por `tools/build_sheet_art.py` a partir das folhas de fundo verde em `art/sheets/`. Não editar à mão.
+- Folhas em PNG sem fundo passam primeiro por `tools/sheets_from_png.py <pasta>`, que as põe em fundo verde e arruma os kits por carro (lista em `SHEETS`).
+- Versões do mesmo carro com outro motor: `versions` em `data/cars.json` diz só o que muda. Partilham a arte (`CarDef::ArtId()`), vêm depois dos carros na lista e não entram nas carreiras. No Concessionário aparecem numa só linha.
 - Kits: `data/bodykits.json` tem nome e preço; os que cada carro tem vêm de `data/car_anchors.json` (`kits`).
 - Janelas e botões: tudo o que abre por cima de uma página usa `g_pad_menu.Begin/End` (`ui/ui_widgets.h`), para funcionar com o comando.
 
@@ -64,6 +66,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - Carreiras: `data/career.json` é gerado. Depois de mexer na física, nos carros ou nas peças, compilar `tools/career/times.cpp`, guardar a saída numa tabela e correr `python3 tools/career/build_career.py <tabela>`.
   São seis carreiras: `quarter`, `half` e `mile` aceitam qualquer carro (e têm de vir primeiro, por esta ordem); as `class_*` têm `"class"` em cada tier e só aceitam carros dessa classe.
 - Classes: `physics/car_class.cpp` dá o índice (100 a 999) por uma corrida ideal, de 1/4 e de 1 milha, com as relações da caixa, a curva de binário, a inércia e o final que melhor serve cada distância. Conta peças, pressão, mapa e combustível; não conta afinação de caixa, suspensão nem pressão dos pneus. Os menus usam `IndexOf()`, que guarda os resultados. Se mudar, refazer a tabela e a carreira.
+- Diesel: `"fuel": "diesel"` e `"smoke"` em `data/engines.json`. Não tem velas, detonação, anti-lag nem estouros; `PartTorque` e `PartRevs` dizem quanto lhe rende cada peça, `FuelOf` o que tem no depósito, `ComputedCarStats::smoke` o fumo que o mapa permite e `VehicleSimState::soot` o que sai em cada momento. No limite a injeção vai baixando, sem corte.
 - VTEC: `vtec_rpm` e `vtec_step` em `data/engines.json`. A curva de binário do ficheiro é a da came certa em cada rotação; `CamFactor` tira a força da came errada.
 - Nenhuma caixa passa mudanças sozinha: é sempre o jogador (as de conversor são semiautomáticas).
 - O carro só se escolhe e só se vende na Garagem (`HandleMyCars`).
@@ -76,7 +79,8 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 ## Próximos passos aprovados pelo dono do jogo (27/12)
 - Feito na V0.7: bosses do arranque lançado com pinturas para ganhar, 21 velocímetros com cores, e editor de posições do velocímetro, das luzes e do VTEC.
 - Vinis customizados: `tools/VinisCustomizados.cs` (compilado pelo PowerShell antes de cada build no Windows) passa `vinis_customizados/*.png` para `data/vinyls_custom.json` e `data/assets/vinyls_custom.png`, que não vão para o git; o jogo junta-os à categoria Customizados.
-- Vinis: cada camada pode ter um grupo (`group`) e ser borracha (`erase`) de tudo o que está por baixo ou só de um grupo (`erase_group`, recortado no shader dos vinis).
+- Vinis: cada camada pode ter um grupo (`group`) e ser borracha (`erase`) de tudo o que está por baixo ou só de um grupo (`erase_group`, recortado no shader dos vinis). Os cantos (`VinylCorners`) saem do sítio sem a forma se dobrar sobre si; o atlas tem 16 colunas, em `build_vinyls.py` e em `VinisCustomizados.cs`.
 - Feito na V0.4: fantasma, corrida guiada e repetição.
+- Feito na V0.8: Diesel, versões dos carros, 17 carros novos, cantos dos vinis. Os elétricos 131 (Nevera) e 132 (Taycan) já têm desenhos nas folhas e esperam por um motor elétrico na física.
 - Depois: animações entre páginas, música nos menus, conquistas e objetivos por carro, rivais com personalidade, torneios de 8, vibração do comando, mais supercarros, elétricos, carrinhas, pickups e dragsters, carros raros ganhos aos bosses.
 - A física fica como está: alinhamento à linha, pneus que esticam e direção não são para fazer.
