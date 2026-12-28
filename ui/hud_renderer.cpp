@@ -13,6 +13,19 @@ namespace drag {
 
 namespace {
 
+// A dark band, soft at both ends, behind words that float over the scenery
+void DrawShade(float cx, float y, float text_w, float text_h, float strength) {
+    const Color dark{8, 11, 18, static_cast<unsigned char>(176.0f * strength)};
+    const Color clear{8, 11, 18, 0};
+    const int half = static_cast<int>(text_w * 0.5f);
+    const int soft = 70;
+    const int top = static_cast<int>(y - 7.0f);
+    const int tall = static_cast<int>(text_h + 12.0f);
+    DrawRectangle(static_cast<int>(cx) - half, top, half * 2, tall, dark);
+    DrawRectangleGradientH(static_cast<int>(cx) - half - soft, top, soft, tall, clear, dark);
+    DrawRectangleGradientH(static_cast<int>(cx) + half, top, soft, tall, dark, clear);
+}
+
 void At(Vector2 centre, float scale, float half_w, float half_h) {
     rlPushMatrix();
     rlTranslatef(centre.x, centre.y, 0.0f);
@@ -167,12 +180,15 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         Color col = (st.shift_grade == 3) ? Color{72, 250, 132, 255} : (st.shift_grade == 2) ? Color{250, 214, 82, 255} : Color{255, 128, 90, 255};
         col.a = static_cast<unsigned char>(255.0f * std::min(1.0f, k * 2.0f));
         const int fs = (st.shift_grade == 3) ? 36 : 28;
-        DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(118.0f - (1.0f - k) * 18.0f), fs, col);
+        const float y = 118.0f - (1.0f - k) * 18.0f;
+        DrawShade(sw * 0.5f, y, static_cast<float>(MeasureText(txt, fs)), static_cast<float>(fs), static_cast<float>(col.a) / 255.0f);
+        DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(y), fs, col);
     }
     if (st.clutch_slipping && session.Phase() == RacePhase::RACING) {
         const char* why = st.clutch_health <= 0.01f ? "EMBRAIAGEM QUEIMADA: na próxima larga-a de uma vez"
                         : st.clutch_health < 0.5f   ? "A EMBRAIAGEM ESTÁ A QUEIMAR: solta-a ou alivia o acelerador"
                                                     : "A EMBRAIAGEM ESTÁ A PATINAR: precisas de uma mais forte";
+        DrawShade(sw * 0.5f, 96.0f, std::min(700.0f, static_cast<float>(MeasureText(why, 18))), 18.0f, 1.0f);
         DrawTextCentered(why, sw * 0.5f, 96.0f, 18, 700.0f, Color{255, 170, 72, 255});
     }
 

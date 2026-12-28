@@ -118,7 +118,7 @@ private:
 
     std::array<Texture2D, 2> rooms_{};     // the workshop and the one with the rollers
     Texture2D asphalt_{};
-    Texture2D asphalt_streak_{};
+    bool asphalt_tried_ = false;
 
     Look look_;
     GhostView ghost_;

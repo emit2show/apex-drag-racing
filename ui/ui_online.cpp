@@ -403,7 +403,8 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
     }
     const Rectangle view{20.0f, 62.0f, 1240.0f, 268.0f};
     face_off_.Draw(db, car_renderer, mine, online_theirs_ok_ ? &online_theirs_ : nullptr, view, known ? 1.0f : 0.0f, static_cast<float>(GetTime()));
-    DrawRectangleGradientV(static_cast<int>(view.x), static_cast<int>(view.y), static_cast<int>(view.width), 84, Color{6, 9, 15, 190}, Color{6, 9, 15, 0});
+    DrawRectangle(static_cast<int>(view.x), static_cast<int>(view.y), static_cast<int>(view.width), 80, Color{8, 11, 18, 226});
+    DrawRectangleGradientV(static_cast<int>(view.x), static_cast<int>(view.y) + 80, static_cast<int>(view.width), 16, Color{8, 11, 18, 226}, Color{8, 11, 18, 0});
     look::Box(view, BLANK, look::kEdge, 1.6f);
     const std::string names[2] = {save.settings.pilot, online_name_};
     const std::string devices[2] = {kThisDevice, net_.Other().device};

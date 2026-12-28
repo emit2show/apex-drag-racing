@@ -45,31 +45,6 @@ Color Lit(Color c, float k) {
     return Color{up(c.r), up(c.g), up(c.b), c.a};
 }
 
-Texture2D MakeAsphalt(bool streaked) {
-    const int w = 512;
-    const int h = 128;
-    std::vector<Color> px(static_cast<size_t>(w * h));
-    for (int y = 0; y < h; ++y) {
-        for (int x = 0; x < w; ++x) {
-            float n = 0.0f;
-            if (streaked) {
-                for (int k = -2; k <= 2; ++k) n += Hash01((x / 40 + k + 512) % 13, y) * 0.2f;
-                n = n * 0.75f + Hash01(x / 90, y + 900) * 0.25f;
-            } else {
-                n = Hash01(x, y) * 0.55f + Hash01(x / 2, y / 2 + 300) * 0.30f + Hash01(x / 7, y / 5 + 700) * 0.15f;
-            }
-            bool bright = n > 0.52f;
-            float a = std::abs(n - 0.52f) * (streaked ? 0.75f : 0.62f);
-            unsigned char c = bright ? 190 : 0;
-            px[static_cast<size_t>(y * w + x)] = Color{c, c, static_cast<unsigned char>(bright ? 205 : 0), static_cast<unsigned char>(std::min(1.0f, a) * 255.0f)};
-        }
-    }
-    Image img{px.data(), w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
-    Texture2D t = LoadTextureFromImage(img);
-    SetTextureFilter(t, TEXTURE_FILTER_BILINEAR);
-    return t;
-}
-
 // Repeats a strip horizontally without relying on texture wrap modes (kept portable for GLES2).
 void DrawScrollingStrip(const Texture2D& t, Rectangle area, float scroll_px, float tile_w, float src_y, float src_h, Color tint) {
     float x = area.x - Wrap(scroll_px, tile_w);
@@ -95,15 +70,18 @@ void TrackRenderer::UnloadTextures() {
     }
     CarRenderer::SetShowroom(nullptr);
     if (asphalt_.id != 0) UnloadTexture(asphalt_);
-    if (asphalt_streak_.id != 0) UnloadTexture(asphalt_streak_);
     asphalt_ = Texture2D{};
-    asphalt_streak_ = Texture2D{};
+    asphalt_tried_ = false;
 }
 
 void TrackRenderer::EnsureTextures() {
-    if (asphalt_.id != 0) return;
-    asphalt_ = MakeAsphalt(false);
-    asphalt_streak_ = MakeAsphalt(true);
+    if (asphalt_tried_) return;
+    asphalt_tried_ = true;
+    Image img = FindSpriteImage("assets/scenery/asfalto.png");
+    if (img.data == nullptr) return;
+    asphalt_ = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(asphalt_, TEXTURE_FILTER_BILINEAR);
 }
 
 void TrackRenderer::NewRun() {
@@ -469,18 +447,26 @@ void TrackRenderer::DrawAsphaltDetail(const SceneView& v) {
     groove(kOppGround - 3.0f, 17.0f);
     groove(kPlayerGround - 6.0f, 34.0f);
 
-    // Grain close to standstill cross-fades into motion streaks at speed; nearer bands scroll faster
-    const float fast = std::clamp((v.speed - 9.0f) / 26.0f, 0.0f, 1.0f);
-    const int bands = 4;
-    float y = kAsphaltTop;
-    for (int b = 0; b < bands; ++b) {
-        float bh = (v.h + 24.0f - kAsphaltTop) * (0.16f + 0.06f * b);
-        float scale = 0.86f + 0.16f * b;
-        Rectangle area{0.0f, y, static_cast<float>(v.w), bh};
-        float scroll = v.cam_m * v.ppm * scale;
-        if (fast < 0.99f) DrawScrollingStrip(asphalt_, area, scroll, 512.0f * scale, b * 32.0f, 32.0f, Color{255, 255, 255, static_cast<unsigned char>(120.0f * (1.0f - fast))});
-        if (fast > 0.01f) DrawScrollingStrip(asphalt_streak_, area, scroll, 900.0f * scale, b * 32.0f, 32.0f, Color{255, 255, 255, static_cast<unsigned char>(165.0f * fast)});
-        y += bh;
+    // Stones close to standstill cross-fade into motion streaks at speed; nearer bands are bigger and scroll faster
+    if (asphalt_.id != 0) {
+        const float fast = std::clamp((v.speed - 5.0f) / 20.0f, 0.0f, 1.0f);
+        const int bands = 12;
+        const float road = v.h + 24.0f - kAsphaltTop;
+        const float strip = static_cast<float>(asphalt_.height) * 0.5f / static_cast<float>(bands);
+        const auto edge = [&](int b) {
+            const float t = static_cast<float>(b) / static_cast<float>(bands);
+            return kAsphaltTop + road * t * (0.52f + 0.48f * t);
+        };
+        for (int b = 0; b < bands; ++b) {
+            const float y = std::floor(edge(b));
+            const Rectangle area{0.0f, y, static_cast<float>(v.w), std::floor(edge(b + 1)) - y};
+            const float scale = 0.80f + 0.70f * (y - kAsphaltTop) / road;
+            const float scroll = v.cam_m * v.ppm * scale + 173.0f * static_cast<float>(b);
+            const float top = strip * static_cast<float>(b);
+            const auto coat = [&](float k) { return Color{255, 255, 255, static_cast<unsigned char>(255.0f * k)}; };
+            if (fast < 0.99f) DrawScrollingStrip(asphalt_, area, scroll, 1024.0f * scale, top, strip, coat(1.0f - fast));
+            if (fast > 0.01f) DrawScrollingStrip(asphalt_, area, scroll, 1500.0f * scale, static_cast<float>(asphalt_.height) * 0.5f + top, strip, coat(fast));
+        }
     }
 
     // Pools of light from the towers
