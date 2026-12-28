@@ -14862,5 +14862,389 @@
       "stock_tires_id": "tires_s2",
       "traction_control": 0.3
     }
+  ],
+  "versions": [
+    {
+      "id": "car_040_gtd",
+      "of": "car_040_golf_gti_mk1",
+      "name": "Golf GTD Mk1 1.6 TD",
+      "engine": "eng_16td_jr",
+      "price": 9800,
+      "weight_kg": 870,
+      "final_drive": 3.17,
+      "color": [
+        196,
+        198,
+        200
+      ]
+    },
+    {
+      "id": "car_066_gtd",
+      "of": "car_066_golf_gti_mk2",
+      "name": "Golf GTD Mk2 1.6 TD",
+      "engine": "eng_16td_sb",
+      "price": 7900,
+      "weight_kg": 985,
+      "final_drive": 2.88,
+      "color": [
+        92,
+        98,
+        108
+      ]
+    },
+    {
+      "id": "car_041_gti18t",
+      "of": "car_041_golf_r32_mk4",
+      "name": "Golf GTI Mk4 1.8 Turbo",
+      "engine": "eng_18t_auq",
+      "price": 12800,
+      "weight_kg": 1310,
+      "final_drive": 3.65,
+      "color": [
+        186,
+        24,
+        30
+      ],
+      "drivetrain": "FWD"
+    },
+    {
+      "id": "car_041_tdi150",
+      "of": "car_041_golf_r32_mk4",
+      "name": "Golf GTI Mk4 1.9 TDI 150",
+      "engine": "eng_19tdi_arl",
+      "price": 13500,
+      "weight_kg": 1340,
+      "final_drive": 2.96,
+      "color": [
+        36,
+        58,
+        120
+      ],
+      "drivetrain": "FWD"
+    },
+    {
+      "id": "car_073_tdi110",
+      "of": "car_073_ibiza_6k_cupra",
+      "name": "Ibiza 6K GT 1.9 TDI 110",
+      "engine": "eng_19tdi_afn",
+      "price": 7800,
+      "weight_kg": 1120,
+      "final_drive": 2.76,
+      "color": [
+        222,
+        34,
+        30
+      ]
+    },
+    {
+      "id": "car_120_18t",
+      "of": "car_120_iberia_6l",
+      "name": "Ibiza 6L Cupra 1.8 Turbo",
+      "engine": "eng_18t_auq",
+      "price": 9900,
+      "weight_kg": 1180,
+      "final_drive": 4.22,
+      "color": [
+        222,
+        222,
+        226
+      ]
+    },
+    {
+      "id": "car_099_tdi130",
+      "of": "car_099_octavia_vrs",
+      "name": "Octavia Mk1 1.9 TDI 130",
+      "engine": "eng_19tdi_asz",
+      "price": 9800,
+      "weight_kg": 1340,
+      "final_drive": 2.84,
+      "color": [
+        60,
+        64,
+        72
+      ]
+    },
+    {
+      "id": "car_100_tdi150",
+      "of": "car_100_leon_cupra_r",
+      "name": "Leon FR 1M 1.9 TDI 150",
+      "engine": "eng_19tdi_arl",
+      "price": 12200,
+      "weight_kg": 1350,
+      "final_drive": 3.03,
+      "color": [
+        232,
+        190,
+        30
+      ]
+    },
+    {
+      "id": "car_097_v6tdi",
+      "of": "car_097_passat_w8",
+      "name": "Passat 2.5 V6 TDI 4Motion",
+      "engine": "eng_25tdi_v6",
+      "price": 13800,
+      "weight_kg": 1640,
+      "final_drive": 2.82,
+      "color": [
+        44,
+        52,
+        66
+      ]
+    },
+    {
+      "id": "car_098_v10tdi",
+      "of": "car_098_phaeton_w12",
+      "name": "Phaeton V10 TDI 5.0",
+      "engine": "eng_50tdi_v10",
+      "price": 32500,
+      "weight_kg": 2395,
+      "final_drive": 2.43,
+      "color": [
+        20,
+        22,
+        26
+      ]
+    },
+    {
+      "id": "car_119_gti",
+      "of": "car_119_volks_mk8r",
+      "name": "Golf GTI Mk8",
+      "engine": "eng_ea888_gti",
+      "price": 38500,
+      "weight_kg": 1463,
+      "final_drive": 4.4,
+      "color": [
+        204,
+        28,
+        36
+      ],
+      "drivetrain": "FWD"
+    },
+    {
+      "id": "car_119_gtd",
+      "of": "car_119_volks_mk8r",
+      "name": "Golf GTD Mk8 2.0 TDI",
+      "engine": "eng_20tdi_ea288",
+      "price": 37800,
+      "weight_kg": 1465,
+      "final_drive": 3.53,
+      "color": [
+        118,
+        124,
+        132
+      ],
+      "drivetrain": "FWD"
+    },
+    {
+      "id": "car_043_s6tdi",
+      "of": "car_043_rs6_c8",
+      "name": "S6 Avant C8 3.0 TDI",
+      "engine": "eng_30tdi_v6",
+      "price": 82000,
+      "weight_kg": 2020,
+      "final_drive": 2.56,
+      "color": [
+        70,
+        74,
+        80
+      ]
+    },
+    {
+      "id": "car_048_td",
+      "of": "car_048_205_gti",
+      "name": "205 1.8 Turbo D",
+      "engine": "eng_18td_xud7",
+      "price": 5200,
+      "weight_kg": 935,
+      "final_drive": 3.04,
+      "color": [
+        210,
+        212,
+        214
+      ]
+    },
+    {
+      "id": "car_072_tds",
+      "of": "car_072_325i_e36",
+      "name": "Bavaria 325tds E36",
+      "engine": "eng_25tds_m51",
+      "price": 8900,
+      "weight_kg": 1385,
+      "final_drive": 2.71,
+      "color": [
+        30,
+        60,
+        52
+      ]
+    },
+    {
+      "id": "car_037_330cd",
+      "of": "car_037_m3_e46",
+      "name": "Bavaria 330Cd E46",
+      "engine": "eng_30d_m57",
+      "price": 19500,
+      "weight_kg": 1540,
+      "final_drive": 2.44,
+      "color": [
+        150,
+        156,
+        166
+      ]
+    },
+    {
+      "id": "car_038_335d",
+      "of": "car_038_m3_e92",
+      "name": "Bavaria 335d E92",
+      "engine": "eng_35d_m57",
+      "price": 31500,
+      "weight_kg": 1655,
+      "final_drive": 2.44,
+      "color": [
+        26,
+        34,
+        62
+      ]
+    },
+    {
+      "id": "car_039_m440d",
+      "of": "car_039_m4_g82",
+      "name": "Bavaria M440d G22 xDrive",
+      "engine": "eng_40d_b57",
+      "price": 68500,
+      "weight_kg": 1795,
+      "final_drive": 2.47,
+      "color": [
+        52,
+        62,
+        78
+      ]
+    },
+    {
+      "id": "car_117_m550d",
+      "of": "car_117_bavaria_m50",
+      "name": "Bavaria M550d G30 xDrive",
+      "engine": "eng_50d_b57s",
+      "price": 92000,
+      "weight_kg": 1935,
+      "final_drive": 2.25,
+      "color": [
+        36,
+        40,
+        48
+      ]
+    },
+    {
+      "id": "car_045_c350cdi",
+      "of": "car_045_c63_w204",
+      "name": "C350 CDI W204",
+      "engine": "eng_30cdi_v6",
+      "price": 27500,
+      "weight_kg": 1690,
+      "final_drive": 2.0,
+      "color": [
+        164,
+        168,
+        174
+      ]
+    },
+    {
+      "id": "car_095_e300td",
+      "of": "car_095_500e_w124",
+      "name": "E300 Turbodiesel W124",
+      "engine": "eng_30td_om603",
+      "price": 11500,
+      "weight_kg": 1560,
+      "final_drive": 2.55,
+      "color": [
+        58,
+        48,
+        42
+      ]
+    },
+    {
+      "id": "car_092_tdi",
+      "of": "car_092_850_t5r",
+      "name": "850 2.5 TDI",
+      "engine": "eng_25tdi_i5",
+      "price": 8900,
+      "weight_kg": 1500,
+      "final_drive": 3.31,
+      "color": [
+        34,
+        70,
+        58
+      ]
+    },
+    {
+      "id": "car_093_d5",
+      "of": "car_093_v70_r",
+      "name": "V70 D5 AWD",
+      "engine": "eng_24d5",
+      "price": 15800,
+      "weight_kg": 1665,
+      "final_drive": 2.91,
+      "color": [
+        88,
+        96,
+        108
+      ]
+    },
+    {
+      "id": "car_133_mjet",
+      "of": "car_133_scorpione_595",
+      "name": "500 1.3 MultiJet 95",
+      "engine": "eng_13mjet",
+      "price": 11200,
+      "weight_kg": 1055,
+      "final_drive": 2.89,
+      "color": [
+        236,
+        232,
+        214
+      ]
+    },
+    {
+      "id": "car_103_20d",
+      "of": "car_103_forester_sti",
+      "name": "Forester 2.0 D Boxer",
+      "engine": "eng_20d_ee20",
+      "price": 18900,
+      "weight_kg": 1560,
+      "final_drive": 2.93,
+      "color": [
+        28,
+        72,
+        58
+      ]
+    },
+    {
+      "id": "car_125_crd",
+      "of": "car_125_apex_hawk",
+      "name": "Grand Cherokee 3.0 CRD",
+      "engine": "eng_30crd",
+      "price": 48500,
+      "weight_kg": 2355,
+      "final_drive": 3.01,
+      "color": [
+        88,
+        90,
+        86
+      ]
+    },
+    {
+      "id": "car_126_cummins",
+      "of": "car_126_bison_v10",
+      "name": "Ram 5.9 Turbo Diesel",
+      "engine": "eng_59_cummins",
+      "price": 36500,
+      "weight_kg": 2720,
+      "final_drive": 2.46,
+      "color": [
+        150,
+        30,
+        28
+      ]
+    }
   ]
 }

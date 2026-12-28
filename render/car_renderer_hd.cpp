@@ -243,7 +243,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const CarVisualProfile& vis = cdef.visual;
 
     // ---- Artwork layers -------------------------------------------------------------------------------------------
-    const std::string base_path = "assets/cars/" + cdef.id;
+    const std::string base_path = "assets/cars/" + cdef.ArtId();
     // A kit replaces the whole body; one this car does not have leaves the stock body
     const auto kit = vis.kits.find(owned.bodykit_preset);
     const bool kit_art = kit != vis.kits.end();

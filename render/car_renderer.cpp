@@ -458,15 +458,15 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     const Texture2D* kit_paint_tex = nullptr;
     const Texture2D* kit_trim_tex  = nullptr;
     if (owned.bodykit_preset >= 1 && owned.bodykit_preset <= 4) {
-        std::string kprefix = "assets/cars/" + cdef->id + "_kit" + std::to_string(owned.bodykit_preset);
+        std::string kprefix = "assets/cars/" + cdef->ArtId() + "_kit" + std::to_string(owned.bodykit_preset);
         kit_paint_tex = TryGetOptionalSprite(kprefix + "_paint.png");
         kit_trim_tex  = TryGetOptionalSprite(kprefix + "_trim.png");
     }
     const bool using_hd_kit = (kit_paint_tex != nullptr);
 
-    const Texture2D* paint_tex  = using_hd_kit ? kit_paint_tex : TryGetOptionalSprite("assets/cars/" + cdef->id + "_paint.png");
-    const Texture2D* trim_tex   = using_hd_kit ? kit_trim_tex  : TryGetOptionalSprite("assets/cars/" + cdef->id + "_trim.png");
-    const Texture2D* single_tex = (paint_tex == nullptr) ? TryGetOptionalSprite("assets/cars/" + cdef->id + ".png") : nullptr;
+    const Texture2D* paint_tex  = using_hd_kit ? kit_paint_tex : TryGetOptionalSprite("assets/cars/" + cdef->ArtId() + "_paint.png");
+    const Texture2D* trim_tex   = using_hd_kit ? kit_trim_tex  : TryGetOptionalSprite("assets/cars/" + cdef->ArtId() + "_trim.png");
+    const Texture2D* single_tex = (paint_tex == nullptr) ? TryGetOptionalSprite("assets/cars/" + cdef->ArtId() + ".png") : nullptr;
     const bool has_hd_sprite = (paint_tex != nullptr) || (single_tex != nullptr);
 
     std::vector<Vector2> body_pts;

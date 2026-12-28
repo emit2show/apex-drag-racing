@@ -2425,6 +2425,28 @@
       "run_price": 140,
       "min_ecu": 0,
       "description": "Quase impossível de detonar. É cara: guarda-a para pressões acima dos 2 bar."
+    },
+    {
+      "id": "diesel",
+      "name": "Gasóleo",
+      "octane": 0,
+      "power": 1.0,
+      "heat": 1.0,
+      "run_price": 11,
+      "min_ecu": 0,
+      "diesel": true,
+      "description": "O das bombas. Chega para tudo menos para os motores mais puxados."
+    },
+    {
+      "id": "diesel_race",
+      "name": "Gasóleo de corrida",
+      "octane": 0,
+      "power": 1.025,
+      "heat": 0.94,
+      "run_price": 70,
+      "min_ecu": 0,
+      "diesel": true,
+      "description": "Queima mais depressa e por inteiro: um pouco mais de força e menos calor."
     }
   ]
 }

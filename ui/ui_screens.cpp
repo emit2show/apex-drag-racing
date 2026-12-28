@@ -360,7 +360,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     const InputState in = choosing_test ? raw_in.WithoutMenu() : raw_in;
     g_pointer_blocked = choosing_test;
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawTopHeader(db, save, TextFormat("CONCESSIONÁRIO: %d CARROS", static_cast<int>(db.Cars().size())), in.using_gamepad, sw);
+    DrawTopHeader(db, save, TextFormat("CONCESSIONÁRIO: %d CARROS", static_cast<int>(db.BaseCars())), in.using_gamepad, sw);
 
     if (in.cancel && !save.garage.empty()) {
         screen_ = AppScreen::GARAGE_HUB;
@@ -372,6 +372,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     const char* cat_names[8] = {"Todos", "JDM", "Muscle", "Euro", "Supercars", "Pocket", "Clássicos", "Sleepers"};
     std::array<int, 8> cat_count{};
     for (const auto& c : db.Cars()) {
+        if (!c.version_of.empty()) continue;
         ++cat_count[0];
         for (size_t k = 1; k < cat_count.size(); ++k) cat_count[k] += c.category == cats[k] ? 1 : 0;
     }
@@ -388,9 +389,23 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     std::vector<const CarDef*> filtered;
-    for (const auto& c : db.Cars()) {
+    // One line for each model, with the engine that was chosen for it, or the first one of the class on show
+    const auto in_class = [&](const CarDef& c) { return dealer_class_ < 0 || static_cast<int>(ClassOf(IndexOf(db, db.CreateStockOwnedCar(c, 0)))) == dealer_class_; };
+    const auto versions_of = [&](const std::string& base) {
+        std::vector<const CarDef*> out;
+        for (const auto& c : db.Cars()) {
+            if (c.ArtId() == base && in_class(c)) out.push_back(&c);
+        }
+        return out;
+    };
+    for (size_t i = 0; i < db.BaseCars(); ++i) {
+        const CarDef& c = db.Cars()[i];
         if (dealer_cat_idx_ != 0 && c.category != cats[dealer_cat_idx_]) continue;
-        if (dealer_class_ < 0 || static_cast<int>(ClassOf(IndexOf(db, db.CreateStockOwnedCar(c, 0)))) == dealer_class_) filtered.push_back(&c);
+        const std::vector<const CarDef*> all = versions_of(c.id);
+        if (all.empty()) continue;
+        const auto wanted = dealer_version_.find(c.id);
+        const auto found = wanted == dealer_version_.end() ? all.end() : std::find_if(all.begin(), all.end(), [&](const CarDef* v) { return v->id == wanted->second; });
+        filtered.push_back(found != all.end() ? *found : all.front());
     }
     if (dealer_class_ >= 0) std::stable_sort(filtered.begin(), filtered.end(), [](const CarDef* a, const CarDef* b) { return a->price < b->price; });
     if (in.x_pressed || DrawInteractiveButton(Rectangle{925.0f, 654.0f, 155.0f, 40.0f}, "", dealer_class_ >= 0, tile::kRed)) {
@@ -415,6 +430,18 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (in.nav_down || wheel_mv < -0.2f) { dealer_car_idx_ = (dealer_car_idx_ + 1) % static_cast<int>(filtered.size()); audio.TriggerUiClick(); }
 
     const CarDef* sel_car = filtered[dealer_car_idx_];
+    const std::vector<const CarDef*> versions = versions_of(sel_car->ArtId());
+    const int version_at = static_cast<int>(std::find(versions.begin(), versions.end(), sel_car) - versions.begin());
+    const int version_count = static_cast<int>(versions.size());
+    const Rectangle version_box{330.0f, sh * 0.69f + 102.0f, 376.0f, 38.0f};
+    int version_step = version_count > 1 ? (in.nav_right ? 1 : 0) - (in.nav_left ? 1 : 0) : 0;
+    if (version_count > 1 && !choosing_test && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), version_box)) version_step = GetMousePosition().x < version_box.x + version_box.width * 0.35f ? -1 : 1;
+    if (version_step != 0) {
+        sel_car = versions[static_cast<size_t>((version_at + version_step + version_count) % version_count)];
+        dealer_version_[sel_car->ArtId()] = sel_car->id;
+        filtered[dealer_car_idx_] = sel_car;
+        audio.TriggerUiClick();
+    }
     OwnedCar preview = db.CreateStockOwnedCar(*sel_car, 0);
     ComputedCarStats stats = db.ComputeCarStats(preview);
     const EngineDef* eng = db.FindEngine(sel_car->stock_engine_id);
@@ -446,6 +473,16 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     DrawText(("Preço: " + FormatMoney(sel_car->price)).c_str(),
              54, static_cast<int>(info.y + 108), 24,
              (save.money >= sel_car->price) ? Color{80, 245, 120, 255} : Color{255, 75, 75, 255});
+
+    if (version_count > 1 && eng != nullptr) {
+        // The same car with another engine
+        const int now = static_cast<int>(std::find(versions.begin(), versions.end(), sel_car) - versions.begin());
+        DrawInteractiveButton(version_box, "", true, eng->diesel ? Color{150, 104, 24, 255} : Color{44, 118, 215, 255});
+        DrawTextCentered("<", version_box.x + 18.0f, version_box.y + 9.0f, 20, 30.0f, RAYWHITE);
+        DrawTextCentered(">", version_box.x + version_box.width - 18.0f, version_box.y + 9.0f, 20, 30.0f, RAYWHITE);
+        DrawTextCentered(TextFormat("%s %.1f, %.0f CV   (%d de %d)", eng->diesel ? "Diesel" : "Gasolina", eng->displacement_l, stats.peak_hp, now + 1, version_count), version_box.x + version_box.width * 0.5f, version_box.y + 10.0f, 18,
+                         version_box.width - 80.0f, RAYWHITE);
+    }
 
     const bool test_clicked = DrawInteractiveButton(Rectangle{54.0f, info.y + 148.0f, 300.0f, 46.0f},
                                                     in.using_gamepad ? "[Y] Testar na pista" : "Testar na pista", false, Color{58, 92, 190, 255});

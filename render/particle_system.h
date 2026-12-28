@@ -10,7 +10,8 @@ enum class ParticleKind : int {
     EXHAUST_FLAME = 1,
     NITRO_FLAME = 2,
     ENGINE_BLOW_SMOKE = 3,
-    SPARK = 4
+    SPARK = 4,
+    SOOT = 5
 };
 
 struct Particle {
@@ -36,6 +37,7 @@ public:
     // Coordinates in world meters (X along track, Y in screen pixels)
     void EmitTireSmoke(float world_x_m, float screen_y_px, float intensity, float car_speed_mps);
     void EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps);  // water thrown up by the tyres
+    void EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, float amount, float car_speed_mps);
     void EmitDust(float world_x_m, float screen_y_px, float car_speed_mps);
     void EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps);
     void EmitSparks(float world_x_m, float screen_y_px, float car_speed_mps);  // metal dragged over the asphalt

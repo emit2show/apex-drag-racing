@@ -98,7 +98,7 @@ constexpr const char* kScript[] = {
     // The four pages of the main menu
     ".", "01g_menu_corrida.png", "l", "l", ".", ".", "01h_menu_comprar.png", "l", ".", ".", "01i_menu_opcoes.png",
     // Test drive from the dealership, and another gauge from the pause menu
-    "@MY_CARS", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "@DEALER", "D", "D", "X", "X", "X", ".", "02d_classe.png", "X", "X", "X", "X", "D", "D", "Y", ".", "02b_testar.png", "D", "A",
+    "@MY_CARS", ".", "01b_garagem.png", "R", "+", ".", "01d_vender.png", "R", "A", ".", "B", "@DEALER", "r", "r", "r", "D", "D", "D", "D", ".", "02e_versao.png", "R", ".", "02f_diesel.png", "l", "l", "l", "D", "D", "X", "X", "X", ".", "02d_classe.png", "X", "X", "X", "X", "D", "D", "Y", ".", "02b_testar.png", "D", "A",
     ".", ".", ".", ".", ".", ".", "02c_teste.png", "P", ".", "D", "D", "10c_pausa_teste.png", "A", ".", ".", "18_velocimetro.png", "R", "R", ".", ".", "18b_velocimetro.png", "A", ".", "D", "D", "D", "D", "A", ".", "B",
     // The shop: categories, places and parts
     "@UPGRADES", ".", "03_melhorias.png", "@MECH", ".", "03a_loja.png", "A", ".", "03b_motor.png", "A", "L", ".", "03c_admissao.png", "l", ".", "03d_nitro.png", "l", "l", "l", "l", "l", ".", "03d_cilindrada.png", "l", "l", ".", "03d_agua.png", "l", "l", ".", "03d_coletor.png", "l", ".", "03e_turbos.png",

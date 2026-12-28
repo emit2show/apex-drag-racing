@@ -12,7 +12,7 @@ int main(int c,char**v){GameDatabase db;std::string e;if(!db.LoadAll(e)){puts(e.
  const auto&cars=db.Cars();std::atomic<size_t> next{0};std::mutex m;size_t lim=c>1?atoi(v[1]):cars.size();
  const char*fis[]={"fi_stock","fi_single_street","fi_twin_street","fi_sc_roots","fi_single_pro","fi_twin_pro","fi_sc_pro"};
  struct P{float skill;const char*nos;};
- auto work=[&]{for(size_t i;(i=next++)<lim;){const CarDef&cd=cars[i];const EngineDef*g=db.FindEngine(cd.stock_engine_id);bool boosted=g->stock_boost_bar>.05f;
+ auto work=[&]{for(size_t i;(i=next++)<lim;){const CarDef&cd=cars[i];if(!cd.version_of.empty())continue;const EngineDef*g=db.FindEngine(cd.stock_engine_id);bool boosted=g->stock_boost_bar>.05f;
   for(int st=0;st<4;st++)for(int fi=0;fi<7;fi++){if(fi&&st==0&&fi>1)continue;if(fi>3&&st<2)continue;if(boosted&&fi==3)continue;if(boosted&&fi==6)continue;
    for(float bo=0;bo<2.7f;bo+=.4f){if(fi==0&&!boosted&&bo>0)break;if((fi||boosted)&&bo<.3f)continue;
     for(int gb=0;gb<2;gb++){if(gb&&st<3)break;

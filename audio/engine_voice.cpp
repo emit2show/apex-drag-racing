@@ -157,7 +157,7 @@ void EngineVoice::ControlTick() {
 
     // Factory silencer: only the low end gets through. A straight pipe lets the edge of each pulse out.
     const float open = std::clamp(s.exhaust_open, 0.0f, 1.0f);
-    const float turbine = s.turbo ? 0.72f : 1.0f;  // the turbine chops the pulses
+    const float turbine = s.diesel ? 0.56f : s.turbo ? 0.72f : 1.0f;  // the turbine chops the pulses
     const float rev = std::clamp(rpm_ / std::max(3000.0f, s.redline_rpm), 0.0f, 1.1f);
     const float closed_hz = 420.0f + 760.0f * throttle_ + 640.0f * rev;
     const float open_hz = 1300.0f + 3600.0f * throttle_ + 2200.0f * rev;
@@ -165,6 +165,11 @@ void EngineVoice::ControlTick() {
     // Wider, freer pipes resonate lower: the note gets deeper as well as louder
     body_.Tune(body_hz_ * (1.0f - 0.34f * open), 1.3f + open * 1.1f);
     intake_.Tune((330.0f + 260.0f * rev) * (1.0f + 0.45f * cam_), 1.8f + 0.9f * cam_);
+    if (s.diesel) {
+        const float bulk = std::clamp(std::cbrt(p.displacement_l / static_cast<float>(std::max(1, p.cylinders)) / 0.5f), 0.8f, 1.35f);
+        block_.Tune(1350.0f / bulk, 2.4f);
+        ring_.Tune(3000.0f / bulk, 3.4f);
+    }
     whistle_.Tune(2600.0f + 5200.0f * std::sqrt(std::clamp(boost_ / 2.2f, 0.0f, 1.0f)) + 700.0f * rev, 26.0f);
 }
 
@@ -208,7 +213,12 @@ void EngineVoice::Render(float& left, float& right) {
                     pop_keep_ = 0.9966f + 0.0023f * (noise_.Next() * 0.5f + 0.5f);  // some crack, some boom
                 };
                 const float loud = 0.25f + 0.75f * (noise_.Next() * 0.5f + 0.5f);
-                if (s.ignition_cut) {
+                if (s.diesel) {
+                    // The fuel waits a moment and burns with a knock, worst when cold, slow and without boost. Past the limit
+                    // there is no fuel, so there is nothing to burn: no knock and no bangs, only the sound of a pump
+                    if (s.ignition_cut) c.shot *= 0.12f;
+                    else knock_ = std::max(knock_, (0.62f + 0.30f * throttle_) * std::clamp(1.05f - 0.72f * rev - 0.16f * boost_, 0.16f, 1.0f) * (0.62f + 0.38f * dice) * c.gain);
+                } else if (s.ignition_cut) {
                     c.shot *= 0.10f;
                     if (dice < 0.05f + 0.22f * s.crackle) bang((0.35f + 0.9f * open) * loud);
                 } else if (overrun_ > 0.0f && dice < 0.07f + 0.20f * s.crackle) {
@@ -268,8 +278,18 @@ void EngineVoice::Render(float& left, float& right) {
     exhaust = std::tanh(exhaust * (0.42f - 0.08f * open)) * (0.92f + 0.10f * open);
 
     intake_.Step(gas);
-    float front = intake_.Band() * throttle_ * (0.10f + 0.34f * s.intake_open + 0.26f * cam_) * (0.4f + 0.6f * rev);
+    const float breath = s.diesel ? std::max(0.40f, throttle_) : throttle_;
+    float front = intake_.Band() * breath * (0.10f + 0.34f * s.intake_open + 0.26f * cam_) * (0.4f + 0.6f * rev);
     front += (white - hiss_) * (0.004f + 0.014f * rev);  // valve gear and belts
+
+    if (s.diesel) {
+        const float hit = white * knock_;
+        knock_ *= 0.9885f;
+        block_.Step(hit);
+        ring_.Step(hit);
+        front += block_.Band() * 3.1f + ring_.Band() * 1.5f;
+        exhaust += block_.Band() * 0.7f;
+    }
 
     if (s.supercharger && boost_ > 0.03f) {
         // Rotor lobes meshing: a whine locked to the engine speed

@@ -74,8 +74,16 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
     if (version != kFirstParts && version != kAllParts) return false;
 
     const auto own_id = [](const auto& x) { return x.id; };
-    Choice(bits, car.car_id, db.Cars(), 8, ok, own_id);
-    if (!ok) return false;
+    // Versions of a car are counted from the end, so that new cars never move them
+    const size_t base = db.BaseCars();
+    uint32_t place = 0;
+    for (size_t i = 0; i < db.Cars().size(); ++i) {
+        if (db.Cars()[i].id == car.car_id) place = static_cast<uint32_t>(i < base ? i : 255 - (i - base));
+    }
+    bits.Field(place, 8);
+    const size_t at = place < base ? place : base + (255 - place);
+    if (at >= db.Cars().size()) return false;
+    car.car_id = db.Cars()[at].id;
     const CarDef& def = *db.FindCar(car.car_id);
     const bool fresh = car.tuning.gear_ratios.empty();
     if (fresh) {

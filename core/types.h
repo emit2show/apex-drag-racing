@@ -108,6 +108,7 @@ struct SoundProfile {
     float rasp = 0.5f;
     EngineLayout layout = EngineLayout::INLINE;
     float displacement_l = 2.0f;
+    bool diesel = false;
     uint32_t seed = 1;        // small fixed differences, so that no two engines sound the same
 };
 
@@ -134,6 +135,9 @@ struct EngineDef {
     // share of the torque the mild one has lost by then
     float vtec_rpm = 0.0f;
     float vtec_step = 0.0f;
+    // Burns when it is injected: no spark, no knock, short revs, and black smoke when there is more fuel than air
+    bool diesel = false;
+    float smoke = 0.0f;          // 0..1, how much it smokes as it left the factory
     SoundProfile sound;
 };
 
@@ -185,6 +189,7 @@ struct FuelDef {
     float heat = 1.0f;
     int run_price = 0;              // what one run costs
     int min_ecu = 0;                // stage of the ECU it needs
+    bool diesel = false;            // for engines of that kind only
 };
 
 struct ForcedInductionDef {
@@ -348,6 +353,8 @@ private:
 struct CarDef {
     int number = 1;
     std::string id;
+    std::string version_of;  // the same model with another engine: the id of the car that lends it the body, the wheels and the kits
+    const std::string& ArtId() const { return version_of.empty() ? id : version_of; }
     std::string name;
     std::string category;
     std::string drivetrain;  // FWD, RWD, AWD
@@ -932,6 +939,8 @@ struct ComputedCarStats {
     float diff_gain = 0.0f;             // grip won by tying the driven wheels together
     float boost_heat_mult = 1.0f;
     float airflow_mult = 1.0f;
+    bool diesel = false;
+    float smoke = 0.0f;                 // 0..1 how much more fuel than air this Diesel can be given
     float crackle = 0.0f;              // 0..1 how much unburnt fuel goes off in the exhaust
     float drag_mult = 1.0f;
     float spool_mult = 1.0f;

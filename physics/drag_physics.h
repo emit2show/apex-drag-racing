@@ -115,6 +115,8 @@ struct VehicleSimState {
     float bov_event_strength = 0.0f;
     float backfire_intensity = 0.0f;
     bool just_backfired = false;
+    float soot = 0.0f;              // 0..1, black smoke of a Diesel
+    float fuel_steady = 0.0f;       // the throttle a moment ago: the air always arrives after the fuel
     float brake_glow = 0.0f;        // 0..1, discs red with heat
     float chute = 0.0f;             // 0..1, how open the parachute is
     float exhaust_flame = 1.0f;     // how visible a backfire is: small engines without a turbo only pop
