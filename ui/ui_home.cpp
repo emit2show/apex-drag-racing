@@ -230,6 +230,7 @@ void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& sa
             screen_ = AppScreen::FREE_RUN_SETUP;
             break;
         case MenuAction::SAVES: OpenSaves(db, save, save_mgr); break;
+        case MenuAction::SYNC: OpenSync(save, save_mgr); break;
         case MenuAction::HUD: show_hud_picker_ = true; break;
         case MenuAction::UPDATES: {
             const UpdatePhase phase = OtaUpdater::Instance().Status().phase;
@@ -270,8 +271,9 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         return;
     }
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    if (show_saves_ || show_setups_) {
-        if (show_setups_) DrawSetups(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+    if (show_sync_ || show_saves_ || show_setups_) {
+        if (show_sync_) DrawSync(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+        else if (show_setups_) DrawSetups(db, save, save_mgr, in, audio, car_renderer, sw, sh);
         else DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
         return;
     }
@@ -335,7 +337,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
                 if (stock.from == 0 || car.price < stock.from) stock.from = car.price;
             }
         }
-        add(Middle(), "CONCESSIONÁRIO", TextFormat("%zu carros, e podes testar todos antes de comprar", db.Cars().size()), TileIcon::NONE, tile::kSteel, MenuAction::DEALER, true);
+        add(Middle(), "CONCESSIONÁRIO", TextFormat("%zu carros, e podes testar todos antes de comprar", db.BaseCars()), TileIcon::NONE, tile::kSteel, MenuAction::DEALER, true);
         add(LeftTile(0), "PARA A TUA\nCARREIRA", tier.class_name.empty() ? std::string("A carreira sem limite aceita qualquer carro") : "Os carros da classe " + tier.class_name + ", a que o teu tier pede", TileIcon::FLAG, tile::kRed, MenuAction::DEALER_CAREER);
         add(LeftTile(1), "VENDER", save.garage.size() == 1 ? std::string("Tens um carro na garagem") : TextFormat("Tens %zu carros na garagem", save.garage.size()), TileIcon::TAG, tile::kCoal, MenuAction::SELL);
         static constexpr const char* const kClasses[6] = {"CLASSE D", "CLASSE C", "CLASSE B", "CLASSE A", "CLASSE S1", "CLASSE S2"};
@@ -376,10 +378,11 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(Middle(), "JOGOS GUARDADOS", TextFormat("Estás na gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots), TileIcon::NONE, tile::kCoal, MenuAction::SAVES, true);
         add(LeftTile(0), "AJUDA", "Guia de afinação, problemas e soluções", TileIcon::QUESTION, tile::kRed, MenuAction::HELP);
         add(LeftTile(1), "VELOCÍMETRO", GaugeName(save.hud_style), TileIcon::GAUGE, tile::kCoal, MenuAction::HUD);
-        const std::vector<Rectangle> rows = RightColumn({2.35f, 1, 1});
+        const std::vector<Rectangle> rows = RightColumn({1.9f, 1, 1, 1});
         add(rows[0], news ? "NOVA\nVERSÃO!" : "ATUALIZAÇÕES", news ? "A versão " + OtaUpdater::Instance().Status().latest + " está pronta" : std::string("Tens a versão ") + OtaUpdater::kAppVersion, TileIcon::ARROW_DOWN, news ? tile::kGreen : tile::kCoal, MenuAction::UPDATES);
-        add(rows[1], "DEFINIÇÕES", "Música, vibração, ajudas e botões do ecrã", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);
-        add(rows[2], "SAIR", "Grava e fecha o jogo", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
+        add(rows[1], "PASSAR O JOGO", "Entre a Switch, o telemóvel e o PC, pelo Wi-Fi", TileIcon::DISK, tile::kSteel, MenuAction::SYNC);
+        add(rows[2], "DEFINIÇÕES", "Música, vibração, ajudas e botões do ecrã", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);
+        add(rows[3], "SAIR", "Grava e fecha o jogo", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
     }
 
     const int action = RunTiles(tiles, 100 + home_tab_, in, audio, window, [&](const Tile& t) {

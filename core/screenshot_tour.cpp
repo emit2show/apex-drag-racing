@@ -105,7 +105,7 @@ constexpr const char* kScript[] = {
     "B", "D", "D", "D", ".", "03e_motor_fim.png", "r", ".", "03f_plataforma.png", "R", "R", "A", "R", "R", ".", "03f_barras.png", "B",
     "r", ".", "03g_transmissao.png", "R", "R", "A", "R", "R", ".", "03g_comando.png", "B", "L", "A", "D", "D", ".", "03h_caixas.png", "B", "r", "A", "R", ".", "03i_pneus.png", "B", "r", ".", "03j_conversao.png", "R", "A", "R", ".", "03k_aspiracao.png", "r", "R", ".", "03l_tracao.png",
     // Engine swap: the parts of the old engine must not follow
-    "r", ".", "03m_motores.png", "R", "R", "R", "R", "R", ".", "03n_motores_v8.png", "L", "L", "L", "L", "L", "Y", "X", ".", "03o_motores_vtec.png", "A", ".", "03p_aviso_motor.png", "A", ".", "03q_motor_novo.png", "-", ".", "03r_orcamento.png", "B", "+", "B", "B", "B",
+    "r", ".", "03m_motores.png", "R", "R", "R", "R", "R", ".", "03n_motores_v8.png", "L", "L", "L", "L", "L", "Y", ".", "03n2_motores_diesel.png", "Y", "X", ".", "03o_motores_vtec.png", "A", ".", "03p_aviso_motor.png", "A", ".", "03q_motor_novo.png", "-", ".", "03r_orcamento.png", "B", "+", "B", "B", "B",
     // The build made by the game, seen and thrown away
     ".", "@AUTO_UPGRADE", ".", "03s_automatica.png", "R", "R", "A", ".", ".", "03t_a_escolher.png", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03u_escolhidas.png", "B", ".", "03v_loja_nova.png", "-", "L", "A", ".",
     "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
@@ -140,13 +140,13 @@ constexpr const char* kScript[] = {
     "@HUD", "w6", "37a_velocimetro.png", "l", "l", "l", ".", "R", "R", "D", "R", "R", "R", "D", "R", "R", ".", "37b_cores.png", "X", ".", "37c_posicao.png", "r", ".", "37d_luzes.png", "R", "R", "U", "U", "U", "U", "U", "U", "Z", "z", ".", "37e_luzes.png", "r", ".", "37f_vtec.png", "-", "l", "-", "A", ".", "D", "L", "L", "U", "L", "L", "L", "U", "L", "L", "r", "r", "r", "A", ".",
     "@SETTINGS", "w6", "36a_definicoes.png", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
     // Saved games, and out through the menu
-    "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
+    "@SYNC", ".", "38a_passar.png", "A", ".", ".", "38b_codigo.png", "B", ".", "R", "A", ".", "A", "R", "A", "D", "A", ".", "38c_escrever.png", "B", ".", "B", ".", "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
 
 MenuAction TileNamed(const std::string& name) {
     static const std::pair<const char*, MenuAction> names[] = {
         {"@MY_CARS", MenuAction::MY_CARS}, {"@DEALER", MenuAction::DEALER}, {"@UPGRADES", MenuAction::UPGRADES}, {"@MECH", MenuAction::MECH}, {"@AUTO_UPGRADE", MenuAction::AUTO_UPGRADE},
         {"@PAINT", MenuAction::PAINT}, {"@SETUPS", MenuAction::SETUPS}, {"@TUNING", MenuAction::TUNING}, {"@CHALLENGE", MenuAction::CHALLENGE}, {"@DAILY", MenuAction::DAILY},
-        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
+        {"@FREE_RUN", MenuAction::FREE_RUN}, {"@HANDICAP", MenuAction::HANDICAP}, {"@ADVICE", MenuAction::ADVICE}, {"@SAVES", MenuAction::SAVES}, {"@SYNC", MenuAction::SYNC}, {"@CUP", MenuAction::CUP}, {"@STREET", MenuAction::STREET}, {"@ROLL", MenuAction::ROLL}, {"@USED_CARS", MenuAction::USED_CARS},
         {"@RECORDS", MenuAction::RECORDS}, {"@PHOTO", MenuAction::PHOTO}, {"@SETTINGS", MenuAction::SETTINGS}, {"@HUD", MenuAction::HUD}, {"@QUIT", MenuAction::QUIT}};
     for (const auto& [key, action] : names) {
         if (name == key) return action;
@@ -326,7 +326,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         next_stage(TourStage::SCRIPT);
     }
 
-    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 420) {
+    while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 540) {
         InputState in;
         in.using_gamepad = true;
         const char* shot_name = nullptr;

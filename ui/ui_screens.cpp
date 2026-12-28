@@ -257,8 +257,12 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
         screen_ = AppScreen::DEALERSHIP;
         return;
     }
-    if (show_saves_) {
+    if (show_sync_ || show_saves_) {
         track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+        if (show_sync_) {
+            DrawSync(db, save, save_mgr, in, audio, car_renderer, sw, sh);
+            return;
+        }
         DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
         return;
     }

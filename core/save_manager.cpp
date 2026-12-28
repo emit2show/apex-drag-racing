@@ -449,12 +449,55 @@ void SaveManager::EnsurePlayableState(const GameDatabase& db, PlayerSaveData& sa
 
 bool SaveManager::LoadSlot(const GameDatabase& db, int slot, PlayerSaveData& out_save) const {
     std::string text;
-    if (!ReadText(SlotPath(slot), text) || text.empty()) return false;
+    return ReadText(SlotPath(slot), text) && ReadGame(db, text, out_save);
+}
+
+std::string SaveManager::CopyPath(int slot) { return InSaveFolder("copia_" + std::to_string(slot + 1) + ".json"); }
+
+std::string SaveManager::Pack(int slot) const {
+    std::string game, ghosts;
+    if (!ReadText(SlotPath(slot), game)) return std::string();
+    ReadText(GhostPath(slot), ghosts);
+    return nlohmann::json{{"game", game}, {"ghosts", ghosts}}.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+}
+
+bool SaveManager::ReadPack(const GameDatabase& db, const std::string& pack, PlayerSaveData& out_save) const {
+    const nlohmann::json j = nlohmann::json::parse(pack, nullptr, false);
+    return j.is_object() && j.contains("game") && j["game"].is_string() && ReadGame(db, j["game"].get<std::string>(), out_save);
+}
+
+bool SaveManager::Replace(const GameDatabase& db, const std::string& pack, PlayerSaveData& current) const {
+    PlayerSaveData arrived;
+    if (!ReadPack(db, pack, arrived)) return false;
+    if (!current.choosing_starter && (!Save(current) || !WriteText(CopyPath(slot_), Pack(slot_)))) return false;  // without a copy nothing is replaced
+    arrived.hud_style = current.hud_style;
+    arrived.settings = current.settings;
+    EnsurePlayableState(db, arrived);
+    const nlohmann::json j = nlohmann::json::parse(pack);
+    if (!Save(arrived)) return false;
+    WriteText(GhostPath(slot_), j.contains("ghosts") && j["ghosts"].is_string() ? j["ghosts"].get<std::string>() : std::string());
+    current = std::move(arrived);
+    return true;
+}
+
+bool SaveManager::HasCopy(int slot) const {
+    std::string text;
+    return ReadText(CopyPath(slot), text) && text.size() > 2;
+}
+
+bool SaveManager::SwapWithCopy(const GameDatabase& db, PlayerSaveData& current) const {
+    std::string text;
+    return ReadText(CopyPath(slot_), text) && Replace(db, text, current);
+}
+
+bool SaveManager::ReadGame(const GameDatabase& db, const std::string& text, PlayerSaveData& out_save) const {
+    if (text.empty()) return false;
     try {
         const nlohmann::json j = nlohmann::json::parse(text);
 
         PlayerSaveData loaded;
         loaded.money = j.value("money", int64_t(18500));
+        loaded.played_at = j.value("played_at", int64_t(0));
         loaded.active_car_uid = j.value("active_car_uid", 1);
         loaded.next_uid = j.value("next_uid", 2);
         if (j.contains("career_tier") && j["career_tier"].is_object()) {
@@ -585,6 +628,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
     try {
         nlohmann::json j;
         j["money"] = save_data.money;
+        j["played_at"] = save_data.played_at;
         j["active_car_uid"] = save_data.active_car_uid;
         j["next_uid"] = save_data.next_uid;
         j["career_tier"] = save_data.career_tier;

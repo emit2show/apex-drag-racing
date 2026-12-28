@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <ctime>
 #include <cstdio>
 #include <iterator>
 
@@ -139,6 +140,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     race_event_ = RaceEvent::NONE;
     race_car_ = car;
     test_drive_ = test;
+    if (!test) save.played_at = static_cast<int64_t>(std::time(nullptr));
     active_race_is_bracket_ = rules.Handicap();
     active_race_is_career_ = rival != nullptr && !active_race_is_bracket_;
     active_race_is_challenge_ = false;
@@ -1056,6 +1058,7 @@ void UiScreens::OpenSaves(const GameDatabase& db, const PlayerSaveData& save, Sa
     }
     slot_cursor_ = save_mgr.Slot();
     slot_delete_ = -1;
+    slot_copy_ = save_mgr.HasCopy(save_mgr.Slot());
     show_saves_ = true;
 }
 
@@ -1118,9 +1121,12 @@ void UiScreens::DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveMana
 
     const SlotView& chosen = slot_views_[static_cast<size_t>(slot_cursor_)];
     const float by = static_cast<float>(sh) - 76.0f;
-    const bool open = DrawInteractiveButton(Rectangle{140.0f, by, 420.0f, 54.0f}, (std::string(pad ? "[A] " : "") + (chosen.used ? "Jogar este" : "Começar jogo novo")).c_str(), true, Color{38, 155, 85, 255});
-    const bool wipe = DrawInteractiveButton(Rectangle{576.0f, by, 280.0f, 54.0f}, pad ? "[Y] Apagar" : "Apagar", false, chosen.used ? Color{176, 46, 50, 255} : Color{60, 64, 74, 255});
-    const bool back = DrawInteractiveButton(Rectangle{872.0f, by, 268.0f, 54.0f}, pad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
+    const bool copy_here = slot_copy_ && slot_cursor_ == save_mgr.Slot();
+    const bool open = DrawInteractiveButton(Rectangle{140.0f, by, copy_here ? 220.0f : 330.0f, 54.0f}, (std::string(pad ? "[A] " : "") + (chosen.used ? "Jogar este" : "Começar jogo novo")).c_str(), true, Color{38, 155, 85, 255});
+    const bool swap = copy_here && DrawInteractiveButton(Rectangle{370.0f, by, 230.0f, 54.0f}, pad ? "[+] Recuperar o anterior" : "Recuperar o anterior", false, Color{200, 112, 30, 255});
+    const bool pass = DrawInteractiveButton(Rectangle{copy_here ? 610.0f : 480.0f, by, copy_here ? 220.0f : 290.0f, 54.0f}, pad ? "[X] Passar o jogo" : "Passar o jogo", false, Color{44, 118, 226, 255});
+    const bool wipe = DrawInteractiveButton(Rectangle{copy_here ? 840.0f : 780.0f, by, copy_here ? 140.0f : 170.0f, 54.0f}, pad ? "[Y] Apagar" : "Apagar", false, chosen.used ? Color{176, 46, 50, 255} : Color{60, 64, 74, 255});
+    const bool back = DrawInteractiveButton(Rectangle{copy_here ? 990.0f : 960.0f, by, copy_here ? 150.0f : 180.0f, 54.0f}, pad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
 
     auto enter = [&](int slot) {
         save_mgr.SelectSlot(slot);
@@ -1181,7 +1187,22 @@ void UiScreens::DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveMana
         } else {
             enter(slot_cursor_);
         }
-    } else if ((wipe || in.special_action) && chosen.used) {
+    } else if (swap || (copy_here && in.plus_pressed)) {
+        if (save_mgr.SwapWithCopy(db, save)) {
+            ghosts_slot_ = -1;
+            draft_car_uid_ = -1;
+            career_rival_idx_ = -1;
+            career_tier_idx_ = 0;
+            OpenSaves(db, save, save_mgr);
+            ShowToast("Voltou o jogo que aqui estava. O outro ficou na cópia.");
+        } else {
+            ShowToast("Não consegui ler a cópia. O teu jogo ficou como estava.", Color{255, 190, 90, 255});
+        }
+        audio.TriggerBackfire(0.4f);
+    } else if (pass || in.x_pressed) {
+        OpenSync(save, save_mgr);
+        audio.TriggerUiClick();
+    } else if ((wipe || in.y_pressed) && chosen.used) {
         slot_delete_ = slot_cursor_;
         audio.TriggerUiClick();
     } else if (back || in.cancel) {
