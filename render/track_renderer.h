@@ -91,6 +91,7 @@ private:
         float mirror = 0.27f;                // how much the asphalt reflects
         bool lamps = true;
         Color haze{0, 0, 0, 0};
+        Color sheen{150, 172, 206, 40};      // what the wet road gives back of the sky
     };
     static Look LookOf(const RaceConditions& c);
     // The place in layers, nullptr when it only has the plain picture

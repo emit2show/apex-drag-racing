@@ -11,6 +11,36 @@ namespace drag {
 
 namespace {
 
+// A mono wave of 16 bits, read by hand: the raylib of the Switch comes without its audio half
+std::vector<float> ReadWave(const std::string& path, float& rate) {
+    std::vector<float> out;
+    int size = 0;
+    unsigned char* const file = LoadFileData(path.c_str(), &size);
+    const auto number = [&](int at, int bytes) {
+        unsigned int v = 0;
+        for (int i = 0; i < bytes; ++i) v |= static_cast<unsigned int>(file[at + i]) << (8 * i);
+        return v;
+    };
+    const auto named = [&](int at, const char* id) { return std::equal(id, id + 4, file + at); };
+    bool plain = false;
+    if (file != nullptr && size > 12 && named(0, "RIFF") && named(8, "WAVE")) {
+        for (int at = 12; at + 8 <= size;) {
+            const int body = at + 8;
+            const int length = static_cast<int>(std::min(number(at + 4, 4), static_cast<unsigned int>(size - body)));
+            if (named(at, "fmt ") && length >= 16) {
+                plain = number(body, 2) == 1 && number(body + 2, 2) == 1 && number(body + 14, 2) == 16;
+                rate = static_cast<float>(number(body + 4, 4));
+            } else if (named(at, "data") && plain) {
+                out.reserve(static_cast<size_t>(length / 2));
+                for (int i = 0; i + 1 < length; i += 2) out.push_back(static_cast<float>(static_cast<int16_t>(number(body + i, 2))) / 32768.0f);
+            }
+            at = body + length + (length & 1);
+        }
+    }
+    UnloadFileData(file);
+    return out;
+}
+
 PaintFinish ParsePaintFinish(const std::string& s) {
     if (s == "SOLID") return PaintFinish::SOLID;
     if (s == "PEARL") return PaintFinish::PEARL;
@@ -269,18 +299,13 @@ bool GameDatabase::LoadAll(std::string& out_error) {
 #else
             const std::string sheet = ResolveDataFilePath(j.at("sheet").get<std::string>());
 #endif
-            Wave wave = LoadWave(sheet.c_str());
-            if (wave.data != nullptr && wave.frameCount > 0) {
-                starts_.rate = static_cast<float>(wave.sampleRate);
-                float* const samples = LoadWaveSamples(wave);
-                starts_.samples.assign(samples, samples + wave.frameCount * wave.channels);
-                UnloadWaveSamples(samples);
+            starts_.samples = ReadWave(sheet, starts_.rate);
+            if (!starts_.samples.empty()) {
                 for (const auto& js : j.at("starts")) {
                     const auto& loop = js.at("loop");
                     starts_.list.push_back({js.at("id").get<std::string>(), js.at("diesel").get<bool>(), js.at("beat_hz").get<float>(), js.at("from").get<int>(), loop.at(0).get<int>(), loop.at(1).get<int>(), js.at("catch").get<int>(), js.at("to").get<int>()});
                 }
             }
-            UnloadWave(wave);
         }
         {
             nlohmann::json j;

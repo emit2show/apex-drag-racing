@@ -208,10 +208,10 @@ TrackRenderer::Look TrackRenderer::LookOf(const RaceConditions& c) {
         case Weather::RAIN:
             if (c.hour != Hour::NIGHT) {
                 k = Look{"ceu_chuva", Color{136, 146, 164, 255}, 0.50f, 0.82f, 1.15f, Color{58, 63, 73, 255}, Color{30, 33, 40, 255}, 0.50f, true, Color{0, 0, 0, 0}};
-                if (c.hour == Hour::SUNSET) k.tint = Color{126, 112, 120, 255};
+                if (c.hour == Hour::SUNSET) k = Look{"ceu_crepusculo", Color{176, 126, 146, 255}, 0.82f, 0.80f, 1.10f, Color{78, 58, 78, 255}, Color{34, 27, 40, 255}, 0.50f, true, Color{0, 0, 0, 0}, Color{255, 142, 88, 74}};
             }
             k.mirror = 0.50f;
-            k.haze = c.hour == Hour::NIGHT ? Color{46, 50, 72, 70} : Color{140, 150, 164, 84};
+            k.haze = c.hour == Hour::NIGHT ? Color{46, 50, 72, 70} : c.hour == Hour::SUNSET ? Color{196, 104, 108, 62} : Color{140, 150, 164, 84};
             break;
         case Weather::FOG:
             k.haze = c.hour == Hour::NIGHT ? Color{66, 68, 88, 176} : (c.hour == Hour::SUNSET ? Color{226, 176, 148, 176} : Color{206, 212, 220, 190});
@@ -578,7 +578,7 @@ void TrackRenderer::DrawWeather(const SceneView& v, Weather weather, bool in_fro
         BeginBlendMode(BLEND_ADDITIVE);
         for (int i = 0; i < 7; ++i) {
             const float x = Wrap(static_cast<float>(i) * 263.0f - v.cam_m * v.ppm, static_cast<float>(v.w) + 640.0f) - 320.0f;
-            DrawGlow(Vector2{x, kPlayerGround + 18.0f - Hash01(i, 4) * 120.0f}, 240.0f, 11.0f, Color{150, 172, 206, 40});
+            DrawGlow(Vector2{x, kPlayerGround + 18.0f - Hash01(i, 4) * 120.0f}, 240.0f, 11.0f, look_.sheen);
         }
         EndBlendMode();
         return;
