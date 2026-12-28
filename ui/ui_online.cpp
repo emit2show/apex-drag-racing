@@ -94,7 +94,7 @@ void UiScreens::OpenOnline(const PlayerSaveData& save) {
 // ---- What the connection brings, whatever the page ---------------------------------------------------------------------
 
 void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, float dt) {
-    around_.Update(db.OnlineServer());
+    around_.Update(db.OnlineServer(), screen_ == AppScreen::ONLINE && online_page_ == OnlinePage::HOME);
     if (net_.Now() == NetRace::Phase::IDLE) return;
     const bool alone_before = net_.Now() == NetRace::Phase::FAILED;
     const bool talking = net_.Now() == NetRace::Phase::LOBBY;
@@ -228,7 +228,7 @@ void UiScreens::HandleOnline(GameDatabase& db, PlayerSaveData& save, SaveManager
     const bool join = DrawInteractiveButton(Rectangle{40.0f, 368.0f, 540.0f, 84.0f}, "ENTRAR COM UM CÓDIGO", false, Color{44, 118, 226, 255});
     DrawText("O teu amigo cria a corrida e diz-te os oito números.", 46, 456, 17, kSoft);
     const bool rename = DrawInteractiveButton(Rectangle{40.0f, 490.0f, 540.0f, 62.0f}, ("O teu nome: " + save.settings.pilot + "   (mudar)").c_str(), false, tile::kSteel);
-    DrawOpenRaces(db, save, audio, Rectangle{610.0f, 76.0f, 630.0f, 476.0f});
+    DrawOpenRaces(db, save, in, audio, Rectangle{610.0f, 76.0f, 630.0f, 476.0f});
     g_pad_menu.End();
     if (net_.Now() != NetRace::Phase::IDLE) return;
     DrawTextCentered("Os dois têm de ter a mesma versão do jogo (esta é a " + std::string(OtaUpdater::kAppVersion) + "). Não se ganha nem se perde dinheiro.", mid, 580.0f, 18, 1100.0f, kSoft);
@@ -257,7 +257,7 @@ void UiScreens::HandleOnline(GameDatabase& db, PlayerSaveData& save, SaveManager
 }
 
 // The races that anybody may enter, one row each
-void UiScreens::DrawOpenRaces(const GameDatabase& db, const PlayerSaveData& save, EngineAudioSynth& audio, const Rectangle& box) {
+void UiScreens::DrawOpenRaces(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, const Rectangle& box) {
     constexpr int kRows = 6;
     const std::vector<RaceList::Race>& races = around_.Races();
     const int count = static_cast<int>(races.size());
@@ -265,12 +265,17 @@ void UiScreens::DrawOpenRaces(const GameDatabase& db, const PlayerSaveData& save
     around_page_ %= pages;
     look::Box(box, Color{14, 18, 28, 246}, Color{70, 84, 112, 255}, 1.6f);
     DrawRibbon("CORRIDAS ABERTAS", box.x + 12.0f, box.y + 12.0f, 32.0f, tile::kAmber);
+    const std::string again = around_.Asking() ? "A procurar" + std::string(Dots()) : std::string(in.using_gamepad ? "[X] " : "") + "Atualizar";
+    if (DrawInteractiveButton(Rectangle{box.x + box.width - 172.0f, box.y + 8.0f, 160.0f, 42.0f}, again.c_str(), false, Color{44, 118, 226, 255}) || in.x_pressed) {
+        around_.Refresh();
+        audio.TriggerUiClick();
+    }
     if (count == 0) {
         DrawTextCentered(around_.Known() ? "Ninguém está à espera de adversário." : "A lista aparece quando houver ligação ao servidor.", box.x + box.width * 0.5f, box.y + 200.0f, 20, box.width - 60.0f, RAYWHITE);
         if (around_.Known()) DrawTextCentered("Cria tu uma corrida aberta: fica aqui para os outros a verem.", box.x + box.width * 0.5f, box.y + 234.0f, 17, box.width - 60.0f, kSoft);
         return;
     }
-    if (pages > 1 && DrawInteractiveButton(Rectangle{box.x + box.width - 172.0f, box.y + 8.0f, 160.0f, 42.0f}, TextFormat("Mais  (%d de %d)", around_page_ + 1, pages), false, tile::kSteel)) {
+    if (pages > 1 && DrawInteractiveButton(Rectangle{box.x + box.width - 328.0f, box.y + 8.0f, 148.0f, 42.0f}, TextFormat("Mais  (%d de %d)", around_page_ + 1, pages), false, tile::kSteel)) {
         ++around_page_;
         audio.TriggerUiClick();
         return;

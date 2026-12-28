@@ -2,6 +2,8 @@
 
 - As outras 9 pistas também foram feitas de novo, em 3D e com profundidade: Nevada, Miami, Dubai, Alpes, Londres, Rio, Santorini, Detroit e Texas. Porto, Tóquio e Monte Fuji levaram retoques
 - Botões do ecrã táctil com o visual novo, também a dois jogadores e na página onde os pões no sítio
+- No telemóvel há botões para ligar, acelerar e desligar o motor nos menus onde se vê o carro
+- Botão Atualizar na lista das corridas abertas. A lista também se atualiza sozinha mais vezes
 
 **Novo na V0.9.3**
 

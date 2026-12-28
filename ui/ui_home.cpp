@@ -23,6 +23,7 @@ constexpr float kMidX = kLeftX + kLeftW + kGap;
 constexpr float kMidW = 540.0f;
 constexpr float kRightX = kMidX + kMidW + kGap;
 constexpr float kRightW = 1280.0f - 28.0f - kRightX;
+constexpr Rectangle kFootPads{942.0f, 660.0f, 310.0f, 54.0f};    // over the foot of the page, for the thumbs
 
 Rectangle Middle() { return Rectangle{kMidX, kTop, kMidW, kHeight}; }
 Rectangle LeftTile(int row) { return Rectangle{kLeftX, kTop + static_cast<float>(row) * (kHeight + kGap) * 0.5f, kLeftW, (kHeight - kGap) * 0.5f}; }
@@ -286,7 +287,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     if (active == nullptr) return;
     const CarDef* cdef = db.FindCar(active->car_id);
     const ComputedCarStats stats = db.ComputeCarStats(*active);
-    RevEngine(db, *active, stats, in, audio, dt);
+    RevEngine(db, *active, stats, in, audio, dt, show_ota_modal_ || offer_guided_ ? Rectangle{} : kFootPads);
 
     // ---- Tabs ------------------------------------------------------------------------------------------------------
     constexpr int kTabs = 4;
@@ -423,11 +424,11 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     const Rectangle foot{kLeftX, 664.0f, 1280.0f - kLeftX * 2.0f, 42.0f};
     DrawPanel(foot);
     const std::string progress = CareerProgress(db, save) + TextFormat("  |  Vitórias: %d", save.total_wins);
-    DrawTextFit(news ? "Há uma versão nova do jogo: " + OtaUpdater::Instance().Status().latest : progress, foot.x + 16.0f, foot.y + 13.0f, 16, foot.width * 0.62f, news ? Color{104, 240, 140, 255} : Color{182, 196, 222, 255});
+    DrawTextFit(news ? "Há uma versão nova do jogo: " + OtaUpdater::Instance().Status().latest : progress, foot.x + 16.0f, foot.y + 13.0f, 16, foot.width * (in.using_touch && news ? 0.52f : 0.62f), news ? Color{104, 240, 140, 255} : Color{182, 196, 222, 255});
     if (in.using_gamepad) {
         const char* const keys = news ? "[A] Escolher   [Y] Atualizar" : "[A] Escolher   [L] [R] Separadores";
         look::Text(keys, foot.x + foot.width - 16.0f - look::TextWidth(keys, 16), foot.y + 13.0f, 16, Color{222, 230, 246, 255});
-    } else if (news && !window && DrawInteractiveButton(Rectangle{foot.x + foot.width - 190.0f, foot.y + 5.0f, 180.0f, 32.0f}, "Atualizar", true, Color{38, 155, 85, 255})) {
+    } else if (news && !window && DrawInteractiveButton(Rectangle{foot.x + foot.width - (in.using_touch ? 510.0f : 190.0f), foot.y + 5.0f, 180.0f, 32.0f}, "Atualizar", true, Color{38, 155, 85, 255})) {
         DoAction(MenuAction::UPDATES, db, save, save_mgr, dyno_sim, quit_req);
     }
 
@@ -456,7 +457,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
     const CarDef* cdef = db.FindCar(active->car_id);
     const EngineDef* engine = db.FindEngine(active->engine_id);
     const ComputedCarStats stats = db.ComputeCarStats(*active);
-    RevEngine(db, *active, stats, in, audio, dt);
+    RevEngine(db, *active, stats, in, audio, dt, show_auto_build_ ? Rectangle{} : kFootPads);
 
     std::vector<Tile> tiles;
     auto add = [&](Rectangle r, const char* title, const std::string& hint, TileIcon icon, Color color, MenuAction action, bool stage = false) {

@@ -224,7 +224,20 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
     }
 }
 
-void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt) {
+namespace {
+Rectangle HalfOf(const Rectangle& r, int side) {
+    const float w = (r.width - 10.0f) * 0.5f;
+    return Rectangle{r.x + (w + 10.0f) * static_cast<float>(side), r.y, w, r.height};
+}
+}  // namespace
+
+void UiScreens::DrawRevPads() const {
+    if (rev_pads_.width <= 0.0f) return;
+    look::TouchPad(HalfOf(rev_pads_, 1), showroom_.Running() ? "ACELERAR" : "LIGAR", Color{65, 235, 110, 255}, showroom_pedal_ > 0.0f);
+    if (showroom_.Running()) look::TouchPad(HalfOf(rev_pads_, 0), "DESLIGAR", Color{235, 65, 65, 255}, false);
+}
+
+void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt, const Rectangle& pads) {
     const std::string who = car.car_id + car.engine_id + car.camshaft_id;
     if (heard_car_ != who) {
         heard_car_ = who;
@@ -233,9 +246,20 @@ void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const Com
     // Holding the brake for a moment turns the key back
     showroom_brake_ = in.brake > 0.5f && in.throttle < 0.1f ? showroom_brake_ + dt : 0.0f;
     if (showroom_brake_ >= 1.0f) showroom_.TurnOff();
-    showroom_.Step(stats, in.throttle, 0.01f * static_cast<float>(GetRandomValue(0, 100)), dt);
+    bool gas = false;
+    if (in.using_touch) {
+        rev_pads_ = pads;
+        for (int i = 0; i < GetTouchPointCount(); ++i) {
+            const Vector2 finger = GetTouchPosition(i);
+            gas = gas || CheckCollisionPointRec(finger, HalfOf(pads, 1));
+            if (showroom_.Running() && CheckCollisionPointRec(finger, HalfOf(pads, 0))) showroom_.TurnOff();
+        }
+    }
+    showroom_pedal_ = gas ? std::min(1.0f, showroom_pedal_ + dt / 0.16f) : 0.0f;
+    const float throttle = std::max(in.throttle, showroom_pedal_);
+    showroom_.Step(stats, throttle, 0.01f * static_cast<float>(GetRandomValue(0, 100)), dt);
     SynthControlParams sp;
-    sp.engine = MakeEngineSound(db, car, stats, showroom_.Rpm(), showroom_.Throttle(), in.throttle > 0.2f && showroom_.Running() ? std::min(car.tuning.boost_target_bar, 0.6f) : 0.0f);
+    sp.engine = MakeEngineSound(db, car, stats, showroom_.Rpm(), showroom_.Throttle(), throttle > 0.2f && showroom_.Running() ? std::min(car.tuning.boost_target_bar, 0.6f) : 0.0f);
     showroom_.Tell(sp.engine);
     if (stats.diesel && !stats.hard_cut) sp.engine.cut = 0.0f;
     audio.SetParams(sp);
@@ -439,7 +463,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     ComputedCarStats stats = db.ComputeCarStats(preview);
     const EngineDef* eng = db.FindEngine(sel_car->stock_engine_id);
 
-    RevEngine(db, preview, stats, in, audio, dt);
+    RevEngine(db, preview, stats, in, audio, dt, show_test_modal_ ? Rectangle{} : Rectangle{36.0f, 112.0f, 310.0f, 56.0f});
 
     // Draw selected car in showroom left
     CarRenderPose pose;
@@ -1573,6 +1597,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
                               bool& out_quit_requested) {
     g_pad_menu.NewFrame();
     g_pointer_blocked = false;
+    rev_pads_ = Rectangle{};
     if (toast_timer_ > 0.0f) {
         toast_timer_ = std::max(0.0f, toast_timer_ - dt);
     }
@@ -1658,7 +1683,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
 
     // Music between races, quieter while somebody revs an engine
     const bool racing = screen_ == AppScreen::RACE_ACTIVE;
-    const bool quiet = screen_ == AppScreen::DYNO_ROOM || input.throttle > 0.1f;
+    const bool quiet = screen_ == AppScreen::DYNO_ROOM || input.throttle > 0.1f || showroom_pedal_ > 0.0f;
     audio.SetLevels(save.settings.sound);
     audio.SetMusic(racing ? 0.0f : (quiet ? 0.12f : 0.50f));
     for (int i = 0; i < 2; ++i) {
@@ -1666,6 +1691,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
         Haptics::Of(i).Update(dt);
     }
 
+    DrawRevPads();
     DrawCurtain(dt, screen_w, screen_h);
     if (!racing || reward_summary_.settled) {
         if (screen_ != AppScreen::RACE_ACTIVE) DeliverRepairs(db, save, save_mgr);

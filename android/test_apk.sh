@@ -44,6 +44,8 @@ open_game
 sleep 20; shot carro_inicial; alive arranque
 tap 640 683; sleep 4; shot oferta_guiada
 tap 816 432; sleep 2; shot garagem
+hold 1177 687 5000 & sleep 4; shot motor_ligado; wait $!
+tap 1017 687; sleep 2; shot motor_desligado
 tap 755 83; sleep 2; shot lets_race
 tap 574 384; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista
@@ -85,7 +87,7 @@ adb shell am force-stop $APP; sleep 1
 open_game; sleep 10
 tap 755 83; sleep 2
 # Online: a name, the page with the open races, and a code given by the real server
-page 1050 239 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; shot online
+page 1050 239 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; tap 1148 105; sleep 4; shot online
 tap 310 288; sleep 8; shot online_codigo; alive online; key_back; key_back
 page 1050 319 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
 tap 954 620; sleep 4; shot dois_aquecimento
