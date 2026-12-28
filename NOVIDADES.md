@@ -1,3 +1,8 @@
+**Novo na V0.9.1**
+
+- Corrigido na Switch: ao juntar um segundo comando, ou ao separar os Joy-Con, o jogo ficava bloqueado
+- Os Joy-Con separam-se e juntam-se com um botão dentro do jogo, sem abrir a página dos comandos da consola
+
 **Novo na V0.9**
 
 - Dois jogadores no mesmo ecrã, em Let's Race: cada um escolhe o seu carro, da garagem ou emprestado do concessionário, escolhem a distância e arrancam os dois, cada um na sua metade do ecrã

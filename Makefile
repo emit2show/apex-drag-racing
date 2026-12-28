@@ -46,7 +46,8 @@ CFLAGS      += $(INCLUDE) -D__SWITCH__ -DCURL_STATICLIB
 CXXFLAGS    := $(CFLAGS) -std=gnu++17 -fexceptions
 
 ASFLAGS     := -g $(ARCH)
-LDFLAGS     = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+LDFLAGS     = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map) \
+               -Wl,--wrap=hidLaShowControllerSupport -Wl,--wrap=hidLaShowControllerSupportForSystem
 
 LIBS        := -lraylib -lSDL2 -lcurl -lz -lEGL -lGLESv2 -lglapi -ldrm_nouveau -lnx -lpthread -lm
 
