@@ -8,6 +8,7 @@
 - Novo modo Rei da Noite em Let's Race: série noturna com multiplicador crescente (1.0x até 5.0x) onde decides entre recolher o pote acumulado (Cash Out) ou arriscar tudo no próximo rival
 - Sistema de Nemesis e Personalidade dos Rivais: rivais reagem ao final da corrida (falsa partida, motor estourado, photo-finish) e um rival que te vença duas vezes marca-te como Nemesis com desforra a pagar o dobro (2x)
 - Online 2.0: 6 reações rápidas no lobby com balões de fala e rateres, marcador Melhor de 3 (Bo3) e botão ★ Respeito de Garagem para elogiar a build do adversário
+- Novos packs de pinturas completas (24 vinis desbloqueados e editáveis): separadores dedicados NFS (Most Wanted, Underground 1/2, Carbon, ProStreet, Heat) e F&F (Skyline R34, Supra, Eclipse, RX-7 de Han, S2000, Evo VII, Charger, S15, 350Z DK e mais) em Pintura e Design → Vinis → Pinturas Completas
 
 **Novo na V0.9.7**
 

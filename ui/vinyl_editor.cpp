@@ -196,8 +196,11 @@ void VinylEditor::DropTrial(OwnedCar& car) {
 void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std::set<std::string>& won, std::vector<LiveryDef>& own, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, Rectangle panel) {
     const std::vector<RollClassDef>& classes = db.RollClasses();
     if (classes.empty()) return;
-    // First those of the player, then the ones that everybody has, and those of the bosses of each class
-    const int total = static_cast<int>(classes.size()) + 2;
+    // First those of the player, then the free ones, then the bosses of each class, then iconic themed packs (NFS, F&F)
+    const int n_cls = static_cast<int>(classes.size());
+    const int tab_nfs = n_cls + 2;
+    const int tab_ff = n_cls + 3;
+    const int total = n_cls + 4;
     const int class_before = livery_class_;
     if (in.tab_prev) livery_class_ = (livery_class_ + total - 1) % total;
     if (in.tab_next) livery_class_ = (livery_class_ + 1) % total;
@@ -205,12 +208,27 @@ void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std:
     DrawText("PINTURAS COMPLETAS", static_cast<int>(panel.x + 18), static_cast<int>(panel.y + 14), 20, Color{250, 210, 60, 255});
     const std::string have = TextFormat("Tens %zu de %zu", won.size() + static_cast<size_t>(std::count_if(db.Liveries().begin(), db.Liveries().end(), [](const LiveryDef& l) { return l.free; })), db.Liveries().size());
     DrawText(have.c_str(), static_cast<int>(panel.x + panel.width - 18.0f) - MeasureText(have.c_str(), 16), static_cast<int>(panel.y + 17), 16, Color{190, 204, 228, 255});
-    const float tw = (panel.width - 28.0f) / static_cast<float>(total);
+
+    // Proportional tab widths so multi-letter labels ("Minhas", "Livres", "NFS", "F&F") stay crisp
+    float weight_sum = 0.0f;
+    std::vector<float> weights(static_cast<size_t>(total), 1.0f);
+    weights[0] = 1.65f;
+    weights[1] = 1.55f;
+    weights[static_cast<size_t>(tab_nfs)] = 1.35f;
+    weights[static_cast<size_t>(tab_ff)] = 1.35f;
+    for (float w : weights) weight_sum += w;
+    float tx = panel.x + 14.0f;
+    const float usable = panel.width - 28.0f;
     for (int i = 0; i < total; ++i) {
-        if (DrawInteractiveButton(Rectangle{panel.x + 14.0f + tw * static_cast<float>(i), panel.y + 44.0f, tw - 5.0f, 34.0f}, i == 0 ? "Minhas" : (i == 1 ? "Livres" : classes[static_cast<size_t>(i - 2)].class_name.c_str()), i == livery_class_)) livery_class_ = i;
+        const float w = usable * (weights[static_cast<size_t>(i)] / weight_sum);
+        const char* lbl = i == 0 ? "Minhas" : (i == 1 ? "Livres" : (i == tab_nfs ? "NFS" : (i == tab_ff ? "F&F" : classes[static_cast<size_t>(i - 2)].class_name.c_str())));
+        const Color accent = i == tab_nfs ? Color{240, 174, 34, 255} : (i == tab_ff ? Color{224, 48, 58, 255} : Color{42, 138, 245, 255});
+        if (DrawInteractiveButton(Rectangle{tx, panel.y + 44.0f, w - 4.0f, 34.0f}, lbl, i == livery_class_, accent)) livery_class_ = i;
+        tx += w;
     }
+
     std::vector<const LiveryDef*> shown;
-    const RollClassDef* const cls = livery_class_ > 1 ? &classes[static_cast<size_t>(livery_class_ - 2)] : nullptr;
+    const RollClassDef* const cls = (livery_class_ > 1 && livery_class_ < tab_nfs) ? &classes[static_cast<size_t>(livery_class_ - 2)] : nullptr;
     const bool drawer = livery_class_ == 0;  // where the player keeps his own
     if (cls != nullptr) {
         for (const RollBossDef& b : cls->bosses) {
@@ -219,11 +237,17 @@ void VinylEditor::DrawLiveries(const GameDatabase& db, OwnedCar& car, const std:
     } else if (drawer) {
         for (const LiveryDef& l : own) shown.push_back(&l);
         if (own.size() < kMaxOwn) shown.push_back(&was_);  // the last place keeps the paint this car came with
+    } else if (livery_class_ == tab_nfs || livery_class_ == tab_ff) {
+        const std::string want_pack = livery_class_ == tab_nfs ? "nfs" : "ff";
+        for (const LiveryDef& l : db.Liveries()) {
+            if (l.pack == want_pack) shown.push_back(&l);
+        }
     } else {
         for (const LiveryDef& l : db.Liveries()) {
-            if (l.free) shown.push_back(&l);
+            if (l.free && l.pack.empty()) shown.push_back(&l);
         }
     }
+    if (shown.empty()) return;
     const int n = static_cast<int>(shown.size());
     const int cols = n > 12 ? 4 : 3;
     if (livery_class_ != class_before) livery_ = 0;
@@ -395,7 +419,7 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         return;
     }
     if (open_liveries) {
-        was_ = LiveryDef{"", "", "", car.paint_color, car.paint_finish, car.pearl_color, car.vinyls};
+        was_ = LiveryDef{"", "", "", car.paint_color, car.paint_finish, car.pearl_color, car.vinyls, false, ""};
         mode_ = Mode::LIVERIES;
         fresh_ = true;
         audio.TriggerUiClick();

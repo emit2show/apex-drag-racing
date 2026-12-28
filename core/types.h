@@ -445,6 +445,7 @@ struct LiveryDef {
     RGBAColor pearl;
     std::vector<VinylLayer> layers;
     bool free = false;              // everybody has it from the start
+    std::string pack;               // optional themed pack tab (e.g. "nfs", "ff")
 };
 
 struct VinylCatalog {

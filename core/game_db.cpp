@@ -509,6 +509,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 l.finish = ParsePaintFinish(jp.at("finish").get<std::string>());
                 l.pearl = ParseRGBArray(jp.at("pearl"));
                 l.free = jp.value("free", false);
+                l.pack = jp.value("pack", std::string());
                 for (const auto& jv : jp.at("layers")) {
                     VinylLayer v;
                     v.shape = jv.at(0).get<std::string>();
