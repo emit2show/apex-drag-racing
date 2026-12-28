@@ -1058,7 +1058,7 @@ def _(p): p.poly([(0, .5), (.14, .06), (.20, .36), (.92, .36), (1, .5), (.92, .6
 def _(p):
     p.rect(0, .44, 1, .56)
     for k in range(13): x = .5 / 13 + k / 13; p.poly([(x - .028, .5), (x, .02), (x + .028, .5), (x, .98)])
-@shape("stripes", "sawband", "Faixa serrada", 3.4, .30)
+@shape("stripes", "sawband", "Faixa dentes de serra", 3.4, .30)
 def _(p): p.poly([(0, 0), (1, 0), (1, .45)] + [q for k in range(18) for q in ((1 - k / 18, .45), (1 - (k + .8) / 18, 1))] + [(0, .45)])
 @shape("stripes", "cutarrows", "Faixa com setas", 3.4, .26)
 def _(p):
@@ -1296,7 +1296,7 @@ def _(p):
     p.blade([(.96, .74), (.70, .90), (.44, .74), (.36, .44), (.50, .16), (.74, .12), (.84, .30)], .15, .02); p.poly([(.80, .26), (.92, .26), (.86, .48)])
     for k in range(4): x, y = (.74, .56, .42, .37)[k], (.86, .82, .68, .50)[k]; horn(p, x, y, -.20 - .05 * k, .14 - .13 * k, .5, .075)
     for d in (-.10, .06): p.blade([(.88, .74), (.98, .66 + d), (1, .52 + d)], .05, .0)
-@shape("fire", "tribal_l", "Tribal nó", .90, .86)
+@shape("fire", "tribal_l", "Tribal hélice", .90, .86)
 def _(p):
     for d in (0, 120, 240):
         p.blade(rot([(.50, .50), (.36, .40), (.34, .20), (.52, .08), (.70, .16), (.72, .32)], d), .11, .0); p.blade(rot([(.40, .30), (.28, .20), (.26, .06)], d), .07, .0); p.blade(rot([(.60, .11), (.76, .06), (.88, .14)], d), .07, .0)
@@ -1397,7 +1397,7 @@ def _(p):
         for _i in range(n): a = a * .8 + r.uniform(-.45, .45); x -= .075 * math.cos(a); y += .10 * math.sin(a); q.append((x, min(.97, max(.03, y)))); (w > .025 and r.random() < .55) and go(x, q[-1][1], a + r.choice((-1, 1)) * .8, w * .60, max(2, n - 3))
         p.blade(q, w, .0)
     for y in (.30, .52, .74): go(1.0, y, 0, .095, 12)
-@shape("side", "asagrande", "Asa aberta", 2.6, .70)
+@shape("side", "asagrande", "Asa de águia", 2.6, .70)
 def _(p):
     p.blade([(1, .30), (.78, .10), (.46, .06), (.12, .16)], .13, .02)
     for k in range(10): t = k / 9; p.blade([(.94 - .80 * t, .24 - .10 * t), (.86 - .80 * t, .46), (.72 - .74 * t + .0, .98 - .56 * t)], .090 - .02 * t, .012)
@@ -1456,7 +1456,7 @@ def _(p):
 def tiles(p, nx, ny, fn):
     for i in range(nx):
         for j in range(ny): fn(i, j, i / nx, j / ny, 1 / nx, 1 / ny)
-@shape("wrap", "polka", "Bolinhas", 2.4, .90)
+@shape("wrap", "polka", "Bolinhas em linha", 2.4, .90)
 def _(p):
     for i in range(16):
         for j in range(8): oval(p, (i + .5) / 16, (j + (.25 if i % 2 else .75)) / 8, .020, .046)

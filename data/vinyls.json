@@ -1932,7 +1932,7 @@
   },
   {
    "id": "sawband",
-   "name": "Faixa serrada",
+   "name": "Faixa dentes de serra",
    "category": "stripes",
    "cell": 236,
    "width_m": 3.4,
@@ -2332,7 +2332,7 @@
   },
   {
    "id": "tribal_l",
-   "name": "Tribal nó",
+   "name": "Tribal hélice",
    "category": "fire",
    "cell": 286,
    "width_m": 0.9,
@@ -2468,7 +2468,7 @@
   },
   {
    "id": "asagrande",
-   "name": "Asa aberta",
+   "name": "Asa de águia",
    "category": "side",
    "cell": 303,
    "width_m": 2.6,
@@ -2548,7 +2548,7 @@
   },
   {
    "id": "polka",
-   "name": "Bolinhas",
+   "name": "Bolinhas em linha",
    "category": "wrap",
    "cell": 313,
    "width_m": 2.4,
