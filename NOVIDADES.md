@@ -1,3 +1,14 @@
+**Novo na V1.0**
+
+- Nova identidade visual AAA em vidro escuro fosco, bordas metálicas, cantos táticos luminosos nos elementos focados e novos cenários fotorrealistas para a Garagem e o Banco de Potência (Dyno)
+- Modo Inspecionar na garagem: zoom limpo no carro com aceleração ao vivo, vibração de binário na carroçaria e cartão de telemetria e Maestria
+- Oficina Mecânica com cartões codificados por nível (Origem, Street, Sport, Pro) e botão RAIO-X que projeta um esquema holográfico em tempo real sobre o carro (Motor, Turbo/IC, Caixa/Diff, Pneus/Suspensão, Travões e Nitro) + diagnóstico automático de ponto fraco
+- Maestria por Carro (Bronze, Prata, Ouro e Lenda): completa os 4 objetivos de um carro (5 vitórias, tempo da classe, velocidade de meta e vencer um carro superior) para desbloquear o selo Lenda com +10% de dinheiro permanente em todas as vitórias
+- Pista Viva e Face-Off pré-corrida: público animado e flashes de câmara nas bancadas, pórtico LED oficial na meta com o tempo e velocidade do vencedor, ondulação de calor em pistas quentes, gotas de chuva na lente a alta velocidade, faíscas sob o chassis em carros rebaixados na travagem e cartão cinemático VS antes da partida
+- Novo modo Rei da Noite em Let's Race: série noturna com multiplicador crescente (1.0x até 5.0x) onde decides entre recolher o pote acumulado (Cash Out) ou arriscar tudo no próximo rival
+- Sistema de Nemesis e Personalidade dos Rivais: rivais reagem ao final da corrida (falsa partida, motor estourado, photo-finish) e um rival que te vença duas vezes marca-te como Nemesis com desforra a pagar o dobro (2x)
+- Online 2.0: 6 reações rápidas no lobby com balões de fala e rateres, marcador Melhor de 3 (Bo3) e botão ★ Respeito de Garagem para elogiar a build do adversário
+
 **Novo na V0.9.7**
 
 - No lobby das corridas online podes ir à garagem escolher outro carro, à mecânica montar peças ou à afinação, sem perder a ligação. Ao voltar atrás estás outra vez no lobby, e o jogo avisa-te se o outro já estiver pronto

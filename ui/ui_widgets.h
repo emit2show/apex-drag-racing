@@ -92,6 +92,8 @@ bool DrawSignButton(Rectangle rect, look::Sign sign, const char* label, bool sel
 int IndexOf(const GameDatabase& db, const OwnedCar& car);
 // Letter of the class on its colour and the performance index beside it. Returns the width, 2.55 times the height
 float DrawClassBadge(int index, float x, float y, float height);
+// Compact metallic badge showing Car Mastery tier (Bronze / Prata / Ouro / Lenda) and goal count. Returns width.
+float DrawMasteryBadge(const OwnedCar& car, float x, float y, float height);
 bool ButtonHeld(Rectangle rect);  // mouse or finger resting on it
 constexpr Rectangle kDuelBox{260.0f, 96.0f, 760.0f, 528.0f};   // where the result of a race between two people is shown
 

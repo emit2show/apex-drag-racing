@@ -101,6 +101,7 @@ AppScreen UiScreens::ScreenAfterRace(const PlayerSaveData& save) const {
         case RaceEvent::CUP: return AppScreen::CUP;
         case RaceEvent::STREET: return AppScreen::STREET;
         case RaceEvent::ROLL: return AppScreen::ROLL;
+        case RaceEvent::KING_NIGHT: return AppScreen::KING_NIGHT;
         case RaceEvent::NONE: break;
     }
     return active_race_is_career_ ? AppScreen::CAREER_SELECT : active_race_is_bracket_ ? AppScreen::FREE_RUN_SETUP : active_race_is_challenge_ ? AppScreen::CHALLENGE_SETUP : AppScreen::GARAGE_HUB;
@@ -193,6 +194,23 @@ bool UiScreens::SettleEvent(const GameDatabase& db, PlayerSaveData& save, SaveMa
             reward_summary_.headline = why != nullptr ? why : "PERDESTE A APOSTA";
             reward_summary_.note = "PAGASTE " + FormatMoney(street_bet_);
         }
+    } else if (race_event_ == RaceEvent::KING_NIGHT) {
+        koth_stamp_ = -1.0f;
+        if (won) {
+            ++save.koth_streak;
+            save.koth_best_streak = std::max(save.koth_best_streak, save.koth_streak);
+            save.koth_pot += koth_round_prize_;
+            reward_summary_.cash_delta = 0;  // paid on Cash Out
+            reward_summary_.headline = TextFormat("REI DA NOITE — %d SEGUIDA%s!", save.koth_streak, save.koth_streak == 1 ? "" : "S");
+            reward_summary_.note = "POTE ACUMULADO: " + FormatMoney(save.koth_pot) + "  (Recolhe ou arrisca a próxima ronda!)";
+        } else {
+            const int lost_pot = save.koth_pot;
+            save.koth_pot = 0;
+            save.koth_streak = 0;
+            reward_summary_.cash_delta = 0;
+            reward_summary_.headline = why != nullptr ? why : "DESTRONADO NA NOITE!";
+            reward_summary_.note = lost_pot > 0 ? "Perdeste o pote de " + FormatMoney(lost_pot) + "." : "A noite acabou cedo. Tenta outra série!";
+        }
     } else {
         const LiveryDef* livery = db.FindLivery(active_rival_.livery);
         if (won) {
@@ -223,6 +241,10 @@ void UiScreens::AbandonEvent(PlayerSaveData& save, SaveManager& save_mgr) {
         cup_.lost = true;
     } else if (race_event_ == RaceEvent::STREET) {
         save.money = std::max<int64_t>(0, save.money - street_bet_);
+    } else if (race_event_ == RaceEvent::KING_NIGHT) {
+        save.koth_pot = 0;
+        save.koth_streak = 0;
+        koth_stamp_ = -1.0f;
     }
     ++save.total_losses;
     save_mgr.Save(save);
@@ -748,6 +770,131 @@ void UiScreens::HandleRoll(GameDatabase& db, PlayerSaveData& save, const InputSt
     rules.conditions = roll_.conditions;
     rules.roll_mps = roll_mps;
     StartEvent(db, save, race_session, particles, RaceEvent::ROLL, roll_.rival, meters, rules);
+}
+
+// ---- Rei da Noite (King of the Hill: Risk vs. Cash Out) ---------------------------------------------------------------
+
+void UiScreens::HandleKingNight(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                                DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
+    if (!PageHeader(db, save, "REI DA NOITE", in, audio, track_renderer, sw, sh)) return;
+    const OwnedCar* mine = GetActiveCar(save);
+    if (mine == nullptr) return;
+
+    static constexpr float kMult[5] = {1.0f, 1.5f, 2.2f, 3.5f, 5.0f};
+    static constexpr const char* kMultLbl[5] = {"1.0x", "1.5x", "2.2x", "3.5x", "5.0x"};
+    static constexpr int kBasePrize[kCarClasses] = {450, 750, 1200, 1900, 3000, 4600, 6200};
+
+    const int round_idx = std::min(save.koth_streak, 4);
+    const float mult = kMult[round_idx];
+    const int my_idx = IndexOf(db, *mine);
+    const CarClass cls = ClassOf(my_idx);
+    const float stamp = CarStamp(*mine, db.ComputeCarStats(*mine)) + static_cast<float>(save.koth_streak) * 13.0f;
+
+    if (koth_stamp_ != stamp || koth_prep_streak_ != save.koth_streak) {
+        koth_stamp_ = stamp;
+        koth_prep_streak_ = save.koth_streak;
+        uint32_t x = DayOf(save, "koth") ^ static_cast<uint32_t>(save.koth_streak * 2654435761u + save.total_wins * 97u + 31u);
+        if (x == 0) x = 7;
+        koth_conditions_ = db.RollConditions(Roll(x));
+        koth_conditions_.hour = Hour::NIGHT;
+        // Pick a night rival scaled slightly harder each streak round
+        const int target_cls = std::clamp(static_cast<int>(cls) + (save.koth_streak >= 3 ? 1 : 0), 0, kCarClasses - 1);
+        std::vector<const RivalDef*> pool = ClassPool(db, static_cast<CarClass>(target_cls), kQuarterMileM);
+        if (pool.empty()) pool = ClassPool(db, cls, kQuarterMileM);
+        const float my_et = SimulateRun(db, *mine, koth_conditions_, kQuarterMileM, save.traction_help).et_sec;
+        // Earlier rounds slightly softer, round 4-5 razor close
+        const float target_gap = std::max(-0.04f, 0.22f - static_cast<float>(save.koth_streak) * 0.065f);
+        float best_diff = 1.0e9f;
+        RivalDef picked;
+        if (!pool.empty()) picked = *pool[Roll(x) % pool.size()];
+        for (int k = 0; k < 12 && !pool.empty(); ++k) {
+            const RivalDef& cand = *pool[Roll(x) % pool.size()];
+            const float cet = SimulateRun(db, db.BuildRivalOnDay(cand, koth_conditions_), koth_conditions_, kQuarterMileM, false).et_sec;
+            if (cet <= 0.0f) continue;
+            const float diff = std::abs((cet - my_et) - target_gap);
+            if (diff < best_diff) {
+                best_diff = diff;
+                picked = cand;
+            }
+        }
+        picked.ai_skill = std::clamp(0.78f + static_cast<float>(save.koth_streak) * 0.045f, 0.78f, 0.97f);
+        koth_rival_ = picked;
+        koth_round_prize_ = static_cast<int>(std::lround(static_cast<float>(kBasePrize[static_cast<int>(cls)]) * mult / 10.0f)) * 10;
+    }
+
+    const Color kNightAccent{196, 68, 178, 255};
+    // ---- Top Escalating Multiplier Ladder (1.0x -> 1.5x -> 2.2x -> 3.5x -> 5.0x) ----
+    const Rectangle ladder{24.0f, 64.0f, 1232.0f, 62.0f};
+    look::Box(ladder, Color{12, 14, 24, 232}, kNightAccent, 1.6f, 8.0f);
+    DrawRibbon("ESCALADA NOTURNA", ladder.x + 12.0f, ladder.y + 15.0f, 32.0f, kNightAccent);
+    const float step_x0 = ladder.x + 286.0f;
+    const float step_w = 112.0f;
+    for (int i = 0; i < 5; ++i) {
+        const Rectangle pill{step_x0 + static_cast<float>(i) * (step_w + 10.0f), ladder.y + 12.0f, step_w, 38.0f};
+        const bool passed = i < save.koth_streak;
+        const bool current = i == round_idx;
+        const Color col = current ? look::kGold : (passed ? look::kGood : look::kEdge);
+        if (current) look::Glow(pill, look::kGold, 0.65f, 6.0f);
+        look::Box(pill, current ? Color{56, 42, 16, 242} : (passed ? Color{20, 52, 38, 232} : Color{18, 22, 34, 215}), col, current ? 2.0f : 1.2f, 6.0f);
+        DrawTextCentered(kMultLbl[i], pill.x + pill.width * 0.5f, pill.y + 9.0f, 20, pill.width - 8.0f, current ? look::kGold : (passed ? look::kGood : look::kSoft));
+    }
+    // Accumulated pot & best streak on the right side of the ladder
+    const Rectangle pot_box{ladder.x + ladder.width - 332.0f, ladder.y + 8.0f, 320.0f, 46.0f};
+    look::Box(pot_box, save.koth_pot > 0 ? Color{26, 46, 36, 240} : Color{18, 22, 34, 220}, save.koth_pot > 0 ? look::kGood : look::kEdge, 1.4f, 6.0f);
+    DrawTextFit(TextFormat("POTE: %s", FormatMoney(save.koth_pot).c_str()), pot_box.x + 12.0f, pot_box.y + 5.0f, 20, 296.0f, save.koth_pot > 0 ? look::kGood : RAYWHITE);
+    DrawTextFit(TextFormat("Série atual: %d   |   Recorde: %d", save.koth_streak, save.koth_best_streak), pot_box.x + 12.0f, pot_box.y + 27.0f, 13, 296.0f, kSoft);
+
+    // ---- Cars nose to nose on the night street ----
+    const OwnedCar rival_car = db.BuildRivalOnDay(koth_rival_, koth_conditions_);
+    const Rectangle view{24.0f, 134.0f, 1232.0f, 250.0f};
+    DrawCarsOnStrip(db, car_renderer, koth_conditions_, view, *mine, &rival_car, true);
+    look::Box(view, BLANK, kNightAccent, 1.6f, 8.0f);
+    DrawRibbon("TU", view.x + 14.0f, view.y + 12.0f, 30.0f, look::kGood);
+    DrawClassBadge(my_idx, view.x + 16.0f, view.y + 50.0f, 26.0f);
+    DrawTextFit(CarName(db, *mine), view.x + 92.0f, view.y + 53.0f, 20, 480.0f, RAYWHITE);
+    DrawRibbon(koth_rival_.name, view.x + view.width * 0.5f + 14.0f, view.y + 12.0f, 30.0f, kNightAccent);
+    DrawClassBadge(IndexOf(db, rival_car), view.x + view.width * 0.5f + 16.0f, view.y + 50.0f, 26.0f);
+    DrawTextFit(CarName(db, rival_car) + TextFormat("   (+%s se venceres)", FormatMoney(koth_round_prize_).c_str()),
+                view.x + view.width * 0.5f + 92.0f, view.y + 53.0f, 19, 500.0f, look::kGold);
+
+    // ---- Comparison table ----
+    const Rectangle table{24.0f, 392.0f, 1232.0f, 196.0f};
+    DrawCarsTable(db, table, koth_conditions_, *mine, rival_car);
+
+    // ---- Action buttons: Risk next round OR Cash Out ----
+    const bool pad = in.using_gamepad;
+    g_pad_menu.Begin(in, 98, 0);
+    bool race_now = false;
+    bool cash_out = false;
+    if (save.koth_pot > 0) {
+        const std::string risk_lbl = TextFormat("%sARRISCAR RONDA %d (%s  ->  +%s)", pad ? "[A] " : "", save.koth_streak + 1, kMultLbl[round_idx], FormatMoney(koth_round_prize_).c_str());
+        const std::string bank_lbl = TextFormat("RECOLHER POTE (%s)", FormatMoney(save.koth_pot).c_str());
+        race_now = DrawInteractiveButton(Rectangle{24.0f, 600.0f, 754.0f, 60.0f}, risk_lbl.c_str(), true, kNightAccent);
+        cash_out = DrawInteractiveButton(Rectangle{792.0f, 600.0f, 464.0f, 60.0f}, bank_lbl.c_str(), false, Color{36, 168, 92, 255});
+    } else {
+        const std::string start_lbl = TextFormat("%sENTRAR NA NOITE — RONDA 1 (%s  ->  +%s)", pad ? "[A] " : "", kMultLbl[0], FormatMoney(koth_round_prize_).c_str());
+        race_now = DrawInteractiveButton(Rectangle{24.0f, 600.0f, 1232.0f, 60.0f}, start_lbl.c_str(), true, kNightAccent);
+    }
+    g_pad_menu.End();
+    DrawTextCentered("1 derrota limpa o pote da noite. Recolhe quando quiseres ou arrisca até 5.0x!", static_cast<float>(sw) * 0.5f, 672.0f, 16, 1180.0f, kSoft);
+
+    if (cash_out && save.koth_pot > 0) {
+        const int banked = save.koth_pot;
+        save.money += banked;
+        save.koth_pot = 0;
+        save.koth_streak = 0;
+        koth_stamp_ = -1.0f;
+        save_mgr.Save(save);
+        audio.TriggerBackfire(0.9f);
+        ShowToast("CASH OUT! Recolheste " + FormatMoney(banked) + " para a tua conta!", look::kGood);
+        return;
+    }
+    if (race_now) {
+        audio.TriggerUiClick();
+        RaceRules rules;
+        rules.conditions = koth_conditions_;
+        StartEvent(db, save, race_session, particles, RaceEvent::KING_NIGHT, koth_rival_, kQuarterMileM, rules);
+    }
 }
 
 }  // namespace drag

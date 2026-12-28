@@ -52,14 +52,15 @@ enum class AppScreen : int {
     PHOTO = 19,
     SETTINGS = 20,
     VERSUS = 21,
-    ONLINE = 22
+    ONLINE = 22,
+    KING_NIGHT = 23
 };
 
 // Everything a tile of the menus can do
 enum class MenuAction : int {
     NONE, MY_CARS, UPGRADES, PAINT, DYNO, SETUPS, ADVICE, DEALER, SELL, DEALER_CAREER, DEALER_D, DEALER_C, DEALER_B, DEALER_A, DEALER_S1, DEALER_S2,
     CAREER, CHALLENGE, FREE_RUN, DAILY, HANDICAP, SAVES, HUD, HELP, UPDATES, QUIT, AUTO_UPGRADE, BODYKITS, MECH, TUNING, SWAP,
-    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS, SYNC, VERSUS, ONLINE
+    CUP, STREET, ROLL, USED_CARS, RECORDS, PHOTO, SETTINGS, SYNC, VERSUS, ONLINE, KING_NIGHT
 };
 
 // Rivals of a tier already beaten, without the boss, and the first one still to beat
@@ -87,7 +88,7 @@ inline constexpr RaceDistance kDistances[3] = {
 };
 
 // Races with rules of their own, apart from the career
-enum class RaceEvent : int { NONE = 0, CUP, STREET, ROLL };
+enum class RaceEvent : int { NONE = 0, CUP, STREET, ROLL, KING_NIGHT };
 
 // Eight cars, three rounds. Every entry keeps its number from the first round to the final
 struct Cup {
@@ -231,6 +232,9 @@ private:
                       ParticleSystem& particles, int sw, int sh);
     void HandleRoll(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, DragRaceSession& race_session,
                     ParticleSystem& particles, int sw, int sh);
+    void HandleKingNight(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                         DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
+    void DrawPreRaceFaceOff(const GameDatabase& db, const PlayerSaveData& save, const DragRaceSession& session, float dt, int sw, int sh);
     bool PageHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh);
 
     // Used cars
@@ -697,6 +701,29 @@ private:
     bool show_sell_modal_ = false;
     bool show_ota_modal_ = false;
     bool header_back_clicked_ = false;
+
+    // V1.0 features: Inspect mode, X-Ray cutaway, Face-Off, Rei da Noite, Nemesis & Online 2.0
+    bool inspect_mode_ = false;
+    bool show_xray_ = false;
+    float faceoff_sec_ = 0.0f;
+    std::string faceoff_quote_;
+    std::string rival_post_quote_;
+    bool nemesis_active_ = false;
+    int legend_bonus_paid_ = 0;
+
+    // Rei da Noite (King of the Hill) prepared round
+    float koth_stamp_ = -1.0f;
+    int koth_prep_streak_ = -1;
+    RivalDef koth_rival_{};
+    RaceConditions koth_conditions_{};
+    int koth_round_prize_ = 0;
+
+    // Online 2.0 quick reactions & garage respect
+    int online_my_react_ = -1;
+    float online_my_react_sec_ = 0.0f;
+    int online_other_react_ = -1;
+    float online_other_react_sec_ = 0.0f;
+    int online_respected_car_ = -1;
 
     std::string toast_text_;
     Color toast_color_{80, 235, 130, 255};

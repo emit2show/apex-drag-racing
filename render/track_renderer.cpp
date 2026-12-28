@@ -644,7 +644,45 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
 
     DrawBackdrop(v);
     DrawBarrier(v);
+
+    // Camera flashes & energetic stadium glow bursts up in the real grandstands near start and finish
+    const float now_anim = static_cast<float>(GetTime());
+    const bool big_moment = (session.Phase() == RacePhase::RACING && session.SinceGreen() < 2.8f) || session.Phase() == RacePhase::FINISHED || session.Phase() == RacePhase::TREE_COUNTDOWN;
+    if (big_moment || look_.lamps) {
+        const float target_m = session.TargetDistanceM();
+        const float zones[2][2] = {{-24.0f, 48.0f}, {target_m - 40.0f, target_m + 40.0f}};
+        BeginBlendMode(BLEND_ADDITIVE);
+        const int tick = static_cast<int>(now_anim * (big_moment ? 18.0f : 7.0f));
+        const int flashes = big_moment ? 10 : 3;
+        for (int z = 0; z < 2; ++z) {
+            const float x0 = v.X(zones[z][0]);
+            const float x1 = v.X(zones[z][1]);
+            if (x1 < -40.0f || x0 > screen_w + 40.0f) continue;
+            for (int f = 0; f < flashes; ++f) {
+                const float wm = zones[z][0] + Hash01(tick + f * 37, 61 + z) * (zones[z][1] - zones[z][0]);
+                const float fx = v.X(wm);
+                if (fx < -40.0f || fx > screen_w + 40.0f) continue;
+                // Positioned in the actual stadium stands above the sponsor wall
+                const float fy = kAsphaltTop - 52.0f - Hash01(tick + f * 19, 63) * 68.0f;
+                DrawGlow(Vector2{fx, fy}, 32.0f, 32.0f, Color{240, 248, 255, 195});
+                DrawCircleV(Vector2{fx, fy}, 2.8f, WHITE);
+            }
+        }
+        EndBlendMode();
+    }
+
     DrawAsphalt(v);
+
+    // Subtle asphalt heat shimmer on hot clear tracks (e.g. Dubai, Nevada, Texas)
+    if (day.weather == Weather::CLEAR && day.air_c >= 30.0f) {
+        const float heat_k = std::clamp((day.air_c - 28.0f) / 14.0f, 0.25f, 1.0f);
+        for (int i = 0; i < 14; ++i) {
+            const float wx = Wrap(Hash01(i, 81) * static_cast<float>(screen_w) - v.cam_m * v.ppm * 0.18f + std::sin(now_anim * 3.8f + i) * 18.0f, static_cast<float>(screen_w) + 180.0f) - 90.0f;
+            const float wy = kAsphaltTop - 4.0f + Hash01(i, 82) * 34.0f + std::sin(now_anim * 6.5f + i * 1.9f) * 3.0f;
+            const float w = 70.0f + Hash01(i, 83) * 90.0f;
+            DrawRectangleRounded(Rectangle{wx, wy, w, 4.0f}, 0.8f, 3, Color{255, 232, 184, static_cast<unsigned char>(24.0f * heat_k)});
+        }
+    }
 
     auto sweep_at = [&](float world_m) { return Wrap(world_m, kLampSpacingM) / kLampSpacingM; };
     auto make_pose = [&](const VehicleSimState& st, float ppm, float x, float ground) {
@@ -709,6 +747,42 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         EndBlendMode();
     }
     DrawMarkers(v, session.TargetDistanceM());
+
+    // Live giant LED finish-line gantry scoreboard displaying real winning ET & trap speed
+    {
+        const float fx = v.X(session.TargetDistanceM() + 3.65f) + 8.0f;
+        if (fx > -320.0f && fx < screen_w + 320.0f) {
+            const bool p_fin = p_st.finished && p_st.telemetry.finish_time_sec > 0.0f;
+            const bool o_fin = has_opp && session.Opponent().finished && session.Opponent().telemetry.finish_time_sec > 0.0f;
+            const bool any_fin = p_fin || o_fin;
+            float show_et = 0.0f, show_kmh = 0.0f;
+            bool player_best = true;
+            if (p_fin && (!o_fin || p_st.telemetry.finish_time_sec <= session.Opponent().telemetry.finish_time_sec)) {
+                show_et = p_st.telemetry.finish_time_sec;
+                show_kmh = p_st.telemetry.finish_speed_kmh;
+                player_best = true;
+            } else if (o_fin) {
+                show_et = session.Opponent().telemetry.finish_time_sec;
+                show_kmh = session.Opponent().telemetry.finish_speed_kmh;
+                player_best = false;
+            }
+            const Rectangle board{fx - 148.0f, 118.0f, 296.0f, 52.0f};
+            DrawRectangleV(Vector2{fx - 134.0f, 168.0f}, Vector2{6.0f, kAsphaltTop - 166.0f}, Color{46, 52, 66, 255});
+            DrawRectangleV(Vector2{fx + 128.0f, 168.0f}, Vector2{6.0f, kAsphaltTop - 166.0f}, Color{46, 52, 66, 255});
+            DrawRectangleRounded(board, 0.16f, 6, Color{8, 11, 18, 246});
+            const Color led = any_fin ? (player_best ? Color{78, 245, 146, 255} : Color{255, 92, 84, 255}) : Color{255, 198, 64, 255};
+            DrawRectangleRoundedLinesEx(board, 0.16f, 6, 2.2f, led);
+            const char* top_txt = any_fin ? (player_best ? "META - PISTA 1 (VENCEDOR)" : "META - PISTA 2 (RIVAL)") : "CRONOMETRO OFICIAL LED";
+            const char* led_txt = any_fin ? TextFormat("%.3f s  |  %.0f KM/H", show_et, show_kmh)
+                                          : TextFormat("ALVO: %.0f METROS", session.TargetDistanceM());
+            DrawText(top_txt, static_cast<int>(board.x + (board.width - MeasureText(top_txt, 11)) * 0.5f), static_cast<int>(board.y + 6.0f), 11, Color{176, 192, 220, 255});
+            DrawText(led_txt, static_cast<int>(board.x + (board.width - MeasureText(led_txt, 22)) * 0.5f), static_cast<int>(board.y + 22.0f), 22, led);
+            BeginBlendMode(BLEND_ADDITIVE);
+            DrawGlow(Vector2{fx, board.y + board.height * 0.5f}, 190.0f, 44.0f, Alpha(led, any_fin ? 0.34f : 0.18f));
+            EndBlendMode();
+        }
+    }
+
     DrawWeather(v, day.weather, false);
 
     auto to_world = [&](float sx) { return v.cam_m + (sx - v.anchor_x) / v.ppm; };
@@ -719,11 +793,16 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         const float grind = st.wheel_slip_ratio > 0.12f && dry ? std::clamp(0.25f + st.wheel_slip_ratio * 0.45f, 0.0f, 0.95f) : (st.brake_glow > 0.35f && st.speed_mps > 12.0f && st.finished ? 0.12f : 0.0f);
         LayRubber(lane, to_world(a.driven_tire_contact.x), dt > 0.0f ? grind : 0.0f, rubber_last_[static_cast<size_t>(lane)]);
         // The wheelie bar touches down with the nose in the air
-        const CarDef* def = db.FindCar((is_player ? player_car : *opponent_car).car_id);
-        const bool rear_drive = def != nullptr && (is_player ? player_car : *opponent_car).Drive(*def) != "FWD";
+        const OwnedCar& this_car = is_player ? player_car : *opponent_car;
+        const CarDef* def = db.FindCar(this_car.car_id);
+        const bool rear_drive = def != nullptr && this_car.Drive(*def) != "FWD";
         if (rear_drive && st.front_lift > 0.0f && st.chassis_pitch_deg > 4.2f && st.speed_mps > 2.0f && dt > 0.0f) {
             const float bar_x = a.rear_wheel.x - (is_player ? 1.05f : 0.84f) * v.ppm;
             particles.EmitSparks(to_world(bar_x), (is_player ? kPlayerGround : kOppGround) - 2.0f, st.speed_mps);
+        }
+        // Lowered cars scrape underbody sparks under heavy post-finish braking
+        if (this_car.tuning.ride_height_offset_mm <= -25.0f && st.finished && st.brake_glow > 0.22f && st.speed_mps > 18.0f && dt > 0.0f) {
+            particles.EmitSparks(to_world(a.front_wheel.x + (is_player ? 0.38f : 0.30f) * v.ppm), (is_player ? kPlayerGround : kOppGround) - 2.0f, st.speed_mps * 0.85f);
         }
         if (st.chute > 0.01f && a.body_size.x > 0.0f) DrawChute(Vector2{a.body_origin.x, a.body_origin.y - a.body_size.y * 0.45f}, v.ppm * (is_player ? 1.0f : opp_scale), st.chute, st.speed_mps, now);
         if (st.nitro_firing) DrawNitroJet(a.exhaust_screen_pos, a.exhaust_dir, (is_player ? 0.95f : 0.75f) * v.ppm, now);
@@ -776,6 +855,21 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         frame.zoom = view_ == CamView::PHOTO ? photo_scale_ : split_scale_;
         if (view_ == CamView::SPLIT) frame.offset.y = split_shift_;
         BeginMode2D(frame);
+    }
+
+    // Rain droplets beading and streaking along camera lens perimeter at high speed
+    if (day.weather == Weather::RAIN && kmh > 95.0f) {
+        const float lens_k = std::clamp((kmh - 95.0f) / 160.0f, 0.15f, 1.0f);
+        for (int d = 0; d < 18; ++d) {
+            const float life = Wrap(now * (0.42f + 0.35f * Hash01(d, 93)) + Hash01(d, 94), 1.0f);
+            const bool right_side = (d % 2) == 0;
+            const float bx = right_side ? screen_w - 18.0f - Hash01(d, 95) * 185.0f : 18.0f + Hash01(d, 95) * 185.0f;
+            const float by = 46.0f + Hash01(d, 96) * (screen_h - 110.0f) + life * 26.0f;
+            const float rad = 3.2f + Hash01(d, 97) * 4.5f;
+            const float fade = std::sin(life * PI) * lens_k;
+            DrawEllipse(static_cast<int>(bx), static_cast<int>(by), rad * (1.0f + 0.9f * lens_k), rad * 0.72f, Color{192, 220, 255, static_cast<unsigned char>(54.0f * fade)});
+            DrawCircleV(Vector2{bx - rad * 0.25f, by - rad * 0.22f}, rad * 0.26f, Color{255, 255, 255, static_cast<unsigned char>(120.0f * fade)});
+        }
     }
 
     // Streaks coming in from the corners at very high speed, blue with the nitro open

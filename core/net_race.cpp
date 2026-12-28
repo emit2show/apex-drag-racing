@@ -297,6 +297,8 @@ void NetRace::Hear(size_t line, const std::string& message) {
             where_new_ = true;
             break;
         case LEFT: other_left_race_ = true; break;
+        case REACT: other_react_ = std::clamp(static_cast<int>(Number(body, 0)), 0, 5); break;
+        case RESPECT: other_respect_ = true; break;
     }
 }
 
@@ -424,5 +426,26 @@ bool NetRace::HearWhere(std::string& news) {
 }
 
 void NetRace::LeaveRace() { Say(LEFT, ""); }
+
+void NetRace::SendReaction(int id) {
+    if (phase_ == Phase::LOBBY) Say(REACT, std::to_string(std::clamp(id, 0, 5)));
+}
+
+bool NetRace::HearReaction(int& out_id) {
+    if (other_react_ < 0) return false;
+    out_id = other_react_;
+    other_react_ = -1;
+    return true;
+}
+
+void NetRace::SendRespect() {
+    if (phase_ == Phase::LOBBY) Say(RESPECT, "1");
+}
+
+bool NetRace::HearRespect() {
+    if (!other_respect_) return false;
+    other_respect_ = false;
+    return true;
+}
 
 }  // namespace drag

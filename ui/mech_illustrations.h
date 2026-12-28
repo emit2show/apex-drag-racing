@@ -296,6 +296,168 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
     }
 }
 
+// Tier color for shop part cards and X-Ray nodes: 0 = Origem, 1 = Street, 2 = Sport, 3+ = Pro/Max
+inline Color PartTierColor(int stage) {
+    if (stage >= 3) return Color{255, 202, 74, 255};   // Pro / Gold
+    if (stage == 2) return Color{186, 108, 255, 255};  // Sport / Violet
+    if (stage == 1) return Color{72, 208, 255, 255};   // Street / Ice Blue
+    return Color{124, 142, 174, 255};                  // Origem / Steel
+}
+
+inline int StageOfPart(const GameDatabase& db, const std::string& id) {
+    if (const MechPartDef* mp = db.FindMechPart(id); mp != nullptr) return mp->stage;
+    if (const ForcedInductionDef* fi = db.FindForcedInduction(id); fi != nullptr) {
+        if (fi->type == "STOCK") return 0;
+        if (id.find("pro") != std::string::npos || id.find("s3") != std::string::npos) return 3;
+        if (id.find("s2") != std::string::npos || fi->type == "TWIN_TURBO") return 2;
+        return 1;
+    }
+    if (const NitrousDef* n = db.FindNitrous(id); n != nullptr) {
+        if (n->power_kw_bonus <= 0.0f) return 0;
+        return n->power_kw_bonus >= 90.0f ? 3 : (n->power_kw_bonus >= 55.0f ? 2 : 1);
+    }
+    if (const GearboxDef* g = db.FindGearbox(id); g != nullptr) {
+        if (g->id == "gearbox_stock") return 0;
+        return g->price >= 6000 ? 3 : (g->price >= 2500 ? 2 : 1);
+    }
+    return 0;
+}
+
+// Automatic 1-line engineering diagnostic highlighting the car's biggest mechanical bottleneck
+inline std::string WeakestPointDiagnostic(const GameDatabase& db, const OwnedCar& car) {
+    const ComputedCarStats st = db.ComputeCarStats(car);
+    const int tires_s = StageOfPart(db, car.tires_id);
+    const int clutch_s = StageOfPart(db, car.clutch_id);
+    const int susp_s = StageOfPart(db, car.suspension_id);
+    const int diff_s = StageOfPart(db, car.diff_id);
+    const int ic_s = StageOfPart(db, car.intercooler_id);
+    const int int_s = StageOfPart(db, car.internals_id);
+    const int brk_s = StageOfPart(db, car.brakes_id);
+
+    if (st.peak_hp > 320.0f && tires_s <= 1) return "Ponto fraco: Pneus — demasiada potência para a aderência atual.";
+    if (st.peak_hp > 520.0f && tires_s <= 2) return "Ponto fraco: Pneus — precisa de Drag Slick para agarrar no arranque.";
+    if (st.peak_hp > 360.0f && st.shift_duration_sec > 0.17f && clutch_s <= 1) return "Ponto fraco: Embraiagem/Caixa — passagens lentas a travar o tempo.";
+    if ((st.has_turbo || st.has_supercharger) && st.max_boost_bar >= 1.3f && ic_s == 0) return "Ponto fraco: Intercooler — ar quente a roubar potência e fiabilidade.";
+    if (st.peak_hp > 480.0f && int_s <= 1) return "Ponto fraco: Internos — bloco perto do limite térmico sob carga.";
+    if (st.peak_hp > 400.0f && diff_s == 0) return "Ponto fraco: Diferencial — uma roda patina sozinha no arranque.";
+    if (st.peak_hp > 450.0f && susp_s == 0) return "Ponto fraco: Suspensão — transfere melhor o peso no arranque.";
+    if (st.peak_hp > 600.0f && brk_s == 0) return "Ponto fraco: Travões — discos de origem fracos para o burnout e meta.";
+    if (st.peak_hp < 240.0f) return "Equilibrado: pronto para mais caudal de ar, ECU ou sobrealimentação.";
+    return "Conjunto equilibrado: afina relações de caixa e pressão de pneus para cortar décimas.";
+}
+
+// Holographic engineering X-Ray overlay directly on top of the preview car in the mechanical shop
+inline void DrawCarXRayOverlay(const GameDatabase& db,
+                               const OwnedCar& car,
+                               const CarDef* cdef,
+                               const CarRenderPose& pose,
+                               const CarRenderAnchors& anchors,
+                               Rectangle zone,
+                               float anim_t) {
+    const float len_px = (cdef ? cdef->visual.length_m : 4.4f) * pose.px_per_meter;
+    const float wheel_r = (cdef ? cdef->visual.wheel_radius_m : 0.32f) * pose.px_per_meter;
+    const float rx_f = cdef ? cdef->visual.rear_axle_x : 0.20f;
+    const float fx_f = cdef ? cdef->visual.front_axle_x : 0.80f;
+    const Vector2 rw{pose.rear_bumper_screen_x + rx_f * len_px, pose.ground_screen_y - wheel_r};
+    const Vector2 fw{pose.rear_bumper_screen_x + fx_f * len_px, pose.ground_screen_y - wheel_r};
+    const float wb = std::max(80.0f, fw.x - rw.x);
+    const float body_y = rw.y - wb * 0.20f;
+    const float pulse = 0.5f + 0.5f * std::sin(anim_t * 4.2f);
+
+    bool rear_or_mid = false;
+    if (cdef) {
+        const std::string& id = cdef->id;
+        rear_or_mid = cdef->category == "Supercar" || id.find("911") != std::string::npos || id.find("nsx") != std::string::npos ||
+                      id.find("mr2") != std::string::npos || id.find("r5_turbo") != std::string::npos ||
+                      id.find("beetle") != std::string::npos || id.find("c8") != std::string::npos;
+    }
+    const Vector2 eng = rear_or_mid ? Vector2{rw.x + wb * 0.22f, body_y} : anchors.engine_bay_pos;
+    const Vector2 ic = rear_or_mid ? Vector2{rw.x + wb * 0.34f, body_y + 8.0f} : Vector2{fw.x + wb * 0.16f, body_y + 10.0f};
+    const Vector2 box = Vector2{eng.x + (rear_or_mid ? -wb * 0.14f : -wb * 0.22f), body_y + 14.0f};
+    const Vector2 nos = Vector2{rw.x - wb * 0.08f, body_y - 6.0f};
+
+    // Subtle dark blueprint tint + sweeping vertical cyan scanline
+    DrawRectangleRec(Rectangle{zone.x, zone.y + 4.0f, zone.width, zone.height - 8.0f}, Color{4, 14, 24, 96});
+    const float scan_x = zone.x + std::fmod(anim_t * 145.0f, zone.width);
+    BeginBlendMode(BLEND_ADDITIVE);
+    DrawRectangleGradientH(static_cast<int>(scan_x - 36.0f), static_cast<int>(zone.y + 6.0f), 36, static_cast<int>(zone.height - 12.0f), Color{50, 210, 255, 0}, Color{50, 210, 255, 34});
+    DrawLineEx(Vector2{scan_x, zone.y + 6.0f}, Vector2{scan_x, zone.y + zone.height - 6.0f}, 1.6f, Color{96, 232, 255, 110});
+    EndBlendMode();
+
+    // Compute installed tier per subsystem
+    const int eng_tier = std::max({StageOfPart(db, car.intake_id), StageOfPart(db, car.exhaust_id), StageOfPart(db, car.camshaft_id), StageOfPart(db, car.internals_id), StageOfPart(db, car.ecu_id)});
+    const int fi_tier = std::max(StageOfPart(db, car.fi_id), StageOfPart(db, car.intercooler_id));
+    const int trans_tier = std::max({StageOfPart(db, car.clutch_id), StageOfPart(db, car.gearbox_id), StageOfPart(db, car.diff_id)});
+    const int susp_tier = std::max(StageOfPart(db, car.suspension_id), StageOfPart(db, car.bars_id));
+    const int brk_tier = StageOfPart(db, car.brakes_id);
+    const int nos_tier = StageOfPart(db, car.nos_id);
+    const int tire_tier = StageOfPart(db, car.tires_id);
+
+    const Color c_eng = PartTierColor(eng_tier);
+    const Color c_fi = PartTierColor(fi_tier);
+    const Color c_tr = PartTierColor(trans_tier);
+    const Color c_su = PartTierColor(susp_tier);
+    const Color c_br = PartTierColor(brk_tier);
+    const Color c_no = PartTierColor(nos_tier);
+    const Color c_ti = PartTierColor(tire_tier);
+
+    // Holographic chassis rails & driveline shaft
+    DrawLineEx(Vector2{rw.x - wheel_r * 0.6f, rw.y + 2.0f}, Vector2{fw.x + wheel_r * 0.6f, fw.y + 2.0f}, 2.2f, Color{72, 208, 255, 95});
+    DrawLineEx(box, rw, 3.0f, Color{c_tr.r, c_tr.g, c_tr.b, 185});
+    const std::string drv = cdef != nullptr ? car.Drive(*cdef) : std::string("RWD");
+    if (drv == "AWD" || drv == "FWD") DrawLineEx(box, fw, 2.6f, Color{c_tr.r, c_tr.g, c_tr.b, 185});
+    // Exhaust pipe run
+    DrawLineEx(eng, anchors.exhaust_screen_pos, 2.2f, Color{c_eng.r, c_eng.g, c_eng.b, 140});
+    // Intercooler charge pipe
+    DrawLineEx(ic, eng, 2.4f, Color{c_fi.r, c_fi.g, c_fi.b, 165});
+    if (nos_tier > 0) DrawLineEx(nos, eng, 2.0f, Color{c_no.r, c_no.g, c_no.b, 175});
+
+    // Engine block & gearbox wireframe silhouettes
+    const Rectangle eng_box{eng.x - 24.0f, eng.y - 16.0f, 48.0f, 32.0f};
+    DrawRectangleRounded(eng_box, 0.25f, 4, Color{c_eng.r, c_eng.g, c_eng.b, 65});
+    DrawRectangleRoundedLinesEx(eng_box, 0.25f, 4, 2.0f, c_eng);
+    const Rectangle tr_box{box.x - 16.0f, box.y - 10.0f, 32.0f, 20.0f};
+    DrawRectangleRounded(tr_box, 0.25f, 4, Color{c_tr.r, c_tr.g, c_tr.b, 65});
+    DrawRectangleRoundedLinesEx(tr_box, 0.25f, 4, 1.8f, c_tr);
+    // Intercooler core
+    DrawRectangleRounded(Rectangle{ic.x - 8.0f, ic.y - 12.0f, 16.0f, 24.0f}, 0.2f, 3, Color{c_fi.r, c_fi.g, c_fi.b, 75});
+    DrawRectangleRoundedLinesEx(Rectangle{ic.x - 8.0f, ic.y - 12.0f, 16.0f, 24.0f}, 0.2f, 3, 1.6f, c_fi);
+    // Brake discs & tire grip rings + suspension struts
+    for (const Vector2& w : {rw, fw}) {
+        DrawRing(w, wheel_r * 0.42f, wheel_r * 0.56f, 0.0f, 360.0f, 22, c_br);
+        DrawRing(w, wheel_r * 0.88f, wheel_r * 0.99f, 0.0f, 360.0f, 26, Color{c_ti.r, c_ti.g, c_ti.b, 195});
+        DrawLineEx(Vector2{w.x, w.y - wheel_r * 0.5f}, Vector2{w.x, w.y - wheel_r * 1.45f}, 2.4f, c_su);
+    }
+    if (nos_tier > 0) {
+        DrawRectangleRounded(Rectangle{nos.x - 14.0f, nos.y - 7.0f, 28.0f, 14.0f}, 0.45f, 4, Color{c_no.r, c_no.g, c_no.b, 95});
+        DrawRectangleRoundedLinesEx(Rectangle{nos.x - 14.0f, nos.y - 7.0f, 28.0f, 14.0f}, 0.45f, 4, 1.8f, c_no);
+    }
+
+    // Crisp engineering callout tags
+    auto tag = [&](Vector2 pt, float lx, float ly, const char* name, int tier, Color col) {
+        const std::string lbl = tier > 0 ? std::string(name) + " S" + std::to_string(tier) : std::string(name) + " STD";
+        const float tw = static_cast<float>(MeasureText(lbl.c_str(), 12)) + 14.0f;
+        const Rectangle pill{lx, ly, tw, 20.0f};
+        DrawLineEx(pt, Vector2{lx + tw * 0.5f, ly + (ly < pt.y ? 20.0f : 0.0f)}, 1.3f, Color{col.r, col.g, col.b, 165});
+        DrawCircleV(pt, 3.8f + pulse * 1.2f, col);
+        DrawRectangleRounded(pill, 0.3f, 4, Color{8, 14, 24, 226});
+        DrawRectangleRoundedLinesEx(pill, 0.3f, 4, 1.2f, col);
+        DrawText(lbl.c_str(), static_cast<int>(lx + 7.0f), static_cast<int>(ly + 4.0f), 12, col);
+    };
+    tag(eng, std::clamp(eng.x - 42.0f, zone.x + 12.0f, zone.x + zone.width - 110.0f), zone.y + 34.0f, "MOTOR", eng_tier, c_eng);
+    tag(ic, std::clamp(ic.x - 18.0f, zone.x + 12.0f, zone.x + zone.width - 116.0f), zone.y + 60.0f, "TURBO/IC", fi_tier, c_fi);
+    tag(box, std::clamp(box.x - 48.0f, zone.x + 12.0f, zone.x + zone.width - 120.0f), zone.y + 34.0f, "CAIXA/DIFF", trans_tier, c_tr);
+    tag(rw, std::clamp(rw.x - 52.0f, zone.x + 12.0f, zone.x + zone.width - 116.0f), zone.y + 60.0f, "PNEUS/SUSP", std::max(tire_tier, susp_tier), PartTierColor(std::max(tire_tier, susp_tier)));
+    if (nos_tier > 0) tag(nos, zone.x + 14.0f, zone.y + 34.0f, "NITRO", nos_tier, c_no);
+
+    // Compact legend & weakest-point diagnostic bar along the bottom of the car zone
+    const std::string diag = WeakestPointDiagnostic(db, car);
+    const Rectangle bar{zone.x + 10.0f, zone.y + zone.height - 32.0f, zone.width - 20.0f, 26.0f};
+    DrawRectangleRounded(bar, 0.25f, 4, Color{8, 14, 24, 224});
+    DrawRectangleRoundedLinesEx(bar, 0.25f, 4, 1.2f, Color{72, 208, 255, 165});
+    DrawText(diag.c_str(), static_cast<int>(bar.x + 10.0f), static_cast<int>(bar.y + 6.0f), 13, Color{198, 232, 255, 255});
+}
+
 
 // Lines of the bill for the parts of kMechSlots are numbered from here on
 inline constexpr int kMechCartKind = 100;

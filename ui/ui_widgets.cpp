@@ -18,10 +18,13 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
 
     // Dark glass; what is chosen or about to be pressed is lit with its own colour
     const Color lit = look::Readable(accent);
-    const Color fill = look::Mix(Color{23, 29, 42, 240}, Color{accent.r, accent.g, accent.b, 250}, selected ? 0.46f : active ? 0.34f : 0.05f);
-    if (selected) look::Glow(rect, accent, 0.75f);
-    look::Box(rect, fill, active ? look::Faint(lit, 0.95f) : look::Mix(look::kEdge, accent, 0.30f), active ? 1.8f : 1.3f);
-    look::Shine(rect, accent, active ? 0.46f : 0.13f);
+    const Color fill = look::Mix(Color{14, 19, 30, 232}, Color{accent.r, accent.g, accent.b, 245}, selected ? 0.44f : active ? 0.30f : 0.06f);
+    if (selected) look::Glow(rect, accent, 0.68f);
+    look::Box(rect, fill, active ? look::Faint(lit, 0.95f) : look::Mix(look::kEdge, accent, 0.32f), active ? 1.8f : 1.25f);
+    look::Shine(rect, accent, active ? 0.42f : 0.12f);
+    if (selected && rect.height >= 28.0f) {
+        DrawRectangleRec(Rectangle{rect.x + 2.0f, rect.y + 6.0f, 3.0f, rect.height - 12.0f}, lit);
+    }
     // The big one that leads somewhere has arrows running along it
     if (selected && rect.width >= 560.0f && rect.height >= 40.0f) {
         look::Chevrons(rect.x + 12.0f, rect.y + 4.0f, rect.height - 8.0f, 5, look::Faint(lit, 0.75f));
@@ -33,7 +36,7 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
     if (!text.empty()) {
         int font_sz = (rect.height >= 40.0f) ? 19 : 16;
         while (font_sz > 10 && look::TextWidth(text, font_sz) > rect.width - 16.0f) --font_sz;
-        look::Text(text, rect.x + (rect.width - look::TextWidth(text, font_sz)) * 0.5f, rect.y + (rect.height - static_cast<float>(font_sz)) * 0.5f, font_sz, active ? RAYWHITE : Color{222, 230, 244, 255});
+        look::Text(text, rect.x + (rect.width - look::TextWidth(text, font_sz)) * 0.5f, rect.y + (rect.height - static_cast<float>(font_sz)) * 0.5f, font_sz, active ? RAYWHITE : Color{224, 232, 246, 255});
     }
 
     if (focused) DrawFocusRow(rect);
@@ -54,9 +57,10 @@ bool DrawSignButton(Rectangle rect, look::Sign sign, const char* label, bool sel
 uint8_t ToByte(float unit) { return static_cast<uint8_t>(std::lround(std::clamp(unit, 0.0f, 1.0f) * 255.0f)); }
 
 void DrawFocusRow(Rectangle r) {
-    const Rectangle ring{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f};
-    look::Glow(ring, Color{255, 190, 40, 255}, 0.7f, 10.0f);
-    look::Box(ring, BLANK, Color{255, 196, 56, 255}, 2.6f, 10.0f);
+    const Rectangle ring{r.x - 3.5f, r.y - 3.5f, r.width + 7.0f, r.height + 7.0f};
+    look::Glow(ring, look::kGold, 0.62f, 9.0f);
+    look::Box(ring, BLANK, look::Faint(look::kGold, 0.78f), 1.8f, 9.0f);
+    look::CornerBrackets(Rectangle{r.x - 4.5f, r.y - 4.5f, r.width + 9.0f, r.height + 9.0f}, look::kGold, 12.0f, 2.5f);
 }
 
 namespace {
@@ -163,6 +167,27 @@ float DrawClassBadge(int index, float x, float y, float height) {
     look::Box(Rectangle{x, y, w, height}, BLANK, look::Mix(Color{k.r, k.g, k.b, 255}, RAYWHITE, 0.25f), 1.2f, round);
     DrawTextCentered(ClassName(c), x + letter * 0.5f, y + height * 0.16f, size, letter - 4.0f, RAYWHITE);
     DrawTextCentered(std::to_string(index), x + letter + (w - letter) * 0.5f, y + height * 0.16f, size, w - letter - 6.0f, Color{18, 22, 32, 255});
+    return w;
+}
+
+float DrawMasteryBadge(const OwnedCar& car, float x, float y, float height) {
+    const int goals = car.MasteryGoals();
+    if (goals <= 0) return 0.0f;
+    static constexpr Color kTierCols[4] = {
+        {205, 132, 74, 255},   // Bronze
+        {194, 208, 226, 255},  // Prata
+        {255, 198, 64, 255},   // Ouro
+        {255, 220, 92, 255},   // Lenda
+    };
+    const Color c = kTierCols[std::clamp(goals - 1, 0, 3)];
+    const std::string label = goals >= 4 ? std::string("* LENDA +10%") : std::string(car.MasteryLabel()) + " " + std::to_string(goals) + "/4";
+    const int sz = std::max(11, static_cast<int>(height * 0.56f));
+    const float w = static_cast<float>(MeasureText(label.c_str(), sz)) + height * 0.72f;
+    const Rectangle r{x, y, w, height};
+    if (goals >= 4) look::Glow(r, c, 0.55f, height * 0.25f);
+    look::Box(r, Color{16, 20, 30, 236}, c, goals >= 4 ? 1.8f : 1.3f, height * 0.25f);
+    look::Shine(r, c, goals >= 4 ? 0.34f : 0.18f);
+    DrawTextCentered(label, x + w * 0.5f, y + (height - static_cast<float>(sz)) * 0.5f, sz, w - 8.0f, c);
     return w;
 }
 

@@ -76,8 +76,14 @@ public:
     void LeaveRace();                                 // back to the lobby in the middle of it
     bool OtherLeftRace() const { return other_left_race_; }
 
+    // Online 2.0: Quick Reactions & Garage Respect
+    void SendReaction(int id);
+    bool HearReaction(int& out_id);
+    void SendRespect();
+    bool HearRespect();
+
 private:
-    enum Kind : uint8_t { HELLO = 1, REFUSED, BYE, PING, PONG, CAR, RULES, READY, GO, STAGED, TREE, WHERE, LEFT };
+    enum Kind : uint8_t { HELLO = 1, REFUSED, BYE, PING, PONG, CAR, RULES, READY, GO, STAGED, TREE, WHERE, LEFT, REACT, RESPECT };
 
     // One of the ways to the other side
     struct Line {
@@ -129,6 +135,8 @@ private:
     bool staged_ = false, other_staged_ = false, other_left_race_ = false;
     bool where_new_ = false;
     double tree_at_ = -1.0;                           // by our clock, below 0 = not yet
+    int other_react_ = -1;
+    bool other_respect_ = false;
 };
 
 }  // namespace drag

@@ -243,6 +243,10 @@ void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& sa
         case MenuAction::CUP: screen_ = AppScreen::CUP; break;
         case MenuAction::STREET: screen_ = AppScreen::STREET; break;
         case MenuAction::ROLL: screen_ = AppScreen::ROLL; break;
+        case MenuAction::KING_NIGHT:
+            koth_stamp_ = -1.0f;
+            screen_ = AppScreen::KING_NIGHT;
+            break;
         case MenuAction::USED_CARS: screen_ = AppScreen::USED_CARS; break;
         case MenuAction::RECORDS:
             records_scroll_ = 0;
@@ -281,13 +285,74 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         else DrawSaves(db, save, save_mgr, in, audio, car_renderer, sw, sh);
         return;
     }
-    DrawRectangle(0, 54, sw, sh - 54, Color{7, 9, 14, 172});
-    DrawTopHeader(db, save, "APEX DRAG RACING", in.using_gamepad, sw);
-
     const OwnedCar* active = GetActiveCar(save);
     if (active == nullptr) return;
     const CarDef* cdef = db.FindCar(active->car_id);
     const ComputedCarStats stats = db.ComputeCarStats(*active);
+
+    // ---- Garage Inspect mode: full showroom zoom with live engine rev & torque chassis vibration ----
+    if (inspect_mode_) {
+        RevEngine(db, *active, stats, in, audio, dt, Rectangle{static_cast<float>(sw) - 340.0f, 74.0f, 310.0f, 54.0f});
+        DrawRectangleGradientV(0, 54, sw, 110, Color{6, 8, 13, 140}, Color{6, 8, 13, 0});
+        DrawRectangleGradientV(0, sh - 210, sw, 210, Color{6, 8, 13, 0}, Color{6, 8, 13, 210});
+        DrawTopHeader(db, save, "INSPECIONAR CARRO", in.using_gamepad, sw);
+
+        if (cdef != nullptr) {
+            const float now = static_cast<float>(GetTime());
+            const float rev_norm = showroom_.Running() ? std::clamp((showroom_.Rpm() - stats.idle_rpm) / std::max(1000.0f, stats.redline_rpm - stats.idle_rpm), 0.0f, 1.0f) : 0.0f;
+            const float torque_rock = showroom_.Throttle() * 1.15f + (showroom_.Running() ? std::sin(now * (26.0f + 34.0f * rev_norm)) * (0.06f + 0.14f * rev_norm) : 0.0f);
+            CarRenderPose pose;
+            pose.px_per_meter = std::min(190.0f, (static_cast<float>(sw) - 220.0f) / cdef->visual.length_m);
+            pose.rear_bumper_screen_x = (static_cast<float>(sw) - cdef->visual.length_m * pose.px_per_meter) * 0.5f;
+            pose.ground_screen_y = static_cast<float>(sh) * 0.67f + (showroom_.Running() ? std::sin(now * 48.0f) * (0.5f + 1.1f * rev_norm) : 0.0f);
+            pose.chassis_pitch_deg = torque_rock;
+            pose.beam = true;
+            pose.light_sweep = std::fmod(now * 0.22f, 1.35f) - 0.15f;
+            car_renderer.DrawCarShowroom(db, *active, pose);
+        }
+
+        // Floating frosted-glass telemetry & Mastery checklist card
+        const Rectangle card{28.0f, static_cast<float>(sh) - 166.0f, static_cast<float>(sw) - 56.0f, 138.0f};
+        look::Box(card, Color{10, 14, 22, 214}, look::kEdge, 1.5f, 10.0f);
+        look::CornerBrackets(card, look::kGold, 14.0f, 2.2f);
+        const float bx = card.x + 20.0f;
+        const float bw = DrawClassBadge(IndexOf(db, *active), bx, card.y + 16.0f, 32.0f);
+        DrawTextFit(!active->nickname.empty() ? active->nickname : (cdef != nullptr ? cdef->name : std::string()), bx + bw + 14.0f, card.y + 18.0f, 26, 480.0f, RAYWHITE);
+        DrawMasteryBadge(*active, bx + bw + 510.0f, card.y + 18.0f, 28.0f);
+        const EngineDef* edef = db.FindEngine(active->engine_id);
+        DrawTextFit(TextFormat("%.0f CV @ %.0f rpm  |  %.0f Nm  |  %.0f kg  |  %s  |  %s  |  1/4 milha: %s",
+                               stats.peak_hp, stats.peak_hp_rpm, stats.peak_torque_nm, stats.total_weight_kg,
+                               cdef != nullptr ? active->Drive(*cdef).c_str() : "RWD",
+                               edef != nullptr ? edef->code.c_str() : "",
+                               Hundredths(active->best_quarter_sec).c_str()),
+                    bx, card.y + 58.0f, 17, card.width - 230.0f, look::kSoft);
+
+        // 4 Mastery goals strip
+        const char* const goals_lbl[4] = {"5 vitórias", "Tempo classe", "Velocidade", "Matar gigante"};
+        const bool goals_ok[4] = {active->wins >= 5, active->mastery_sub_et, active->mastery_speed, active->mastery_giant_killer};
+        DrawText("MAESTRIA:", static_cast<int>(bx), static_cast<int>(card.y + 96.0f), 15, look::kGold);
+        float gx = bx + 98.0f;
+        for (int g = 0; g < 4; ++g) {
+            const float gw = 166.0f;
+            const Rectangle pill{gx, card.y + 90.0f, gw, 28.0f};
+            look::Box(pill, goals_ok[g] ? Color{26, 62, 44, 232} : Color{18, 22, 34, 210}, goals_ok[g] ? look::kGood : look::kEdge, 1.2f, 6.0f);
+            DrawTextCentered(std::string(goals_ok[g] ? "+ " : "o ") + goals_lbl[g], pill.x + pill.width * 0.5f, pill.y + 6.0f, 14, gw - 10.0f, goals_ok[g] ? look::kGood : look::kSoft);
+            gx += gw + 8.0f;
+        }
+
+        const bool exit_btn = DrawInteractiveButton(Rectangle{card.x + card.width - 196.0f, card.y + 82.0f, 176.0f, 40.0f},
+                                                    in.using_gamepad ? "[B] Voltar" : "Sair", false, look::kCrimson);
+        if (exit_btn || in.cancel || header_back_clicked_ || IsKeyPressed(KEY_I)) {
+            header_back_clicked_ = false;
+            inspect_mode_ = false;
+            audio.TriggerUiClick();
+        }
+        return;
+    }
+
+    DrawRectangleGradientV(0, 54, sw, sh - 54, Color{7, 10, 16, 112}, Color{6, 8, 14, 164});
+    DrawTopHeader(db, save, "APEX DRAG RACING", in.using_gamepad, sw);
+
     RevEngine(db, *active, stats, in, audio, dt, show_ota_modal_ || offer_guided_ || home_tab_ != 1 ? Rectangle{} : kStagePads);
 
     // ---- Tabs ------------------------------------------------------------------------------------------------------
@@ -308,7 +373,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         const bool on = home_tab_ == t;
         const bool over = !window && CheckCollisionPointRec(GetMousePosition(), r);
         const Rectangle tab{r.x, r.y, tab_w + 6.0f, r.height};
-        look::ArrowTab(tab, on ? Color{92, 70, 24, 250} : over ? Color{44, 54, 76, 250} : Color{23, 29, 42, 244}, on ? look::kGold : look::kEdge, on ? 2.4f : 1.3f);
+        look::ArrowTab(tab, on ? Color{96, 72, 22, 242} : over ? Color{36, 46, 68, 232} : Color{16, 21, 32, 224}, on ? look::kGold : look::kEdge, on ? 2.4f : 1.3f);
         if (on) look::ArrowTab(Rectangle{tab.x - 2.0f, tab.y - 2.0f, tab.width + 4.0f, tab.height + 4.0f}, BLANK, look::Faint(look::kGold, 0.28f), 3.4f);
         DrawTextCentered(names[t], tab.x + tab.width * 0.5f + 4.0f, r.y + 9.0f, 21, tab.width - 48.0f, on ? Color{255, 226, 150, 255} : Color{206, 216, 236, 255});
         if (over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) want = t;
@@ -372,15 +437,19 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(Middle(), "CARREIRA", next, TileIcon::NONE, tile::kRed, MenuAction::CAREER, true);
         add(LeftTile(0), "DESAFIO\nALEATÓRIO", "Escolhes a classe, a sorte dá-te o carro", TileIcon::DICE, tile::kSteel, MenuAction::CHALLENGE);
         add(LeftTile(1), "PISTA LIVRE", "Treina com o teu carro, sem rival nem apostas", TileIcon::ROAD, tile::kCoal, MenuAction::FREE_RUN);
-        const std::vector<Rectangle> rows = RightColumn({1.15f, 1.15f, 1, 1, 1, 1, 1});
+        const std::vector<Rectangle> rows = RightColumn({1.08f, 1.08f, 1.08f, 1, 1, 1, 1, 1});
         const bool done = save.daily_done == Today();
         add(rows[0], "DESAFIO DO DIA", done ? std::string("Vencido! Amanhã há outro") : "Hoje é a classe " + std::string(ClassName(DailyClass())) + ", e paga o triplo", TileIcon::CALENDAR, done ? tile::kCoal : tile::kGreen, MenuAction::DAILY);
-        add(rows[1], "ONLINE", around_.Known() ? WhoIsAround() : "Contra um amigo, cada um em sua casa", TileIcon::KEY, tile::kRed, MenuAction::ONLINE);
-        add(rows[2], "DOIS JOGADORES", "No mesmo ecrã, com modo kid", TileIcon::FLAG, tile::kSteel, MenuAction::VERSUS);
-        add(rows[3], "TORNEIO", cup_.running ? std::string("Estás a meio de um: continua") : std::string("Oito carros, três rondas, uma taça"), TileIcon::TROPHY, cup_.running ? tile::kGreen : tile::kSteel, MenuAction::CUP);
-        add(rows[4], "CLANDESTINAS", "De noite, a dinheiro ou pelo carro", TileIcon::MOON, Color{78, 44, 132, 255}, MenuAction::STREET);
-        add(rows[5], "ARRANQUE LANÇADO", "Lado a lado, três buzinas e a fundo", TileIcon::HORN, tile::kCoal, MenuAction::ROLL);
-        add(rows[6], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
+        const std::string koth_hint = save.koth_pot > 0
+            ? TextFormat("Série %d  |  Pote: %s  (Recolhe ou arrisca!)", save.koth_streak, FormatMoney(save.koth_pot).c_str())
+            : (save.koth_best_streak > 0 ? TextFormat("Arrisca até 5x de noite  |  Recorde: %d vitórias", save.koth_best_streak) : std::string("Série noturna até 5x: recolhe o pote ou arrisca tudo"));
+        add(rows[1], "REI DA NOITE", koth_hint, TileIcon::MOON, Color{154, 48, 128, 255}, MenuAction::KING_NIGHT);
+        add(rows[2], "ONLINE", around_.Known() ? WhoIsAround() : "Contra um amigo, cada um em sua casa", TileIcon::KEY, tile::kRed, MenuAction::ONLINE);
+        add(rows[3], "DOIS JOGADORES", "No mesmo ecrã, com modo kid", TileIcon::FLAG, tile::kSteel, MenuAction::VERSUS);
+        add(rows[4], "TORNEIO", cup_.running ? std::string("Estás a meio de um: continua") : std::string("Oito carros, três rondas, uma taça"), TileIcon::TROPHY, cup_.running ? tile::kGreen : tile::kSteel, MenuAction::CUP);
+        add(rows[5], "CLANDESTINAS", "De noite, a dinheiro ou pelo carro", TileIcon::MOON, Color{78, 44, 132, 255}, MenuAction::STREET);
+        add(rows[6], "ARRANQUE LANÇADO", "Lado a lado, três buzinas e a fundo", TileIcon::HORN, tile::kCoal, MenuAction::ROLL);
+        add(rows[7], "HANDICAP", save.bracket_round > 0 ? TextFormat("Vais com %d vitórias seguidas", save.bracket_round) : "Ganha quem é mais regular", TileIcon::CLOCK, tile::kCoal, MenuAction::HANDICAP);
     } else {
         add(Middle(), "JOGOS GUARDADOS", TextFormat("Estás na gravação %d de %d", save_mgr.Slot() + 1, SaveManager::kSlots), TileIcon::NONE, tile::kCoal, MenuAction::SAVES, true);
         add(LeftTile(0), "AJUDA", "Guia de afinação, problemas e soluções", TileIcon::QUESTION, tile::kRed, MenuAction::HELP);
@@ -392,7 +461,12 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(rows[3], "SAIR", "Grava e fecha o jogo", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
     }
 
-    const int action = RunTiles(tiles, 100 + home_tab_, in, audio, window, [&](const Tile& t) {
+    // Reserve Inspect pill rect in Garage tab so clicking it does not also trigger the center tile
+    const Rectangle inspect_pill{kMidX + kMidW - 146.0f, kTop + 66.0f, 128.0f, 28.0f};
+    const bool clicked_inspect = !window && home_tab_ == 1 &&
+        ((CheckCollisionPointRec(GetMousePosition(), inspect_pill) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_I));
+
+    const int action = RunTiles(tiles, 100 + home_tab_, in, audio, window || clicked_inspect, [&](const Tile& t) {
         const Rectangle r = t.rect;
         auto caption = [&](int index, const std::string& name, const std::string& right) {
             DrawClassBadge(index, r.x + 20.0f, r.y + 26.0f, 32.0f);
@@ -407,19 +481,31 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         } else if (home_tab_ == 1) {
             DrawCarInTile(car_renderer, db, *active, r, 0.68f);
             caption(IndexOf(db, *active), !active->nickname.empty() ? active->nickname : (cdef != nullptr ? cdef->name : std::string()), save.garage.size() > 1 ? std::string(TextFormat("%zu carros", save.garage.size())) : std::string());
+            DrawMasteryBadge(*active, r.x + 20.0f, r.y + 66.0f, 26.0f);
+            // Subtle "Inspecionar" showroom button
+            const bool hov = !window && CheckCollisionPointRec(GetMousePosition(), inspect_pill);
+            look::Box(inspect_pill, hov ? Color{42, 54, 80, 236} : Color{14, 19, 30, 210}, hov ? look::kGold : look::kEdge, 1.3f, 6.0f);
+            DrawTextCentered("Inspecionar", inspect_pill.x + inspect_pill.width * 0.5f, inspect_pill.y + 6.0f, 15, inspect_pill.width - 10.0f, hov ? look::kGold : look::kSoft);
         } else if (home_tab_ == 2) {
             DrawCarInTile(car_renderer, db, rival_car, r, 0.66f);
-            caption(IndexOf(db, rival_car), rival_def != nullptr ? rival_def->name : std::string(), rival.is_boss ? "BOSS" : "");
+            const bool is_nemesis = !save.nemesis_rival_id.empty() && save.nemesis_rival_id == rival.id;
+            caption(IndexOf(db, rival_car), rival_def != nullptr ? rival_def->name : std::string(), is_nemesis ? "NEMESIS 2x" : (rival.is_boss ? "BOSS" : ""));
             DrawTextFit(std::string(career.ByClass() ? "Por classes" : "Sem limite") + "  |  " + career.name + "  |  tier " + std::to_string(tier.tier), r.x + 21.0f, r.y + 66.0f, 17, r.width - 40.0f, Color{230, 214, 216, 255});
             DrawSteps(Rectangle{r.x + 20.0f, r.y + 92.0f, r.width - 40.0f, 6.0f}, BeatenIn(save, tier), static_cast<int>(tier.rivals.size()), Color{92, 226, 134, 255});
         } else {
             DrawTileIcon(TileIcon::DISK, Vector2{r.x + 92.0f, r.y + 112.0f}, 150.0f);
             const std::string lines[5] = {"Dinheiro: " + FormatMoney(save.money), TextFormat("Carros: %zu", save.garage.size()), TextFormat("Vitórias: %d", save.total_wins), TextFormat("Derrotas: %d", save.total_losses),
-                                          TextFormat("Pink slips ganhos: %d", save.pinkslips_won)};
+                                          TextFormat("Pink slips: %d  |  Rei da Noite: %d", save.pinkslips_won, save.koth_best_streak)};
             for (int i = 0; i < 5; ++i) DrawTextFit(lines[i], r.x + 176.0f, r.y + 44.0f + static_cast<float>(i) * 31.0f, 22, r.width - 200.0f, i == 0 ? Color{108, 242, 146, 255} : Color{226, 234, 248, 255});
             DrawTextWrapped(CareerProgress(db, save), Rectangle{r.x + 24.0f, r.y + 236.0f, r.width - 48.0f, 60.0f}, 16, Color{198, 212, 236, 255});
         }
     });
+
+    if (clicked_inspect) {
+        inspect_mode_ = true;
+        audio.TriggerUiClick();
+        return;
+    }
 
     // ---- Foot of the page ------------------------------------------------------------------------------------------
     const Rectangle foot{kLeftX, 664.0f, 1280.0f - kLeftX * 2.0f, 42.0f};
@@ -447,7 +533,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
         return;
     }
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawRectangle(0, 54, sw, sh - 54, Color{7, 9, 14, 172});
+    DrawRectangleGradientV(0, 54, sw, sh - 54, Color{7, 10, 16, 112}, Color{6, 8, 14, 164});
     DrawTopHeader(db, save, "MELHORIAS E AFINAÇÃO", in.using_gamepad, sw);
     if (screen_ != AppScreen::UPGRADES_HUB) return;
     if (in.cancel && !show_auto_build_) {

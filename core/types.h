@@ -698,6 +698,25 @@ struct OwnedCar {
     float best_half_sec = 0.0f;
     float best_mile_sec = 0.0f;
     float best_trap_kmh = 0.0f;
+
+    // Car Mastery (4 goals -> Bronze / Prata / Ouro / Lenda +10% cash)
+    bool mastery_sub_et = false;
+    bool mastery_speed = false;
+    bool mastery_giant_killer = false;
+
+    int MasteryGoals() const {
+        return (wins >= 5 ? 1 : 0) + (mastery_sub_et ? 1 : 0) + (mastery_speed ? 1 : 0) + (mastery_giant_killer ? 1 : 0);
+    }
+    bool IsLegend() const { return MasteryGoals() >= 4; }
+    const char* MasteryLabel() const {
+        switch (MasteryGoals()) {
+            case 1: return "BRONZE";
+            case 2: return "PRATA";
+            case 3: return "OURO";
+            case 4: return "LENDA";
+            default: return "";
+        }
+    }
 };
 
 // Every place that takes one part of data/parts.json. Whatever has to go through all the parts of a car uses this list.
@@ -931,6 +950,12 @@ struct PlayerSaveData {
     std::map<std::string, ClassRecord> records; // class and distance -> best run
     std::set<std::string> market_bought;        // used cars that are no longer for sale
     int bracket_round = 0;          // rounds won in a row in the handicap races
+    int koth_best_streak = 0;       // Rei da Noite: best streak ever
+    int koth_streak = 0;            // Rei da Noite: active streak
+    int koth_pot = 0;               // Rei da Noite: active unbanked pot
+    std::string nemesis_rival_id;   // rival that beat the player twice -> 2x rematch
+    std::map<std::string, int> rival_losses;
+    int online_respect = 0;         // garage respect stars received online
     std::set<std::string> defeated_rivals;
     std::set<std::string> liveries;             // the ones already won
     std::vector<LiveryDef> own_liveries;        // drawn and kept by the player

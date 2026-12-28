@@ -1091,21 +1091,96 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         player_car->best_trap_kmh = std::max(player_car->best_trap_kmh, tel.finish_speed_kmh);
     }
 
-    if (SettleEvent(db, save, save_mgr, race_session)) return;
+    // Evaluate Car Mastery goals (4 goals: 5 wins, sub-ET target, trap speed target, giant killer)
+    auto eval_mastery = [&](OwnedCar* car) {
+        if (car == nullptr) return;
+        const int before = car->MasteryGoals();
+        const int my_idx = IndexOf(db, *car);
+        const int cls = std::clamp(static_cast<int>(ClassOf(my_idx)), 0, 6);
+        static constexpr float kTargetEt[7] = {14.2f, 12.6f, 11.2f, 10.0f, 8.9f, 7.8f, 6.9f};
+        static constexpr float kTargetKmh[7] = {155.0f, 180.0f, 205.0f, 230.0f, 260.0f, 295.0f, 335.0f};
+        if (!tel.false_start_red_light && race_session.Player().finished && race_event_ != RaceEvent::ROLL) {
+            if (tel.time_quarter_sec > 0.0f && tel.time_quarter_sec <= kTargetEt[cls]) car->mastery_sub_et = true;
+            if (tel.finish_speed_kmh >= kTargetKmh[cls]) car->mastery_speed = true;
+        }
+        if (reward_summary_.player_won && race_session.HasOpponent()) {
+            if (IndexOf(db, active_rival_car_) >= my_idx + 15) car->mastery_giant_killer = true;
+        }
+        if (car->MasteryGoals() > before) {
+            ShowToast(car->IsLegend()
+                          ? "MAESTRIA LENDA! Este carro agora rende +10% em todas as vitórias!"
+                          : std::string("MAESTRIA SUBIU: ") + car->MasteryLabel() + TextFormat(" (%d/4)", car->MasteryGoals()),
+                      look::kGold);
+        }
+    };
+
+    // Reactive rival personality quote based on how the race ended
+    auto make_rival_quote = [&]() {
+        if (!race_session.HasOpponent()) return;
+        const VehicleSimState& p = race_session.Player();
+        const float margin = PhotoFinishMargin(race_session);
+        if (p.telemetry.false_start_red_light) {
+            rival_post_quote_ = active_rival_.name + ": \"Calma com o pedal! Queimaste o semáforo!\"";
+        } else if (p.engine_blown) {
+            rival_post_quote_ = active_rival_.name + ": \"Fumo a mais no capô... baixa a pressão desse turbo!\"";
+        } else if (reward_summary_.player_won) {
+            if (nemesis_active_) {
+                rival_post_quote_ = active_rival_.name + ": \"Desta vez fechaste-me a boca. Respeito.\"";
+            } else if (margin >= 0.0f && margin < 0.05f) {
+                rival_post_quote_ = active_rival_.name + ": \"Por milésimos! Quero desforra já a seguir!\"";
+            } else if (IndexOf(db, active_rival_car_) >= IndexOf(db, race_car_) + 15) {
+                rival_post_quote_ = active_rival_.name + ": \"Como é que um carro dessa classe me passou?!\"";
+            } else {
+                rival_post_quote_ = active_rival_.name + ": \"Boa puxada... mas não fiques confortável.\"";
+            }
+        } else {
+            if (save.rival_losses[active_rival_.id] >= 2) {
+                rival_post_quote_ = active_rival_.name + ": \"Já vão duas seguidas! Agora sou o teu Nemesis.\"";
+            } else if (margin >= 0.0f && margin < 0.05f) {
+                rival_post_quote_ = active_rival_.name + ": \"Quase! Faltou-te uma ponta de nariz na meta.\"";
+            } else {
+                rival_post_quote_ = active_rival_.name + ": \"Volta para a oficina e traz mais cavalos.\"";
+            }
+        }
+    };
+
+    // Legend +10% cash bonus on winning payouts
+    auto apply_legend_bonus = [&]() {
+        if (player_car != nullptr && player_car->IsLegend() && reward_summary_.player_won && reward_summary_.cash_delta > 0) {
+            const int extra = std::max(50, reward_summary_.cash_delta / 10);
+            legend_bonus_paid_ = extra;
+            reward_summary_.cash_delta += extra;
+            save.money += extra;
+        }
+    };
+
+    if (SettleEvent(db, save, save_mgr, race_session)) {
+        if (player_car != nullptr) ++(reward_summary_.player_won ? player_car->wins : player_car->losses);
+        apply_legend_bonus();
+        eval_mastery(player_car);
+        make_rival_quote();
+        save_mgr.Save(save);
+        return;
+    }
 
     if (active_race_is_bracket_) {
         const int prize = BracketPrize(save);
         if (reward_summary_.player_won) {
             ++save.total_wins;
+            if (player_car) player_car->wins++;
             ++save.bracket_round;
             save.money += prize;
             reward_summary_.cash_delta = prize;
             reward_summary_.headline = race_session.OpponentBrokeOut() ? "VITÓRIA: O RIVAL ANDOU DEPRESSA DEMAIS!" : "VITÓRIA NO HANDICAP!";
+            apply_legend_bonus();
         } else {
             ++save.total_losses;
+            if (player_car) player_car->losses++;
             save.bracket_round = 0;
             reward_summary_.headline = tel.false_start_red_light ? "DERROTA POR FALSA PARTIDA!" : race_session.PlayerBrokeOut() ? "DERROTA: ANDASTE MAIS DEPRESSA DO QUE DISSESTE!" : "DERROTA NO HANDICAP";
         }
+        eval_mastery(player_car);
+        make_rival_quote();
         save_mgr.Save(save);
         return;
     }
@@ -1114,6 +1189,7 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         reward_summary_.headline = race_session.Player().engine_blown
                                        ? "O MOTOR ESTOUROU!"
                                        : (tel.false_start_red_light ? "FALSA PARTIDA (RED LIGHT)!" : race_session.Player().tire_blown ? "PNEU REBENTADO!" : "PISTA LIVRE CONCLUÍDA");
+        eval_mastery(player_car);
         save_mgr.Save(save);
         return;
     }
@@ -1121,8 +1197,13 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     if (reward_summary_.player_won) {
         save.total_wins++;
         if (player_car) player_car->wins++;
+        save.rival_losses.erase(active_rival_.id);
         const bool first_win = save.defeated_rivals.insert(active_rival_.id).second;
-        const int prize_money = first_win ? active_rival_.cash_reward : active_rival_.cash_reward / 2;
+        int prize_money = first_win ? active_rival_.cash_reward : active_rival_.cash_reward / 2;
+        if (nemesis_active_) {
+            prize_money *= 2;
+            save.nemesis_rival_id.clear();
+        }
 
         int opened_tier = 0;
         career_rival_idx_ = -1;  // back at the list, the next one is waiting
@@ -1147,8 +1228,9 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         } else {
             reward_summary_.cash_delta = prize_money;
             save.money += reward_summary_.cash_delta;
-            reward_summary_.headline = "VITÓRIA NA CORRIDA!";
+            reward_summary_.headline = nemesis_active_ ? "NEMESIS DERROTADO! PRÉMIO A DOBRAR (2x)!" : "VITÓRIA NA CORRIDA!";
         }
+        apply_legend_bonus();
         if (opened_tier > 0) {
             career_tier_idx_ = opened_tier - 1;
             reward_summary_.headline = TextFormat("BOSS VENCIDO! ABRISTE O TIER %d", opened_tier);
@@ -1156,6 +1238,13 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     } else {
         save.total_losses++;
         if (player_car) player_car->losses++;
+        if (!active_rival_.id.empty()) {
+            const int cnt = ++save.rival_losses[active_rival_.id];
+            if (cnt >= 2 && save.nemesis_rival_id != active_rival_.id) {
+                save.nemesis_rival_id = active_rival_.id;
+                ShowToast(active_rival_.name + " tornou-se o teu NEMESIS! Vence-o para ganhar 2x!", look::kCrimson);
+            }
+        }
 
         if (career_pink_slips_) {
             save.pinkslips_lost++;
@@ -1179,6 +1268,8 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         }
     }
 
+    eval_mastery(player_car);
+    make_rival_quote();
     save_mgr.Save(save);
 }
 
@@ -1276,6 +1367,68 @@ void UiScreens::DrawRacePads(const PlayerSaveData& save, const InputState& in, b
     draw_touch_pad(RaceTouchLayout::kPause, "PAUSA", false, Color{205, 135, 75, 255});
 }
 
+void UiScreens::DrawPreRaceFaceOff(const GameDatabase& db, const PlayerSaveData& save, const DragRaceSession& session, float dt, int sw, int sh) {
+    if (faceoff_sec_ <= 0.0f || !session.HasOpponent() || race_paused_ || session.Phase() == RacePhase::FINISHED) return;
+    faceoff_sec_ = std::max(0.0f, faceoff_sec_ - dt);
+    const float t_in = std::clamp((1.55f - faceoff_sec_) / 0.22f, 0.0f, 1.0f);
+    const float t_out = std::clamp(faceoff_sec_ / 0.28f, 0.0f, 1.0f);
+    const float alpha = std::min(t_in, t_out);
+    if (alpha <= 0.01f) return;
+
+    const float mid = static_cast<float>(sw) * 0.5f;
+    const float band_y = static_cast<float>(sh) * 0.20f;
+    const float band_h = 148.0f;
+    const float slide = (1.0f - t_in) * 140.0f;
+
+    // Frosted dark-glass diagonal VS card
+    const Rectangle card{mid - 470.0f, band_y, 940.0f, band_h};
+    const Color accent = nemesis_active_ ? look::kCrimson : (race_event_ == RaceEvent::KING_NIGHT ? Color{196, 72, 180, 255} : look::kGold);
+    look::Box(card, look::Faint(Color{10, 14, 22, 232}, alpha), look::Faint(accent, alpha), 2.0f, 10.0f);
+    look::CornerBrackets(card, look::Faint(accent, alpha), 16.0f, 2.6f);
+
+    // Diagonal center slash behind VS
+    DrawSlanted(Rectangle{mid - 38.0f, band_y + 4.0f, 76.0f, band_h - 8.0f}, 24.0f, look::Faint(accent, 0.22f * alpha));
+    DrawTextCentered("VS", mid, band_y + 46.0f, 44, 80.0f, look::Faint(accent, alpha));
+
+    // Left: Player info
+    const CarDef* my_def = db.FindCar(race_car_.car_id);
+    const std::string my_name = save.settings.pilot.empty() ? std::string("TU") : save.settings.pilot;
+    DrawTextFit(my_name, card.x + 26.0f - slide, band_y + 18.0f, 24, 340.0f, look::Faint(look::kGood, alpha));
+    DrawTextFit(my_def != nullptr ? my_def->name : std::string("O Teu Carro"), card.x + 26.0f - slide, band_y + 50.0f, 20, 340.0f, look::Faint(RAYWHITE, alpha));
+    if (alpha > 0.7f) DrawClassBadge(IndexOf(db, race_car_), card.x + 26.0f - slide, band_y + 84.0f, 26.0f);
+
+    // Right: Rival crest + name + class + Nemesis tag
+    const CarDef* r_def = db.FindCar(active_rival_car_.car_id);
+    const float rx = mid + 66.0f + slide;
+    // Stylized geometric rival crest badge (2 initials)
+    std::string init;
+    for (char c : active_rival_.name) {
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+            init += static_cast<char>(c >= 'a' ? c - 'a' + 'A' : c);
+            if (init.size() == 2) break;
+        }
+    }
+    if (init.empty()) init = "RV";
+    const Rectangle crest{rx, band_y + 18.0f, 52.0f, 52.0f};
+    look::Box(crest, look::Faint(Color{28, 22, 34, 240}, alpha), look::Faint(accent, alpha), 1.8f, 8.0f);
+    DrawTextCentered(init, crest.x + crest.width * 0.5f, crest.y + 14.0f, 24, 44.0f, look::Faint(accent, alpha));
+    DrawTextFit(active_rival_.name, rx + 64.0f, band_y + 18.0f, 24, 320.0f, look::Faint(nemesis_active_ ? look::kCrimson : RAYWHITE, alpha));
+    DrawTextFit(r_def != nullptr ? r_def->name : active_rival_.title, rx + 64.0f, band_y + 50.0f, 18, 320.0f, look::Faint(look::kSoft, alpha));
+    if (alpha > 0.7f) {
+        const float bw = DrawClassBadge(IndexOf(db, active_rival_car_), rx + 64.0f, band_y + 84.0f, 26.0f);
+        if (nemesis_active_) {
+            DrawText("NEMESIS 2x", static_cast<int>(rx + 74.0f + bw), static_cast<int>(band_y + 89.0f), 16, look::kCrimson);
+        } else if (race_event_ == RaceEvent::KING_NIGHT) {
+            DrawText(TextFormat("RONDA %d", save.koth_streak + 1), static_cast<int>(rx + 74.0f + bw), static_cast<int>(band_y + 89.0f), 16, Color{236, 128, 245, 255});
+        }
+    }
+
+    // Provocation quote footer
+    if (!faceoff_quote_.empty()) {
+        DrawTextCentered(faceoff_quote_, mid, band_y + band_h - 26.0f, 15, card.width - 40.0f, look::Faint(Color{255, 224, 156, 255}, alpha));
+    }
+}
+
 void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                                  EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                  ParticleSystem& particles, HudRenderer& hud_renderer,
@@ -1300,6 +1453,11 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         save.hud_style = static_cast<HudStyle>((static_cast<int>(save.hud_style) + 1) % kHudStyles);
         save_mgr.Save(save);
         ShowToast(std::string("Velocímetro: ") + GaugeName(save.hud_style));
+    }
+
+    // Dismiss Face-Off intro immediately if player presses confirm, stage, pause, or mashes throttle
+    if (faceoff_sec_ > 0.0f && (in.confirm || in.cancel || in.stage_pressed || in.pause_pressed || in.throttle > 0.6f)) {
+        faceoff_sec_ = 0.0f;
     }
 
     // Allow instant staging skip during Burnout via Enter / touch ALINHAR
@@ -1346,12 +1504,13 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     hud_renderer.DrawRaceHud(race_session, race_car_,
                              opp_lbl, save.hud_style, save.settings.hud, in.using_gamepad, in.using_touch && !in.using_gamepad,
                              active_race_is_career_ && career_pink_slips_,
-                             active_race_is_bracket_ ? BracketPrize(save) : active_race_is_challenge_ ? ChallengePrize(save) : race_event_ == RaceEvent::CUP ? cup_.prize : race_event_ == RaceEvent::ROLL ? roll_.prize : race_event_ == RaceEvent::STREET ? (street_bet_ > 0 ? street_bet_ : -1) : active_rival_.cash_bet, sw, sh);
+                             active_race_is_bracket_ ? BracketPrize(save) : active_race_is_challenge_ ? ChallengePrize(save) : race_event_ == RaceEvent::CUP ? cup_.prize : race_event_ == RaceEvent::ROLL ? roll_.prize : race_event_ == RaceEvent::KING_NIGHT ? koth_round_prize_ : race_event_ == RaceEvent::STREET ? (street_bet_ > 0 ? street_bet_ : -1) : active_rival_.cash_bet, sw, sh);
 
     DrawGhostGap(race_session, sw);
     if (!race_paused_) {
         DrawCoach(race_session, in, dt, sw);
         DrawStagingHelp(race_session, in, sw);
+        DrawPreRaceFaceOff(db, save, race_session, dt, sw, sh);
     }
 
     if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
@@ -1360,7 +1519,8 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (race_paused_ && race_session.Phase() != RacePhase::FINISHED) {
         DrawRectangle(0, 0, sw, sh, Color{0, 0, 0, 150});
         Rectangle pm{sw * 0.5f - 210.0f, sh * 0.5f - 178.0f, 420.0f, 356.0f};
-        DrawRectangleRec(pm, Color{16, 20, 30, 248});
+        look::Box(pm, Color{12, 16, 26, 244}, look::kGold, 1.8f, 10.0f);
+        look::CornerBrackets(pm, look::kGold, 12.0f, 2.2f);
         DrawTextCentered("CORRIDA EM PAUSA", pm.x + pm.width * 0.5f, pm.y + 20.0f, 23, pm.width - 40.0f, RAYWHITE);
         g_pad_menu.Begin(in, 3, 0);
         const float bx = pm.x + 40.0f;
@@ -1387,7 +1547,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         by += 55.0f;
         const bool leave = DrawInteractiveButton(Rectangle{bx, by, bw, 46.0f},
-                                                 active_race_is_career_ ? "Desistir e voltar (perdes a aposta)" : active_race_is_bracket_ ? "Desistir (perdes a inscrição)" : active_race_is_challenge_ ? "Desistir do desafio" : race_event_ == RaceEvent::CUP ? "Desistir do torneio" : race_event_ == RaceEvent::STREET ? "Desistir (pagas a aposta)" : race_event_ == RaceEvent::ROLL ? "Desistir da corrida" : (test_drive_ ? "Voltar ao concessionário" : "Voltar à garagem"),
+                                                 active_race_is_career_ ? "Desistir e voltar (perdes a aposta)" : active_race_is_bracket_ ? "Desistir (perdes a inscrição)" : active_race_is_challenge_ ? "Desistir do desafio" : race_event_ == RaceEvent::CUP ? "Desistir do torneio" : race_event_ == RaceEvent::KING_NIGHT ? "Desistir (perdes o pote)" : race_event_ == RaceEvent::STREET ? "Desistir (pagas a aposta)" : race_event_ == RaceEvent::ROLL ? "Desistir da corrida" : (test_drive_ ? "Voltar ao concessionário" : "Voltar à garagem"),
                                                  false, Color{165, 45, 48, 255});
         g_pad_menu.End();
         if (pick_hud) {
@@ -1427,12 +1587,12 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
 
         DrawRectangle(0, 0, sw, sh, Color{4, 8, 16, 175});
-        Rectangle slip{sw * 0.5f - 340.0f, 50.0f, 680.0f, 628.0f};
-        DrawRectangleRec(slip, Color{14, 18, 28, 248});
-        Color border_c = reward_summary_.player_won ? Color{65, 240, 120, 255} : Color{245, 65, 65, 255};
-        DrawRectangleLinesEx(slip, 2.5f, border_c);
+        Rectangle slip{sw * 0.5f - 340.0f, 44.0f, 680.0f, 636.0f};
+        Color border_c = reward_summary_.player_won ? look::kGood : look::kBad;
+        look::Box(slip, Color{11, 15, 24, 244}, border_c, 2.2f, 10.0f);
+        look::CornerBrackets(slip, border_c, 15.0f, 2.5f);
 
-        DrawTextFit(reward_summary_.headline, slip.x + 28.0f, slip.y + 22.0f, 22, slip.width - 236.0f, border_c);
+        DrawTextFit(reward_summary_.headline, slip.x + 28.0f, slip.y + 20.0f, 22, slip.width - 236.0f, border_c);
 
         if (!recorder_.Empty() && (DrawInteractiveButton(Rectangle{slip.x + slip.width - 194.0f, slip.y + 14.0f, 172.0f, 40.0f}, in.using_gamepad ? "[Y] Repetição" : "Repetição", false, Color{58, 92, 165, 255}) || in.y_pressed)) {
             audio.TriggerUiClick();
@@ -1463,7 +1623,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             if (race_session.HasOpponent()) {
                 DrawText(o_val.c_str(), static_cast<int>(slip.x + 490), ty, 16, Color{215, 195, 195, 255});
             }
-            ty += 30;
+            ty += 29;
         };
 
         auto fmt_t = [](float v) -> std::string { return v != 0.0f ? std::string(TextFormat("%.3f s", v)) : "--"; };
@@ -1497,11 +1657,14 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
                  TextFormat("%.1f km/h", ot.peak_speed_kmh));
 
         if (!times) ty = static_cast<int>(slip.y + slip.height - 102.0f);
-        if (!reward_summary_.note.empty()) DrawTextFit(reward_summary_.note, slip.x + 28.0f, static_cast<float>(ty) + 6.0f, 18, slip.width - 56.0f, border_c);
-        if (ghost_beaten_ && ghost_gap_ < 0.0f) DrawText(TextFormat("Bateste o teu fantasma por %.3f s. O novo é este.", -ghost_gap_), static_cast<int>(slip.x + 28), ty + 6, 18, Color{96, 236, 136, 255});
-        else if (ghost_beaten_) DrawText("Fica guardado como o teu fantasma, para correres contra ele.", static_cast<int>(slip.x + 28), ty + 6, 18, Color{160, 206, 255, 255});
-        else if (ghost_gap_ > 0.0f) DrawText(TextFormat("O teu fantasma foi %.3f s mais rápido.", ghost_gap_), static_cast<int>(slip.x + 28), ty + 6, 18, Color{255, 170, 110, 255});
-        if (active_race_is_challenge_ && reward_summary_.cash_delta > 0) DrawText(TextFormat("PRÉMIO: %s", FormatMoney(reward_summary_.cash_delta).c_str()), static_cast<int>(slip.x + 28), ty + 6, 18, border_c);
+        if (!reward_summary_.note.empty()) {
+            const std::string full_note = legend_bonus_paid_ > 0 ? reward_summary_.note + "  (+Lenda " + FormatMoney(legend_bonus_paid_) + ")" : reward_summary_.note;
+            DrawTextFit(full_note, slip.x + 28.0f, static_cast<float>(ty) + 4.0f, 17, slip.width - 56.0f, border_c);
+        }
+        if (ghost_beaten_ && ghost_gap_ < 0.0f) DrawText(TextFormat("Bateste o teu fantasma por %.3f s. O novo é este.", -ghost_gap_), static_cast<int>(slip.x + 28), ty + 4, 17, Color{96, 236, 136, 255});
+        else if (ghost_beaten_) DrawText("Fica guardado como o teu fantasma, para correres contra ele.", static_cast<int>(slip.x + 28), ty + 4, 17, Color{160, 206, 255, 255});
+        else if (ghost_gap_ > 0.0f) DrawText(TextFormat("O teu fantasma foi %.3f s mais rápido.", ghost_gap_), static_cast<int>(slip.x + 28), ty + 4, 17, Color{255, 170, 110, 255});
+        if (active_race_is_challenge_ && reward_summary_.cash_delta > 0) DrawText(TextFormat("PRÉMIO: %s", FormatMoney(reward_summary_.cash_delta).c_str()), static_cast<int>(slip.x + 28), ty + 4, 17, border_c);
         if (active_race_is_challenge_) {
             const bool again = challenge_.daily || !reward_summary_.player_won;
             const char* const label = again ? (in.using_gamepad ? "[X] Repetir" : "Repetir") : (in.using_gamepad ? "[X] Outro desafio" : "Outro desafio");
@@ -1525,19 +1688,19 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         if (active_race_is_bracket_) {
             DrawText(reward_summary_.player_won ? TextFormat("PRÉMIO: %s   (vitórias seguidas: %d)", FormatMoney(reward_summary_.cash_delta).c_str(), save.bracket_round) : "Ficas sem a inscrição e voltas à primeira ronda.",
-                     static_cast<int>(slip.x + 28), ty + 6, 17, border_c);
+                     static_cast<int>(slip.x + 28), ty + 4, 17, border_c);
         }
         if (reward_summary_.career_mode) {
             if (reward_summary_.pink_slips) {
                 DrawText(TextFormat("PINK SLIPS: %s (%s)",
                                     reward_summary_.player_won ? "RECEBESTE NA GARAGEM" : "PERDESTE DA GARAGEM",
                                     reward_summary_.car_transferred_name.c_str()),
-                         static_cast<int>(slip.x + 28), ty + 8, 17, Color{255, 90, 200, 255});
+                         static_cast<int>(slip.x + 28), ty + 6, 17, Color{255, 90, 200, 255});
             } else {
-                DrawText(TextFormat("BALANÇO FINANCEIRO: %+d $   (Saldo: $%lld)",
-                                    reward_summary_.cash_delta, static_cast<long long>(save.money)),
-                         static_cast<int>(slip.x + 28), ty + 8, 18,
-                         reward_summary_.cash_delta >= 0 ? Color{80, 245, 125, 255} : Color{255, 85, 85, 255});
+                const std::string bal = TextFormat("BALANÇO: %+d $  (Saldo: $%lld)", reward_summary_.cash_delta, static_cast<long long>(save.money))
+                                        + (legend_bonus_paid_ > 0 ? std::string("  *LENDA +10%") : std::string());
+                DrawTextFit(bal, slip.x + 28.0f, static_cast<float>(ty) + 6.0f, 17, slip.width - 56.0f,
+                            reward_summary_.cash_delta >= 0 ? look::kGood : look::kBad);
             }
         }
 
@@ -1547,9 +1710,11 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             const CarDef* wreck = db.FindCar(w.car.car_id);
             const std::string name = wreck != nullptr ? wreck->name : std::string("carro");
             DrawTextFit(w.races_left == 0 ? "Oficina: o " + name + " está pronto!" : "Oficina: o " + name + (w.races_left == 1 ? " fica pronto na próxima corrida" : TextFormat(" fica pronto daqui a %d corridas", w.races_left)),
-                        tip.x + 6.0f, tip.y - 30.0f, 17, tip.width - 12.0f, w.races_left == 0 ? Color{104, 240, 140, 255} : Color{250, 208, 84, 255});
+                        tip.x + 6.0f, tip.y - 26.0f, 16, tip.width - 12.0f, w.races_left == 0 ? Color{104, 240, 140, 255} : Color{250, 208, 84, 255});
+        } else if (times && !rival_post_quote_.empty()) {
+            DrawTextFit(rival_post_quote_, tip.x + 6.0f, tip.y - 24.0f, 15, tip.width - 12.0f, Color{255, 214, 136, 255});
         }
-        if (times) DrawRectangleRec(tip, Color{24, 34, 52, 250});
+        if (times) look::Box(tip, Color{18, 26, 40, 240}, look::kEdge, 1.2f, 6.0f);
         if (times) DrawTextWrapped("Dica: " + AdviseRun(race_session), Rectangle{tip.x + 14.0f, tip.y + 8.0f, tip.width - 28.0f, tip.height - 12.0f}, 16, Color{255, 220, 120, 255});
 
         const float by = slip.y + slip.height - 64.0f;
@@ -1676,6 +1841,9 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
             break;
         case AppScreen::ONLINE:
             HandleOnline(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
+            break;
+        case AppScreen::KING_NIGHT:
+            HandleKingNight(db, save, save_mgr, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
             break;
         case AppScreen::RACE_ACTIVE:
             HandleActiveRace(db, save, save_mgr, input, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, screen_w, screen_h);

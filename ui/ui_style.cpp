@@ -81,21 +81,49 @@ Color Readable(Color c) {
 
 void Box(Rectangle r, Color fill, Color edge, float edge_width, float corner) {
     const float k = Roundness(r, corner);
-    if (fill.a > 0) DrawRectangleRounded(r, k, 5, fill);
+    if (fill.a > 0) {
+        DrawRectangleRounded(r, k, 5, fill);
+        if (r.height >= 26.0f && r.width >= 36.0f && fill.a >= 140) {
+            const float pad = std::min(corner * 0.65f, r.width * 0.15f);
+            const float top_h = std::min(r.height * 0.44f, 42.0f);
+            DrawRectangleGradientV(static_cast<int>(r.x + 2.0f), static_cast<int>(r.y + 1.0f),
+                                   std::max(1, static_cast<int>(r.width - 4.0f)), std::max(1, static_cast<int>(top_h)),
+                                   Color{255, 255, 255, 16}, Color{255, 255, 255, 0});
+            DrawLineEx(Vector2{r.x + pad, r.y + 1.2f}, Vector2{r.x + r.width - pad, r.y + 1.2f}, 1.0f, Color{255, 255, 255, 28});
+        }
+    }
     if (edge.a > 0 && edge_width > 0.0f) DrawRectangleRoundedLinesEx(r, k, 5, edge_width, edge);
 }
 
 void Glow(Rectangle r, Color c, float strength, float corner) {
     for (int i = 1; i <= 4; ++i) {
-        const float g = static_cast<float>(i) * 1.9f;
+        const float g = static_cast<float>(i) * 1.85f;
         const Rectangle out{r.x - g, r.y - g, r.width + g * 2.0f, r.height + g * 2.0f};
-        DrawRectangleRoundedLinesEx(out, Roundness(out, corner + g), 5, 2.2f, Faint(c, strength * (0.26f - 0.055f * static_cast<float>(i))));
+        DrawRectangleRoundedLinesEx(out, Roundness(out, corner + g), 5, 2.2f, Faint(c, strength * (0.28f - 0.06f * static_cast<float>(i))));
     }
 }
 
 void Shine(Rectangle r, Color c, float alpha) {
-    const float h = r.height * 0.72f;
+    const float h = r.height * 0.68f;
     DrawRectangleGradientV(static_cast<int>(r.x + 2.0f), static_cast<int>(r.y + r.height - h - 1.0f), static_cast<int>(r.width - 4.0f), static_cast<int>(h), Faint(c, 0.0f), Faint(c, alpha));
+}
+
+void CornerBrackets(Rectangle r, Color c, float len, float thick) {
+    const float L = std::min({len, r.width * 0.28f, r.height * 0.28f});
+    if (L < 3.0f) return;
+    const float x0 = r.x, y0 = r.y, x1 = r.x + r.width, y1 = r.y + r.height;
+    const Color soft = Faint(c, 0.34f);
+    auto bracket = [&](Vector2 corner, Vector2 dx, Vector2 dy) {
+        DrawLineEx(Vector2{corner.x + dx.x, corner.y + dx.y}, corner, thick + 2.6f, soft);
+        DrawLineEx(corner, Vector2{corner.x + dy.x, corner.y + dy.y}, thick + 2.6f, soft);
+        DrawLineEx(Vector2{corner.x + dx.x, corner.y + dx.y}, corner, thick, c);
+        DrawLineEx(corner, Vector2{corner.x + dy.x, corner.y + dy.y}, thick, c);
+        DrawCircleV(corner, thick * 0.55f, c);
+    };
+    bracket({x0, y0}, {L, 0.0f}, {0.0f, L});
+    bracket({x1, y0}, {-L, 0.0f}, {0.0f, L});
+    bracket({x0, y1}, {L, 0.0f}, {0.0f, -L});
+    bracket({x1, y1}, {-L, 0.0f}, {0.0f, -L});
 }
 
 void Chevrons(float x, float y, float height, int count, Color c, bool ahead) {

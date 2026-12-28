@@ -659,26 +659,37 @@ void DrawCurves(const GameDatabase& db, Rectangle r, const OwnedCar& from, const
     legend(r.y + 78.0f, "BINÁRIO", sa.peak_torque_nm, sb.peak_torque_nm, "Nm", Color{255, 92, 82, 255});
 }
 
-// Light tile for one thing of the shop. The picture is drawn by whoever calls
-void DrawShopTile(Rectangle r, bool selected, bool fitted) {
-    const Color top = selected ? Color{70, 82, 110, 255} : (fitted ? Color{34, 74, 60, 255} : Color{40, 47, 64, 255});
-    const Color bottom = selected ? Color{36, 43, 60, 255} : (fitted ? Color{20, 42, 36, 255} : Color{22, 26, 37, 255});
+// Frosted dark-glass tile for one thing of the shop, with optional tier accent strip (0=steel, 1=ice, 2=violet, 3+=gold)
+void DrawShopTile(Rectangle r, bool selected, bool fitted, int tier = -1) {
+    const Color accent = tier >= 0 ? PartTierColor(tier) : (fitted ? Color{78, 226, 146, 255} : Color{84, 108, 152, 255});
+    const Color top = selected ? look::Mix(Color{30, 38, 56, 236}, accent, 0.28f)
+                               : (fitted ? Color{22, 54, 44, 228} : look::Mix(Color{18, 24, 36, 226}, accent, tier > 0 ? 0.14f : 0.04f));
+    const Color bottom = selected ? Color{18, 24, 36, 240} : (fitted ? Color{13, 30, 26, 232} : Color{11, 15, 23, 232});
     DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y), static_cast<int>(r.width), static_cast<int>(r.height), top, bottom);
+    if (tier >= 0) {
+        DrawRectangleRec(Rectangle{r.x, r.y, r.width, 3.0f}, accent);
+    } else if (fitted) {
+        DrawRectangleRec(Rectangle{r.x, r.y, r.width, 2.5f}, Color{78, 226, 146, 220});
+    }
+    if (selected) look::Shine(r, accent, 0.22f);
 }
 
-void DrawShopFrame(Rectangle r, bool selected) {
+void DrawShopFrame(Rectangle r, bool selected, int tier = -1) {
     if (!selected) {
-        DrawRectangleLinesEx(r, 1.0f, Color{255, 255, 255, 28});
+        const Color rim = tier > 0 ? look::Faint(PartTierColor(tier), 0.45f) : Color{255, 255, 255, 32};
+        DrawRectangleLinesEx(r, 1.2f, rim);
         return;
     }
     const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(GetTime()) * 4.6f);
-    DrawRectangleLinesEx(Rectangle{r.x - 7.0f, r.y - 7.0f, r.width + 14.0f, r.height + 14.0f}, 4.0f, Color{255, 190, 40, static_cast<unsigned char>(30.0f + 50.0f * pulse)});
-    DrawRectangleLinesEx(Rectangle{r.x - 3.0f, r.y - 3.0f, r.width + 6.0f, r.height + 6.0f}, 3.0f, tile::kAmber);
+    const Color col = tier >= 1 ? PartTierColor(tier) : tile::kAmber;
+    look::Glow(r, col, 0.5f + 0.65f * pulse, 4.0f);
+    DrawRectangleLinesEx(Rectangle{r.x - 2.0f, r.y - 2.0f, r.width + 4.0f, r.height + 4.0f}, 2.0f, col);
+    look::CornerBrackets(Rectangle{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f}, look::Mix(col, RAYWHITE, 0.25f), 11.0f, 2.4f);
 }
 
 void DrawChip(const std::string& text, float right, float y, Color back, Color ink) {
     const float w = static_cast<float>(MeasureText(text.c_str(), 14)) + 12.0f;
-    DrawRectangleRec(Rectangle{right - w, y, w, 19.0f}, back);
+    DrawRectangleRounded(Rectangle{right - w, y, w, 19.0f}, 0.35f, 4, back);
     DrawText(text.c_str(), static_cast<int>(right - w + 6.0f), static_cast<int>(y + 3.0f), 14, ink);
 }
 
@@ -800,7 +811,23 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     pose.ground_screen_y = zone.y + zone.height - (engines ? 26.0f : 60.0f);
     const CarRenderAnchors anchors = car_renderer.DrawCarShowroom(db, draft_car_, pose);
     const int pointed = shop_level_ == 2 ? mech_tab_idx_ : (shop_level_ == 1 ? places[static_cast<size_t>(shop_cursor_)] : -1);
-    if (pointed >= 0 && pointed != kRims) {
+    if (!engines) {
+        const Rectangle xray_btn{zone.x + zone.width - 134.0f, zone.y + 6.0f, 124.0f, 28.0f};
+        if (show_xray_) {
+            DrawCarXRayOverlay(db, shown, cdef, pose, anchors, zone, static_cast<float>(GetTime()));
+        } else if (pointed >= 0 && pointed != kRims) {
+            DrawCarPartLocationOverlay(zone, cdef, cdef != nullptr ? shown.Drive(*cdef) : std::string("RWD"), pose, anchors, pointed, static_cast<float>(GetTime()));
+        }
+        const bool xray_hov = !window && CheckCollisionPointRec(GetMousePosition(), xray_btn);
+        look::Box(xray_btn, show_xray_ ? Color{22, 68, 92, 236} : (xray_hov ? Color{34, 46, 68, 232} : Color{14, 19, 30, 214}),
+                  show_xray_ ? look::kIce : look::kEdge, show_xray_ ? 1.8f : 1.2f, 6.0f);
+        DrawTextCentered(show_xray_ ? "RAIO-X: ON" : "RAIO-X", xray_btn.x + xray_btn.width * 0.5f, xray_btn.y + 6.0f, 14, xray_btn.width - 10.0f,
+                         show_xray_ ? look::kIce : look::kSoft);
+        if (!window && ((xray_hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_X))) {
+            show_xray_ = !show_xray_;
+            audio.TriggerUiClick();
+        }
+    } else if (pointed >= 0 && pointed != kRims) {
         DrawCarPartLocationOverlay(zone, cdef, cdef != nullptr ? shown.Drive(*cdef) : std::string("RWD"), pose, anchors, pointed, static_cast<float>(GetTime()));
     }
     DrawTopHeader(db, save, "MECÂNICA", raw_in.using_gamepad, sw);
@@ -947,14 +974,15 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 const Rectangle r = cell(i - first * kCols, h);
                 if (over(r) && tapped) mech_item_idx_ = fit = i;
                 const bool sel = mech_item_idx_ == i;
-                DrawShopTile(r, sel, e.in_draft);
-                DrawIconArt(PictureOf(db, draft_car_, mech_tab_idx_, e.id), Rectangle{r.x + 8.0f, r.y + 3.0f, r.width - 16.0f, h - 26.0f});
-                if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 15.0f, r.y + 15.0f});
+                const int tier = StageOfPart(db, e.id);
+                DrawShopTile(r, sel, e.in_draft, tier);
+                DrawIconArt(PictureOf(db, draft_car_, mech_tab_idx_, e.id), Rectangle{r.x + 8.0f, r.y + 5.0f, r.width - 16.0f, h - 28.0f});
+                if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 15.0f, r.y + 17.0f});
                 DrawTextCentered(e.label, r.x + r.width * 0.5f, r.y + h - 20.0f, 14, r.width - 10.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
                 const Gain gain = GainOf(db, mech_tab_idx_, e.id, draft_car_, draft_stats, e.car, db.ComputeCarStats(e.car));
-                if (e.in_draft) DrawChip("MONTADA", r.x + r.width - 5.0f, r.y + 5.0f, tile::kAmber, tile::kInk);
-                else if (!gain.text.empty()) DrawChip(gain.text, r.x + r.width - 5.0f, r.y + 5.0f, gain.good ? Color{40, 150, 84, 255} : Color{176, 52, 48, 255}, RAYWHITE);
-                DrawShopFrame(r, sel);
+                if (e.in_draft) DrawChip("MONTADA", r.x + r.width - 5.0f, r.y + 6.0f, tile::kAmber, tile::kInk);
+                else if (!gain.text.empty()) DrawChip(gain.text, r.x + r.width - 5.0f, r.y + 6.0f, gain.good ? Color{36, 156, 88, 255} : Color{186, 52, 48, 255}, RAYWHITE);
+                DrawShopFrame(r, sel, tier);
             }
             scroll_bar(rows, kRows, first, mech_item_idx_);
         }

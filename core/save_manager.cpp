@@ -202,6 +202,9 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.best_half_sec = jc.value("best_half_sec", 0.0f);
     oc.best_mile_sec = jc.value("best_mile_sec", 0.0f);
     oc.best_trap_kmh = jc.value("best_trap_kmh", 0.0f);
+    oc.mastery_sub_et = jc.value("mastery_sub_et", false);
+    oc.mastery_speed = jc.value("mastery_speed", false);
+    oc.mastery_giant_killer = jc.value("mastery_giant_killer", false);
     return true;
 }
 
@@ -287,6 +290,9 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["best_half_sec"] = oc.best_half_sec;
     jc["best_mile_sec"] = oc.best_mile_sec;
     jc["best_trap_kmh"] = oc.best_trap_kmh;
+    if (oc.mastery_sub_et) jc["mastery_sub_et"] = true;
+    if (oc.mastery_speed) jc["mastery_speed"] = true;
+    if (oc.mastery_giant_killer) jc["mastery_giant_killer"] = true;
     return jc;
 }
 
@@ -562,6 +568,14 @@ bool SaveManager::ReadGame(const GameDatabase& db, const std::string& text, Play
         }
         loaded.daily_done = j.value("daily_done", 0);
         loaded.bracket_round = std::max(0, j.value("bracket_round", 0));
+        loaded.koth_best_streak = std::max(0, j.value("koth_best_streak", 0));
+        loaded.koth_streak = std::max(0, j.value("koth_streak", 0));
+        loaded.koth_pot = std::max(0, j.value("koth_pot", 0));
+        loaded.nemesis_rival_id = j.value("nemesis_rival_id", std::string());
+        if (const auto jrl = j.find("rival_losses"); jrl != j.end() && jrl->is_object()) {
+            for (const auto& [rid, cnt] : jrl->items()) loaded.rival_losses[rid] = std::max(0, cnt.get<int>());
+        }
+        loaded.online_respect = std::max(0, j.value("online_respect", 0));
         if (const auto jh = j.find("hud"); jh != j.end() && jh->is_object()) {
             HudSettings& h = loaded.settings.hud;
             loaded.hud_style = static_cast<HudStyle>(std::clamp(jh->value("style", 0), 0, kHudStyles - 1));
@@ -674,6 +688,12 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         for (const auto& [key, r] : save_data.records) j["records"][key] = {{"et", r.et_sec}, {"kmh", r.speed_kmh}, {"car", r.car}};
         j["daily_done"] = save_data.daily_done;
         j["bracket_round"] = save_data.bracket_round;
+        if (save_data.koth_best_streak > 0) j["koth_best_streak"] = save_data.koth_best_streak;
+        if (save_data.koth_streak > 0) j["koth_streak"] = save_data.koth_streak;
+        if (save_data.koth_pot > 0) j["koth_pot"] = save_data.koth_pot;
+        if (!save_data.nemesis_rival_id.empty()) j["nemesis_rival_id"] = save_data.nemesis_rival_id;
+        if (!save_data.rival_losses.empty()) j["rival_losses"] = save_data.rival_losses;
+        if (save_data.online_respect > 0) j["online_respect"] = save_data.online_respect;
         const HudSettings& h = save_data.settings.hud;
         auto spot = [](const HudSpot& p) { return nlohmann::json{{"moved", p.moved}, {"x", p.x}, {"y", p.y}, {"scale", p.scale}}; };
         j["hud"] = {{"style", static_cast<int>(save_data.hud_style)}, {"light_style", static_cast<int>(h.light_style)}, {"lights_shown", static_cast<int>(h.shown)}, {"light_colors", h.light_colors}, {"cam_color", h.cam_color},

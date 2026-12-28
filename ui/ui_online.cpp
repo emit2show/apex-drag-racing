@@ -139,6 +139,12 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
         return;
     }
     if (net_.Now() != NetRace::Phase::LOBBY) return;
+    if (online_my_react_sec_ > 0.0f) online_my_react_sec_ = std::max(0.0f, online_my_react_sec_ - dt);
+    if (online_other_react_sec_ > 0.0f) online_other_react_sec_ = std::max(0.0f, online_other_react_sec_ - dt);
+    if (int r = -1; net_.HearReaction(r)) {
+        online_other_react_ = r;
+        online_other_react_sec_ = 3.2f;
+    }
     if (!talking) {
         // Somebody has just arrived
         online_score_ = {};
@@ -146,6 +152,8 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
         online_seen_race_ = net_.RaceNumber();
         online_theirs_ok_ = false;
         online_known_ = -1;
+        online_respected_car_ = -1;
+        online_my_react_sec_ = online_other_react_sec_ = 0.0f;
         online_both_ = 0.0f;
         online_name_ = CleanName(net_.Other().name);
         if (online_name_.empty()) online_name_ = "AMIGO";
@@ -205,7 +213,15 @@ void UiScreens::HandleOnline(GameDatabase& db, PlayerSaveData& save, SaveManager
         return;
     }
     const float mid = static_cast<float>(sw) * 0.5f;
-    if (phase == NetRace::Phase::LOBBY) return DrawOnlineLobby(db, save, in, audio, car_renderer, sw, sh);
+    if (phase == NetRace::Phase::LOBBY) {
+        if (net_.HearRespect()) {
+            ++save.online_respect;
+            save_mgr.Save(save);
+            audio.TriggerBackfire(0.6f);
+            ShowToast(online_name_ + " deu * RESPEITO DE GARAGEM ao teu carro!", look::kGold);
+        }
+        return DrawOnlineLobby(db, save, in, audio, car_renderer, sw, sh);
+    }
 
     if (phase == NetRace::Phase::FAILED) {
         const Rectangle box{mid - 420.0f, 230.0f, 840.0f, 180.0f};
@@ -461,8 +477,73 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
         const OwnedCar& car = i == 0 ? mine : online_theirs_;
         const CarDef* const def = db.FindCar(car.car_id);
         DrawClassBadge(IndexOf(db, car), x + 16.0f, view.y + 50.0f, 26.0f);
-        DrawTextFit(i == 1 && !known ? std::string("???  Adivinha pela silhueta") : def != nullptr ? def->name : std::string(), x + 92.0f, view.y + 54.0f, 19, 400.0f, i == 1 && !known ? look::kGold : RAYWHITE);
+        DrawTextFit(i == 1 && !known ? std::string("???  Adivinha pela silhueta") : def != nullptr ? def->name : std::string(), x + 92.0f, view.y + 54.0f, 19, 360.0f, i == 1 && !known ? look::kGold : RAYWHITE);
+        // Garage Respect star button on opponent's revealed car
+        if (i == 1 && known && online_theirs_ok_) {
+            const bool given = online_respected_car_ == online_seen_car_;
+            const Rectangle resp_btn{x + view.width * 0.5f - 158.0f, view.y + 48.0f, 144.0f, 28.0f};
+            const bool hov = CheckCollisionPointRec(GetMousePosition(), resp_btn);
+            look::Box(resp_btn, given ? Color{56, 44, 16, 236} : (hov ? Color{40, 48, 68, 236} : Color{16, 20, 32, 220}),
+                      given ? look::kGold : look::kEdge, 1.3f, 6.0f);
+            DrawTextCentered(given ? "* RESPEITO!" : "* Respeito", resp_btn.x + resp_btn.width * 0.5f, resp_btn.y + 6.0f, 14, resp_btn.width - 8.0f,
+                             given ? look::kGold : look::kSoft);
+            if (!given && hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                online_respected_car_ = online_seen_car_;
+                net_.SendRespect();
+                audio.TriggerUiClick();
+                ShowToast("Enviaste * Respeito de Garagem a " + online_name_ + "!", look::kGold);
+            }
+        }
     }
+
+    // ---- Online 2.0: Melhor de 3 (Bo3) center score badge ----
+    {
+        const int s0 = online_score_[0] % 3;
+        const int s1 = online_score_[1] % 3;
+        const bool bo3_done = (online_score_[0] >= 2 && online_score_[0] > online_score_[1]) || (online_score_[1] >= 2 && online_score_[1] > online_score_[0]);
+        const Rectangle bo3{mid - 110.0f, view.y + 8.0f, 220.0f, 34.0f};
+        look::Box(bo3, Color{10, 14, 24, 236}, bo3_done ? look::kGold : look::kEdge, 1.3f, 7.0f);
+        DrawTextCentered(bo3_done ? "SÉRIE BO3" : "MELHOR DE 3", mid, bo3.y + 4.0f, 11, 180.0f, look::kSoft);
+        for (int p = 0; p < 2; ++p) {
+            DrawCircleV(Vector2{mid - 42.0f + p * 16.0f, bo3.y + 23.0f}, 5.0f, p < (s0 == 0 && online_score_[0] >= 2 ? 2 : s0) ? kMine : Color{54, 62, 82, 255});
+            DrawCircleV(Vector2{mid + 26.0f + p * 16.0f, bo3.y + 23.0f}, 5.0f, p < (s1 == 0 && online_score_[1] >= 2 ? 2 : s1) ? kTheirs : Color{54, 62, 82, 255});
+        }
+        DrawTextCentered(TextFormat("%d-%d", online_score_[0], online_score_[1]), mid, bo3.y + 16.0f, 14, 48.0f, look::kGold);
+    }
+
+    // ---- Online 2.0: Quick Reaction speech bubbles over the cars ----
+    static constexpr const char* kReacts[6] = {"BOA BUILD!", "VAMOS!", "QUE ARRANQUE!", "REV MATCH!", "MAIS UMA!", "RESPEITO!"};
+    auto draw_bubble = [&](float cx, float cy, int idx, float sec, Color col) {
+        if (sec <= 0.0f || idx < 0 || idx >= 6) return;
+        const float a = std::clamp(sec / 0.45f, 0.0f, 1.0f);
+        const char* txt = kReacts[idx];
+        const float bw = static_cast<float>(MeasureText(txt, 16)) + 28.0f;
+        const Rectangle b{cx - bw * 0.5f, cy, bw, 30.0f};
+        look::Box(b, look::Faint(Color{12, 16, 26, 240}, a), look::Faint(col, a), 1.6f, 8.0f);
+        DrawTextCentered(txt, cx, cy + 7.0f, 16, bw - 12.0f, look::Faint(col, a));
+    };
+    draw_bubble(view.x + view.width * 0.25f, view.y + 92.0f, online_my_react_, online_my_react_sec_, kMine);
+    draw_bubble(view.x + view.width * 0.75f, view.y + 92.0f, online_other_react_, online_other_react_sec_, look::kGold);
+
+    // Quick Reactions compact pill bar along the bottom edge of the car view (mouse/touch or keys 1-6)
+    {
+        const float pill_w = 136.0f;
+        const float start_x = mid - (pill_w * 6.0f + 5.0f * 6.0f) * 0.5f;
+        const float py = view.y + view.height - 32.0f;
+        for (int r = 0; r < 6; ++r) {
+            const Rectangle pr{start_x + static_cast<float>(r) * (pill_w + 6.0f), py, pill_w, 24.0f};
+            const bool hov = CheckCollisionPointRec(GetMousePosition(), pr);
+            look::Box(pr, hov ? Color{44, 58, 86, 232} : Color{10, 14, 22, 196}, hov ? look::kGold : Color{72, 86, 114, 180}, 1.1f, 6.0f);
+            DrawTextCentered(kReacts[r], pr.x + pr.width * 0.5f, pr.y + 5.0f, 12, pr.width - 8.0f, hov ? look::kGold : Color{210, 220, 240, 255});
+            if ((hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_ONE + r)) {
+                online_my_react_ = r;
+                online_my_react_sec_ = 3.2f;
+                net_.SendReaction(r);
+                audio.TriggerBackfire(0.45f);
+            }
+        }
+    }
+
     const Rectangle table{view.x, 335.0f, view.width, 198.0f};
     if (online_theirs_ok_) DrawCarsTable(db, table, day, mine, online_theirs_);
     else DrawRectangleRec(table, Color{14, 18, 26, 242});
@@ -501,7 +582,7 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
     const std::string big = net_.Ready() ? (net_.OtherReady() ? std::string("PARA A PISTA!") : "PRONTO! À espera de " + online_name_ + Dots()) : std::string(in.using_gamepad ? "[+] ESTOU PRONTO" : "ESTOU PRONTO");
     const bool press = DrawInteractiveButton(Rectangle{20.0f, 641.0f, 1240.0f, 50.0f}, big.c_str(), true, net_.Ready() ? Color{36, 150, 88, 255} : Color{214, 120, 20, 255}) || in.plus_pressed;
     g_pad_menu.End();
-    DrawTextCentered(std::string(TextFormat("Vitórias: %s %d, %s %d", names[0].c_str(), online_score_[0], names[1].c_str(), online_score_[1])) + (net_.FarAway() ? "   |   Pela internet" : "   |   No mesmo Wi-Fi") + TextFormat(", %.0f ms", net_.PingMs()), mid, 698.0f, 15, 1200.0f, kSoft);
+    DrawTextCentered(std::string(TextFormat("Vitórias: %s %d, %s %d   |   * Respeito: %d", names[0].c_str(), online_score_[0], names[1].c_str(), online_score_[1], save.online_respect)) + (net_.FarAway() ? "   |   Pela internet" : "   |   No mesmo Wi-Fi") + TextFormat(", %.0f ms", net_.PingMs()), mid, 698.0f, 15, 1200.0f, kSoft);
 
     if (press && online_theirs_ok_ && !(net_.Ready() && net_.OtherReady())) {
         net_.SetReady(!net_.Ready());

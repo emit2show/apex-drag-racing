@@ -165,11 +165,35 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
         active_rival_car_ = db.BuildRivalOnDay(*rival, rules.conditions);
         rules.opponent_chute = carries_chute(active_rival_car_);
     }
+    nemesis_active_ = rival != nullptr && !test && !save.nemesis_rival_id.empty() && save.nemesis_rival_id == rival->id;
+    legend_bonus_paid_ = 0;
+    rival_post_quote_.clear();
+    faceoff_quote_.clear();
+    faceoff_sec_ = 0.0f;
+    if (rival != nullptr && !test) {
+        faceoff_sec_ = 1.55f;
+        if (nemesis_active_) {
+            faceoff_quote_ = "\"Voltaste para apanhar outra vez? Hoje vale o dobro!\"";
+        } else {
+            static constexpr const char* kQuotes[] = {
+                "\"Espero que tenhas aquecido bem esses pneus.\"",
+                "\"400 metros chegam para te deixar no espelho.\"",
+                "\"Bonito carro... pena ir ficar para trás no verde.\"",
+                "\"Não falhes a segunda mudança, senão nem me vês.\"",
+                "\"Vamos ver se esses cavalos existem mesmo no asfalto.\"",
+                "\"Prepara-te: o meu arranque não perdoa.\""
+            };
+            size_t h = 0;
+            for (char c : rival->id) h = h * 31u + static_cast<size_t>(static_cast<unsigned char>(c));
+            faceoff_quote_ = rival->is_boss ? "\"Chegaste ao topo, mas a coroa continua a ser minha.\"" : kQuotes[(h + static_cast<size_t>(save.total_wins + save.total_losses)) % std::size(kQuotes)];
+        }
+    }
     reward_summary_ = RaceRewardSummary{};
     race_paused_ = false;
     ResetTrace();
     particles.Clear();
-    race_session.Initialize(db, race_car_, rival != nullptr ? &active_rival_car_ : nullptr, rival != nullptr ? rival->ai_skill : 0.8f, distance_m, rules);
+    const float skill = rival != nullptr ? std::min(0.99f, rival->ai_skill + (nemesis_active_ ? 0.04f : 0.0f)) : 0.8f;
+    race_session.Initialize(db, race_car_, rival != nullptr ? &active_rival_car_ : nullptr, skill, distance_m, rules);
     screen_ = AppScreen::RACE_ACTIVE;
 }
 
