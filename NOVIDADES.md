@@ -1,5 +1,6 @@
 **Novo na V1.0.3**
 
+- Corrigido no online: quem entrava na corrida de um amigo ficava muitas vezes parado em "À espera do carro", e a corrida nunca começava. Têm os dois de ter esta versão
 - 50 troféus novos, 81 ao todo: tempos nos 60 pés, na 1/2 milha e na milha, vitórias à chuva, com nevoeiro, com areia, em altitude e em todas as pistas, com Diesel, clássicos e carros pequenos, trocas de motor, Rei da Noite, Nemesis, online e mais. Os que já mereces aparecem logo
 - Já não tens de esperar pelo outro carro no fim: depois de cortares a meta, carrega em A (ou no botão do ecrã) e vês logo a folha de tempos. A repetição continua a mostrar a corrida toda
 - À chuva, as rodas a patinar atiram água em vez de fazerem fumo branco. É só visual: a aderência é a mesma
