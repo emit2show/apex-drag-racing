@@ -65,6 +65,8 @@ private:
             if (ahead < 4.0f) continue;
             const Rectangle& to = rects_[i];
             const bool in_line = dx != 0.0f ? to.y < from.y + from.height && from.y < to.y + to.height : to.x < from.x + from.width && from.x < to.x + to.width;
+            // What is right above or below does not count as being to the side of it, and the other way round
+            if (!in_line && ahead < aside * 0.15f) continue;
             const float cost = ahead + aside * 0.35f + (straight_ && !in_line ? 600.0f : 0.0f);
             if (cost < best) {
                 best = cost;

@@ -1195,7 +1195,7 @@ void UiScreens::DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveMan
         for (const auto& it : mech_items) mech_total += it.price;
 
         g_pointer_blocked = false;
-        g_pad_menu.Begin(in, 7, 0);
+        g_pad_menu.Begin(in, 7, 0, true);
         DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 195});
         const Rectangle md{sw * 0.5f - 390.0f, 70.0f, 780.0f, 590.0f};
         look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);

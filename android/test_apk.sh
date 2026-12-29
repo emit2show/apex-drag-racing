@@ -24,6 +24,9 @@ tap() { adb shell input tap "$(px "$1" 0)" "$(py 0 "$2")"; }
 alive() { echo "$1: pid $(adb shell pidof $APP | tr -d '\r')"; }
 open_game() { adb shell am start -W -n $APP/android.app.NativeActivity | grep -E 'Status|LaunchState|TotalTime'; }
 
+# Any touch leaves the first page
+start() { tap 640 610; sleep 3; }
+
 AVD="$("$SDK/emulator/emulator.exe" -list-avds | tr -d '\r' | grep -v '^INFO' | head -n 1)"
 [ -n "$AVD" ] || { echo "ERRO: o Android Studio não tem nenhum emulador criado"; exit 1; }
 echo "Emulador $AVD"
@@ -41,7 +44,7 @@ adb install -r drag_racing.apk
 adb logcat -c
 
 open_game
-sleep 20; shot carro_inicial; alive arranque
+sleep 20; shot entrada; start; shot carro_inicial; alive arranque
 tap 640 683; sleep 4; shot oferta_guiada
 tap 816 432; sleep 2; shot garagem
 hold 759 250 5000 & sleep 4; shot motor_ligado; wait $!
@@ -57,7 +60,7 @@ adb shell input keyevent KEYCODE_HOME; sleep 3
 open_game; sleep 5; shot voltar_ao_jogo; alive "voltar ao jogo"
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot botao_voltar; alive "botão voltar"
 adb shell am force-stop $APP; sleep 1
-open_game; sleep 10; shot segundo_arranque; alive "segundo arranque"
+open_game; sleep 10; start; shot segundo_arranque; alive "segundo arranque"
 # The tiles of the main menu, one page at a time. "back" is the button of the header
 back() { tap 1104 27; sleep 2; }
 key_back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
@@ -84,7 +87,7 @@ tap 1371 75; sleep 2; shot desafio_pausa
 adb shell input keyevent KEYCODE_BACK; sleep 2
 alive desafio
 adb shell am force-stop $APP; sleep 1
-open_game; sleep 10
+open_game; sleep 10; start
 tap 755 83; sleep 2
 # Online: a name, the page with the open races, and a code given by the real server
 page 1050 287 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; tap 1148 105; sleep 4; shot online
@@ -102,14 +105,14 @@ tap 1012 621; sleep 6; shot buzinas
 hold 1350 398 9000 & sleep 6; shot lancado; wait $!
 alive "arranque lançado"
 adb shell am force-stop $APP; sleep 1
-open_game; sleep 10
+open_game; sleep 10; start
 tap 755 83; sleep 2
 page 162 520 pista_livre
 tap 1110 555; sleep 4; shot guiada
 hold 1350 398 9000 & sleep 5; shot guiada_2; wait $!
 alive guiada
 adb shell am force-stop $APP; sleep 1
-open_game; sleep 10
+open_game; sleep 10; start
 tap 283 83; sleep 2; shot comprar
 page 574 384 concessionario; back
 page 1050 148 usados
@@ -125,7 +128,7 @@ alive velocimetro
 page 1050 250 atualizacoes; alive atualizacoes
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap 1050 600; sleep 6; alive "depois de sair"; shot sair
-open_game; sleep 10; shot reabrir; alive reabrir
+open_game; sleep 10; start; shot reabrir; alive reabrir
 
 adb logcat -d -v time > "$OUT/logcat.txt" 2>&1
 grep -E 'raylib|F/DEBUG|F/libc|ANR in' "$OUT/logcat.txt" > "$OUT/game.txt"
