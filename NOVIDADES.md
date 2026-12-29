@@ -1,3 +1,10 @@
+**Novo na V1.3**
+
+- Interface completamente redesenhada de raiz no novo estilo **Kinetic Street**: cabeçalho unificado com abas inclinadas (`LOJA / GARAGEM / CORRER / OPÇÕES`), tipografia condensada de alto impacto, marca d'água dinâmica do carro/motor na parede da garagem, telemetria limpa sem caixas pesadas e botões de ação em lima ácido + magenta elétrico
+- Garagem, Oficina, Dyno, Carreira, Concessionário, Loja Mecânica, Definições e HUD de corrida renovados com a nova identidade visual
+- Melhoria visual nos carros, jantes e peças estéticas: shader de pintura clearcoat com reflexos de estúdio e micro-floco metálico, reflexos de vidro suaves sem riscas cartoon, acabamento metálico nas 115 jantes, pneus e pinças de travão mais detalhados, sombras de contacto no chão e mods estéticos (ailerons 3D, capôs carbono/ventilados, blower/supercharger, alargamentos rebitados, splitters, intercooler frontal, roll cage e escapes em titânio) mais trabalhados
+- Publicação de versões sem o limite antigo de 100 MB no APK (divisão automática em blocos no ramo `apk` até 2 GB nas Releases do GitHub)
+
 **Novo na V1.2.3**
 
 - Telemóvel e ecrã tátil: já não precisas de largar o acelerador para mudar de caixa ou abrir o nitro. Desliza o polegar para a esquerda e sobe a mudança, desliza-o para cima e abre o nitro. O acelerador fica a fundo até levantares o dedo, com os botões em qualquer sítio

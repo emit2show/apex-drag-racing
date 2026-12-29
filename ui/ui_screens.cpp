@@ -45,39 +45,46 @@ void UiScreens::ShowToast(const std::string& msg, Color col) {
 }
 
 void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, bool using_gamepad, int sw) {
-    int info_x = std::max(335, static_cast<int>(DrawPageTitle(title)) + 18);
+    const float title_end = DrawPageTitle(title);
+    int info_x = std::max(276, static_cast<int>(title_end) + 8);
 
     const std::string money_txt = sim_on_ ? std::string("SIMULAÇÃO") : FormatMoney(save.money);
-    // Active car summary in center (only drawn when enough horizontal space remains)
+    const float money_w = std::max(138.0f, look::DisplayTextWidth(money_txt, 24) + 42.0f);
+    const Rectangle money_blade{static_cast<float>(sw) - money_w - 22.0f, 9.0f, money_w, 38.0f};
+    const bool show_back = screen_ != AppScreen::GARAGE_HUB && screen_ != AppScreen::RACE_ACTIVE && !save.garage.empty();
+    const float back_w = 112.0f;
+    const float right_limit = show_back ? (money_blade.x - back_w - 22.0f) : (money_blade.x - 18.0f);
+
+    // Clean Concept B inline car strip
     const OwnedCar* active = nullptr;
     for (const auto& c : save.garage) {
         if (c.uid == save.active_car_uid) { active = &c; break; }
     }
     if (active == nullptr && !save.garage.empty()) active = &save.garage.front();
 
-    if (active != nullptr && info_x < sw - 340) {
+    if (active != nullptr && right_limit - static_cast<float>(info_x) > 190.0f) {
         const CarDef* cdef = db.FindCar(active->car_id);
         const EngineDef* edef = db.FindEngine(active->engine_id);
         ComputedCarStats st = db.ComputeCarStats(*active);
         char car_info[160];
-        std::snprintf(car_info, sizeof(car_info), "%s | %s (%s) | %.0f CV | %.0f Nm | %.0f kg",
+        std::snprintf(car_info, sizeof(car_info), "%s  //  %s (%s)  //  %.0f CV  //  %.0f Nm",
                       cdef ? cdef->name.c_str() : "Carro",
                       cdef ? active->Drive(*cdef).c_str() : "RWD",
                       edef ? edef->code.c_str() : "ENG",
-                      st.peak_hp, st.peak_torque_nm, st.total_weight_kg);
-        info_x += static_cast<int>(DrawClassBadge(IndexOf(db, *active), static_cast<float>(info_x), 15.0f, 25.0f)) + 14;
-        const float right_edge = static_cast<float>(sw - MeasureText(money_txt.c_str(), 24) - 172);
-        if (right_edge - info_x > 120.0f) DrawTextFit(car_info, static_cast<float>(info_x), 19.0f, 15, right_edge - info_x, Color{205, 218, 238, 255});
+                      st.peak_hp, st.peak_torque_nm);
+        const float bw = DrawClassBadge(IndexOf(db, *active), static_cast<float>(info_x), 15.0f, 25.0f);
+        DrawTextFit(car_info, static_cast<float>(info_x) + bw + 14.0f, 20.0f, 14, right_limit - static_cast<float>(info_x) - bw - 18.0f, Color{216, 220, 230, 255});
     } else if (active == nullptr) {
-        DrawText("GARAGEM VAZIA - COMPRA UM CARRO NO CONCESSIONÁRIO!", info_x, 19, 15, Color{255, 95, 95, 255});
+        DrawText("GARAGEM VAZIA - COMPRA UM CARRO NO CONCESSIONÁRIO!", info_x, 19, 15, look::kCrimson);
     }
 
-    int mw = MeasureText(money_txt.c_str(), 24);
-    DrawText(money_txt.c_str(), sw - mw - 24, 15, 24, look::kGood);
+    // Concept B skewed stark-white money blade with pitch-black inverted text
+    look::SkewBlade(money_blade, 12.0f, sim_on_ ? look::kIce : RAYWHITE, BLANK, 0.0f, Color{0, 0, 0, 140});
+    look::DisplayCentered(money_txt, money_blade.x + money_blade.width * 0.5f, money_blade.y + 6.0f, 24, money_blade.width - 20.0f, look::kInk, false);
 
-    if (screen_ != AppScreen::GARAGE_HUB && screen_ != AppScreen::RACE_ACTIVE && !save.garage.empty()) {
-        const char* back_lbl = using_gamepad ? "[B] Voltar" : "< Voltar";
-        if (DrawInteractiveButton(Rectangle{static_cast<float>(sw - mw - 148), 11.0f, 114.0f, 32.0f}, back_lbl, false)) {
+    if (show_back) {
+        const char* back_lbl = using_gamepad ? "[B] VOLTAR" : "< VOLTAR";
+        if (DrawInteractiveButton(Rectangle{money_blade.x - back_w - 14.0f, 11.0f, back_w, 34.0f}, back_lbl, false, look::kCrimson)) {
             if (screen_ == AppScreen::MECH_UPGRADES || screen_ == AppScreen::VISUAL_SHOP || screen_ == AppScreen::TUNING_MENU || screen_ == AppScreen::MY_CARS) header_back_clicked_ = true;
             else screen_ = screen_ == AppScreen::DYNO_ROOM ? parent_ : AppScreen::GARAGE_HUB;
         }
@@ -998,27 +1005,34 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
         }
     }
 
-    // Live Digital Readouts bottom-left
-    look::Box(Rectangle{55.0f, sh * 0.83f, 548.0f, 96.0f});
-    DrawText(TextFormat("RPM ATUAL: %.0f   |   BOOST: %.2f Bar", dyno_sim.CurrentRpm(), dyno_sim.CurrentBoostBar()),
-             74, static_cast<int>(sh * 0.83f + 14), 18, RAYWHITE);
-    DrawText(TextFormat("PICO POTÊNCIA: %.1f CV @ %.0f RPM", dyno_sim.PeakHp(), dyno_sim.PeakHpRpm()),
-             74, static_cast<int>(sh * 0.83f + 42), 18, Color{255, 88, 72, 255});
-    DrawText(TextFormat("PICO BINÁRIO : %.1f Nm @ %.0f RPM", dyno_sim.PeakTorqueNm(), dyno_sim.PeakTorqueRpm()),
-             74, static_cast<int>(sh * 0.83f + 68), 18, Color{65, 220, 255, 255});
+    // Concept B Kinetic Street Dyno Telemetry Cards
+    const float card_y = sh * 0.825f;
+    const float card_h = 104.0f;
+    auto dyno_card = [&](float x, float w, const char* lbl, const std::string& big, const std::string& sub, Color acc) {
+        const Rectangle r{x, card_y, w, card_h};
+        look::Box(r, Color{9, 10, 13, 238}, Color{255, 255, 255, 110}, 1.3f);
+        DrawRectangleRec(Rectangle{r.x, r.y, 4.0f, r.height}, acc);
+        DrawText(lbl, static_cast<int>(r.x + 12.0f), static_cast<int>(r.y + 10.0f), 12, look::kSoft);
+        look::DisplayFit(big, r.x + 12.0f, r.y + 28.0f, 34, r.width - 20.0f, acc, 16, true);
+        DrawTextFit(sub, r.x + 12.0f, r.y + 74.0f, 13, r.width - 20.0f, Color{196, 200, 212, 240});
+    };
+    dyno_card(55.0f, 174.0f, "RPM // BOOST", TextFormat("%.0f", dyno_sim.CurrentRpm()), TextFormat("Boost %.2f bar", dyno_sim.CurrentBoostBar()), RAYWHITE);
+    dyno_card(237.0f, 178.0f, "PICO POTÊNCIA", TextFormat("%.1f CV", dyno_sim.PeakHp()), TextFormat("@ %.0f RPM", dyno_sim.PeakHpRpm()), look::kVolt);
+    dyno_card(423.0f, 180.0f, "PICO BINÁRIO", TextFormat("%.1f NM", dyno_sim.PeakTorqueNm()), TextFormat("@ %.0f RPM", dyno_sim.PeakTorqueRpm()), look::kCrimson);
 
-    // Real-Time Dyno Graph Panel on Right!
-    Rectangle gbox{640.0f, 76.0f, 615.0f, 618.0f};
-    look::Box(gbox, Color{12, 16, 24, 242}, Color{75, 90, 118, 230}, 1.8f);
+    // Real-Time Concept B Dyno Graph Panel on Right (Acid Volt Lime HP + Electric Magenta Torque)
+    Rectangle gbox{636.0f, 74.0f, 618.0f, 622.0f};
+    look::Box(gbox, Color{9, 10, 13, 244}, Color{255, 255, 255, 125}, 1.5f);
 
-    DrawText("CURVAS DE POTÊNCIA (CV) & BINÁRIO (Nm)", static_cast<int>(gbox.x + 22), static_cast<int>(gbox.y + 16), 19, RAYWHITE);
-    DrawRectangle(static_cast<int>(gbox.x + 410), static_cast<int>(gbox.y + 20), 16, 10, Color{255, 78, 65, 255});
-    DrawText("CV (HP)", static_cast<int>(gbox.x + 432), static_cast<int>(gbox.y + 18), 14, Color{255, 95, 82, 255});
-    DrawRectangle(static_cast<int>(gbox.x + 505), static_cast<int>(gbox.y + 20), 16, 10, Color{55, 215, 255, 255});
-    DrawText("Nm", static_cast<int>(gbox.x + 528), static_cast<int>(gbox.y + 18), 14, Color{65, 220, 255, 255});
+    look::DisplayText("CURVAS DE POTÊNCIA & BINÁRIO", gbox.x + 22.0f, gbox.y + 14.0f, 24, RAYWHITE, true);
+    look::SkewBlade(Rectangle{gbox.x + 412.0f, gbox.y + 20.0f, 16.0f, 10.0f}, 4.0f, look::kVolt);
+    look::DisplayText("CV (HP)", gbox.x + 434.0f, gbox.y + 16.0f, 16, look::kVolt, false);
+    look::SkewBlade(Rectangle{gbox.x + 510.0f, gbox.y + 20.0f, 16.0f, 10.0f}, 4.0f, look::kCrimson);
+    look::DisplayText("NM", gbox.x + 532.0f, gbox.y + 16.0f, 16, look::kCrimson, false);
 
-    Rectangle plot{gbox.x + 58.0f, gbox.y + 56.0f, gbox.width - 86.0f, gbox.height - 106.0f};
-    DrawRectangleRec(plot, Color{8, 11, 17, 255});
+    Rectangle plot{gbox.x + 58.0f, gbox.y + 56.0f, gbox.width - 84.0f, gbox.height - 106.0f};
+    DrawRectangleRec(plot, Color{6, 7, 10, 255});
+    DrawRectangleLinesEx(plot, 1.0f, Color{58, 62, 74, 220});
 
     float min_rpm = dyno_sim.Stats().idle_rpm;
     float max_rpm = std::max(min_rpm + 1000.0f, dyno_sim.Stats().redline_rpm);
@@ -1026,39 +1040,57 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
                             dyno_sim.PeakHp() * 1.15f, dyno_sim.PeakTorqueNm() * 1.15f});
     y_max = std::ceil(y_max / 100.0f) * 100.0f;
 
-    // Grid lines
     for (int gy = 0; gy <= 5; ++gy) {
         float py = plot.y + plot.height - (gy / 5.0f) * plot.height;
-        DrawRectangle(static_cast<int>(plot.x), static_cast<int>(py), static_cast<int>(plot.width), 1, Color{32, 38, 52, 255});
-        DrawText(TextFormat("%.0f", (gy / 5.0f) * y_max), static_cast<int>(plot.x - 46), static_cast<int>(py - 7), 12, GRAY);
+        DrawRectangle(static_cast<int>(plot.x), static_cast<int>(py), static_cast<int>(plot.width), 1, Color{42, 45, 54, 180});
+        DrawText(TextFormat("%.0f", (gy / 5.0f) * y_max), static_cast<int>(plot.x - 46), static_cast<int>(py - 7), 12, Color{158, 164, 176, 255});
     }
     for (int gx = 0; gx <= 6; ++gx) {
         float px = plot.x + (gx / 6.0f) * plot.width;
-        DrawRectangle(static_cast<int>(px), static_cast<int>(plot.y), 1, static_cast<int>(plot.height), Color{32, 38, 52, 255});
+        DrawRectangle(static_cast<int>(px), static_cast<int>(plot.y), 1, static_cast<int>(plot.height), Color{42, 45, 54, 150});
         float r_lbl = min_rpm + (gx / 6.0f) * (max_rpm - min_rpm);
-        DrawText(TextFormat("%.0f", r_lbl), static_cast<int>(px - 16), static_cast<int>(plot.y + plot.height + 8), 12, GRAY);
+        DrawText(TextFormat("%.0f", r_lbl), static_cast<int>(px - 16), static_cast<int>(plot.y + plot.height + 8), 12, Color{158, 164, 176, 255});
     }
-    DrawText("ROTAÇÕES POR MINUTO (RPM)", static_cast<int>(plot.x + plot.width * 0.34f), static_cast<int>(plot.y + plot.height + 28), 13, Color{170, 182, 204, 255});
+    DrawText("ROTAÇÕES POR MINUTO (RPM)", static_cast<int>(plot.x + plot.width * 0.34f), static_cast<int>(plot.y + plot.height + 28), 13, look::kSoft);
 
     if (const float vtec = dyno_sim.Stats().vtec_rpm; vtec > min_rpm && vtec < max_rpm) {
         const float px = plot.x + (vtec - min_rpm) / (max_rpm - min_rpm) * plot.width;
         const bool in_now = dyno_sim.IsRunning() && dyno_sim.CurrentRpm() >= vtec;
-        const Color c = in_now ? Color{255, 74, 62, 255} : Color{196, 92, 84, 255};
+        const Color c = in_now ? look::kCrimson : Color{210, 80, 120, 255};
         for (float py = plot.y + 26.0f; py < plot.y + plot.height; py += 12.0f) DrawLineEx(Vector2{px, py}, Vector2{px, std::min(py + 6.0f, plot.y + plot.height)}, 1.6f, c);
         DrawTextCentered(TextFormat("VTEC %.0f", vtec), px, plot.y + 6.0f, 15, 130.0f, c);
     }
     const auto& pts = dyno_sim.Samples();
+    const float base_y = plot.y + plot.height;
+    Vector2 peak_hp_pt{}, peak_tq_pt{};
+    float best_hp = -1.0f, best_tq = -1.0f;
     for (size_t i = 1; i < pts.size(); ++i) {
         float x0 = plot.x + ((pts[i - 1].rpm - min_rpm) / (max_rpm - min_rpm)) * plot.width;
         float x1 = plot.x + ((pts[i].rpm - min_rpm) / (max_rpm - min_rpm)) * plot.width;
 
-        float tq_y0 = plot.y + plot.height - (pts[i - 1].torque_nm / y_max) * plot.height;
-        float tq_y1 = plot.y + plot.height - (pts[i].torque_nm / y_max) * plot.height;
-        DrawLineEx(Vector2{x0, tq_y0}, Vector2{x1, tq_y1}, 3.0f, Color{55, 215, 255, 255});
+        float tq_y0 = base_y - (pts[i - 1].torque_nm / y_max) * plot.height;
+        float tq_y1 = base_y - (pts[i].torque_nm / y_max) * plot.height;
+        DrawTriangle(Vector2{x0, base_y}, Vector2{x1, base_y}, Vector2{x1, tq_y1}, Color{255, 31, 110, 28});
+        DrawTriangle(Vector2{x0, base_y}, Vector2{x1, tq_y1}, Vector2{x0, tq_y0}, Color{255, 31, 110, 28});
 
-        float hp_y0 = plot.y + plot.height - (pts[i - 1].power_hp / y_max) * plot.height;
-        float hp_y1 = plot.y + plot.height - (pts[i].power_hp / y_max) * plot.height;
-        DrawLineEx(Vector2{x0, hp_y0}, Vector2{x1, hp_y1}, 3.4f, Color{255, 78, 65, 255});
+        float hp_y0 = base_y - (pts[i - 1].power_hp / y_max) * plot.height;
+        float hp_y1 = base_y - (pts[i].power_hp / y_max) * plot.height;
+        DrawTriangle(Vector2{x0, base_y}, Vector2{x1, base_y}, Vector2{x1, hp_y1}, Color{212, 255, 0, 32});
+        DrawTriangle(Vector2{x0, base_y}, Vector2{x1, hp_y1}, Vector2{x0, hp_y0}, Color{212, 255, 0, 32});
+
+        DrawLineEx(Vector2{x0, tq_y0}, Vector2{x1, tq_y1}, 3.0f, look::kCrimson);
+        DrawLineEx(Vector2{x0, hp_y0}, Vector2{x1, hp_y1}, 3.4f, look::kVolt);
+
+        if (pts[i].power_hp > best_hp) { best_hp = pts[i].power_hp; peak_hp_pt = {x1, hp_y1}; }
+        if (pts[i].torque_nm > best_tq) { best_tq = pts[i].torque_nm; peak_tq_pt = {x1, tq_y1}; }
+    }
+    if (best_tq > 0.0f) {
+        DrawCircleV(peak_tq_pt, 7.5f, look::Faint(look::kCrimson, 0.30f));
+        DrawCircleV(peak_tq_pt, 4.0f, look::kCrimson);
+    }
+    if (best_hp > 0.0f) {
+        DrawCircleV(peak_hp_pt, 8.0f, look::Faint(look::kVolt, 0.32f));
+        DrawCircleV(peak_hp_pt, 4.2f, look::kVolt);
     }
 }
 

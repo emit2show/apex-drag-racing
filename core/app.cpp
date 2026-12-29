@@ -4,6 +4,7 @@
 #include "video.h"
 #include "../physics/auto_tune.h"
 #include "../physics/car_class.h"
+#include "../ui/ui_style.h"
 
 #include <raylib.h>
 #include <algorithm>
@@ -17,36 +18,58 @@ extern "C" void SetCustomUiFont(Font font, float sizeScale);
 
 namespace drag {
 
-// Crisp anti-aliased TTF UI font (Latin-1 + arrows/symbols) across all screens & platforms
+// Crisp anti-aliased TTF UI & Display fonts (Latin-1 + arrows/symbols) across all screens & platforms
 void DragRacingApp::LoadUiFont() {
     // Letters are drawn from 11 to some 60 points high: a larger alphabet for the screens with more pixels for each one
     const float scale = Video::Scale();
     const int size = scale < 1.75f ? 52 : scale < 2.5f ? 80 : 112;
     if (size == ui_font_size_) return;
-    const char* font_paths[] = {
+    std::vector<int> cps;
+    cps.reserve(240);
+    for (int cp = 32; cp <= 255; ++cp) cps.push_back(cp);
+    for (int cp : {0x25B2, 0x25BC, 0x25B6, 0x25C0, 0x2191, 0x2193, 0x2192, 0x2022, 0x2013, 0x2014, 0x20AC}) cps.push_back(cp);
+
+    auto load_one = [&](const char* const* paths, int count) -> Font {
+        for (int i = 0; i < count; ++i) {
+            int data_sz = 0;
+            unsigned char* fdata = LoadFileData(paths[i], &data_sz);
+            if (fdata == nullptr) continue;
+            const Font font = LoadFontFromMemory(".ttf", fdata, data_sz, size, cps.data(), static_cast<int>(cps.size()));
+            UnloadFileData(fdata);
+            if (font.texture.id == 0) continue;
+            SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
+            return font;
+        }
+        return Font{};
+    };
+
+    const char* ui_paths[] = {
         "data/assets/fonts/ui_font.ttf",
         "assets/fonts/ui_font.ttf",
         "romfs:/data/assets/fonts/ui_font.ttf",
         "romfs:/assets/fonts/ui_font.ttf",
         "../data/assets/fonts/ui_font.ttf"
     };
-    for (const char* fp : font_paths) {
-        int data_sz = 0;
-        unsigned char* fdata = LoadFileData(fp, &data_sz);
-        if (fdata == nullptr) continue;
-        std::vector<int> cps;
-        cps.reserve(240);
-        for (int cp = 32; cp <= 255; ++cp) cps.push_back(cp);
-        for (int cp : {0x25B2, 0x25BC, 0x25B6, 0x25C0, 0x2191, 0x2193, 0x2192, 0x2022, 0x2013, 0x2014, 0x20AC}) cps.push_back(cp);
-        const Font font = LoadFontFromMemory(".ttf", fdata, data_sz, size, cps.data(), static_cast<int>(cps.size()));
-        UnloadFileData(fdata);
-        if (font.texture.id == 0) continue;
-        SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
-        SetCustomUiFont(font, 1.0f);
+    const char* display_paths[] = {
+        "data/assets/fonts/display_font.ttf",
+        "assets/fonts/display_font.ttf",
+        "romfs:/data/assets/fonts/display_font.ttf",
+        "romfs:/assets/fonts/display_font.ttf",
+        "../data/assets/fonts/display_font.ttf"
+    };
+
+    const Font ui_loaded = load_one(ui_paths, 5);
+    if (ui_loaded.texture.id != 0) {
+        SetCustomUiFont(ui_loaded, 1.0f);
         if (ui_font_.texture.id != 0) UnloadFont(ui_font_);
-        ui_font_ = font;
+        ui_font_ = ui_loaded;
         ui_font_size_ = size;
-        return;
+    }
+    const Font disp_loaded = load_one(display_paths, 5);
+    if (disp_loaded.texture.id != 0) {
+        look::SetDisplayFont(disp_loaded);
+        if (display_font_.texture.id != 0) UnloadFont(display_font_);
+        display_font_ = disp_loaded;
     }
 }
 
@@ -218,6 +241,11 @@ void DragRacingApp::Shutdown() {
         SetCustomUiFont(Font{}, 1.0f);
         UnloadFont(ui_font_);
         ui_font_ = Font{};
+    }
+    if (display_font_.texture.id != 0) {
+        look::SetDisplayFont(Font{});
+        UnloadFont(display_font_);
+        display_font_ = Font{};
     }
     audio_.Shutdown();
     CloseWindow();

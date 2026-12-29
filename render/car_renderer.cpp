@@ -74,45 +74,57 @@ void DrawWheelDetailed(Vector2 center,
                        Color caliper_col,
                        float wheel_rot_rad,
                        bool is_slick) {
-    // 1. Outer rubber tire with 3D sidewall shading & tread shoulder
-    DrawCircleV(center, tire_r, Color{20, 22, 26, 255});
-    DrawRing(center, tire_r * 0.94f, tire_r, 0.0f, 360.0f, 36, Color{13, 14, 17, 255});
-    DrawRing(center, tire_r * 0.81f, tire_r * 0.91f, 200.0f, 340.0f, 24, Color{48, 52, 60, 210}); // top light sheen
-    DrawRing(center, tire_r * 0.80f, tire_r * 0.90f, 20.0f, 160.0f, 24, Color{30, 33, 39, 210});
+    // 1. Multi-layer photorealistic rubber tire with curved sidewall volume, tread bevel & recessed rim bead
+    DrawCircleV(center, tire_r, Color{18, 20, 24, 255});
+    DrawRing(center, tire_r * 0.93f, tire_r, 0.0f, 360.0f, 40, Color{10, 11, 14, 255});
+    // Soft upper studio sheen on rubber shoulder & darker lower compression zone
+    DrawRing(center, tire_r * 0.78f, tire_r * 0.92f, 205.0f, 335.0f, 28, Color{54, 58, 68, 200});
+    DrawRing(center, tire_r * 0.82f, tire_r * 0.88f, 230.0f, 310.0f, 20, Color{72, 78, 90, 130});
+    DrawRing(center, tire_r * 0.77f, tire_r * 0.91f, 20.0f, 160.0f, 28, Color{24, 27, 32, 225});
+    // Subtle sidewall molding rib
+    DrawRing(center, tire_r * 0.75f, tire_r * 0.78f, 0.0f, 360.0f, 36, Color{34, 38, 46, 165});
 
     if (is_slick) {
         // Mickey Thompson / Hoosier drag radial sidewall lettering arcs
         float deg = wheel_rot_rad * 57.29578f;
-        DrawRing(center, tire_r * 0.83f, tire_r * 0.89f, deg + 22.0f, deg + 78.0f, 12, Color{238, 200, 42, 215});
-        DrawRing(center, tire_r * 0.83f, tire_r * 0.89f, deg + 202.0f, deg + 258.0f, 12, Color{235, 238, 244, 205});
+        DrawRing(center, tire_r * 0.81f, tire_r * 0.88f, deg + 20.0f, deg + 76.0f, 14, Color{242, 206, 46, 225});
+        DrawRing(center, tire_r * 0.81f, tire_r * 0.88f, deg + 200.0f, deg + 256.0f, 14, Color{238, 242, 248, 215});
     }
 
     float rim_r = tire_r * rim_ratio;
 
-    // 2. Deep inner wheel barrel
-    DrawCircleV(center, rim_r, Color{18, 20, 24, 255});
-    DrawRing(center, rim_r * 0.80f, rim_r * 0.94f, 0.0f, 360.0f, 32, Color{36, 40, 48, 255});
+    // 2. Deep inner wheel barrel & recessed bead groove
+    DrawRing(center, rim_r, rim_r * 1.045f, 0.0f, 360.0f, 36, Color{8, 9, 12, 245});
+    DrawCircleV(center, rim_r, Color{13, 15, 19, 255});
+    DrawRing(center, rim_r * 0.82f, rim_r * 0.96f, 0.0f, 360.0f, 36, Color{34, 38, 46, 255});
+    DrawRing(center, rim_r * 0.88f, rim_r * 0.96f, 210.0f, 330.0f, 20, Color{62, 68, 82, 160});
 
-    // 3. Stationary Ventilated / Cross-Drilled Brake Rotor + Big Multi-Piston Caliper!
-    float rotor_r = rim_r * 0.77f;
-    DrawRing(center, rotor_r * 0.36f, rotor_r, 0.0f, 360.0f, 32, Color{150, 158, 168, 255});
-    DrawRing(center, rotor_r * 0.36f, rotor_r * 0.44f, 0.0f, 360.0f, 24, Color{52, 56, 64, 255}); // rotor hat
-    DrawRing(center, rotor_r * 0.66f, rotor_r * 0.70f, 0.0f, 360.0f, 24, Color{112, 118, 128, 255});
-    // Cross-drilled slots rotating with hub!
-    for (int s = 0; s < 8; ++s) {
-        float sa = wheel_rot_rad + s * (6.2831853f / 8.0f);
-        Vector2 s0{center.x + std::cos(sa) * (rotor_r * 0.48f), center.y + std::sin(sa) * (rotor_r * 0.48f)};
-        Vector2 s1{center.x + std::cos(sa + 0.18f) * (rotor_r * 0.90f), center.y + std::sin(sa + 0.18f) * (rotor_r * 0.90f)};
-        DrawLineEx(s0, s1, std::max(1.0f, rim_r * 0.032f), Color{74, 78, 86, 220});
+    // 3. Stationary Ventilated / Cross-Drilled Brake Rotor + Sculpted 6-Piston Caliper
+    float rotor_r = rim_r * 0.78f;
+    DrawRing(center, rotor_r * 0.34f, rotor_r, 0.0f, 360.0f, 36, Color{162, 170, 182, 255});
+    DrawRing(center, rotor_r * 0.34f, rotor_r * 0.44f, 0.0f, 360.0f, 24, Color{42, 46, 54, 255}); // anodized rotor hat
+    DrawRing(center, rotor_r * 0.56f, rotor_r * 0.60f, 0.0f, 360.0f, 28, Color{122, 128, 140, 190});
+    DrawRing(center, rotor_r * 0.78f, rotor_r * 0.82f, 0.0f, 360.0f, 28, Color{192, 198, 210, 150});
+    for (int s = 0; s < 10; ++s) {
+        float sa = wheel_rot_rad + s * (6.2831853f / 10.0f);
+        Vector2 s0{center.x + std::cos(sa) * (rotor_r * 0.46f), center.y + std::sin(sa) * (rotor_r * 0.46f)};
+        Vector2 s1{center.x + std::cos(sa + 0.16f) * (rotor_r * 0.93f), center.y + std::sin(sa + 0.16f) * (rotor_r * 0.93f)};
+        DrawLineEx(s0, s1, std::max(1.0f, rim_r * 0.028f), Color{64, 68, 78, 225});
     }
-    // Stationary 6-piston brake caliper (at 10 o'clock position)
-    DrawRing(center, rotor_r * 0.54f, rotor_r * 1.07f, 146.0f, 212.0f, 12, caliper_col);
-    DrawRing(center, rotor_r * 0.62f, rotor_r * 0.98f, 152.0f, 206.0f, 10, ScaleBrightness(caliper_col, 1.22f));
+    // Sculpted 6-piston Brembo-style brake caliper with bevel & center bridge
+    DrawRing(center, rotor_r * 0.52f, rotor_r * 1.09f, 144.0f, 214.0f, 14, ScaleBrightness(caliper_col, 0.65f));
+    DrawRing(center, rotor_r * 0.56f, rotor_r * 1.04f, 147.0f, 211.0f, 14, caliper_col);
+    DrawRing(center, rotor_r * 0.68f, rotor_r * 0.94f, 155.0f, 203.0f, 10, ScaleBrightness(caliper_col, 1.32f));
+    DrawRing(center, rotor_r * 0.76f, rotor_r * 0.82f, 168.0f, 190.0f, 6, Color{240, 244, 250, 210}); // caliper logo highlight
 
     // 4a. Wheels with artwork: rim_col.a == 0 keeps the factory finish and rgb is then the ambient light
     if (rim_style >= kFirstArtRim) {
         const float ambient = rim_col.a == 0 ? rim_col.r / 255.0f : 1.0f;
-        if (DrawRimArt(rim_style, center, rim_r, wheel_rot_rad, rim_col, ambient)) return;
+        if (DrawRimArt(rim_style, center, rim_r, wheel_rot_rad, rim_col, ambient)) {
+            // Subtle curved top studio rim highlight over factory art rims for 3D depth
+            DrawRing(center, rim_r * 0.92f, rim_r * 0.99f, 215.0f, 325.0f, 20, Color{255, 255, 255, static_cast<unsigned char>(48.0f * ambient)});
+            return;
+        }
         rim_col = Color{170, 174, 180, 255};
     }
 

@@ -16,27 +16,50 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
     bool hovered = !g_pointer_blocked && CheckCollisionPointRec(mp, rect);
     bool active = selected || hovered || focused;
 
-    // Dark glass; what is chosen or about to be pressed is lit with its own colour
-    const Color lit = look::Readable(accent);
-    const Color fill = look::Mix(Color{14, 19, 30, 232}, Color{accent.r, accent.g, accent.b, 245}, selected ? 0.44f : active ? 0.30f : 0.06f);
-    if (selected) look::Glow(rect, accent, 0.68f);
-    look::Box(rect, fill, active ? look::Faint(lit, 0.95f) : look::Mix(look::kEdge, accent, 0.32f), active ? 1.8f : 1.25f);
-    look::Shine(rect, accent, active ? 0.42f : 0.12f);
-    if (selected && rect.height >= 28.0f) {
-        DrawRectangleRec(Rectangle{rect.x + 2.0f, rect.y + 6.0f, 3.0f, rect.height - 12.0f}, lit);
-    }
-    // The big one that leads somewhere has arrows running along it
-    if (selected && rect.width >= 560.0f && rect.height >= 40.0f) {
-        look::Chevrons(rect.x + 12.0f, rect.y + 4.0f, rect.height - 8.0f, 5, look::Faint(lit, 0.75f));
-        look::Chevrons(rect.x + rect.width - 118.0f, rect.y + 4.0f, rect.height - 8.0f, 5, look::Faint(lit, 0.75f));
+    // Concept B Kinetic Street button:
+    // - Hero primary CTA (selected & wide): solid Acid Volt Lime skewed blade with pitch-black inverted text & Magenta offset shadow
+    // - Active/Focused/Hovered: solid high-contrast fill (Acid Volt Lime or vibrant accent) with inverted pitch-black text
+    // - Idle: pitch asphalt black with razor-sharp stark-white outline & crisp italic text
+    const bool has_label = (label != nullptr && label[0] != '\0');
+    const bool hero_cta = selected && has_label && rect.width >= 360.0f && rect.height >= 38.0f;
+    const bool use_volt = hero_cta || (focused && !selected && has_label);
+    const Color solid = use_volt ? look::kVolt : look::Readable(accent);
+    const float lum = (0.30f * solid.r + 0.59f * solid.g + 0.11f * solid.b) / 255.0f;
+    const Color active_ink = lum >= 0.56f ? look::kInk : RAYWHITE;
+
+    if (hero_cta) {
+        const float slant = std::min(14.0f, rect.height * 0.30f);
+        look::SkewBlade(rect, slant, look::kVolt, look::kInk, 1.4f, look::kCrimson);
+    } else if (!has_label && active) {
+        // Custom-content list row (e.g. Dealership/Career row with its own white text on top): dark elevated slate + Acid Volt Lime frame
+        DrawRectangleRec(rect, Color{24, 28, 36, 244});
+        DrawRectangleRec(Rectangle{rect.x, rect.y, 4.0f, rect.height}, look::kVolt);
+        DrawRectangleLinesEx(rect, 1.6f, look::kVolt);
+    } else if (active) {
+        const Color fill = selected ? solid : look::Mix(look::kSurface, solid, 0.85f);
+        DrawRectangleRec(Rectangle{rect.x + 3.0f, rect.y + 3.0f, rect.width, rect.height}, selected ? look::Faint(look::kCrimson, 0.85f) : Color{0, 0, 0, 120});
+        DrawRectangleRec(rect, fill);
+        DrawRectangleLinesEx(rect, 1.8f, focused ? RAYWHITE : look::Faint(RAYWHITE, 0.65f));
+    } else {
+        DrawRectangleRec(rect, Color{11, 12, 16, 232});
+        DrawRectangleLinesEx(rect, 1.35f, Color{255, 255, 255, 138});
+        // Subtle category color edge bar on left
+        if (rect.height >= 24.0f) {
+            DrawRectangleRec(Rectangle{rect.x, rect.y, 3.0f, rect.height}, look::Faint(look::Readable(accent), 0.90f));
+        }
     }
 
-    // Labels always stay inside their button, whatever the language or the car name
     const std::string text = label;
     if (!text.empty()) {
-        int font_sz = (rect.height >= 40.0f) ? 19 : 16;
-        while (font_sz > 10 && look::TextWidth(text, font_sz) > rect.width - 16.0f) --font_sz;
-        look::Text(text, rect.x + (rect.width - look::TextWidth(text, font_sz)) * 0.5f, rect.y + (rect.height - static_cast<float>(font_sz)) * 0.5f, font_sz, active ? RAYWHITE : Color{224, 232, 246, 255});
+        const Color ink = active ? active_ink : RAYWHITE;
+        const int base_sz = hero_cta ? 25 : (rect.height >= 38.0f ? 21 : 17);
+        if (look::HasKeys(text)) {
+            int font_sz = (rect.height >= 40.0f) ? 18 : 15;
+            while (font_sz > 10 && look::TextWidth(text, font_sz) > rect.width - 16.0f) --font_sz;
+            look::Text(text, rect.x + (rect.width - look::TextWidth(text, font_sz)) * 0.5f, rect.y + (rect.height - static_cast<float>(font_sz)) * 0.5f, font_sz, ink);
+        } else {
+            look::DisplayCentered(text, rect.x + rect.width * 0.5f, rect.y + (rect.height - static_cast<float>(base_sz)) * 0.5f, base_sz, rect.width - 20.0f, ink, !active);
+        }
     }
 
     if (focused) DrawFocusRow(rect);
@@ -49,59 +72,59 @@ bool DrawSignButton(Rectangle rect, look::Sign sign, const char* label, bool sel
     while (size > 10 && look::TextWidth(label, size) > rect.width - 60.0f) --size;
     const float w = look::TextWidth(label, size);
     const float x = rect.x + (rect.width - w + 32.0f) * 0.5f;
-    look::DrawSign(sign, Vector2{x - 20.0f, rect.y + rect.height * 0.5f}, 23.0f, look::Readable(accent));
-    look::Text(label, x, rect.y + (rect.height - static_cast<float>(size)) * 0.5f, size, selected ? RAYWHITE : Color{214, 224, 242, 255});
+    const Color solid = look::Readable(accent);
+    const float lum = (0.30f * solid.r + 0.59f * solid.g + 0.11f * solid.b) / 255.0f;
+    const Color ink = selected ? (lum >= 0.56f ? look::kInk : RAYWHITE) : RAYWHITE;
+    look::DrawSign(sign, Vector2{x - 20.0f, rect.y + rect.height * 0.5f}, 22.0f, selected ? ink : look::Readable(accent));
+    look::Text(label, x, rect.y + (rect.height - static_cast<float>(size)) * 0.5f, size, ink);
     return pressed;
 }
 
 uint8_t ToByte(float unit) { return static_cast<uint8_t>(std::lround(std::clamp(unit, 0.0f, 1.0f) * 255.0f)); }
 
 void DrawFocusRow(Rectangle r) {
-    const Rectangle ring{r.x - 3.5f, r.y - 3.5f, r.width + 7.0f, r.height + 7.0f};
-    look::Glow(ring, look::kGold, 0.62f, 9.0f);
-    look::Box(ring, BLANK, look::Faint(look::kGold, 0.78f), 1.8f, 9.0f);
-    look::CornerBrackets(Rectangle{r.x - 4.5f, r.y - 4.5f, r.width + 9.0f, r.height + 9.0f}, look::kGold, 12.0f, 2.5f);
+    const Rectangle ring{r.x - 2.0f, r.y - 2.0f, r.width + 4.0f, r.height + 4.0f};
+    DrawRectangleLinesEx(ring, 2.0f, look::kVolt);
+    look::CornerBrackets(Rectangle{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f}, RAYWHITE, 9.0f, 2.0f);
 }
 
 namespace {
 
-// How wide each block of a bar is, with the space after it
-float BlockStep(float height) { return std::clamp(height * 0.60f, 4.6f, 9.0f); }
+float BlockStep(float height) { return std::clamp(height * 0.64f, 5.2f, 9.5f); }
 
 }  // namespace
 
 void DrawMeter(Rectangle r, float part, Color c, bool from_right, bool quiet, bool empty) {
+    // Concept B skewed kinetic parallelogram micro-bars
+    const float clamped = std::clamp(part, 0.0f, 1.0f);
     const int blocks = std::max(6, static_cast<int>(r.width / BlockStep(r.height)));
     const float step = r.width / static_cast<float>(blocks);
-    const float wide = step * 0.70f;
-    const float lit = std::clamp(part, 0.0f, 1.0f) * static_cast<float>(blocks);
-    const Color dark{50, 58, 76, static_cast<unsigned char>(c.a * 3 / 4)};
-    const Color on = quiet ? look::Mix(c, Color{40, 46, 60, c.a}, 0.30f) : c;
-    const Color top = look::Mix(on, Color{255, 255, 255, c.a}, 0.20f), low = look::Mix(on, Color{0, 0, 0, c.a}, 0.24f);
+    const float wide = step * 0.72f;
+    const float slant = std::min(4.0f, r.height * 0.30f);
+    const float lit = clamped * static_cast<float>(blocks);
+    const Color dark{34, 37, 46, static_cast<unsigned char>(c.a * 4 / 5)};
+    const Color on = quiet ? look::Mix(c, Color{48, 52, 62, c.a}, 0.42f) : c;
     for (int i = 0; i < blocks; ++i) {
         const float x = from_right ? r.x + r.width - static_cast<float>(i) * step - wide : r.x + static_cast<float>(i) * step;
-        const float k = std::clamp(lit - static_cast<float>(i), 0.0f, 1.0f);     // the last one may be half lit
+        const float k = std::clamp(lit - static_cast<float>(i), 0.0f, 1.0f);
         const Rectangle b{x, r.y, wide, r.height};
-        if (k < 1.0f && empty) DrawRectangleRec(b, dark);
-        if (k > 0.05f) DrawRectangleGradientEx(b, look::Faint(top, k), look::Faint(low, k), look::Faint(low, k), look::Faint(top, k));
+        if (k < 1.0f && empty) look::SkewBlade(b, slant, dark);
+        if (k > 0.05f) look::SkewBlade(b, slant, look::Faint(on, k));
     }
-    if (quiet || lit < 0.5f) return;
-    const float w = r.width * std::clamp(part, 0.0f, 1.0f);
-    const Rectangle halo{from_right ? r.x + r.width - w - 2.0f : r.x - 2.0f, r.y - 2.0f, w + 4.0f, r.height + 4.0f};
-    DrawRectangleRec(halo, look::Faint(c, 0.09f));
 }
 
 void DrawMeterKnob(Rectangle r, float part, bool held) {
     const float x = r.x + r.width * std::clamp(part, 0.0f, 1.0f);
-    const Rectangle k{x - 5.5f, r.y - 6.0f, 11.0f, r.height + 12.0f};
-    if (held) look::Glow(k, look::kGold, 1.0f, 4.0f);
-    look::Box(k, held ? look::kGold : Color{236, 241, 250, 255}, Color{10, 13, 20, 255}, 1.6f, 4.0f);
+    const Rectangle k{x - 5.0f, r.y - 5.0f, 10.0f, r.height + 10.0f};
+    look::SkewBlade(k, 3.0f, held ? look::kVolt : RAYWHITE, look::kInk, 1.5f);
 }
 
 void DrawSteps(Rectangle r, int done, int count, Color c) {
     if (count <= 0) return;
     const float step = (r.width + 3.0f) / static_cast<float>(count);
-    for (int i = 0; i < count; ++i) DrawRectangleRounded(Rectangle{r.x + step * static_cast<float>(i), r.y, step - 3.0f, r.height}, 0.8f, 3, i < done ? c : Color{255, 255, 255, 44});
+    for (int i = 0; i < count; ++i) {
+        look::SkewBlade(Rectangle{r.x + step * static_cast<float>(i), r.y, step - 3.0f, r.height}, 2.5f, i < done ? c : Color{255, 255, 255, 42});
+    }
 }
 
 bool DrawSliderRow(Rectangle rect,
@@ -113,14 +136,14 @@ bool DrawSliderRow(Rectangle rect,
                    Color bar_col) {
     Vector2 mp = GetMousePosition();
     bool hovered = !g_pointer_blocked && CheckCollisionPointRec(mp, rect);
-    look::Box(rect, (selected || hovered) ? Color{32, 41, 58, 244} : Color{19, 24, 35, 232}, selected ? look::Readable(bar_col) : Color{46, 57, 80, 255}, selected ? 1.9f : 1.0f);
-    if (selected) look::Shine(rect, bar_col, 0.20f);
+    look::Box(rect, (selected || hovered) ? Color{22, 24, 32, 246} : Color{11, 12, 16, 236}, selected ? look::kVolt : Color{62, 66, 78, 220}, selected ? 1.8f : 1.0f);
+    if (selected) DrawRectangleRec(Rectangle{rect.x, rect.y, 4.0f, rect.height}, look::kVolt);
     const float text_y = rect.y + (rect.height - 15.0f) * 0.5f;
-    const Rectangle bar{rect.x + rect.width * 0.44f, rect.y + (rect.height - 13.0f) * 0.5f, rect.width * 0.34f, 13.0f};
-    DrawTextFit(label, rect.x + 12.0f, text_y, 15, bar.x - rect.x - 20.0f, Color{225, 232, 245, 255});
-    DrawMeter(bar, norm_val, bar_col);
+    const Rectangle bar{rect.x + rect.width * 0.44f, rect.y + (rect.height - 12.0f) * 0.5f, rect.width * 0.34f, 12.0f};
+    DrawTextFit(label, rect.x + 12.0f, text_y, 15, bar.x - rect.x - 20.0f, selected ? RAYWHITE : Color{216, 220, 228, 255});
+    DrawMeter(bar, norm_val, selected ? look::kVolt : bar_col);
     DrawMeterKnob(bar, norm_val, selected);
-    DrawText(value_str, static_cast<int>(bar.x + bar.width + 16.0f), static_cast<int>(text_y), 15, Color{250, 215, 65, 255});
+    look::DisplayText(value_str, bar.x + bar.width + 16.0f, text_y - 2.0f, 18, look::kVolt, false);
 
     if (!g_pointer_blocked && IsMouseButtonDown(MOUSE_BUTTON_LEFT) &&
         CheckCollisionPointRec(mp, Rectangle{bar.x - 10.0f, rect.y, bar.width + 20.0f, rect.height})) {
@@ -144,7 +167,7 @@ int IndexOf(const GameDatabase& db, const OwnedCar& car) {
     }
     for (int style : {car.nos_bottles, car.bodykit_preset, car.front_bumper_style, car.rear_bumper_style, car.side_skirt_style, car.hood_style, car.spoiler_style, car.interior_style,
                       car.rim_size_inch, static_cast<int>(std::lround(car.tire_profile * 1000.0f)), static_cast<int>(std::lround(car.tuning.boost_target_bar * 1000.0f)),
-                      static_cast<int>(std::lround(car.tuning.ignition_deg * 100.0f)), static_cast<int>(std::lround(car.tuning.lambda * 1000.0f))}) {
+                      static_cast<int>(std::lround(car.tuning.ignition_deg * 1000.0f)), static_cast<int>(std::lround(car.tuning.lambda * 1000.0f))}) {
         key += std::to_string(style);
         key += ',';
     }
@@ -155,18 +178,19 @@ int IndexOf(const GameDatabase& db, const OwnedCar& car) {
 }
 
 float DrawClassBadge(int index, float x, float y, float height) {
+    // Concept B exact skewed S1 824 plate: vivid class/magenta left block + pitch-black right block + Acid Volt Lime PI number
     const CarClass c = ClassOf(index);
     const RGBAColor k = ClassColor(c);
-    const float w = height * 2.55f;
+    const Color col{k.r, k.g, k.b, 255};
+    const float w = height * 2.75f;
     const float letter = height * 1.15f;
-    const int size = static_cast<int>(height * 0.70f);
-    const float round = height * 0.16f;
-    look::Box(Rectangle{x, y, w, height}, Color{242, 245, 250, 255}, BLANK, 0.0f, round);
-    look::Box(Rectangle{x, y, letter + height * 0.10f, height}, Color{k.r, k.g, k.b, 255}, BLANK, 0.0f, round);
-    DrawRectangleRec(Rectangle{x + letter - round, y, round + height * 0.10f, height}, Color{k.r, k.g, k.b, 255});
-    look::Box(Rectangle{x, y, w, height}, BLANK, look::Mix(Color{k.r, k.g, k.b, 255}, RAYWHITE, 0.25f), 1.2f, round);
-    DrawTextCentered(ClassName(c), x + letter * 0.5f, y + height * 0.16f, size, letter - 4.0f, RAYWHITE);
-    DrawTextCentered(std::to_string(index), x + letter + (w - letter) * 0.5f, y + height * 0.16f, size, w - letter - 6.0f, Color{18, 22, 32, 255});
+    const float slant = height * 0.28f;
+    const int size = static_cast<int>(height * 0.74f);
+    look::SkewBlade(Rectangle{x, y, w, height}, slant, look::kInk, col, 1.6f);
+    look::SkewBlade(Rectangle{x, y, letter + slant * 0.6f, height}, slant, col);
+    const float lum = (0.30f * col.r + 0.59f * col.g + 0.11f * col.b) / 255.0f;
+    look::DisplayCentered(ClassName(c), x + letter * 0.52f + slant * 0.25f, y + height * 0.14f, size, letter - 2.0f, lum > 0.62f ? look::kInk : RAYWHITE, false);
+    look::DisplayCentered(std::to_string(index), x + letter + (w - letter) * 0.46f, y + height * 0.14f, size, w - letter - 6.0f, look::kVolt, false);
     return w;
 }
 
@@ -174,20 +198,18 @@ float DrawMasteryBadge(const OwnedCar& car, float x, float y, float height) {
     const int goals = car.MasteryGoals();
     if (goals <= 0) return 0.0f;
     static constexpr Color kTierCols[4] = {
-        {205, 132, 74, 255},   // Bronze
-        {194, 208, 226, 255},  // Prata
-        {255, 198, 64, 255},   // Ouro
-        {255, 220, 92, 255},   // Lenda
+        {214, 140, 82, 255},   // Bronze
+        {210, 218, 230, 255},  // Prata
+        {255, 206, 48, 255},   // Ouro
+        {212, 255, 0, 255},    // Lenda (Acid Volt)
     };
     const Color c = kTierCols[std::clamp(goals - 1, 0, 3)];
-    const std::string label = goals >= 4 ? std::string("* LENDA +10%") : std::string(car.MasteryLabel()) + " " + std::to_string(goals) + "/4";
-    const int sz = std::max(11, static_cast<int>(height * 0.56f));
-    const float w = static_cast<float>(MeasureText(label.c_str(), sz)) + height * 0.72f;
+    const std::string label = goals >= 4 ? std::string("LENDA +10%") : std::string(car.MasteryLabel()) + " " + std::to_string(goals) + "/4";
+    const int sz = std::max(12, static_cast<int>(height * 0.66f));
+    const float w = look::DisplayTextWidth(label, sz) + height * 1.15f;
     const Rectangle r{x, y, w, height};
-    if (goals >= 4) look::Glow(r, c, 0.55f, height * 0.25f);
-    look::Box(r, Color{16, 20, 30, 236}, c, goals >= 4 ? 1.8f : 1.3f, height * 0.25f);
-    look::Shine(r, c, goals >= 4 ? 0.34f : 0.18f);
-    DrawTextCentered(label, x + w * 0.5f, y + (height - static_cast<float>(sz)) * 0.5f, sz, w - 8.0f, c);
+    look::SkewBlade(r, height * 0.28f, goals >= 4 ? look::kVolt : look::kInk, c, 1.5f);
+    look::DisplayCentered(label, x + w * 0.5f, y + (height - static_cast<float>(sz)) * 0.5f, sz, w - 12.0f, goals >= 4 ? look::kInk : c, false);
     return w;
 }
 

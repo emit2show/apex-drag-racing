@@ -29,7 +29,7 @@ try {
         $newer = Get-ChildItem core, physics, audio, render, ui, data, main.cpp -Recurse -File | Where-Object { $_.LastWriteTime -gt $made -and $_.Name -notlike "vinyls_custom*" } | Select-Object -First 1
         if ($newer) { throw "O $f e mais antigo do que $($newer.Name). Corre o GERAR_TUDO.bat outra vez" }
     }
-    if ((Get-Item "drag_racing.apk").Length -ge 100MB) { throw "O drag_racing.apk passa dos 100 MB, que e o maximo do GitHub" }
+    if ((Get-Item "drag_racing.apk").Length -ge 1950MB) { throw "O drag_racing.apk aproxima-se do limite de 2 GB das Releases do GitHub" }
 
     $branch = Git rev-parse --abbrev-ref HEAD
     if ($branch -ne "main") { throw "A pasta esta no ramo $branch. Muda para o main" }
@@ -47,15 +47,52 @@ try {
     Git add android art audio core data physics render server tools ui windows | Out-Null
     if (Git status --porcelain --untracked-files=no) { Git commit -q -m "$tag" | Out-Null }
 
-    # ---- O apk vai a frente, porque o GitHub vai busca-lo assim que o codigo chega --------------------------------------------
-    Write-Host "A enviar o apk da $tag (demora um bocado)..."
-    $blob = Git hash-object -w drag_racing.apk
-    $list = Join-Path $env:TEMP "apex_apk_tree.txt"
-    [IO.File]::WriteAllText($list, "100644 blob $blob`tdrag_racing.apk`n", (New-Object Text.ASCIIEncoding))
-    $tree = cmd /c "git mktree < `"$list`""
-    if ($LASTEXITCODE -ne 0) { throw "git mktree" }
-    $commit = Git commit-tree $tree -m "APK da $tag"
-    Git push -q -f origin "${commit}:refs/heads/apk" | Out-Null
+    # ---- O apk vai a frente em blocos de 45 MB (ultrapassa o limite de 100 MB por ficheiro do GitHub, ate 2 GB na Release) ---
+    Write-Host "A dividir e enviar o apk da $tag (demora um bocado)..."
+    $chunkSize = 45MB
+    $tmpDir = Join-Path $env:TEMP ("apex_apk_parts_" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+    $tmpIdx = Join-Path $tmpDir "index"
+    try {
+        $srcStream = [IO.File]::OpenRead((Join-Path $proj "drag_racing.apk"))
+        $buf = New-Object byte[] (4MB)
+        $partIdx = 0
+        $partNames = @()
+        try {
+            while ($srcStream.Position -lt $srcStream.Length) {
+                $suffix = [char]([int][char]'a' + [int][math]::Floor($partIdx / 26)) + [char]([int][char]'a' + ($partIdx % 26))
+                $partName = "drag_racing.apk.$suffix"
+                $partPath = Join-Path $tmpDir $partName
+                $dstStream = [IO.File]::Create($partPath)
+                $written = 0L
+                try {
+                    while ($written -lt $chunkSize -and $srcStream.Position -lt $srcStream.Length) {
+                        $want = [int][math]::Min($buf.Length, $chunkSize - $written)
+                        $read = $srcStream.Read($buf, 0, $want)
+                        if ($read -le 0) { break }
+                        $dstStream.Write($buf, 0, $read)
+                        $written += $read
+                    }
+                } finally { $dstStream.Dispose() }
+                $partNames += @{ Name = $partName; Path = $partPath }
+                $partIdx++
+            }
+        } finally { $srcStream.Dispose() }
+
+        $env:GIT_INDEX_FILE = $tmpIdx
+        foreach ($p in $partNames) {
+            $blob = (Git hash-object -w $p.Path).Trim()
+            Git update-index --add --cacheinfo "100644,$blob,$($p.Name)" | Out-Null
+        }
+        $tree = (Git write-tree).Trim()
+        Remove-Item Env:\GIT_INDEX_FILE -ErrorAction SilentlyContinue
+
+        $commit = (Git commit-tree $tree -m "APK da $tag, gerado no PC ($($partNames.Count) partes)").Trim()
+        Git -c http.postBuffer=524288000 push -q -f origin "${commit}:refs/heads/apk" | Out-Null
+    } finally {
+        Remove-Item Env:\GIT_INDEX_FILE -ErrorAction SilentlyContinue
+        Remove-Item $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
 
     Write-Host "A enviar o codigo..."
     Git push -q origin main | Out-Null

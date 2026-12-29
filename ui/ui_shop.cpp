@@ -657,6 +657,7 @@ void DrawCurves(const GameDatabase& db, Rectangle r, const OwnedCar& from, const
     DrawText("x1000 rpm", static_cast<int>(plot.x + plot.width + 12.0f), static_cast<int>(plot.y + plot.height + 6.0f), 13, kSoft);
     auto trace = [&](const OwnedCar& car, const ComputedCarStats& st, bool bright) {
         const float boost = std::clamp(car.tuning.boost_target_bar, 0.0f, st.max_boost_bar);
+        const float base_y = plot.y + plot.height;
         Vector2 tq0{}, hp0{};
         for (int i = 0; i < kPoints; ++i) {
             const float rpm = st.idle_rpm + (st.redline_rpm - st.idle_rpm) * static_cast<float>(i) / static_cast<float>(kPoints - 1);
@@ -665,9 +666,15 @@ void DrawCurves(const GameDatabase& db, Rectangle r, const OwnedCar& from, const
             const Vector2 tq{x, plot.y + plot.height * (1.0f - std::min(1.0f, nm / top))};
             const Vector2 hp{x, plot.y + plot.height * (1.0f - std::min(1.0f, nm * rpm / 7127.0f / top))};
             if (i > 0) {
+                if (bright) {
+                    DrawTriangle(Vector2{tq0.x, base_y}, Vector2{tq.x, base_y}, tq, Color{255, 31, 110, 26});
+                    DrawTriangle(Vector2{tq0.x, base_y}, tq, tq0, Color{255, 31, 110, 26});
+                    DrawTriangle(Vector2{hp0.x, base_y}, Vector2{hp.x, base_y}, hp, Color{212, 255, 0, 30});
+                    DrawTriangle(Vector2{hp0.x, base_y}, hp, hp0, Color{212, 255, 0, 30});
+                }
                 const unsigned char alpha = bright ? 255 : 86;
-                DrawLineEx(tq0, tq, bright ? 3.2f : 2.0f, Color{255, 92, 82, alpha});
-                DrawLineEx(hp0, hp, bright ? 3.2f : 2.0f, Color{255, 196, 52, alpha});
+                DrawLineEx(tq0, tq, bright ? 3.0f : 1.8f, Color{255, 31, 110, alpha});
+                DrawLineEx(hp0, hp, bright ? 3.2f : 1.8f, Color{212, 255, 0, alpha});
             }
             tq0 = tq;
             hp0 = hp;
@@ -677,43 +684,41 @@ void DrawCurves(const GameDatabase& db, Rectangle r, const OwnedCar& from, const
     trace(to, sb, true);
     auto legend = [&](float y, const char* name, float before, float after, const char* unit, Color c) {
         const float x = plot.x + plot.width + 18.0f;
-        DrawRectangleRec(Rectangle{x, y, 5.0f, 44.0f}, c);
-        DrawText(name, static_cast<int>(x + 14.0f), static_cast<int>(y), 14, kSoft);
-        const char* const v = TextFormat("%.0f %s", after, unit);
-        DrawText(v, static_cast<int>(x + 14.0f), static_cast<int>(y + 18.0f), 24, RAYWHITE);
+        DrawRectangleRec(Rectangle{x, y, 4.0f, 44.0f}, c);
+        DrawText(name, static_cast<int>(x + 14.0f), static_cast<int>(y), 13, kSoft);
+        const std::string v = TextFormat("%.0f %s", after, unit);
+        look::DisplayText(v, x + 14.0f, y + 17.0f, 26, RAYWHITE, true);
         const float d = after - before;
-        if (std::abs(d) >= 0.5f) DrawText(TextFormat("%+.0f", d), static_cast<int>(x + 24.0f) + MeasureText(TextFormat("%.0f %s", after, unit), 24), static_cast<int>(y + 23.0f), 18, d > 0.0f ? kUp : kDown);
+        if (std::abs(d) >= 0.5f) {
+            look::DisplayText(TextFormat("%+.0f", d), x + 22.0f + look::DisplayTextWidth(v, 26), y + 21.0f, 19, d > 0.0f ? look::kVolt : look::kCrimson, false);
+        }
     };
-    legend(r.y + 18.0f, "POTÊNCIA", sa.peak_hp, sb.peak_hp, "CV", Color{255, 196, 52, 255});
-    legend(r.y + 78.0f, "BINÁRIO", sa.peak_torque_nm, sb.peak_torque_nm, "Nm", Color{255, 92, 82, 255});
+    legend(r.y + 18.0f, "POTÊNCIA", sa.peak_hp, sb.peak_hp, "CV", look::kVolt);
+    legend(r.y + 78.0f, "BINÁRIO", sa.peak_torque_nm, sb.peak_torque_nm, "NM", look::kCrimson);
 }
 
-// Frosted dark-glass tile for one thing of the shop, with optional tier accent strip (0=steel, 1=ice, 2=violet, 3+=gold)
+// Concept B sharp pitch-asphalt shop tile with high-contrast Acid Volt / tier bar
 void DrawShopTile(Rectangle r, bool selected, bool fitted, int tier = -1) {
-    const Color accent = tier >= 0 ? PartTierColor(tier) : (fitted ? Color{78, 226, 146, 255} : Color{84, 108, 152, 255});
-    const Color top = selected ? look::Mix(Color{30, 38, 56, 236}, accent, 0.28f)
-                               : (fitted ? Color{22, 54, 44, 228} : look::Mix(Color{18, 24, 36, 226}, accent, tier > 0 ? 0.14f : 0.04f));
-    const Color bottom = selected ? Color{18, 24, 36, 240} : (fitted ? Color{13, 30, 26, 232} : Color{11, 15, 23, 232});
-    DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y), static_cast<int>(r.width), static_cast<int>(r.height), top, bottom);
+    const Color accent = tier >= 0 ? PartTierColor(tier) : (fitted ? look::kVolt : Color{160, 166, 180, 255});
+    const Color fill = selected ? Color{22, 24, 30, 246} : (fitted ? Color{15, 22, 16, 238} : Color{10, 11, 15, 236});
+    DrawRectangleRec(r, fill);
     if (tier >= 0) {
         DrawRectangleRec(Rectangle{r.x, r.y, r.width, 3.0f}, accent);
     } else if (fitted) {
-        DrawRectangleRec(Rectangle{r.x, r.y, r.width, 2.5f}, Color{78, 226, 146, 220});
+        DrawRectangleRec(Rectangle{r.x, r.y, r.width, 3.0f}, look::kVolt);
     }
-    if (selected) look::Shine(r, accent, 0.22f);
+    if (selected) look::Shine(r, look::kVolt, 0.20f);
 }
 
 void DrawShopFrame(Rectangle r, bool selected, int tier = -1) {
     if (!selected) {
-        const Color rim = tier > 0 ? look::Faint(PartTierColor(tier), 0.45f) : Color{255, 255, 255, 32};
-        DrawRectangleLinesEx(r, 1.2f, rim);
+        const Color rim = tier > 0 ? look::Faint(PartTierColor(tier), 0.55f) : Color{255, 255, 255, 65};
+        DrawRectangleLinesEx(r, 1.15f, rim);
         return;
     }
-    const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(GetTime()) * 4.6f);
-    const Color col = tier >= 1 ? PartTierColor(tier) : tile::kAmber;
-    look::Glow(r, col, 0.5f + 0.65f * pulse, 4.0f);
-    DrawRectangleLinesEx(Rectangle{r.x - 2.0f, r.y - 2.0f, r.width + 4.0f, r.height + 4.0f}, 2.0f, col);
-    look::CornerBrackets(Rectangle{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f}, look::Mix(col, RAYWHITE, 0.25f), 11.0f, 2.4f);
+    const Color col = tier >= 1 ? PartTierColor(tier) : look::kVolt;
+    DrawRectangleLinesEx(Rectangle{r.x - 1.5f, r.y - 1.5f, r.width + 3.0f, r.height + 3.0f}, 2.2f, col);
+    look::CornerBrackets(Rectangle{r.x - 3.5f, r.y - 3.5f, r.width + 7.0f, r.height + 7.0f}, RAYWHITE, 10.0f, 2.0f);
 }
 
 void DrawChip(const std::string& text, float right, float y, Color back, Color ink) {

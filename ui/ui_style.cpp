@@ -10,24 +10,26 @@ namespace drag::look {
 
 namespace {
 
-unsigned char Byte(float v) { return static_cast<unsigned char>(std::clamp(v, 0.0f, 255.0f)); }
+Font g_display_font{};
 
-float Roundness(const Rectangle& r, float corner) { return std::clamp(2.0f * corner / std::max(1.0f, std::min(r.width, r.height)), 0.0f, 1.0f); }
+float DisplayEffectiveSize(int size) {
+    return (size <= 18) ? (static_cast<float>(size) * 1.24f + 2.0f) : (static_cast<float>(size) * 1.16f + 2.0f);
+}
+
+unsigned char Byte(float v) { return static_cast<unsigned char>(std::clamp(v, 0.0f, 255.0f)); }
 
 void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col) {
     DrawTriangle(a, b, c, col);
     DrawTriangle(a, c, d, col);
 }
 
-// What a key is called and how it looks on the controller
 struct Key {
     const char* name;
     Color ink;
 };
-constexpr std::array<Key, 18> kKeys{{{"A", {104, 226, 120, 255}}, {"B", {255, 104, 92, 255}}, {"X", {96, 176, 255, 255}}, {"Y", {255, 214, 84, 255}}, {"+", RAYWHITE}, {"-", RAYWHITE}, {"L", RAYWHITE}, {"R", RAYWHITE},
+constexpr std::array<Key, 18> kKeys{{{"A", {212, 255, 0, 255}}, {"B", {255, 31, 110, 255}}, {"X", {0, 229, 255, 255}}, {"Y", {255, 214, 60, 255}}, {"+", RAYWHITE}, {"-", RAYWHITE}, {"L", RAYWHITE}, {"R", RAYWHITE},
                                      {"ZL", RAYWHITE}, {"ZR", RAYWHITE}, {"LT", RAYWHITE}, {"RT", RAYWHITE}, {"SL", RAYWHITE}, {"SR", RAYWHITE}, {"L3", RAYWHITE}, {"R3", RAYWHITE}, {"ESC", RAYWHITE}, {"ENTER", RAYWHITE}}};
 
-// The key that starts at `at`, and where it ends
 const Key* KeyAt(const std::string& text, size_t at, size_t& end) {
     if (text[at] != '[') return nullptr;
     const size_t close = text.find(']', at);
@@ -41,15 +43,13 @@ const Key* KeyAt(const std::string& text, size_t at, size_t& end) {
     return nullptr;
 }
 
-// Between a key and the words after it
-float KeyGap(int size) { return static_cast<float>(size) * 0.26f; }
+float KeyGap(int size) { return static_cast<float>(size) * 0.28f; }
 
 float KeyWidth(const Key& k, int size) {
-    const float round = static_cast<float>(size) * 1.24f;
-    return std::strlen(k.name) == 1 ? round : std::max(round, static_cast<float>(MeasureText(k.name, size * 3 / 4)) + static_cast<float>(size) * 0.7f);
+    const float base = static_cast<float>(size) * 1.24f;
+    return std::strlen(k.name) == 1 ? base : std::max(base, static_cast<float>(MeasureText(k.name, size * 3 / 4)) + static_cast<float>(size) * 0.72f);
 }
 
-// Calls `word` and `key` for each piece of the text
 template <typename Word, typename KeyCap>
 void Pieces(const std::string& text, Word word, KeyCap key) {
     size_t from = 0;
@@ -76,49 +76,175 @@ Color Faint(Color c, float alpha) { return Color{c.r, c.g, c.b, Byte(static_cast
 
 Color Readable(Color c) {
     const float light = (0.30f * static_cast<float>(c.r) + 0.59f * static_cast<float>(c.g) + 0.11f * static_cast<float>(c.b)) / 255.0f;
-    return light >= 0.62f ? c : Mix(c, Color{255, 255, 255, c.a}, std::clamp((0.66f - light) / (1.0f - light), 0.0f, 1.0f));
+    return light >= 0.62f ? c : Mix(c, Color{255, 255, 255, c.a}, std::clamp((0.68f - light) / (1.0f - light), 0.0f, 1.0f));
 }
 
-void Box(Rectangle r, Color fill, Color edge, float edge_width, float corner) {
-    const float k = Roundness(r, corner);
-    if (fill.a > 0) {
-        DrawRectangleRounded(r, k, 5, fill);
-        if (r.height >= 26.0f && r.width >= 36.0f && fill.a >= 140) {
-            const float pad = std::min(corner * 0.65f, r.width * 0.15f);
-            const float top_h = std::min(r.height * 0.44f, 42.0f);
-            DrawRectangleGradientV(static_cast<int>(r.x + 2.0f), static_cast<int>(r.y + 1.0f),
-                                   std::max(1, static_cast<int>(r.width - 4.0f)), std::max(1, static_cast<int>(top_h)),
-                                   Color{255, 255, 255, 16}, Color{255, 255, 255, 0});
-            DrawLineEx(Vector2{r.x + pad, r.y + 1.2f}, Vector2{r.x + r.width - pad, r.y + 1.2f}, 1.0f, Color{255, 255, 255, 28});
+void SetDisplayFont(Font font) { g_display_font = font; }
+
+float DisplayTextWidth(const std::string& text, int size) {
+    if (HasKeys(text) || g_display_font.texture.id == 0) return TextWidth(text, size);
+    const float eff = DisplayEffectiveSize(size);
+    return MeasureTextEx(g_display_font, text.c_str(), eff, 0.8f).x;
+}
+
+void DisplayText(const std::string& text, float x, float y, int size, Color c, bool shadow) {
+    if (HasKeys(text) || g_display_font.texture.id == 0) {
+        if (shadow && c.a > 40) Text(text, x + 1.5f, y + 1.5f, size, Color{0, 0, 0, Byte(static_cast<float>(c.a) * 0.58f)});
+        Text(text, x, y, size, c);
+        return;
+    }
+    const float eff = DisplayEffectiveSize(size);
+    const float dy = -(eff - static_cast<float>(size)) * 0.44f;
+    if (shadow && c.a > 40) {
+        DrawTextEx(g_display_font, text.c_str(), Vector2{x + 1.5f, y + dy + 1.8f}, eff, 0.8f, Color{0, 0, 0, Byte(static_cast<float>(c.a) * 0.65f)});
+    }
+    DrawTextEx(g_display_font, text.c_str(), Vector2{x, y + dy}, eff, 0.8f, c);
+}
+
+void DisplayFit(const std::string& text, float x, float y, int size, float max_w, Color c, int min_size, bool shadow) {
+    int fs = size;
+    while (fs > min_size && DisplayTextWidth(text, fs) > max_w) --fs;
+    std::string t = text;
+    if (!HasKeys(t)) {
+        while (t.size() > 4 && DisplayTextWidth(t, fs) > max_w) {
+            size_t cut = t.size() - 1;
+            while (cut > 0 && (static_cast<unsigned char>(t[cut]) & 0xC0u) == 0x80u) --cut;
+            t = t.substr(0, cut);
+            const std::string probe = t + "...";
+            if (DisplayTextWidth(probe, fs) <= max_w) {
+                t = probe;
+                break;
+            }
         }
     }
-    if (edge.a > 0 && edge_width > 0.0f) DrawRectangleRoundedLinesEx(r, k, 5, edge_width, edge);
+    DisplayText(t, x, y + static_cast<float>(size - fs) * 0.5f, fs, c, shadow);
 }
 
-void Glow(Rectangle r, Color c, float strength, float corner) {
-    for (int i = 1; i <= 4; ++i) {
-        const float g = static_cast<float>(i) * 1.85f;
-        const Rectangle out{r.x - g, r.y - g, r.width + g * 2.0f, r.height + g * 2.0f};
-        DrawRectangleRoundedLinesEx(out, Roundness(out, corner + g), 5, 2.2f, Faint(c, strength * (0.28f - 0.06f * static_cast<float>(i))));
+void DisplayCentered(const std::string& text, float cx, float y, int size, float max_w, Color c, bool shadow) {
+    int fs = size;
+    while (fs > 11 && DisplayTextWidth(text, fs) > max_w) --fs;
+    DisplayText(text, cx - DisplayTextWidth(text, fs) * 0.5f, y + static_cast<float>(size - fs) * 0.5f, fs, c, shadow);
+}
+
+void Shadow(Rectangle r, float /*corner*/, float strength) {
+    if (strength <= 0.01f || r.width < 8.0f || r.height < 8.0f) return;
+    // Crisp dark architectural offset shadow (Concept B brutalist depth)
+    DrawRectangleRec(Rectangle{r.x + 4.0f, r.y + 5.0f, r.width, r.height}, Color{0, 0, 0, Byte(96.0f * strength)});
+    DrawRectangleRec(Rectangle{r.x + 8.0f, r.y + 9.0f, r.width, r.height}, Color{0, 0, 0, Byte(46.0f * strength)});
+}
+
+void Box(Rectangle r, Color fill, Color edge, float edge_width, float /*corner*/) {
+    // Pure Kinetic Street sharp-cornered matte asphalt surface (zero rounded bubbly chrome)
+    if (fill.a > 0) {
+        if (r.height >= 40.0f && r.width >= 72.0f && fill.a >= 195) {
+            DrawRectangleRec(Rectangle{r.x + 3.0f, r.y + 4.0f, r.width, r.height}, Color{0, 0, 0, 88});
+        }
+        DrawRectangleRec(r, fill);
+        if (r.height >= 24.0f && r.width >= 36.0f && fill.a >= 150) {
+            // Subtle matte concrete vertical depth & crisp stark top hairline
+            DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y),
+                                   std::max(1, static_cast<int>(r.width)), std::max(1, static_cast<int>(std::min(r.height * 0.35f, 28.0f))),
+                                   Color{255, 255, 255, 9}, Color{255, 255, 255, 0});
+            DrawRectangleRec(Rectangle{r.x, r.y, std::min(22.0f, r.width * 0.25f), 2.0f}, Color{255, 255, 255, 92});
+        }
+    }
+    if (edge.a > 0 && edge_width > 0.0f) {
+        DrawRectangleLinesEx(r, edge_width, edge);
+    }
+}
+
+void ChamferBox(Rectangle r, float cut, Color fill, Color edge, float edge_width) {
+    const float c = std::min({cut, r.width * 0.28f, r.height * 0.45f});
+    const Vector2 p0{r.x, r.y};
+    const Vector2 p1{r.x + r.width - c, r.y};
+    const Vector2 p2{r.x + r.width, r.y + c};
+    const Vector2 p3{r.x + r.width, r.y + r.height};
+    const Vector2 p4{r.x + c, r.y + r.height};
+    const Vector2 p5{r.x, r.y + r.height - c};
+    if (fill.a > 0) {
+        const Vector2 mid{r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+        DrawTriangle(mid, p1, p0, fill);
+        DrawTriangle(mid, p2, p1, fill);
+        DrawTriangle(mid, p3, p2, fill);
+        DrawTriangle(mid, p4, p3, fill);
+        DrawTriangle(mid, p5, p4, fill);
+        DrawTriangle(mid, p0, p5, fill);
+    }
+    if (edge.a > 0 && edge_width > 0.0f) {
+        const Vector2 ring[7] = {p0, p1, p2, p3, p4, p5, p0};
+        for (int i = 0; i < 6; ++i) DrawLineEx(ring[i], ring[i + 1], edge_width, edge);
+    }
+}
+
+void SkewBlade(Rectangle r, float slant, Color fill, Color edge, float edge_width, Color offset_shadow) {
+    auto poly = [&](float ox, float oy, Color col, bool outline) {
+        const Vector2 tl{r.x + slant + ox, r.y + oy};
+        const Vector2 tr{r.x + r.width + ox, r.y + oy};
+        const Vector2 br{r.x + r.width - slant + ox, r.y + r.height + oy};
+        const Vector2 bl{r.x + ox, r.y + r.height + oy};
+        if (!outline) {
+            DrawTriangle(tl, bl, br, col);
+            DrawTriangle(tl, br, tr, col);
+        } else {
+            DrawLineEx(tl, tr, edge_width, col);
+            DrawLineEx(tr, br, edge_width, col);
+            DrawLineEx(br, bl, edge_width, col);
+            DrawLineEx(bl, tl, edge_width, col);
+        }
+    };
+    if (offset_shadow.a > 0) poly(5.0f, 6.0f, offset_shadow, false);
+    if (fill.a > 0) poly(0.0f, 0.0f, fill, false);
+    if (edge.a > 0 && edge_width > 0.0f) poly(0.0f, 0.0f, edge, true);
+}
+
+void SlashTicks(float x, float y, float height, int count, Color c) {
+    const float lean = height * 0.42f;
+    const float step = std::max(4.5f, height * 0.55f);
+    for (int i = 0; i < count; ++i) {
+        const float px = x + static_cast<float>(i) * step;
+        DrawLineEx(Vector2{px + lean, y}, Vector2{px, y + height}, 1.5f, c);
+    }
+}
+
+void CarbonSheen(Rectangle r, float alpha) {
+    const unsigned char a = Byte(alpha * 255.0f);
+    if (a == 0 || r.width < 20.0f || r.height < 14.0f) return;
+    const float step = 14.0f;
+    const float lean = r.height * 0.45f;
+    const Color col{255, 255, 255, a};
+    for (float x = r.x - lean; x < r.x + r.width; x += step) {
+        const float x0 = std::clamp(x + lean, r.x + 1.0f, r.x + r.width - 1.0f);
+        const float x1 = std::clamp(x, r.x + 1.0f, r.x + r.width - 1.0f);
+        if (x0 - x1 < 2.0f) continue;
+        const float t0 = (x0 - x) / std::max(1.0f, lean);
+        const float t1 = (x1 - x) / std::max(1.0f, lean);
+        DrawLineEx(Vector2{x0, r.y + (1.0f - t0) * r.height}, Vector2{x1, r.y + (1.0f - t1) * r.height}, 1.0f, col);
+    }
+}
+
+void Glow(Rectangle r, Color c, float strength, float /*corner*/) {
+    // Tight sharp kinetic halo (no muddy round blur)
+    for (int i = 1; i <= 2; ++i) {
+        const float g = static_cast<float>(i) * 2.0f;
+        DrawRectangleLinesEx(Rectangle{r.x - g, r.y - g, r.width + g * 2.0f, r.height + g * 2.0f},
+                             1.6f, Faint(c, strength * (0.34f - 0.12f * static_cast<float>(i))));
     }
 }
 
 void Shine(Rectangle r, Color c, float alpha) {
-    const float h = r.height * 0.68f;
-    DrawRectangleGradientV(static_cast<int>(r.x + 2.0f), static_cast<int>(r.y + r.height - h - 1.0f), static_cast<int>(r.width - 4.0f), static_cast<int>(h), Faint(c, 0.0f), Faint(c, alpha));
+    const float h = r.height * 0.42f;
+    DrawRectangleGradientV(static_cast<int>(r.x + 1.0f), static_cast<int>(r.y + r.height - h - 1.0f),
+                           std::max(1, static_cast<int>(r.width - 2.0f)), std::max(1, static_cast<int>(h)),
+                           Faint(c, 0.0f), Faint(c, alpha * 0.65f));
 }
 
 void CornerBrackets(Rectangle r, Color c, float len, float thick) {
-    const float L = std::min({len, r.width * 0.28f, r.height * 0.28f});
+    const float L = std::min({len, r.width * 0.22f, r.height * 0.28f});
     if (L < 3.0f) return;
     const float x0 = r.x, y0 = r.y, x1 = r.x + r.width, y1 = r.y + r.height;
-    const Color soft = Faint(c, 0.34f);
     auto bracket = [&](Vector2 corner, Vector2 dx, Vector2 dy) {
-        DrawLineEx(Vector2{corner.x + dx.x, corner.y + dx.y}, corner, thick + 2.6f, soft);
-        DrawLineEx(corner, Vector2{corner.x + dy.x, corner.y + dy.y}, thick + 2.6f, soft);
         DrawLineEx(Vector2{corner.x + dx.x, corner.y + dx.y}, corner, thick, c);
         DrawLineEx(corner, Vector2{corner.x + dy.x, corner.y + dy.y}, thick, c);
-        DrawCircleV(corner, thick * 0.55f, c);
     };
     bracket({x0, y0}, {L, 0.0f}, {0.0f, L});
     bracket({x1, y0}, {-L, 0.0f}, {0.0f, L});
@@ -127,10 +253,10 @@ void CornerBrackets(Rectangle r, Color c, float len, float thick) {
 }
 
 void Chevrons(float x, float y, float height, int count, Color c, bool ahead) {
-    const float thick = height * 0.20f, step = height * 0.32f, reach = height * 0.36f;
+    const float thick = height * 0.22f, step = height * 0.34f, reach = height * 0.36f;
     const float dir = ahead ? 1.0f : -1.0f;
     for (int i = 0; i < count; ++i) {
-        const Color ink = Faint(c, count == 1 ? 1.0f : 0.22f + 0.78f * static_cast<float>(i) / static_cast<float>(count - 1));
+        const Color ink = Faint(c, count == 1 ? 1.0f : 0.35f + 0.65f * static_cast<float>(i) / static_cast<float>(count - 1));
         const float a = x + dir * step * static_cast<float>(i);
         const Vector2 top{a, y}, top_end{a + dir * thick, y}, tip{a + dir * reach, y + height * 0.5f}, tip_end{a + dir * (reach + thick), y + height * 0.5f}, foot{a, y + height}, foot_end{a + dir * thick, y + height};
         if (ahead) {
@@ -144,17 +270,14 @@ void Chevrons(float x, float y, float height, int count, Color c, bool ahead) {
 }
 
 void ArrowTab(Rectangle r, Color fill, Color edge, float edge_width) {
-    const float p = r.height * 0.36f;
-    const Vector2 a{r.x, r.y}, b{r.x + p, r.y + r.height * 0.5f}, c{r.x, r.y + r.height}, d{r.x + r.width - p, r.y + r.height}, e{r.x + r.width, r.y + r.height * 0.5f}, f{r.x + r.width - p, r.y};
-    Quad(a, b, e, f, fill);
-    Quad(b, c, d, e, fill);
-    const Vector2 round[7] = {a, b, c, d, e, f, a};
-    for (int i = 0; i < 6; ++i) DrawLineEx(round[i], round[i + 1], edge_width, edge);
+    // Rebuilt as Concept B skewed parallelogram blade
+    const float slant = std::min(12.0f, r.height * 0.30f);
+    SkewBlade(r, slant, fill, edge, edge_width);
 }
 
 void Stripes(Rectangle r, Color c) {
-    const float w = r.height * 0.42f, lean = r.height;
-    for (float x = r.x + 2.0f; x + w + lean < r.x + r.width; x += w * 2.3f) {
+    const float w = r.height * 0.38f, lean = r.height * 0.72f;
+    for (float x = r.x + 2.0f; x + w + lean < r.x + r.width; x += w * 2.2f) {
         Quad(Vector2{x + lean, r.y + 1.0f}, Vector2{x, r.y + r.height - 1.0f}, Vector2{x + w, r.y + r.height - 1.0f}, Vector2{x + w + lean, r.y + 1.0f}, c);
     }
 }
@@ -169,7 +292,6 @@ void DrawSign(Sign s, Vector2 c, float size, Color ink) {
         DrawCircleV(at(x1, y1), line * 0.5f, ink);
     };
     const auto cloud = [&](float y) {
-        // Outline made of the arcs that show
         DrawRing(at(-0.42f, y + 0.12f), u * 0.36f - line * 0.5f, u * 0.36f + line * 0.5f, 90.0f, 258.0f, 14, ink);
         DrawRing(at(-0.02f, y - 0.14f), u * 0.46f - line * 0.5f, u * 0.46f + line * 0.5f, 190.0f, 334.0f, 16, ink);
         DrawRing(at(0.48f, y + 0.14f), u * 0.34f - line * 0.5f, u * 0.34f + line * 0.5f, 256.0f, 450.0f, 14, ink);
@@ -185,9 +307,8 @@ void DrawSign(Sign s, Vector2 c, float size, Color ink) {
                 stroke(0.0f, -0.24f, 0.0f, 0.24f);
                 DrawCircleV(at(0.0f, 0.52f), line * 0.7f, ink);
             } else {
-                // A car seen from behind over the marks it leaves
-                DrawRectangleRounded(Rectangle{c.x - u * 0.30f, c.y - u * 0.06f, u * 0.60f, u * 0.30f}, 0.4f, 4, ink);
-                DrawRectangleRounded(Rectangle{c.x - u * 0.19f, c.y - u * 0.24f, u * 0.38f, u * 0.24f}, 0.5f, 4, ink);
+                DrawRectangleRec(Rectangle{c.x - u * 0.30f, c.y - u * 0.06f, u * 0.60f, u * 0.30f}, ink);
+                DrawRectangleRec(Rectangle{c.x - u * 0.19f, c.y - u * 0.24f, u * 0.38f, u * 0.24f}, ink);
                 stroke(-0.24f, 0.36f, -0.12f, 0.46f);
                 stroke(-0.12f, 0.46f, -0.26f, 0.60f);
                 stroke(0.24f, 0.36f, 0.36f, 0.46f);
@@ -195,12 +316,12 @@ void DrawSign(Sign s, Vector2 c, float size, Color ink) {
             }
             break;
         case Sign::LOCK:
-            DrawRectangleRounded(Rectangle{c.x - u * 0.62f, c.y - u * 0.08f, u * 1.24f, u * 0.92f}, 0.25f, 5, ink);
+            DrawRectangleRec(Rectangle{c.x - u * 0.62f, c.y - u * 0.08f, u * 1.24f, u * 0.92f}, ink);
             DrawRing(at(0.0f, -0.18f), u * 0.36f - line * 0.8f, u * 0.36f + line * 0.4f, 180.0f, 360.0f, 18, ink);
             DrawRectangleRec(Rectangle{c.x - u * 0.36f - line * 0.4f, c.y - u * 0.18f, line * 1.2f, u * 0.14f}, ink);
             DrawRectangleRec(Rectangle{c.x + u * 0.36f - line * 0.8f, c.y - u * 0.18f, line * 1.2f, u * 0.14f}, ink);
-            DrawCircleV(at(0.0f, 0.30f), u * 0.13f, Color{20, 14, 18, 255});
-            DrawRectangleRec(Rectangle{c.x - u * 0.05f, c.y + u * 0.32f, u * 0.10f, u * 0.26f}, Color{20, 14, 18, 255});
+            DrawCircleV(at(0.0f, 0.30f), u * 0.13f, kInk);
+            DrawRectangleRec(Rectangle{c.x - u * 0.05f, c.y + u * 0.32f, u * 0.10f, u * 0.26f}, kInk);
             break;
         case Sign::COINS:
             for (int pile = 0; pile < 2; ++pile) {
@@ -217,7 +338,6 @@ void DrawSign(Sign s, Vector2 c, float size, Color ink) {
             stroke(-0.62f, 0.90f, -0.44f, -0.78f);
             for (int row = 0; row < 4; ++row) {
                 for (int col = 0; col < 5; ++col) {
-                    // It waves: each column a bit higher or lower than the one before
                     const float x0 = -0.40f + 0.25f * static_cast<float>(col), wave0 = 0.10f * std::sin(1.3f * static_cast<float>(col)), wave1 = 0.10f * std::sin(1.3f * static_cast<float>(col + 1));
                     const float y0 = -0.74f + 0.23f * static_cast<float>(row);
                     const Color k = (row + col) % 2 == 0 ? ink : Faint(ink, 0.22f);
@@ -246,7 +366,6 @@ void DrawSign(Sign s, Vector2 c, float size, Color ink) {
             }
             break;
         case Sign::NIGHT:
-            // A thin moon: one round piece without another one, drawn as slices
             for (int i = 0; i < 20; ++i) {
                 const float a0 = PI * (0.32f + 1.36f * static_cast<float>(i) / 20.0f), a1 = PI * (0.32f + 1.36f * static_cast<float>(i + 1) / 20.0f);
                 const float k0 = std::sin((a0 - PI * 0.32f) / 1.36f), k1 = std::sin((a1 - PI * 0.32f) / 1.36f);
@@ -296,22 +415,26 @@ void Text(const std::string& text, float x, float y, int size, Color c) {
             const Color ink = Faint(k.ink, static_cast<float>(c.a) / 255.0f);
             const int letter = std::max(9, size * (std::strlen(k.name) == 1 ? 82 : 75) / 100);
             const Rectangle cap{x, mid - h * 0.5f, w, h};
-            Box(cap, Faint(Color{10, 13, 20, 235}, static_cast<float>(c.a) / 255.0f), ink, std::max(1.2f, static_cast<float>(size) * 0.085f), h * 0.5f);
+            DrawRectangleRec(cap, Faint(kInk, static_cast<float>(c.a) / 255.0f));
+            DrawRectangleLinesEx(cap, std::max(1.2f, static_cast<float>(size) * 0.085f), ink);
             DrawText(k.name, static_cast<int>(x + (w - static_cast<float>(MeasureText(k.name, letter))) * 0.5f + 0.5f), static_cast<int>(mid - static_cast<float>(letter) * 0.5f), letter, ink);
             x += w + KeyGap(size);
         });
 }
 
 void TouchPad(Rectangle r, const char* name, Color c, bool held) {
-    if (held) Glow(r, c, 0.9f, 12.0f);
-    Box(r, held ? Color{static_cast<unsigned char>(c.r * 0.72f), static_cast<unsigned char>(c.g * 0.72f), static_cast<unsigned char>(c.b * 0.72f), 214} : Color{13, 18, 28, 158}, held ? Mix(c, RAYWHITE, 0.55f) : Faint(c, 0.86f), held ? 2.6f : 1.8f, 12.0f);
-    Shine(Rectangle{r.x + 3.0f, r.y + 3.0f, r.width - 6.0f, r.height - 6.0f}, held ? RAYWHITE : c, held ? 0.20f : 0.26f);
-    const int size = r.height < 45.0f ? 14 : 16;
-    DrawTextCentered(name, r.x + r.width * 0.5f, r.y + (r.height - static_cast<float>(size)) * 0.5f, size, r.width - 8.0f, RAYWHITE);
+    // Sharp brutalist racing pedal: solid inverted on hold, pitch-black with stark luminous border on idle
+    const Color fill = held ? c : Color{9, 10, 13, 182};
+    const Color edge = held ? RAYWHITE : Faint(c, 0.90f);
+    DrawRectangleRec(r, fill);
+    DrawRectangleLinesEx(r, held ? 2.4f : 1.6f, edge);
+    DrawRectangleRec(Rectangle{r.x, r.y + r.height - 4.0f, r.width, 4.0f}, held ? kInk : c);
+    const int size = r.height < 45.0f ? 16 : 19;
+    DisplayCentered(name, r.x + r.width * 0.5f, r.y + (r.height - static_cast<float>(size)) * 0.5f, size, r.width - 10.0f, held ? kInk : RAYWHITE, !held);
 }
 
 void SlideHints(Rectangle r, bool shifting, bool nitro) {
-    const Color gear = shifting ? RAYWHITE : Color{150, 240, 176, 200}, gas = nitro ? RAYWHITE : Color{120, 220, 255, 200};
+    const Color gear = shifting ? kInk : kVolt, gas = nitro ? kInk : kIce;
     const float x = r.x + 7.0f, mid_y = r.y + r.height * 0.5f, y = r.y + 7.0f, mid_x = r.x + r.width * 0.5f;
     DrawTriangle(Vector2{x, mid_y}, Vector2{x + 9.0f, mid_y + 9.0f}, Vector2{x + 9.0f, mid_y - 9.0f}, gear);
     DrawTriangle(Vector2{mid_x, y}, Vector2{mid_x - 9.0f, y + 9.0f}, Vector2{mid_x + 9.0f, y + 9.0f}, gas);

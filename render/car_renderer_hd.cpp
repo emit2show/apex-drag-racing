@@ -53,8 +53,9 @@ const char* kFsHead100 =
     "#define TEX texture2D\n"
     "#define OUT gl_FragColor\n";
 
-// Bodywork: the artwork carries its own light (tone 1.0 = flat panel); the paint takes that tone and its highlights.
-// The colour is worked out in one place, because the vinyls that rub out others have to bring back exactly the same.
+// AAA Automotive Clearcoat PBR-inspired paint shader (GLES2 + GL330 compatible):
+// Combines artwork surface tone with studio horizon reflection bands, dual-lobe clearcoat specular,
+// two-scale metallic flake, iridescent pearl shift, velvety satin-matte response & lower-sill ground AO.
 const char* kPaintColour =
     "uniform vec4 uColor; uniform vec4 uPearl; uniform vec4 uNeon;\n"
     "uniform float uFinish; uniform float uSweep;\n"
@@ -62,20 +63,48 @@ const char* kPaintColour =
     "vec3 paintAt(vec2 uv, float tone, float ambient){\n"
     "  float v=uv.y;\n"
     "  float t=tone*1.8214;\n"
-    "  vec3 c=uColor.rgb;\n"
-    "  if(uFinish>1.5 && uFinish<2.5){ c=mix(c,uPearl.rgb,clamp((t-0.80)*1.1,0.0,0.60)); }\n"
-    "  float luma=dot(c,vec3(0.30,0.59,0.11));\n"
     "  float matte=step(2.5,uFinish);\n"
-    "  c*=mix(min(t,1.25),0.25+0.72*min(t,1.15),matte);\n"
-    "  c+=vec3(0.090,0.096,0.110)*min(t,1.4)*(1.0-luma);\n"
-    "  c+=vec3(0.95,0.98,1.0)*smoothstep(1.08,1.60,t)*mix(0.60,0.10,matte);\n"
-    "  if(uFinish>0.5 && uFinish<2.5){ float n=hash(floor(uv*vec2(1100.0,360.0))); c+=c*(n-0.5)*0.07; }\n"
-    "  if(uFinish<2.5){\n"
-    "    float d=(uv.x-uSweep+0.35*(v-0.5))*5.0;\n"
-    "    c+=vec3(1.0,0.97,0.90)*exp(-d*d)*0.36*smoothstep(0.75,0.25,v)*step(-0.5,uSweep)*min(t,1.0);\n"
+    "  float gloss=1.0-matte;\n"
+    "  vec3 c=uColor.rgb;\n"
+    "  // Iridescent Pearl two-tone shift along shoulders and curved highlights\n"
+    "  if(uFinish>1.5 && uFinish<2.5){\n"
+    "    float shift=clamp((t-0.72)*1.05 + (0.45-v)*0.55, 0.0, 0.72);\n"
+    "    c=mix(c,uPearl.rgb,shift);\n"
     "  }\n"
-    "  c*=ambient;\n"
-    "  return c+uNeon.rgb*uNeon.a*smoothstep(0.58,0.90,v)*0.45*min(t,1.0);\n"
+    "  float luma=dot(c,vec3(0.30,0.59,0.11));\n"
+    "  // Base shading with deep glossy contrast (or smooth velvety satin-matte curve)\n"
+    "  float shade=mix(pow(max(0.0001,min(t,1.32)),1.12), 0.24+0.74*min(t,1.18), matte);\n"
+    "  c*=shade;\n"
+    "  // Studio environment reflection curve: bright overhead softbox -> crisp dark beltline horizon -> subtle ground bounce\n"
+    "  float sb=(v-0.31)*6.4; float skyBand=exp(-sb*sb)*smoothstep(0.45,1.15,t);\n"
+    "  float hd=(v-0.55)*10.5; float horizonDip=exp(-hd*hd)*gloss;\n"
+    "  float groundBounce=smoothstep(0.62,0.88,v)*smoothstep(0.25,0.95,t);\n"
+    "  c*=1.0-horizonDip*0.16*(0.35+0.65*luma);\n"
+    "  c+=vec3(0.09,0.10,0.13)*skyBand*gloss*(1.05-0.45*luma);\n"
+    "  c+=vec3(0.055,0.062,0.075)*groundBounce*gloss;\n"
+    "  // Dark-paint rim lift so black/dark cars still reveal crisp bodywork contours\n"
+    "  c+=vec3(0.075,0.085,0.105)*min(t,1.35)*(1.0-luma);\n"
+    "  // Dual-lobe automotive clearcoat specular: broad metallic sheen + controlled lacquer highlight\n"
+    "  c+=mix(c,vec3(1.0),0.32)*smoothstep(0.88,1.42,t)*mix(0.16,0.08,matte);\n"
+    "  c+=vec3(0.96,0.98,1.0)*smoothstep(1.26,1.68,t)*mix(0.42,0.07,matte);\n"
+    "  // Two-scale metallic micro-flake catching specular highlights\n"
+    "  if(uFinish>0.5 && uFinish<2.5){\n"
+    "    float n1=hash(floor(uv*vec2(1280.0,420.0)));\n"
+    "    float n2=hash(floor(uv*vec2(640.0,210.0))+vec2(17.3,9.1));\n"
+    "    float flake=(n1-0.5)*0.075 + smoothstep(0.88,1.0,n1*n2)*0.22*smoothstep(0.65,1.25,t);\n"
+    "    c+=mix(c,vec3(1.0),0.35)*flake;\n"
+    "  }\n"
+    "  // Synchronized dual studio softbox light sweep across clearcoat\n"
+    "  if(uFinish<2.5){\n"
+    "    float d1=(uv.x-uSweep+0.34*(v-0.5))*5.6;\n"
+    "    float d2=(uv.x-(uSweep-0.14)+0.34*(v-0.5))*9.5;\n"
+    "    float sw=(exp(-d1*d1)*0.40 + exp(-d2*d2)*0.20)*smoothstep(0.78,0.22,v)*step(-0.5,uSweep)*min(t,1.1);\n"
+    "    c+=vec3(0.98,0.98,1.0)*sw;\n"
+    "  }\n"
+    "  // Subtle lower rocker ground contact occlusion\n"
+    "  float bottomAO=mix(0.72,1.0,smoothstep(0.97,0.82,v));\n"
+    "  c*=ambient*bottomAO;\n"
+    "  return c+uNeon.rgb*uNeon.a*smoothstep(0.56,0.92,v)*0.52*min(t,1.0);\n"
     "}\n";
 
 const char* kPaintFs =
@@ -130,34 +159,46 @@ const char* kVinylFs =
     "#endif\n"
     "}\n";
 
-// Everything that takes no paint: rubber, lamps, chrome, badges and dark trim.
+// Trim, chrome, grilles, lamps & emblems: crisp dark contrast on grilles/rubber + metallic specular pop on chrome
 const char* kTrimFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
-    "uniform float uHideWing; uniform float uAmbient;\n"
+    "uniform float uHideWing; uniform float uAmbient; uniform float uSweep;\n"
     "void main(){\n"
     "  vec4 t=TEX(texture0,fragTexCoord); vec4 m=TEX(maskTex,fragTexCoord);\n"
     "  float a=t.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
-    "  OUT=vec4(t.rgb*mix(uAmbient,1.0,0.25),a*fragColor.a);\n"
+    "  if(a<0.004) discard;\n"
+    "  float l=dot(t.rgb,vec3(0.30,0.59,0.11));\n"
+    "  float chrome=smoothstep(0.58,0.92,l);\n"
+    "  vec3 col=mix(t.rgb*0.92, t.rgb*1.12+vec3(0.06,0.07,0.08), chrome);\n"
+    "  float d=(fragTexCoord.x-uSweep+0.34*(fragTexCoord.y-0.5))*6.0;\n"
+    "  col+=vec3(0.95,0.98,1.0)*exp(-d*d)*0.30*chrome*step(-0.5,uSweep);\n"
+    "  OUT=vec4(col*mix(uAmbient,1.0,0.25),a*fragColor.a);\n"
     "}\n";
 
-// uMode 0 = opaque dark cabin behind the glass, 1 = the glass itself (tint, sky gradient, diagonal reflection, rubber seal).
+// Photorealistic automotive glass: smooth curved studio sky reflection, synchronized light sweep & deep ceramic frit seal
 const char* kGlassFs =
     "uniform sampler2D texture0;\n"
-    "uniform float uMode; uniform float uTint; uniform float uAmbient; uniform float uAspect; uniform vec2 uSpan;\n"
+    "uniform float uMode; uniform float uTint; uniform float uAmbient; uniform float uAspect; uniform vec2 uSpan; uniform float uSweep;\n"
     "void main(){\n"
     "  float g=TEX(texture0,fragTexCoord).r;\n"
     "  if(g<0.01) discard;\n"
-    "  if(uMode<0.5){ OUT=vec4(vec3(0.055,0.062,0.078)*uAmbient,g*fragColor.a); return; }\n"
+    "  if(uMode<0.5){ OUT=vec4(vec3(0.042,0.048,0.060)*uAmbient,g*fragColor.a); return; }\n"
     "  float k=clamp((fragTexCoord.y-uSpan.x)/max(0.01,uSpan.y-uSpan.x),0.0,1.0);\n"
-    "  float d=fragTexCoord.x*uAspect+fragTexCoord.y*1.1;\n"
-    "  float s=fract(d*0.62+0.12);\n"
-    "  float streak=smoothstep(0.30,0.33,s)*(1.0-smoothstep(0.52,0.55,s))+0.6*smoothstep(0.60,0.62,s)*(1.0-smoothstep(0.66,0.68,s));\n"
-    "  vec3 base=mix(vec3(0.10,0.14,0.18),vec3(0.012,0.014,0.020),uTint);\n"
-    "  vec3 sky=vec3(0.46,0.58,0.74)*(1.0-k)*(0.62-0.30*uTint);\n"
-    "  vec3 c=base+sky*0.75+vec3(0.55,0.65,0.78)*streak*(0.20-0.09*uTint);\n"
-    "  float a=clamp(mix(0.24,0.94,uTint)+(1.0-k)*0.20+streak*0.12,0.0,1.0);\n"
-    "  float seal=1.0-smoothstep(0.55,0.98,g);\n"
-    "  c=mix(c,vec3(0.02),seal); a=mix(a,0.95,seal);\n"
+    "  float d=fragTexCoord.x*uAspect+fragTexCoord.y*0.95;\n"
+    "  // Soft feathered studio light reflection (no hard cartoon stripes)\n"
+    "  float s=fract(d*0.48+0.15);\n"
+    "  float s1=(s-0.36)*7.5; float soft1=exp(-s1*s1)*0.24;\n"
+    "  float s2=(s-0.58)*15.0; float soft2=exp(-s2*s2)*0.14;\n"
+    "  float swd=(fragTexCoord.x-uSweep+0.34*(fragTexCoord.y-0.5))*5.8;\n"
+    "  float sweepGlint=exp(-swd*swd)*0.34*step(-0.5,uSweep)*(1.0-0.45*k);\n"
+    "  vec3 base=mix(vec3(0.075,0.115,0.135),vec3(0.010,0.012,0.018),uTint);\n"
+    "  vec3 sky=vec3(0.48,0.60,0.74)*pow(max(0.0001,1.0-k),1.45)*(0.66-0.32*uTint);\n"
+    "  vec3 horizon=vec3(0.04,0.05,0.07)*smoothstep(0.45,0.85,k);\n"
+    "  vec3 c=base+sky*0.80-horizon+vec3(0.72,0.82,0.94)*(soft1+soft2)*(1.0-0.42*uTint)+vec3(0.95,0.98,1.0)*sweepGlint;\n"
+    "  float a=clamp(mix(0.28,0.95,uTint)+(1.0-k)*0.22+(soft1+soft2)*0.35+sweepGlint*0.30,0.0,1.0);\n"
+    "  // Ceramic frit black rubber gasket around glass perimeter\n"
+    "  float seal=1.0-smoothstep(0.56,0.98,g);\n"
+    "  c=mix(c,vec3(0.018),seal); a=mix(a,0.96,seal);\n"
     "  OUT=vec4(c*uAmbient,a*g*fragColor.a);\n"
     "}\n";
 
@@ -318,25 +359,28 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         rlScalef(1.0f, -1.0f, 1.0f);
     }
 
-    // ---- Ground shadow and underglow --------------------------------------------------------------------------------
+    // ---- 3-Tier Photorealistic Ground Ambient Occlusion & Underglow ------------------------------------------------
     const bool neon_on = owned.neon_enabled && owned.neon_color.a > 10;
     const Color neon = owned.neon_color.ToRaylib();
     if (!pose.reflection) {
-        const Vector2 sc{x0 + len * 0.5f, gy - ppm * 0.02f};
-        DrawGlow(sc, len * 0.62f, ppm * 0.26f, Color{0, 0, 0, 215});
-        DrawGlow(sc, len * 0.52f, ppm * 0.13f, Color{0, 0, 0, 235});
+        const Vector2 sc{x0 + len * 0.5f, gy - ppm * 0.01f};
+        // Wide soft ambient penumbra + dense dark underbody AO core + sharp sill shadow
+        DrawGlow(sc, len * 0.68f, ppm * 0.34f, Color{0, 0, 0, 175});
+        DrawGlow(sc, len * 0.56f, ppm * 0.16f, Color{0, 0, 0, 238});
+        DrawGlow(Vector2{sc.x, gy + ppm * 0.01f}, len * 0.48f, ppm * 0.075f, Color{0, 0, 0, 255});
         if (neon_on) {
             BeginBlendMode(BLEND_ADDITIVE);
-            DrawGlow(Vector2{sc.x, gy + ppm * 0.05f}, len * 0.66f, ppm * 0.50f, WithAlpha(neon, 0.50f));
-            DrawGlow(Vector2{sc.x, gy + ppm * 0.02f}, len * 0.50f, ppm * 0.16f, WithAlpha(neon, 0.42f));
+            DrawGlow(Vector2{sc.x, gy + ppm * 0.05f}, len * 0.68f, ppm * 0.52f, WithAlpha(neon, 0.52f));
+            DrawGlow(Vector2{sc.x, gy + ppm * 0.02f}, len * 0.52f, ppm * 0.18f, WithAlpha(neon, 0.48f));
             EndBlendMode();
         }
         for (const Vector2& w : {rear_w, front_w}) {
-            DrawGlow(Vector2{w.x, w.y + tire_r}, tire_r * 0.95f, ppm * 0.07f, Color{0, 0, 0, 255});
+            DrawGlow(Vector2{w.x, w.y + tire_r + ppm * 0.005f}, tire_r * 1.05f, ppm * 0.085f, Color{0, 0, 0, 255});
+            DrawEllipse(static_cast<int>(w.x), static_cast<int>(w.y + tire_r + ppm * 0.005f), tire_r * 0.72f, std::max(2.0f, ppm * 0.035f), Color{0, 0, 0, 240});
         }
         // Far-side wheels seen under the car
         for (const Vector2& w : {rear_w, front_w}) {
-            DrawCircleV(Vector2{w.x + ppm * 0.07f, w.y - ppm * 0.02f}, tire_r * 0.95f, Color{9, 10, 13, 255});
+            DrawCircleV(Vector2{w.x + ppm * 0.07f, w.y - ppm * 0.02f}, tire_r * 0.95f, Color{8, 9, 12, 255});
         }
     }
 
@@ -346,8 +390,9 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const bool hide_oem_wing = an.has_oem_wing && sps >= 1 && !kit_art;
     const float tail_x = hatch ? 0.075f : 0.025f;
     auto wing_profile = [&](float cx, float v, float chord_m, float thick_m, float tilt_m, Color col, Color hi) {
-        const int n = 10;
+        const int n = 12;
         std::vector<Vector2> up;
+        std::vector<Vector2> mid;
         std::vector<Vector2> dn;
         for (int i = 0; i <= n; ++i) {
             float t = static_cast<float>(i) / n;  // 0 = trailing edge (rear), 1 = leading edge
@@ -355,10 +400,14 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             float camber = v + tilt_m * mv * (1.0f - t) * (1.0f - t);
             float th = thick_m * mv * std::sqrt(std::max(0.0f, t)) * (1.0f - t * t * 0.55f) + 0.004f * mv;
             up.push_back(P(x, camber + th * 0.5f));
+            mid.push_back(P(x, camber));
             dn.push_back(P(x, camber - th * 0.5f));
         }
-        Ribbon(up, dn, col);
-        for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine, hi);
+        // Dual-tone 3D sculpted airfoil: bright upper camber + dark shadowed underside + crisp top clearcoat rim
+        Ribbon(up, mid, Shade(col, 1.12f));
+        Ribbon(mid, dn, Shade(col, 0.58f));
+        for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine * 1.15f, hi);
+        for (int i = 0; i < n; ++i) DrawLineEx(dn[i], dn[i + 1], fine * 0.8f, Color{8, 9, 12, 180});
     };
 
     if (sps >= 2 && !kit_art) {
@@ -453,9 +502,15 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         for (int i = tips - 1; i >= 0 && exs != 0; --i) {
             Vector2 a = P(0.05f, pipe_v);
             Vector2 b = P((-0.03f + i * 0.035f) * mx, pipe_v + (up_m + i * 0.012f) * mv);
-            DrawLineEx(a, b, dia * ppm, Shade(tip, i == 0 ? 0.85f : 0.6f));
-            DrawLineEx(Vector2{a.x, a.y - dia * ppm * 0.22f}, Vector2{b.x, b.y - dia * ppm * 0.22f}, dia * ppm * 0.18f, Shade(tip, 1.25f));
-            DrawEllipse(static_cast<int>(b.x), static_cast<int>(b.y), dia * ppm * 0.16f, dia * ppm * 0.48f, Color{12, 12, 14, 255});
+            DrawLineEx(a, b, dia * ppm, Shade(tip, i == 0 ? 0.88f : 0.62f));
+            // Specular metallic ridge + burnt-titanium blue-violet heat tip on style 2
+            DrawLineEx(Vector2{a.x, a.y - dia * ppm * 0.24f}, Vector2{b.x, b.y - dia * ppm * 0.24f}, dia * ppm * 0.20f, Shade(tip, 1.32f));
+            if (exs == 2) {
+                Vector2 m{a.x + (b.x - a.x) * 0.62f, a.y + (b.y - a.y) * 0.62f};
+                DrawLineEx(m, b, dia * ppm * 0.92f, Shade(Color{136, 98, 240, 210}, pose.ambient));
+            }
+            DrawEllipse(static_cast<int>(b.x), static_cast<int>(b.y), dia * ppm * 0.20f, dia * ppm * 0.50f, Shade(metal, 1.15f));
+            DrawEllipse(static_cast<int>(b.x), static_cast<int>(b.y), dia * ppm * 0.15f, dia * ppm * 0.42f, Color{10, 10, 13, 255});
         }
         out.exhaust_screen_pos = P(-0.04f * mx, pipe_v + up_m * mv);
     }
@@ -507,6 +562,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     };
     const float tint = std::clamp(owned.window_tint, 0.0f, 1.0f);
     const float hide = hide_oem_wing ? 1.0f : 0.0f;
+    const float sweep_u = pose.light_sweep < 0.0f ? -9.0f : pose.light_sweep * 1.8f - 0.4f;
     auto glass_pass = [&](float mode) {
         const float vh = kit_art ? 1.22f : 1.0f;
         SetF(glass_sh_, "uMode", mode);
@@ -514,6 +570,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         SetF(glass_sh_, "uAmbient", std::max(0.55f, pose.ambient));
         SetF(glass_sh_, "uAspect", spr_w / spr_h);
         SetV2(glass_sh_, "uSpan", Vector2{1.0f - an.glass[3] / vh, 1.0f - an.glass[2] / vh});
+        SetF(glass_sh_, "uSweep", sweep_u);
         BeginShaderMode(glass_sh_);
         layer_quad(mask_tex);
         EndShaderMode();
@@ -544,12 +601,17 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             else if (in == 9) cage = Color{120, 230, 86, 255};
             const float ct = std::max(2.0f, 0.040f * ppm);
             const float hx = sx - 0.26f * mx;
-            DrawLineEx(P(hx, gb - 0.1f), P(hx + 0.05f * mx, gt - 0.005f), ct, cage);
-            DrawLineEx(P(hx + 0.05f * mx, gt - 0.01f), P(hx - 0.85f * mx, gb - 0.02f), ct, cage);
+            auto tube = [&](Vector2 a, Vector2 b) {
+                DrawLineEx(a, b, ct * 1.12f, Shade(cage, 0.48f));
+                DrawLineEx(a, b, ct * 0.86f, cage);
+                DrawLineEx(Vector2{a.x, a.y - ct * 0.18f}, Vector2{b.x, b.y - ct * 0.18f}, std::max(1.0f, ct * 0.25f), Shade(cage, 1.35f));
+            };
+            tube(P(hx, gb - 0.1f), P(hx + 0.05f * mx, gt - 0.005f));
+            tube(P(hx + 0.05f * mx, gt - 0.01f), P(hx - 0.85f * mx, gb - 0.02f));
             if (in >= 5 && in != 7) {
-                DrawLineEx(P(hx, gt - 0.012f), P(g1 - 0.45f * mx, gt - 0.012f), ct, cage);
-                DrawLineEx(P(g1 - 0.45f * mx, gt - 0.012f), P(g1 + 0.06f * mx, gb - 0.02f), ct, cage);
-                DrawLineEx(P(hx, gb + (gt - gb) * 0.18f), P(g1, gb + (gt - gb) * 0.05f), ct, cage);
+                tube(P(hx, gt - 0.012f), P(g1 - 0.45f * mx, gt - 0.012f));
+                tube(P(g1 - 0.45f * mx, gt - 0.012f), P(g1 + 0.06f * mx, gb - 0.02f));
+                tube(P(hx, gb + (gt - gb) * 0.18f), P(g1, gb + (gt - gb) * 0.05f));
             }
         }
         const float sw = std::max(3.0f, 0.17f * ppm);
@@ -645,6 +707,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     SetF(trim_sh_, "uHideWing", hide);
     SetF(trim_sh_, "uAmbient", pose.ambient);
+    SetF(trim_sh_, "uSweep", sweep_u);
     BeginShaderMode(trim_sh_);
     SetShaderValueTexture(trim_sh_, GetShaderLocation(trim_sh_, "maskTex"), mask_tex);
     layer_quad(trim_tex);
@@ -675,28 +738,51 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     if (!kit_art) {
         const int hs = owned.hood_style;
-        if (hs == 1 || hs == 8) hood_ribbon(0.02f, 0.97f, konst(0.004f), konst(-0.050f), dark, 2.6f);
+        // Carbon weave sheen helper for carbon hoods/vents
+        auto carbon_weave = [&](float t0, float t1) {
+            for (int k = 0; k < 10; ++k) {
+                const float f = t0 + (t1 - t0) * (static_cast<float>(k) + 0.3f) / 10.0f;
+                const float x = h0 + (h1 - h0) * f;
+                const float x2 = h0 + (h1 - h0) * std::min(t1, f + 0.045f);
+                DrawLineEx(P(x, an.TopAt(x) - 0.004f * mv), P(x2, an.TopAt(x2) - 0.042f * mv), fine * 0.85f, Color{255, 255, 255, 24});
+            }
+        };
+        if (hs == 1 || hs == 8) {
+            hood_ribbon(0.02f, 0.97f, konst(0.005f), konst(-0.052f), Color{20, 22, 27, 255}, 2.4f);
+            carbon_weave(0.04f, 0.95f);
+        }
         if (hs == 2 || hs == 7 || hs == 8) {
-            for (int k = 0; k < 4; ++k) hood_ribbon(0.30f + k * 0.11f, 0.36f + k * 0.11f, konst(0.004f), konst(-0.034f), Color{9, 10, 12, 255}, 0.0f);
+            for (int k = 0; k < 4; ++k) {
+                hood_ribbon(0.30f + k * 0.11f, 0.36f + k * 0.11f, konst(0.006f), konst(-0.036f), Color{8, 9, 12, 255}, 0.0f);
+                hood_ribbon(0.30f + k * 0.11f, 0.36f + k * 0.11f, konst(0.009f), konst(0.003f), dark_hi, 0.0f);
+            }
         } else if (hs == 3) {
-            hood_ribbon(0.02f, 0.92f, [](float k) { return 0.085f * std::pow(1.0f - k, 0.7f); }, konst(-0.012f), Shade(body, 0.95f), 1.35f);
-            hood_ribbon(0.0f, 0.04f, konst(0.080f), konst(0.0f), Color{9, 10, 12, 255}, 0.0f);
+            hood_ribbon(0.02f, 0.92f, [](float k) { return 0.088f * std::pow(1.0f - k, 0.7f); }, konst(-0.012f), Shade(body, 0.96f), 1.45f);
+            hood_ribbon(0.0f, 0.042f, konst(0.084f), konst(0.0f), Color{8, 9, 12, 255}, 0.0f);
         } else if (hs == 4 || hs == 9) {
-            const float sh = (hs == 9) ? 0.19f : 0.10f;
-            hood_ribbon(0.08f, 0.78f, [sh](float k) { return sh * std::min(1.0f, k * 2.4f) * (0.65f + 0.35f * k); }, konst(-0.012f), Shade(body, 0.95f), 1.35f);
-            hood_ribbon(0.755f, 0.80f, [sh](float k) { return sh * (1.0f - 0.10f * k); }, konst(0.012f), Color{9, 10, 12, 255}, 0.0f);
+            const float sh = (hs == 9) ? 0.195f : 0.105f;
+            hood_ribbon(0.08f, 0.78f, [sh](float k) { return sh * std::min(1.0f, k * 2.4f) * (0.65f + 0.35f * k); }, konst(-0.012f), Shade(body, 0.96f), 1.45f);
+            hood_ribbon(0.755f, 0.805f, [sh](float k) { return sh * (1.0f - 0.10f * k); }, konst(0.012f), Color{8, 9, 12, 255}, 0.0f);
         } else if (hs == 5) {
+            // Sculpted billet supercharger blower: polished ribbed housing, chrome pulley, drive belt & triple butterfly scoop
             const float bx = h0 + (h1 - h0) * 0.30f;
             const float bv = an.TopAt(bx);
-            const float w = 0.40f * mx;
-            Quad(P(bx, bv + 0.19f * mv), P(bx + w, bv + 0.17f * mv), P(bx + w, an.TopAt(bx + w) - 0.03f * mv), P(bx, bv - 0.03f * mv), metal);
-            for (int k = 1; k < 6; ++k) DrawLineEx(P(bx + w * k / 6.0f, bv + 0.175f * mv), P(bx + w * k / 6.0f, bv + 0.02f * mv), fine, Shade(metal, 0.62f));
-            Quad(P(bx + 0.02f * mx, bv + 0.30f * mv), P(bx + w * 0.94f, bv + 0.28f * mv), P(bx + w * 0.86f, bv + 0.17f * mv), P(bx + 0.05f * mx, bv + 0.19f * mv), Color{200, 34, 34, 255});
-            DrawLineEx(P(bx + w * 0.94f, bv + 0.28f * mv), P(bx + w * 0.86f, bv + 0.18f * mv), std::max(2.0f, 0.03f * ppm), Color{12, 12, 14, 255});
-            DrawCircleV(P(bx + w + 0.03f * mx, bv + 0.09f * mv), 0.055f * ppm, dark);
-            DrawCircleV(P(bx + w + 0.03f * mx, bv + 0.09f * mv), 0.025f * ppm, metal);
+            const float w = 0.42f * mx;
+            Quad(P(bx - 0.01f * mx, bv + 0.03f * mv), P(bx + w + 0.01f * mx, bv + 0.02f * mv), P(bx + w, an.TopAt(bx + w) - 0.035f * mv), P(bx, bv - 0.035f * mv), Color{16, 18, 22, 255});
+            Quad(P(bx, bv + 0.20f * mv), P(bx + w, bv + 0.18f * mv), P(bx + w, an.TopAt(bx + w) - 0.02f * mv), P(bx, bv - 0.02f * mv), Shade(metal, 0.92f));
+            Quad(P(bx, bv + 0.20f * mv), P(bx + w, bv + 0.18f * mv), P(bx + w, bv + 0.12f * mv), P(bx, bv + 0.14f * mv), Shade(metal, 1.24f));
+            for (int k = 1; k < 7; ++k) DrawLineEx(P(bx + w * k / 7.0f, bv + 0.185f * mv), P(bx + w * k / 7.0f, bv + 0.01f * mv), fine, Shade(metal, 0.52f));
+            // Chrome top scoop with crimson intake butterflies
+            Quad(P(bx + 0.015f * mx, bv + 0.31f * mv), P(bx + w * 0.96f, bv + 0.29f * mv), P(bx + w * 0.87f, bv + 0.18f * mv), P(bx + 0.05f * mx, bv + 0.195f * mv), Shade(metal, 1.18f));
+            Quad(P(bx + 0.04f * mx, bv + 0.29f * mv), P(bx + w * 0.91f, bv + 0.275f * mv), P(bx + w * 0.86f, bv + 0.20f * mv), P(bx + 0.07f * mx, bv + 0.21f * mv), Color{215, 32, 42, 255});
+            DrawLineEx(P(bx + w * 0.96f, bv + 0.29f * mv), P(bx + w * 0.87f, bv + 0.18f * mv), std::max(2.2f, 0.032f * ppm), Color{10, 11, 14, 255});
+            // Billet front pulley & ribbed Gilmer belt
+            DrawLineEx(P(bx + w + 0.03f * mx, bv + 0.09f * mv), P(bx + w + 0.03f * mx, bv - 0.03f * mv), std::max(2.0f, 0.036f * ppm), Color{20, 22, 26, 255});
+            DrawCircleV(P(bx + w + 0.03f * mx, bv + 0.09f * mv), 0.058f * ppm, Color{24, 26, 32, 255});
+            DrawRing(P(bx + w + 0.03f * mx, bv + 0.09f * mv), 0.028f * ppm, 0.054f * ppm, 0.0f, 360.0f, 16, Shade(metal, 1.15f));
+            DrawCircleV(P(bx + w + 0.03f * mx, bv + 0.09f * mv), 0.018f * ppm, Color{16, 18, 22, 255});
         } else if (hs == 6) {
-            hood_ribbon(0.25f, 0.72f, konst(0.003f), konst(-0.040f), Color{86, 118, 150, 210}, 1.7f);
+            hood_ribbon(0.25f, 0.72f, konst(0.004f), konst(-0.042f), Color{74, 112, 148, 215}, 1.9f);
         }
 
         auto flare = [&](Vector2 w, Color col) {
@@ -704,21 +790,24 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             const float half = std::asin(std::clamp((an.sill * hgt - tire_r) / (tire_r * 1.1f), -0.9f, 0.9f)) / kDeg;
             const float a0 = 180.0f + std::max(-20.0f, half) * 1.0f;
             const float a1 = 360.0f - std::max(-20.0f, half) * 1.0f;
-            const int n = 26;
+            const int n = 28;
             std::vector<Vector2> up;
             std::vector<Vector2> dn;
             for (int i = 0; i <= n; ++i) {
                 float t = static_cast<float>(i) / n;
                 float ang = (a0 + (a1 - a0) * t) * kDeg;
-                float width = 0.055f + 0.12f * std::sin(t * 3.14159f);
+                float width = 0.058f + 0.125f * std::sin(t * 3.14159f);
                 up.push_back(Vector2{a.x + std::cos(ang) * arch_r * (0.97f + width), a.y + std::sin(ang) * arch_r * (0.97f + width)});
                 dn.push_back(Vector2{a.x + std::cos(ang) * arch_r * 0.97f, a.y + std::sin(ang) * arch_r * 0.97f});
             }
-            Ribbon(up, dn, Shade(col, 0.80f));
-            for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine, Shade(col, 1.20f));
+            // Sculpted shadow crease around fender flare + glossy highlight + stainless rivet bolts
+            for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine * 2.2f, Color{8, 9, 12, 175});
+            Ribbon(up, dn, Shade(col, 0.84f));
+            for (int i = 0; i < n; ++i) DrawLineEx(up[i], up[i + 1], fine * 1.05f, Shade(col, 1.32f));
             for (int i = 3; i < n; i += 4) {
-                Vector2 m{(up[i].x * 0.6f + dn[i].x * 0.4f), (up[i].y * 0.6f + dn[i].y * 0.4f)};
-                DrawCircleV(m, std::max(1.0f, 0.011f * ppm), Color{18, 19, 22, 255});
+                Vector2 m{(up[i].x * 0.62f + dn[i].x * 0.38f), (up[i].y * 0.62f + dn[i].y * 0.38f)};
+                DrawCircleV(m, std::max(1.2f, 0.013f * ppm), Color{12, 13, 16, 255});
+                DrawCircleV(Vector2{m.x - 0.5f, m.y - 0.5f}, std::max(0.7f, 0.007f * ppm), metal);
             }
         };
 
@@ -726,17 +815,26 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         if (fbs >= 1) {
             const float fb = an.front_bottom;
             const float bx = vis.front_axle_x + vis.wheel_radius_m * 1.18f * mx;
-            const float ext = (fbs == 3) ? 0.10f : ((fbs == 9) ? 0.05f : 0.018f);
-            const float drop = (fbs == 2 || fbs == 4 || fbs == 8 || fbs == 9) ? 0.062f : 0.030f;
+            const float ext = (fbs == 3) ? 0.105f : ((fbs == 9) ? 0.055f : 0.020f);
+            const float drop = (fbs == 2 || fbs == 4 || fbs == 8 || fbs == 9) ? 0.064f : 0.032f;
             const bool painted = fbs == 2 || fbs == 4 || fbs == 8 || fbs == 9;
-            Quad(P(bx, fb + 0.02f * mv), P(1.0f + ext * mx * 0.5f, fb + 0.035f * mv), P(1.0f + ext * mx, fb - drop * mv), P(bx + 0.03f * mx, fb - drop * mv), painted ? Shade(body, 0.62f) : dark);
-            Quad(P(bx + 0.03f * mx, fb - drop * mv + 0.012f * mv), P(1.0f + (ext + 0.02f) * mx, fb - drop * mv + 0.012f * mv), P(1.0f + (ext + 0.02f) * mx, fb - drop * mv - 0.008f * mv), P(bx + 0.03f * mx, fb - drop * mv - 0.008f * mv), Color{12, 13, 16, 255});
+            Quad(P(bx, fb + 0.02f * mv), P(1.0f + ext * mx * 0.5f, fb + 0.035f * mv), P(1.0f + ext * mx, fb - drop * mv), P(bx + 0.03f * mx, fb - drop * mv), painted ? Shade(body, 0.68f) : dark);
+            // Crisp specular splitter blade edge
+            Quad(P(bx + 0.03f * mx, fb - drop * mv + 0.014f * mv), P(1.0f + (ext + 0.025f) * mx, fb - drop * mv + 0.014f * mv), P(1.0f + (ext + 0.025f) * mx, fb - drop * mv - 0.008f * mv), P(bx + 0.03f * mx, fb - drop * mv - 0.008f * mv), Color{12, 13, 16, 255});
+            DrawLineEx(P(bx + 0.03f * mx, fb - drop * mv + 0.014f * mv), P(1.0f + (ext + 0.025f) * mx, fb - drop * mv + 0.014f * mv), fine * 0.9f, painted ? Shade(body, 1.25f) : dark_hi);
             if (fbs == 3) {
-                DrawLineEx(P(0.985f, fb + 0.20f * mv), P(1.0f + 0.075f * mx, fb - 0.02f * mv), std::max(1.5f, 0.012f * ppm), metal);
+                const Vector2 top_rod = P(0.985f, fb + 0.20f * mv);
+                const Vector2 bot_rod = P(1.0f + 0.075f * mx, fb - 0.02f * mv);
+                DrawLineEx(top_rod, bot_rod, std::max(1.8f, 0.014f * ppm), metal);
+                DrawCircleV(top_rod, std::max(1.6f, 0.015f * ppm), dark);
+                DrawCircleV(bot_rod, std::max(1.6f, 0.015f * ppm), dark);
             } else if (fbs == 5) {
-                const float ix = 1.0f - 0.10f * mx;
-                Quad(P(ix, fb + 0.21f * mv), P(1.0f + 0.012f * mx, fb + 0.20f * mv), P(1.0f + 0.012f * mx, fb + 0.05f * mv), P(ix, fb + 0.05f * mv), Shade(metal, 0.85f));
-                for (int k = 1; k < 6; ++k) DrawLineEx(P(ix, fb + (0.05f + k * 0.026f) * mv), P(1.0f + 0.010f * mx, fb + (0.05f + k * 0.026f) * mv), fine, Shade(metal, 0.5f));
+                // Detailed Front-Mount Intercooler with dark recessed backing, brushed aluminum end-tank & horizontal cooling fins
+                const float ix = 1.0f - 0.115f * mx;
+                Quad(P(ix - 0.01f * mx, fb + 0.225f * mv), P(1.0f + 0.016f * mx, fb + 0.215f * mv), P(1.0f + 0.016f * mx, fb + 0.042f * mv), P(ix - 0.01f * mx, fb + 0.042f * mv), Color{10, 11, 14, 255});
+                Quad(P(ix, fb + 0.215f * mv), P(1.0f + 0.012f * mx, fb + 0.205f * mv), P(1.0f + 0.012f * mx, fb + 0.05f * mv), P(ix, fb + 0.05f * mv), Shade(metal, 0.92f));
+                for (int k = 1; k < 7; ++k) DrawLineEx(P(ix, fb + (0.05f + k * 0.023f) * mv), P(1.0f + 0.011f * mx, fb + (0.05f + k * 0.023f) * mv), fine * 0.85f, Shade(metal, 0.45f));
+                DrawLineEx(P(ix, fb + 0.215f * mv), P(1.0f + 0.012f * mx, fb + 0.205f * mv), fine, Shade(metal, 1.25f));
             } else if (fbs == 6) {
                 for (float v : {0.10f, 0.22f}) {
                     Tri(P(1.0f - 0.36f * mx, fb + (v + 0.10f) * mv), P(1.0f - 0.03f * mx, fb + v * mv), P(1.0f - 0.34f * mx, fb + (v + 0.055f) * mv), dark);
@@ -826,9 +924,10 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
                            Rectangle{hp.x, hp.y, bl, bh}, Vector2{0.0f, bh * 0.5f}, 3.0f - pose.chassis_pitch_deg, WithAlpha(hl, 0.30f * power));
             DrawGlow(Vector2{hp.x + ppm * 2.3f, gy + ppm * 0.03f}, ppm * 2.0f, ppm * 0.16f, WithAlpha(hl, 0.26f * power));
         }
-        DrawGlow(hp, ppm * 0.42f, ppm * 0.30f, WithAlpha(hl, 0.55f * power));
-        DrawGlow(hp, ppm * 0.13f, ppm * 0.09f, WithAlpha(WHITE, power));
-        if (hls == 4) DrawRing(Vector2{hp.x - 0.04f * ppm, hp.y}, 0.035f * ppm, 0.050f * ppm, 0.0f, 360.0f, 20, hl);
+        DrawGlow(hp, ppm * 0.54f, ppm * 0.36f, WithAlpha(hl, 0.38f * power));
+        DrawGlow(hp, ppm * 0.34f, ppm * 0.22f, WithAlpha(hl, 0.62f * power));
+        DrawGlow(hp, ppm * 0.12f, ppm * 0.085f, WithAlpha(WHITE, power));
+        if (hls == 4) DrawRing(Vector2{hp.x - 0.04f * ppm, hp.y}, 0.035f * ppm, 0.052f * ppm, 0.0f, 360.0f, 22, hl);
         if (hls == 5 || hls == 9) DrawLineEx(P(hx - 0.16f * mx, an.TopAt(0.93f) - 0.10f * mv), hp, std::max(2.0f, 0.022f * ppm), hl);
         EndBlendMode();
     }
@@ -843,9 +942,13 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     }
     if (pose.headlights_on || pose.braking) {
         BeginBlendMode(BLEND_ADDITIVE);
-        const float p = (pose.braking ? 1.0f : 0.42f) * ((tls == 1 || tls == 6) ? 0.55f : 1.0f);
-        DrawGlow(tp, ppm * (0.24f + 0.20f * p), ppm * (0.20f + 0.14f * p), WithAlpha(tl, 0.75f * p));
-        DrawGlow(tp, ppm * 0.07f, ppm * 0.09f, WithAlpha(Color{255, 170, 150, 255}, p));
+        const float p = (pose.braking ? 1.0f : 0.45f) * ((tls == 1 || tls == 6) ? 0.55f : 1.0f);
+        DrawGlow(tp, ppm * (0.30f + 0.24f * p), ppm * (0.24f + 0.16f * p), WithAlpha(tl, 0.68f * p));
+        DrawGlow(tp, ppm * 0.08f, ppm * 0.10f, WithAlpha(Color{255, 190, 165, 255}, p));
+        if (!pose.reflection && pose.braking) {
+            // Realistic red brake light reflection cast onto wet tarmac behind rear bumper
+            DrawGlow(Vector2{tp.x - ppm * 0.35f, gy + ppm * 0.03f}, ppm * 0.95f, ppm * 0.14f, WithAlpha(tl, 0.28f * p));
+        }
         if (tls == 3) {
             for (float off : {-0.05f, 0.05f}) DrawRing(Vector2{tp.x + 0.02f * ppm, tp.y + off * ppm}, 0.022f * ppm, 0.034f * ppm, 0.0f, 360.0f, 16, tl);
         } else if (tls == 4 || tls == 7) {

@@ -92,61 +92,64 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     const VehicleSimState& st = session.Player();
     const ComputedCarStats& stats = session.PlayerStats();
 
-    const Color panel{9, 12, 19, 214};
-    const Color edge{70, 82, 108, 210};
+    const Color panel{9, 10, 13, 228};
+    const Color edge{255, 255, 255, 115};
 
-    // Race progress with both cars on the same line
-    Rectangle prog{306.0f, 14.0f, static_cast<float>(sw - 612), 50.0f};
-    DrawRectangleRounded(prog, 0.3f, 6, panel);
-    DrawRectangleRoundedLinesEx(prog, 0.3f, 6, 1.4f, edge);
-    // His own clock stops on the line, green for whoever gets there first, with the best time of the car beside it
+    // Concept B Kinetic Street broadcast top telemetry bar
+    Rectangle prog{306.0f, 12.0f, static_cast<float>(sw - 612), 52.0f};
+    look::Box(prog, panel, edge, 1.4f);
     const float et = session.PlayerEt();
     const bool stopped = st.finished;
     const bool red = st.telemetry.false_start_red_light;
-    const Color ink = !stopped ? RAYWHITE : red ? Color{255, 92, 84, 255} : session.PlayerCrossedFirst() ? Color{72, 244, 132, 255} : Color{255, 206, 84, 255};
-    const char* clock = TextFormat("%.3f", et);
-    const float clock_end = prog.x + 18.0f + static_cast<float>(MeasureText(clock, 28));
-    DrawText(clock, static_cast<int>(prog.x + 18), static_cast<int>(prog.y + 11), 28, ink);
-    float bar_from = 118.0f;
+    const Color ink = !stopped ? RAYWHITE : red ? look::kCrimson : session.PlayerCrossedFirst() ? look::kVolt : look::kWarn;
+    const std::string clock = TextFormat("%.3f", et);
+    const float clock_end = prog.x + 18.0f + look::DisplayTextWidth(clock, 32);
+    look::DisplayText(clock, prog.x + 18.0f, prog.y + 9.0f, 32, ink, true);
+    float bar_from = 114.0f;
     const bool endless = session.Rules().endless;
     if (const float best = endless ? 0.0f : BestOf(player_car, session.TargetDistanceM()); stopped && best > 0.0f && session.Rules().roll_mps <= 0.0f) {
         const bool beaten = !red && et < best;
         const int x = static_cast<int>(clock_end + 12.0f);
-        DrawText(beaten ? "RECORDE!" : "O TEU MELHOR", x, static_cast<int>(prog.y + 12), 11, beaten ? Color{255, 206, 84, 255} : Color{160, 174, 202, 255});
-        DrawText(beaten ? TextFormat("antes %.3f", best) : TextFormat("%.3f", best), x, static_cast<int>(prog.y + 26), 14, Color{222, 230, 246, 255});
+        DrawText(beaten ? "RECORDE!" : "MELHOR", x, static_cast<int>(prog.y + 11), 11, beaten ? look::kVolt : look::kSoft);
+        look::DisplayText(beaten ? TextFormat("antes %.3f", best) : TextFormat("%.3f", best), static_cast<float>(x), prog.y + 24.0f, 16, Color{226, 230, 240, 255}, false);
         bar_from = clock_end + 12.0f + 98.0f - prog.x;
     }
-    DrawText(endless ? TextFormat("%.2f km", std::max(0.0f, st.position_m) * 0.001f) : session.TargetDistanceM() > kMileM + 50.0f ? "2 milhas" : session.TargetDistanceM() > kHalfMileM + 50.0f ? "1 milha" : (session.TargetDistanceM() > kQuarterMileM + 50.0f ? "1/2 milha" : "1/4 milha"), static_cast<int>(prog.x + prog.width - 88), static_cast<int>(prog.y + 17), 16, Color{160, 174, 202, 255});
+    const std::string dist_lbl = endless ? std::string(TextFormat("%.2f km", std::max(0.0f, st.position_m) * 0.001f))
+                                         : (session.TargetDistanceM() > kMileM + 50.0f ? "2 MILHAS"
+                                         : session.TargetDistanceM() > kHalfMileM + 50.0f ? "1 MILHA"
+                                         : (session.TargetDistanceM() > kQuarterMileM + 50.0f ? "1/2 MILHA" : "1/4 MILHA"));
+    look::DisplayText(dist_lbl, prog.x + prog.width - look::DisplayTextWidth(dist_lbl, 17) - 16.0f, prog.y + 17.0f, 17, look::kSoft, false);
     const float bx = prog.x + bar_from;
     const float bw = prog.width - 104.0f - bar_from;
-    DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw, prog.y + 25.0f}, 4.0f, Color{44, 52, 70, 255});
-    // Without a line to get to, the bar goes round once for each kilometre
+    DrawRectangleRec(Rectangle{bx, prog.y + 24.0f, bw, 5.0f}, Color{42, 46, 56, 255});
     const float p_t = endless ? std::fmod(std::max(0.0f, st.position_m), 1000.0f) * 0.001f : std::clamp(st.position_m / session.TargetDistanceM(), 0.0f, 1.0f);
-    DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw * p_t, prog.y + 25.0f}, 4.0f, Color{54, 226, 116, 255});
+    if (bw * p_t > 2.0f) {
+        DrawRectangleRec(Rectangle{bx, prog.y + 24.0f, bw * p_t, 5.0f}, look::kVolt);
+    }
     auto marker = [&](float t, float dy, Color col) {
-        const Vector2 m{bx + bw * t, prog.y + 25.0f + dy};
-        DrawPoly(m, 3, 9.0f, dy < 0.0f ? 90.0f : -90.0f, col);
+        const Vector2 m{bx + bw * t, prog.y + 26.5f + dy};
+        DrawPoly(m, 3, 7.5f, dy < 0.0f ? 90.0f : -90.0f, col);
     };
-    if (session.HasOpponent()) marker(std::clamp(session.Opponent().position_m / session.TargetDistanceM(), 0.0f, 1.0f), -11.0f, Color{255, 82, 78, 255});
-    marker(p_t, 11.0f, Color{72, 244, 132, 255});
+    if (session.HasOpponent()) marker(std::clamp(session.Opponent().position_m / session.TargetDistanceM(), 0.0f, 1.0f), -11.0f, look::kCrimson);
+    marker(p_t, 11.0f, look::kVolt);
 
-    // Who and what is at stake
-    Rectangle mode_box{16.0f, 14.0f, 278.0f, 50.0f};
-    DrawRectangleRounded(mode_box, 0.2f, 6, panel);
-    DrawRectangleRoundedLinesEx(mode_box, 0.2f, 6, 1.4f, edge);
+    // Opponent / Mode telemetry plate
+    Rectangle mode_box{16.0f, 12.0f, 278.0f, 52.0f};
+    look::Box(mode_box, panel, edge, 1.4f);
+    DrawRectangleRec(Rectangle{mode_box.x, mode_box.y, 4.0f, mode_box.height}, session.HasOpponent() ? (is_pink_slips ? look::kCrimson : look::kVolt) : look::kIce);
     if (session.HasOpponent()) {
-        DrawTextFit(opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{255, 200, 72, 255});
-        DrawTextFit(session.Rules().remote_rival ? std::string("Corrida online") : is_pink_slips || cash_stake < 0 ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  |  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge || session.Rules().prize_race ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 16, 254.0f,
-                    is_pink_slips ? Color{255, 82, 190, 255} : Color{96, 236, 128, 255});
+        look::DisplayFit(opponent_label, 28.0f, 17.0f, 20, 254.0f, look::kVolt, 13, true);
+        DrawTextFit(session.Rules().remote_rival ? std::string("Corrida online") : is_pink_slips || cash_stake < 0 ? std::string("APOSTA: O TEU CARRO!") : session.Rules().Handicap() ? "Disseste " + std::string(TextFormat("%.2f s", session.Rules().player_dial_sec)) + "  //  prémio " + FormatMoney(cash_stake) : (session.Rules().challenge || session.Rules().prize_race ? (cash_stake > 0 ? "Prémio: " + FormatMoney(cash_stake) : std::string("Sem prémio")) : "Aposta: " + FormatMoney(cash_stake)), 28.0f, 41.0f, 15, 254.0f,
+                    is_pink_slips ? look::kCrimson : look::kGood);
     } else {
-        DrawTextFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 20.0f, 17, 254.0f, Color{104, 216, 255, 255});
-        DrawTextFit(using_gamepad ? "[+] Pausa" : using_touch ? "Sem rival" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 15, 254.0f, Color{170, 184, 210, 255});
+        look::DisplayFit(opponent_label.empty() ? std::string("PISTA LIVRE") : opponent_label, 28.0f, 17.0f, 20, 254.0f, look::kIce, 13, true);
+        DrawTextFit(using_gamepad ? "[+] Pausa" : using_touch ? "Sem rival" : "[R] Reiniciar   [ESC] Pausa", 28.0f, 41.0f, 14, 254.0f, look::kSoft);
     }
 
     if (const RaceConditions& day = session.Rules().conditions; !day.place.empty()) {
         const Rectangle place{16.0f, 68.0f, 278.0f, 24.0f};
-        DrawRectangleRounded(place, 0.35f, 6, panel);
-        DrawTextFit(TextFormat("%s  |  %s, %.0f°C", day.place.c_str(), WeatherName(day.weather), day.air_c), 28.0f, 73.0f, 14, 256.0f, Color{186, 202, 230, 255});
+        look::Box(place, Color{9, 10, 13, 210}, Color{86, 90, 102, 160}, 1.0f);
+        DrawTextFit(TextFormat("%s  //  %s, %.0f°C", day.place.c_str(), WeatherName(day.weather), day.air_c), 26.0f, 73.0f, 13, 258.0f, Color{196, 202, 214, 255});
     }
 
     // Slim status strip along the bottom: it never covers the car

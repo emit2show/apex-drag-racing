@@ -51,6 +51,7 @@ private:
     void LoadUiFont();               // sharp for the pixels that the screen has now
     void DrawFrameRate(float dt);
     Font ui_font_{};
+    Font display_font_{};
     int ui_font_size_ = 0;
     float rate_sec_ = 0.0f;          // the pictures of the last half second
     int rate_count_ = 0;

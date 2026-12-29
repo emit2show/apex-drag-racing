@@ -477,17 +477,21 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
     const Rectangle view{card.x, card.y, card.width, 206.0f};
     DrawCarsOnStrip(db, car_renderer, conditions, view, *player_car, &rival_car, forecast_.rival_id == rival.id && forecast_.wait <= 0.0f);
     DrawTextFit("TU", view.x + 18.0f, view.y + 8.0f, 20, 60.0f, kMine);
-    DrawTextFit(my_def != nullptr ? my_def->name : std::string(), view.x + 52.0f, view.y + 10.0f, 17, 350.0f, RAYWHITE);
-    DrawTextFit(rival.name + ", " + rival.title, view.x + 446.0f, view.y + 8.0f, 20, 390.0f, rival.is_boss ? Color{255, 195, 35, 255} : kTheirs);
-    DrawTextFit(r_def != nullptr ? r_def->name : std::string(), view.x + 446.0f, view.y + 32.0f, 16, 390.0f, RAYWHITE);
+    look::DisplayFit(my_def != nullptr ? my_def->name : std::string(), view.x + 52.0f, view.y + 8.0f, 21, 350.0f, RAYWHITE, 13, true);
+    look::DisplayFit(rival.name + ", " + rival.title, view.x + 446.0f, view.y + 6.0f, 22, 390.0f, rival.is_boss ? look::kVolt : look::kCrimson, 13, true);
+    DrawTextFit(r_def != nullptr ? r_def->name : std::string(), view.x + 446.0f, view.y + 32.0f, 15, 390.0f, Color{216, 220, 232, 255});
+    // Kinetic Street skewed VS crest (Acid Volt Lime + Magenta shadow)
+    const Rectangle vs_crest{view.x + view.width * 0.5f - 26.0f, view.y + view.height * 0.5f - 17.0f, 52.0f, 34.0f};
+    look::SkewBlade(vs_crest, 10.0f, look::kVolt, BLANK, 0.0f, look::kCrimson);
+    look::DisplayCentered("VS", vs_crest.x + vs_crest.width * 0.5f, vs_crest.y + 5.0f, 23, 38.0f, look::kInk, false);
     DrawClassBadge(my_index, view.x + 18.0f, view.y + 35.0f, 25.0f);
     if (!tier.class_name.empty()) {
         const std::string rule = right_class ? std::string("Está na classe certa") : my_index > ClassLimit(tier_class) ? std::string(TextFormat("Passa o limite da classe %s, que é %d", tier.class_name.c_str(), ClassLimit(tier_class)))
                                                                                                                        : std::string(TextFormat("Falta-lhe índice: a classe %s começa em %d", tier.class_name.c_str(), ClassFloor(tier_class)));
-        DrawTextFit(rule, view.x + 92.0f, view.y + 40.0f, 16, 320.0f, right_class ? kMine : Color{255, 176, 84, 255});
+        DrawTextFit(rule, view.x + 96.0f, view.y + 40.0f, 15, 316.0f, right_class ? look::kVolt : look::kCrimson);
     }
     DrawClassBadge(IndexOf(db, db.BuildRivalOwnedCar(rival)), view.x + 446.0f, view.y + 54.0f, 25.0f);
-    DrawRectangleLinesEx(view, 1.6f, career_pink_slips_ ? Color{255, 48, 175, 240} : Color{75, 95, 130, 220});
+    DrawRectangleLinesEx(view, 1.6f, career_pink_slips_ ? look::kCrimson : Color{255, 255, 255, 110});
 
     // ---- What each car has, side by side: the longer bar wins the row ----------------------------------------------
     const float stamp = CarStamp(*player_car, my_stats) + (save.traction_help ? 0.5f : 0.0f);
