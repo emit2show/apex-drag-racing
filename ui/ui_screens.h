@@ -365,7 +365,8 @@ private:
                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                             DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
 
-    void HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const InputState& in,
+    void DrawGhostCar(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, OwnedCar& car, const GhostRun& ghost, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
+    void HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                             DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
 
@@ -648,7 +649,8 @@ private:
     bool career_pink_slips_ = false;
     int free_run_dist_idx_ = 0;  // index in kDistances
     bool free_bracket_ = false;  // the free run page shows the handicap races
-    uint32_t free_day_ = 0;
+    uint32_t free_day_ = 0;      // track and weather of the training chosen by hand, 0 = the one of the ghost or the usual one
+    bool show_ghost_car_ = false;
     struct BracketSetup {
         uint32_t day = 0;        // what it was prepared for
         int distance = -1;

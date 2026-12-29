@@ -1834,7 +1834,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
             HandleCareerSelect(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
             break;
         case AppScreen::FREE_RUN_SETUP:
-            HandleFreeRunSetup(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
+            HandleFreeRunSetup(db, save, save_mgr, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
             break;
         case AppScreen::HELP:
             HandleHelp(db, save, input, audio, track_renderer, screen_w, screen_h);

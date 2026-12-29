@@ -298,6 +298,8 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
 
 // Tier color for shop part cards and X-Ray nodes: 0 = Origem, 1 = Street, 2 = Sport, 3+ = Pro/Max
 inline Color PartTierColor(int stage) {
+    if (stage >= 7) return Color{255, 74, 110, 255};   // Dragster / Red
+    if (stage >= 4) return Color{255, 132, 48, 255};   // Race / Orange
     if (stage >= 3) return Color{255, 202, 74, 255};   // Pro / Gold
     if (stage == 2) return Color{186, 108, 255, 255};  // Sport / Violet
     if (stage == 1) return Color{72, 208, 255, 255};   // Street / Ice Blue

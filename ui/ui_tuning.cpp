@@ -25,8 +25,8 @@ const Tip kTipFinal{"Diferencial final",
                     "Encurta ou estica todas as mudanças de uma vez. Sobe se chegas à meta sem usar a última mudança; desce se bates no corte antes da meta. Quanto maior a distância, mais baixo."};
 const Tip kTipLaunch{"Launch control",
                      "Rotação a que o motor espera na linha. Sobe se o carro sai mole ou o turbo está vazio; desce se patina no arranque. Vai até ao corte, mas perto dele o motor aquece mais na linha."};
-const Tip kTipStall{"Rotação do conversor",
-                    "Até onde o motor sobe antes de o carro andar. Turbos grandes pedem um valor alto para encherem na linha. Alto demais, perdes força a escorregar em cada passagem."};
+const Tip kTipStall{"Launch control (conversor)",
+                    "Até onde o motor sobe antes de o carro andar. Vai até ao corte. Sem trava de transmissão, os travões só o seguram a 80%. Alto demais, perdes força a escorregar em cada passagem."};
 const Tip kTipFuel{"Combustível",
                    "As octanas dizem quanta pressão e ignição o motor aguenta sem detonar. Usa o mais barato que deixe a barra da detonação no verde. O preço é por corrida."};
 const Tip kTipDieselFuel{"Gasóleo",
@@ -253,7 +253,11 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         slider("Diferencial final", tune.final_drive, 2.00f, 6.50f, 0.02f, TextFormat("%.2f", tune.final_drive), GOLD, kTipFinal);
         if (stall) {
-            slider("Rotação do conversor", tune.stall_rpm, 1800.0f, lim.stall_max, 50.0f, TextFormat("%.0f RPM", tune.stall_rpm), Color{235, 95, 255, 255}, kTipStall);
+            const float top = std::floor(std::max(lim.stall_max, stats.LimiterRpm()) / 50.0f) * 50.0f;
+            slider("Launch control (conversor)", tune.stall_rpm, 1800.0f, top, 50.0f,
+                   stats.transbrake ? TextFormat("%.0f RPM", tune.stall_rpm) : TextFormat("%.0f RPM (%.0f na linha)", tune.stall_rpm, tune.stall_rpm * 0.8f), Color{235, 95, 255, 255}, kTipStall);
+            // Here the converter decides, and nothing left from another gearbox may hold it back
+            tune.launch_control_rpm = std::max(tune.launch_control_rpm, tune.stall_rpm);
         } else {
             slider("Launch control", tune.launch_control_rpm, std::ceil((stats.idle_rpm + 600.0f) / 50.0f) * 50.0f, std::floor(stats.LimiterRpm() / 50.0f) * 50.0f, 50.0f,
                    TextFormat("%.0f RPM", tune.launch_control_rpm), Color{235, 95, 255, 255}, kTipLaunch,

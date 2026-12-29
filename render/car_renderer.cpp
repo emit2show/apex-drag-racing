@@ -1043,7 +1043,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     // 14. Foreground Tires, Brake Discs, Upgraded Calipers & Rotating Rims
     const MechPartDef* brakes = db.FindMechPart(owned.brakes_id);
     Color caliper_col = brakes ? brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255};
-    bool has_slicks = (owned.tires_id == "tires_s3" || owned.tires_id == "tires_s4");
+    bool has_slicks = db.PartStage(owned.tires_id) >= 3;
 
     DrawWheelDetailed(rear_wheel_base, tire_r, RimRatio(cdef->chassis, owned), owned.rims_style,
                       owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks);

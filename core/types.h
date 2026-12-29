@@ -143,6 +143,7 @@ struct EngineDef {
     // Burns when it is injected: no spark, no knock, short revs, and black smoke when there is more fuel than air
     bool diesel = false;
     float smoke = 0.0f;          // 0..1, how much it smokes as it left the factory
+    float shortfall = 0.0f;      // how far it breathes behind the strongest engines, as a logarithm. 0 = one of them
     SoundProfile sound;
 };
 
@@ -152,9 +153,12 @@ struct MechPartDef {
     std::string name;
     int stage = 0;
     int price = 0;
+    std::string min_class;          // only for cars of this class or above, empty = for any car
     float torque_mult = 1.0f;
+    float catch_up = 0.0f;          // share of the distance to the strongest engines that it makes up for
     float weight_delta_kg = 0.0f;
     float weight_mult = 1.0f;
+    float light_share = 0.0f;       // share of what the car weighs over a bare tube chassis that it takes away
     float rpm_bonus = 0.0f;
     float heat_mult = 1.0f;
     float max_temp_bonus_c = 0.0f;
@@ -165,11 +169,13 @@ struct MechPartDef {
     RGBAColor caliper_color{150, 155, 160, 255};
     float exhaust_bass = 0.0f;
     float clutch_capacity_mult = 1.0f;
+    float clutch_min_nm = 0.0f;     // what it holds at least, however small the car it goes in
     float flywheel_mult = 1.0f;
     float traction_control = 0.0f;
     float slip_peak = 0.10f;
     float slide_ratio = 0.78f;
     float width_mult = 1.0f;
+    float tread_mult = 1.0f;        // how much heat the rubber takes in before it gets hot
     float boost_heat_mult = 1.0f;   // heat the turbo or blower puts into the engine
     float boost_torque = 0.0f;      // denser air at 1 bar of boost
     float airflow_mult = 1.0f;      // how much heat the moving air takes away
@@ -236,7 +242,7 @@ struct GearboxDef {
     float efficiency = 0.91f;
     float weight_kg = 0.0f;
     int top_speed_gear = 0;       // gear that reaches the car's top speed; the ones above are overdrives
-    float stall_max = 0.0f;       // highest stall speed its converter can be set to, 0 = not adjustable
+    float stall_max = 0.0f;       // highest stall speed its converter comes with, 0 = not adjustable. By hand it goes up to the limiter
     bool transbrake = false;      // holds the car on the line against the engine and lets go at once
     std::vector<float> ratios;
 };
@@ -858,6 +864,7 @@ struct GhostRun {
     OwnedCar car;                       // as it was that day
     float distance_m = 0.0f;
     float et_sec = 0.0f;
+    RaceConditions conditions;          // where it was done. Without a place in the ones of old versions
     std::vector<float> position_m;      // 20 times a second since the car left the line
     std::vector<float> pitch_deg;
 };
@@ -994,6 +1001,7 @@ struct ComputedCarStats {
     bool has_supercharger = false;
 
     float clutch_capacity_nm = 400.0f;
+    float tire_tread_mult = 1.0f;
     float engine_inertia = 0.16f;       // kg*m2 at the crankshaft, flywheel included
     float traction_control = 0.0f;      // 0..1 share of wheelspin the ECU trims away
     float tire_slip_peak = 0.10f;       // slip ratio with the most grip

@@ -357,6 +357,18 @@ std::vector<GhostRun> SaveManager::LoadGhosts(const GameDatabase& db) const {
             g.car.uid = jg.at("uid").get<int>();
             g.distance_m = jg.at("distance").get<float>();
             g.et_sec = jg.at("et").get<float>();
+            if (const auto at = jg.find("track"); at != jg.end()) {
+                RaceConditions& c = g.conditions;
+                c.place = at->at("place").get<std::string>();
+                c.where = at->at("where").get<std::string>();
+                c.scene = at->at("scene").get<std::string>();
+                c.weather = static_cast<Weather>(std::clamp(at->at("weather").get<int>(), 0, 4));
+                c.hour = static_cast<Hour>(std::clamp(at->at("hour").get<int>(), 0, 2));
+                c.air_c = at->at("air_c").get<float>();
+                c.altitude_m = at->at("altitude_m").get<float>();
+                c.track_c = at->at("track_c").get<float>();
+                c.prep = at->at("prep").get<float>();
+            }
             for (const auto& v : jg.at("cm")) g.position_m.push_back(static_cast<float>(v.get<int>()) * 0.01f);
             for (const auto& v : jg.at("pitch")) g.pitch_deg.push_back(static_cast<float>(v.get<int>()) * 0.1f);
             if (g.position_m.size() >= 10 && g.pitch_deg.size() == g.position_m.size()) out.push_back(std::move(g));
@@ -375,6 +387,11 @@ bool SaveManager::SaveGhosts(const std::vector<GhostRun>& ghosts) const {
         for (float v : g.position_m) cm.push_back(static_cast<int>(std::lround(v * 100.0f)));
         for (float v : g.pitch_deg) pitch.push_back(static_cast<int>(std::lround(v * 10.0f)));
         j.push_back({{"uid", g.car.uid}, {"distance", g.distance_m}, {"et", g.et_sec}, {"car", CarToJson(g.car)}, {"cm", std::move(cm)}, {"pitch", std::move(pitch)}});
+        const RaceConditions& c = g.conditions;
+        if (!c.place.empty()) {
+            j.back()["track"] = {{"place", c.place}, {"where", c.where}, {"scene", c.scene}, {"weather", static_cast<int>(c.weather)}, {"hour", static_cast<int>(c.hour)},
+                                 {"air_c", c.air_c}, {"altitude_m", c.altitude_m}, {"track_c", c.track_c}, {"prep", c.prep}};
+        }
     }
     return WriteText(GhostPath(slot_), j.dump());
 }

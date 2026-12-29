@@ -144,7 +144,7 @@ def brakes(m,l):
     extrude(arc,0.46,(0,0,0),cal,0.05,r90); q=[1,2,3,4][l]
     for i in range(q): a=math.radians(a0+(i+0.5)*n*4.0/q-2); cyl(0.105 if q<4 else 0.095,0.05,((R*0.87)*math.cos(a),-0.29,(R*0.87)*math.sin(a)),'y',cal,0.02); cyl(0.055,0.06,((R*0.87)*math.cos(a),-0.31,(R*0.87)*math.sin(a)),'y',m.dark,0.01,6)
 def clutch(m,l):
-    fw=[m.iron,m.cast,m.steel,m.steel][l]; face=[m.iron,m.copper,m.gold,m.carbon][l]; r90=(PI/2,0,0); discs=[1,1,2,3][l]
+    fw=[m.iron,m.cast,m.steel,m.steel,m.red][l]; face=[m.iron,m.copper,m.gold,m.carbon,m.burnt][l]; r90=(PI/2,0,0); discs=[1,1,2,3,5][l]
     extrude(gear(90,1.12,0.05),0.12,(0,0.35,0),fw,0.008,r90); extrude(ring(1.02,90),0.10,(0,0.27,0),fw,0.01,r90,[ring(0.2,40)])
     for k in range(discs):
         y=0.08-0.24*k; R=0.90
@@ -152,21 +152,21 @@ def clutch(m,l):
         else:
             for i in range(6): a=2*PI*i/6+0.2*k; seg=[(r*math.cos(b),r*math.sin(b)) for r,rg in((R,range(0,9)),(0.55,range(8,-1,-1))) for b in[a+j*0.09-0.36 for j in rg]]; extrude(seg,0.06,(0,y,0),face,0.015,r90)
         extrude(ring(0.56,64),0.03,(0,y,0),m.steel,0.008,r90,[ring(0.12,24)]+[ring(0.10,20,0,(0.36*math.cos(q),0.36*math.sin(q))) for q in[2*PI*i/6 for i in range(6)]])
-        for i in range(6): a=2*PI*i/6; o=tube([(0.36*math.cos(a)-math.sin(a)*t+0.055*math.cos(s)*math.cos(a),y+0.055*math.sin(s),0.36*math.sin(a)+math.cos(a)*t+0.055*math.cos(s)*math.sin(a)) for t,s in[(-0.13+0.26*j/40,j/40*2*PI*5) for j in range(41)]],0.016,[m.steel,m.blue,m.red,m.yellow][l],res=2)
+        for i in range(6): a=2*PI*i/6; o=tube([(0.36*math.cos(a)-math.sin(a)*t+0.055*math.cos(s)*math.cos(a),y+0.055*math.sin(s),0.36*math.sin(a)+math.cos(a)*t+0.055*math.cos(s)*math.sin(a)) for t,s in[(-0.13+0.26*j/40,j/40*2*PI*5) for j in range(41)]],0.016,[m.steel,m.blue,m.red,m.yellow,m.gold][l],res=2)
         extrude(gear(18,0.17,0.03),0.16,(0,y-0.03,0),m.steel,0.005,r90,[ring(0.10,24)])
 def tyre(m,l,s=1.0,at=(0,0,0)):
-    W,R,ri=[(0.62,1.0,0.66),(0.62,1.0,0.66),(0.72,1.0,0.70),(0.80,1.0,0.68),(0.98,1.04,0.62),(1.16,1.10,0.56)][l]; h=W/2
+    W,R,ri=[(0.62,1.0,0.66),(0.62,1.0,0.66),(0.72,1.0,0.70),(0.80,1.0,0.68),(0.98,1.04,0.62),(1.16,1.10,0.56),(1.44,1.16,0.50)][l]; h=W/2
     prof=[(ri,-h*0.80),(ri+0.05,-h*0.92),((ri+R)/2,-h*1.06),(R-0.09,-h*0.98),(R-0.02,-h*0.84),(R,-h*0.6),(R+0.008,0),(R,h*0.6),(R-0.02,h*0.84),(R-0.09,h*0.98),((ri+R)/2,h*1.06),(ri+0.05,h*0.92),(ri,h*0.80)]
     lathe(prof,(0,0,0),m=m.rubber,rot=(PI/2,0,0),steps=128)
-    n=[44,40,34,22,0,0][l]
+    n=[44,40,34,22,0,0,0][l]
     for i in range(n):
         a=2*PI*i/n
         for y,t in((-h*0.55,0.5),(h*0.55,-0.5)): box((0.030,h*0.72,0.05),((R-0.008)*math.cos(a),y,(R-0.008)*math.sin(a)),m.white if False else mat('g',(0.004,0.004,0.004),0,0.9) if i==0 and y<0 else bpy.data.materials['g'],0,(t if l==1 else t*0.6,-a,0))
     if n:
         for y in([-h*0.18,h*0.18] if l<3 else [0]): tor(R+0.004,0.028,(0,y,0),'y',bpy.data.materials['g'])
     # Rim
-    rm=[m.cast,m.alu,m.steel,m.dark,m.alu,m.gold][l]
-    lathe([(ri+0.02,-h*0.86),(ri-0.02,-h*0.90),(ri-0.05,-h*0.80),(ri-0.10,-h*0.3),(ri-0.10,h*0.8),(ri,h*0.86)],(0,0,0),m=rm,rot=(-PI/2,0,0) if False else (PI/2,0,0)); k=[5,5,10,6,5,8][l]
+    rm=[m.cast,m.alu,m.steel,m.dark,m.alu,m.gold,m.red][l]
+    lathe([(ri+0.02,-h*0.86),(ri-0.02,-h*0.90),(ri-0.05,-h*0.80),(ri-0.10,-h*0.3),(ri-0.10,h*0.8),(ri,h*0.86)],(0,0,0),m=rm,rot=(-PI/2,0,0) if False else (PI/2,0,0)); k=[5,5,10,6,5,8,12][l]
     sgn=-1
     for i in range(k): a=2*PI*i/k; box((ri-0.14,0.09,0.15 if k<8 else 0.085),((ri+0.0)*0.52*math.cos(a),sgn*h*0.62,(ri)*0.52*math.sin(a)),rm,0.03,(0,-a,0))
     cyl(0.17,0.16,(0,sgn*h*0.64,0),'y',rm,0.03); cyl(0.09,0.18,(0,sgn*h*0.66,0),'y',m.dark,0.02); cyl(ri-0.08,0.02,(0,h*0.2,0),'y',m.dark,0)
@@ -562,8 +562,8 @@ for i,s in enumerate(('stock','s1','s2','s3')):
 for i,s in enumerate(('stock','s1','s2','s3')):
     add('head_'+s,head,i,v=(-30,30)); add('stroke_'+s,stroke,i,v=(-30,30)); add('ignition_'+s,ignition,i,v=(-20,14) if i<2 else (-28,22)); add('pulleys_'+s,pulleys,i,v=(-24,14) if i<2 else (-30,20)); add('wastegate_'+s,wastegate,i,v=(-30,24)); add('water_meth_'+s,water,i,v=(-22,18)); add('driveshaft_'+s,driveshaft,i,v=(-30,20)); add('bars_'+s,bars,i,v=(-32,20)); add('undertray_'+s,undertray,i,v=(-36,38)); add('shifter_'+s,shifter,i,v=(-28,14)); add('gearset_'+s,gearset,i,v=(-38,14))
 for i,s in enumerate(('susp_stock','susp_s1','susp_s2')): add(s,coil,i,v=(-30,14))
-add('wheelie_none',wheelie,0,v=(-40,24)); add('wheelie_s1',wheelie,1,v=(-40,24))
-for i,s in enumerate(('tires_stock','tires_wet','tires_s1','tires_s2','tires_s3','tires_s4')): add(s,tyre,i,v=(-42,14))
+add('clutch_s4',clutch,4,v=(-38,16)); add('wheelie_none',wheelie,0,v=(-40,24)); add('wheelie_s1',wheelie,1,v=(-40,24))
+for i,s in enumerate(('tires_stock','tires_wet','tires_s1','tires_s2','tires_s3','tires_s4','tires_s5')): add(s,tyre,i,v=(-42,14))
 for i,s in enumerate(('street','sport','pro')): add('fi_single_'+s,single,i,v=(-52,18)); add('fi_twin_'+s,twin,i,v=(-52,20))
 add('fi_sc_roots',blower,0,v=(-38,24)); add('fi_sc_sport',blower,1,v=(-38,24)); add('fi_sc_pro',blower,2,v=(-38,24))
 for i,s in enumerate(('nos_none','nos_50','nos_100','nos_200','nos_350')): add(s,nitro,i,v=(-22,14))

@@ -240,6 +240,9 @@ std::string AdviseRun(const DragRaceSession& session) {
     if (st.spin_seconds > 1.2f && session.Rules().conditions.weather == Weather::RAIN && session.PlayerStats().wet_grip < 0.75f) {
         return Format("Patinaste durante %.1f s: chovia e os teus pneus não são para água. Monta os Pneus de Chuva.", st.spin_seconds);
     }
+    if (st.spin_seconds > 1.2f && !session.Rules().traction_help && session.PlayerStats().traction_control < 0.30f) {
+        return Format("Patinaste durante %.1f s com o controlo de tração desligado. Liga-o nas Definições ou na pausa, ou alivia o acelerador.", st.spin_seconds);
+    }
     if (st.spin_seconds > 1.2f) return Format("Patinaste durante %.1f s. Baixa a rotação do launch control ou a pressão dos pneus, ou alivia o acelerador.", st.spin_seconds);
     if (st.limiter_seconds > 0.35f) return Format("Bateste no corte durante %.1f s. Passa mais cedo, quando acende a luz verde.", st.limiter_seconds);
     if (t.reaction_time_sec > 0.35f) return Format("A reação foi de %.2f s: há tempo a ganhar aqui. Larga a embraiagem mal vejas a última amarela.", t.reaction_time_sec);

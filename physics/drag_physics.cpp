@@ -701,7 +701,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     st.wheel_slip_ratio = std::clamp((slide_v - std::max(0.9f, stats.tire_slip_peak * 1.35f * v)) / 9.0f, 0.0f, 2.5f);
 
     // Tread heats with the energy lost to sliding and cools into the air
-    const float tread_heat_cap = 2900.0f * (stats.tire_width_mm / 225.0f) * (setup.drive == VehicleSetup::Drive::AWD ? 1.55f : 1.0f);
+    const float tread_heat_cap = 2900.0f * stats.tire_tread_mult * (stats.tire_width_mm / 225.0f) * (setup.drive == VehicleSetup::Drive::AWD ? 1.55f : 1.0f);
     st.tire_temp_c += (heat_w / static_cast<float>(kSub)) * (burnout_lock ? 0.95f : 0.38f) / tread_heat_cap * dt;
     // A soft tyre bends its sidewalls at every turn, and that heat grows with speed
     const float flex = burnout_lock ? 0.0f : v * 0.15f * std::pow(under_psi, 1.35f);

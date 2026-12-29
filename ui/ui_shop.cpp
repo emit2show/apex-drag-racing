@@ -226,6 +226,7 @@ struct ShopEntry {
     bool in_draft = false;
     bool owned = false;
     OwnedCar car;                // the draft with this part
+    std::string only_class{};    // the class this car still has to reach before it can carry this part, empty = it can
 };
 
 struct ShopPlace {
@@ -379,6 +380,29 @@ OwnedCar WithBooster(const GameDatabase& db, const OwnedCar& draft, const Forced
     return car;
 }
 
+// Some parts are only for the quickest cars: a car has to be of that class before it gets them
+bool Allowed(const GameDatabase& db, const OwnedCar& car, const MechPartDef& part) {
+    return part.min_class.empty() || ClassOf(IndexOf(db, car)) >= ClassFromName(part.min_class);
+}
+
+// Takes those parts off a car that is no longer of their class, for the best ones that are already paid for. False = nothing to take
+bool DropForbidden(const GameDatabase& db, const OwnedCar& saved, OwnedCar& draft) {
+    bool dropped = false;
+    for (const MechSlot& slot : kMechSlots) {
+        const MechPartDef* on = db.FindMechPart(draft.*slot.car);
+        if (on == nullptr || Allowed(db, draft, *on)) continue;
+        const MechPartDef* best = nullptr;
+        for (const MechPartDef* mp : db.GetMechPartsByCategory(slot.category)) {
+            const bool owned = mp->price == 0 || saved.unlocked_items.count(slot.kit != nullptr ? OwnedCar::EnginePartKey(draft.engine_id, mp->id) : mp->id) > 0;
+            if (mp->min_class.empty() && owned && (best == nullptr || mp->stage > best->stage)) best = mp;
+        }
+        if (best == nullptr) continue;
+        draft.*slot.car = best->id;
+        dropped = true;
+    }
+    return dropped;
+}
+
 std::vector<ShopEntry> EntriesOf(const GameDatabase& db, const OwnedCar& saved, const OwnedCar& draft, int slot, int engine_type, int engine_trait, int engine_sort) {
     std::vector<ShopEntry> out;
     const CarDef* cdef = db.FindCar(draft.car_id);
@@ -397,7 +421,8 @@ std::vector<ShopEntry> EntriesOf(const GameDatabase& db, const OwnedCar& saved, 
             }
             const bool fitted = saved.*(s->car) == mp->id && (!of_engine || same_engine);
             const bool owned = mp->price == 0 || fitted || (of_engine ? saved.OwnsEnginePart(draft.engine_id, mp->id) : saved.unlocked_items.count(mp->id) > 0);
-            out.push_back({mp->id, mp->name, mp->price, draft.*(s->car) == mp->id, owned, pv});
+            const bool on = draft.*(s->car) == mp->id;
+            out.push_back({mp->id, mp->name, mp->price, on, owned, pv, on || Allowed(db, draft, *mp) ? std::string() : mp->min_class});
         }
         return out;
     }
@@ -714,6 +739,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         draft_car_uid_ = car->uid;
         show_cart_modal_ = false;
     }
+    if (DropForbidden(db, *car, draft_car_)) ShowToast("O carro deixou de ser de classe X e as peças só dessa classe saíram. Continuam a ser tuas.", Color{255, 190, 90, 255});
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
     const bool asking_swap = !swap_engine_id_.empty();
     const bool window = show_cart_modal_ || asking_swap;
@@ -911,7 +937,8 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             DrawShopTile(r, sel, false);
             const Rectangle art{r.x + 10.0f, r.y + 3.0f, r.width - 20.0f, h - 28.0f};
             DrawIconArt(slot == kRims ? std::string("ui_rims") : PictureOf(db, draft_car_, slot, fitted), art);
-            for (int k = 0; k < stages; ++k) DrawRectangleRec(Rectangle{r.x + r.width - 10.0f, r.y + h - 34.0f - static_cast<float>(k) * 11.0f, 5.0f, 8.0f}, k < stage ? tile::kAmber : Color{255, 255, 255, 40});
+            const float step = std::min(11.0f, (h - 38.0f) / static_cast<float>(std::max(1, stages)));
+            for (int k = 0; k < stages; ++k) DrawRectangleRec(Rectangle{r.x + r.width - 10.0f, r.y + h - 26.0f - static_cast<float>(k + 1) * step, 5.0f, step - (step > 8.0f ? 3.0f : 2.0f)}, k < stage ? tile::kAmber : Color{255, 255, 255, 40});
             DrawTextCentered(NameOf(db, draft_car_, slot).name, r.x + r.width * 0.5f, r.y + h - 25.0f, 16, r.width - 14.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
             DrawShopFrame(r, sel);
         }
@@ -980,7 +1007,10 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                 if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 15.0f, r.y + 17.0f});
                 DrawTextCentered(e.label, r.x + r.width * 0.5f, r.y + h - 20.0f, 14, r.width - 10.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
                 const Gain gain = GainOf(db, mech_tab_idx_, e.id, draft_car_, draft_stats, e.car, db.ComputeCarStats(e.car));
-                if (e.in_draft) DrawChip("MONTADA", r.x + r.width - 5.0f, r.y + 6.0f, tile::kAmber, tile::kInk);
+                if (!e.only_class.empty()) {
+                    DrawRectangleRec(r, Color{8, 10, 16, 120});
+                    DrawChip("SÓ CLASSE " + e.only_class, r.x + r.width - 5.0f, r.y + 6.0f, look::Mix(ClassColor(ClassFromName(e.only_class)).ToRaylib(), BLACK, 0.25f), RAYWHITE);
+                } else if (e.in_draft) DrawChip("MONTADA", r.x + r.width - 5.0f, r.y + 6.0f, tile::kAmber, tile::kInk);
                 else if (!gain.text.empty()) DrawChip(gain.text, r.x + r.width - 5.0f, r.y + 6.0f, gain.good ? Color{36, 156, 88, 255} : Color{186, 52, 48, 255}, RAYWHITE);
                 DrawShopFrame(r, sel, tier);
             }
@@ -988,14 +1018,22 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         }
         const ShopEntry& sel = entries[static_cast<size_t>(mech_item_idx_)];
         const std::string price = sel.in_draft ? "MONTADA" : (sel.owned ? "JÁ É TUA" : FormatMoney(sel.price));
-        DrawDetails(db, details, sel.label, GetComponentBriefDescription(mech_tab_idx_, db, sel.id), price, sel.in_draft || sel.owned ? tile::kAmber : (save.money >= sel.price ? kUp : kDown), *car,
+        std::string about = GetComponentBriefDescription(mech_tab_idx_, db, sel.id);
+        if (mech_tab_idx_ == kStroke) {
+            const EngineDef* e = db.FindEngine(draft_car_.engine_id);
+            const MechPartDef* block = db.FindMechPart(sel.id);
+            if (e != nullptr && block != nullptr && block->stage > 0) about = TextFormat("%.1f L passam a %.1f L. ", e->displacement_l, e->displacement_l * GameDatabase::PartTorque(*e, *block)) + about;
+        }
+        DrawDetails(db, details, sel.label, about, price, sel.in_draft || sel.owned ? tile::kAmber : (save.money >= sel.price ? kUp : kDown), *car,
                     sel.in_draft ? draft_car_ : sel.car);
         DrawCurves(db, curves, *car, sel.in_draft ? draft_car_ : sel.car);
 
         if (fit >= 0 && !entries[static_cast<size_t>(fit)].in_draft) {
             audio.TriggerUiClick();
+            const std::string& only = entries[static_cast<size_t>(fit)].only_class;
             // A new engine takes the place of the old one with all its parts, so that is asked first
-            if (engines) swap_engine_id_ = entries[static_cast<size_t>(fit)].id;
+            if (!only.empty()) ShowToast("Esta peça é só para carros de classe " + only + ". Melhora o carro até lá chegares.", Color{255, 190, 90, 255});
+            else if (engines) swap_engine_id_ = entries[static_cast<size_t>(fit)].id;
             else draft_car_ = entries[static_cast<size_t>(fit)].car;
         }
     }
@@ -1061,7 +1099,7 @@ void AutoBuild::StepDown(const GameDatabase& db) {
         for (int slot : slots) {
             if (!Offered(db, draft, slot)) continue;
             for (const ShopEntry& e : EntriesOf(db, saved, draft, slot, 0, 0, 0)) {
-                if (!e.in_draft && (e.owned || e.price == 0)) consider(e.car);
+                if (!e.in_draft && e.only_class.empty() && (e.owned || e.price == 0)) consider(e.car);
             }
         }
     };
@@ -1112,7 +1150,7 @@ void AutoBuild::Step(const GameDatabase& db) {
         if (!Offered(db, draft, slot)) continue;
         if (slot == kAspiration && Boosted(db, draft)) continue;
         for (const ShopEntry& e : EntriesOf(db, saved, draft, slot, 0, 0, 0)) {
-            if (!e.in_draft) consider(e.car);
+            if (!e.in_draft && e.only_class.empty()) consider(e.car);
         }
     }
     if (best_worth > 0.0f && ++steps < 40) {
