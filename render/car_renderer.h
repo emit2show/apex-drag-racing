@@ -43,6 +43,7 @@ class CarRenderer {
 public:
     ~CarRenderer();
     void UnloadCachedTextures();
+    void EnsureAtlases(const GameDatabase& db);
     // Once per frame, before drawing: drops the car images not used for longest to keep memory bounded
     void BeginFrame();
 
@@ -74,7 +75,6 @@ public:
 private:
     CarRenderAnchors DrawCarHd(const CarDef& cdef, const OwnedCar& owned, const CarRenderPose& pose, Color caliper_col);
     void EnsureShaders();
-    void EnsureAtlases(const GameDatabase& db);
 
 
     std::unordered_map<std::string, Texture2D> sprite_cache_;

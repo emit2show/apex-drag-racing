@@ -543,6 +543,20 @@ bool GameDatabase::LoadAll(std::string& out_error) {
             icons_.cell = ji.at("cell").get<int>();
             icons_.columns = ji.at("columns").get<int>();
             for (const auto& name : ji.at("icons")) icons_.index.emplace(name.get<std::string>(), static_cast<int>(icons_.index.size()));
+            {
+                const std::string err_before = out_error;
+                nlohmann::json jb;
+                brands_ = BrandSheet{};
+                if (load_json_doc("brands.json", jb)) {
+                    brands_.cell_w = jb.value("cell_w", 256);
+                    brands_.cell_h = jb.value("cell_h", 160);
+                    brands_.columns = jb.value("columns", 6);
+                    for (const auto& bname : jb.at("brands")) {
+                        brands_.index.emplace(bname.get<std::string>(), static_cast<int>(brands_.index.size()));
+                    }
+                }
+                out_error = err_before;
+            }
             nlohmann::json jh;
             if (!load_json_doc("hud.json", jh)) return false;
             for (const auto& [name, r] : jh.at("cases").items()) {
@@ -575,6 +589,7 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 c.number = jc.at("number").get<int>();
                 c.id = jc.at("id").get<std::string>();
                 c.name = jc.at("name").get<std::string>();
+                c.manufacturer = jc.value("manufacturer", std::string());
                 c.category = jc.at("category").get<std::string>();
                 c.year = jc.at("year").get<int>();
                 c.drivetrain = jc.at("drivetrain").get<std::string>();

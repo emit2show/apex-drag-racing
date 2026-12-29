@@ -140,20 +140,26 @@ bool TitleScreen::Draw(const InputState& in, float dt) {
         DrawTexturePro(logo_, Rectangle{0.0f, 0.0f, static_cast<float>(logo_.width), static_cast<float>(logo_.height)}, r, Vector2{0.0f, 0.0f}, 0.0f, look::Faint(WHITE, in_place));
     }
 
-    // What to do
-    DrawRectangleGradientV(0, static_cast<int>(h) - 170, static_cast<int>(w), 170, Color{4, 7, 14, 0}, Color{4, 7, 14, 200});
-    const float ask = Ease((t - 0.8f) / 0.5f) * (0.74f + 0.26f * std::sin(t * 3.4f));
+    // Concept B Kinetic Street CTA blade at bottom
+    DrawRectangleGradientV(0, static_cast<int>(h) - 180, static_cast<int>(w), 180, Color{7, 8, 11, 0}, Color{7, 8, 11, 228});
+    const float ask = Ease((t - 0.8f) / 0.5f);
+    const float pulse = 0.84f + 0.16f * std::sin(t * 3.8f);
 #if defined(__SWITCH__) || defined(__ANDROID__)
     const bool keys = false;
 #else
     const bool keys = !in.using_gamepad;
 #endif
-    const char* const text = in.using_touch ? "TOCA NO ECRÃ PARA COMEÇAR" : (keys ? "CARREGA NUMA TECLA PARA COMEÇAR" : "CARREGA NUM BOTÃO PARA COMEÇAR");
-    const float half = look::TextWidth(text, 30) * 0.5f, y = h - 92.0f;
-    DrawTextCentered(text, w * 0.5f, y, 30, w - 160.0f, look::Faint(RAYWHITE, ask));
-    look::Chevrons(w * 0.5f + half + 22.0f, y - 2.0f, 34.0f, 3, look::Faint(look::kGold, ask));
-    look::Chevrons(w * 0.5f - half - 92.0f, y - 2.0f, 34.0f, 3, look::Faint(look::kGold, ask));
-    DrawText(OtaUpdater::kAppVersion, 24, static_cast<int>(h) - 34, 16, Color{186, 200, 226, 190});
+    const char* const text = in.using_touch ? "TOCA NO ECRÃ PARA COMEÇAR  »" : (keys ? "CARREGA NUMA TECLA PARA COMEÇAR  »" : "CARREGA NUM BOTÃO PARA COMEÇAR  »");
+    const float bw = std::min(w - 160.0f, std::max(460.0f, look::DisplayTextWidth(text, 28) + 86.0f));
+    const Rectangle cta{w * 0.5f - bw * 0.5f, h - 102.0f, bw, 52.0f};
+    if (ask > 0.02f) {
+        look::SkewBlade(cta, 15.0f, look::Faint(look::kVolt, ask * pulse), look::Faint(look::kInk, ask), 1.6f, look::Faint(look::kCrimson, ask));
+        look::DisplayCentered(text, cta.x + cta.width * 0.5f, cta.y + 11.0f, 28, cta.width - 42.0f, look::Faint(look::kInk, ask), false);
+    }
+    const Rectangle vtag{24.0f, h - 42.0f, 84.0f, 26.0f};
+    look::SkewBlade(vtag, 8.0f, Color{10, 11, 15, 220}, Color{255, 255, 255, 130}, 1.1f);
+    look::DisplayCentered(OtaUpdater::kAppVersion, vtag.x + vtag.width * 0.5f, vtag.y + 4.0f, 16, vtag.width - 12.0f, look::kVolt, false);
+    look::SlashTicks(vtag.x + vtag.width + 8.0f, vtag.y + 8.0f, 10.0f, 4, Color{255, 255, 255, 135});
 
     return t > kDeafSec && AnythingPressed(in);
 }

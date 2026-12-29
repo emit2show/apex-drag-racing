@@ -134,10 +134,17 @@ void Shadow(Rectangle r, float /*corner*/, float strength) {
 }
 
 void Box(Rectangle r, Color fill, Color edge, float edge_width, float /*corner*/) {
-    // Pure Kinetic Street sharp-cornered matte asphalt surface (zero rounded bubbly chrome)
+    // Pure Kinetic Street sharp-cornered matte asphalt surface (zero rounded bubbly chrome).
+    // Automatically unifies legacy dark-navy panel fills & muted blue-grey borders across all secondary screens/modals.
+    if (fill.a >= 185 && fill.r <= 26 && fill.g <= 34 && fill.b <= 52 && (fill.b - fill.r) >= 4) {
+        fill = Color{10, 11, 15, fill.a};
+    }
+    if (edge.a > 0 && edge.r >= 45 && edge.r <= 95 && edge.g >= 55 && edge.g <= 115 && edge.b >= 78 && edge.b <= 145) {
+        edge = Color{255, 255, 255, 125};
+    }
     if (fill.a > 0) {
         if (r.height >= 40.0f && r.width >= 72.0f && fill.a >= 195) {
-            DrawRectangleRec(Rectangle{r.x + 3.0f, r.y + 4.0f, r.width, r.height}, Color{0, 0, 0, 88});
+            DrawRectangleRec(Rectangle{r.x + 3.0f, r.y + 4.0f, r.width, r.height}, Color{0, 0, 0, 96});
         }
         DrawRectangleRec(r, fill);
         if (r.height >= 24.0f && r.width >= 36.0f && fill.a >= 150) {
@@ -145,7 +152,7 @@ void Box(Rectangle r, Color fill, Color edge, float edge_width, float /*corner*/
             DrawRectangleGradientV(static_cast<int>(r.x), static_cast<int>(r.y),
                                    std::max(1, static_cast<int>(r.width)), std::max(1, static_cast<int>(std::min(r.height * 0.35f, 28.0f))),
                                    Color{255, 255, 255, 9}, Color{255, 255, 255, 0});
-            DrawRectangleRec(Rectangle{r.x, r.y, std::min(22.0f, r.width * 0.25f), 2.0f}, Color{255, 255, 255, 92});
+            DrawRectangleRec(Rectangle{r.x, r.y, std::min(26.0f, r.width * 0.25f), 2.5f}, look::kVolt);
         }
     }
     if (edge.a > 0 && edge_width > 0.0f) {

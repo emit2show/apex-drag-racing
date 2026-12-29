@@ -38,17 +38,17 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
     bool affordable = (remaining >= 0);
 
     Rectangle bar{22.0f, static_cast<float>(sh - 58), static_cast<float>(sw - 44), 48.0f};
-    look::Box(bar, Color{15, 21, 32, 248}, affordable ? Color{68, 195, 130, 235} : Color{245, 75, 75, 245}, 1.8f);
+    look::Box(bar, Color{10, 11, 15, 248}, affordable ? look::kVolt : look::kCrimson, 1.6f);
 
     if (cart.empty()) {
-        DrawTextFit(pretend ? "Simulação: monta o que quiseres, não gastas nada." : "Experimenta à vontade: só pagas quando confirmares.", 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, Color{185, 210, 238, 255});
+        DrawTextFit(pretend ? "Simulação: monta o que quiseres, não gastas nada." : "Experimenta à vontade: só pagas quando confirmares.", 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, Color{196, 202, 214, 255});
     } else if (pretend) {
-        DrawTextFit(TextFormat("Simulação: %zu %s por %s. Ao voltar, ficam montadas.", cart.size(), cart.size() == 1 ? "peça" : "peças", FormatMoney(total_cost).c_str()), 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, Color{250, 210, 60, 255});
+        DrawTextFit(TextFormat("Simulação: %zu %s por %s. Ao voltar, ficam montadas.", cart.size(), cart.size() == 1 ? "peça" : "peças", FormatMoney(total_cost).c_str()), 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, look::kVolt);
     } else {
-        Color sum_c = affordable ? Color{95, 245, 145, 255} : Color{255, 88, 88, 255};
+        Color sum_c = affordable ? look::kVolt : look::kCrimson;
         const char* rem_txt = affordable
-            ? TextFormat("Carrinho: %zu  |  Total: %s  |  Ficas com %s", cart.size(), FormatMoney(total_cost).c_str(), FormatMoney(remaining).c_str())
-            : TextFormat("Carrinho: %zu  |  Total: %s  |  Faltam %s", cart.size(), FormatMoney(total_cost).c_str(), FormatMoney(-remaining).c_str());
+            ? TextFormat("Carrinho: %zu  //  Total: %s  //  Ficas com %s", cart.size(), FormatMoney(total_cost).c_str(), FormatMoney(remaining).c_str())
+            : TextFormat("Carrinho: %zu  //  Total: %s  //  Faltam %s", cart.size(), FormatMoney(total_cost).c_str(), FormatMoney(-remaining).c_str());
         DrawTextFit(rem_txt, 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, sum_c);
     }
 
@@ -79,9 +79,9 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
             out_toast_col = Color{180, 210, 250, 255};
         }
         const std::string pay_lbl = std::string(in.using_gamepad ? "[+] " : "") +
-                                    (pretend ? std::string("Montar") : total_cost > 0 ? "Pagar " + FormatMoney(total_cost) : std::string("Guardar alterações"));
-        if (DrawInteractiveButton(Rectangle{bar.x + bar.width - 224.0f, bar.y + 6.0f, 212.0f, 36.0f},
-                                  pay_lbl.c_str(), true, affordable ? Color{34, 175, 88, 255} : Color{145, 52, 52, 255}) ||
+                                    (pretend ? std::string("MONTAR") : total_cost > 0 ? "PAGAR " + FormatMoney(total_cost) + " »" : std::string("GUARDAR ALTERAÇÕES"));
+        if (DrawInteractiveButton(Rectangle{bar.x + bar.width - 234.0f, bar.y + 6.0f, 222.0f, 36.0f},
+                                  pay_lbl.c_str(), true, affordable ? look::kVolt : look::kCrimson) ||
             in.plus_pressed) {
             if (affordable) {
                 pay();
@@ -240,13 +240,12 @@ struct ShopPlace {
 
 constexpr ShopPlace kCategories[6] = {
     {"MOTOR", "Tudo o que faz o motor respirar e aguentar: admissão, escape, cabeça, cilindrada, ECU, turbo e nitro."},
-    {"PLATAFORMA E CONDUÇÃO", "Travões, suspensão, barras de tração, fundo plano e peso."},
+    {"CHASSIS", "Travões, suspensão, barras de tração, fundo plano e peso."},
     {"TRANSMISSÃO", "Embraiagem, caixa, comando, diferencial e veios: como a força chega às rodas."},
-    {"PNEUS E JANTES", "O que toca no asfalto. Sem isto, mais cavalos só fazem fumo."},
-    {"AERODINÂMICA E ASPETO", "Kits, para-choques, capô, aileron e interior."},
+    {"PNEUS", "O que toca no asfalto. Sem isto, mais cavalos só fazem fumo."},
+    {"VISUAL", "Kits, para-choques, capô, aileron e interior."},
     {"CONVERSÃO", "Trocar de motor, dar-lhe turbo ou compressor, ou mudar as rodas que puxam."},
 };
-constexpr TileIcon kCategoryIcons[6] = {TileIcon::PISTON, TileIcon::BRAKE, TileIcon::AXLE, TileIcon::TYRE, TileIcon::WING, TileIcon::GEARS};
 constexpr int kAero = 4;
 constexpr int kRims = 100;       // not a place of this shop: opens the wheels of the paint shop
 
@@ -721,10 +720,40 @@ void DrawShopFrame(Rectangle r, bool selected, int tier = -1) {
     look::CornerBrackets(Rectangle{r.x - 3.5f, r.y - 3.5f, r.width + 7.0f, r.height + 7.0f}, RAYWHITE, 10.0f, 2.0f);
 }
 
+// Kinetic Street segmented slanted upgrade bar (shows installed stage out of max stages)
+void DrawStagePips(float x, float y, float w, float h, int filled, int total) {
+    if (total <= 0) return;
+    const int pips = std::min(total, 6);
+    const int lit = total <= pips ? filled : static_cast<int>(std::round(static_cast<float>(filled) * static_cast<float>(pips) / static_cast<float>(total)));
+    const float gap = 4.0f;
+    const float pw = (w - gap * static_cast<float>(pips - 1)) / static_cast<float>(pips);
+    for (int i = 0; i < pips; ++i) {
+        const Rectangle seg{x + static_cast<float>(i) * (pw + gap), y, pw, h};
+        look::SkewBlade(seg, h * 0.45f, i < lit ? look::kVolt : Color{255, 255, 255, 38});
+    }
+}
+
+std::string UpperShort(const std::string& s) {
+    std::string out = s;
+    for (char& ch : out) {
+        if (ch >= 'a' && ch <= 'z') ch = static_cast<char>(ch - 'a' + 'A');
+    }
+    // Portuguese UTF-8 accented lowercase -> uppercase (C3 A0..BF -> C3 80..9F)
+    for (size_t i = 0; i + 1 < out.size(); ++i) {
+        const unsigned char b0 = static_cast<unsigned char>(out[i]);
+        const unsigned char b1 = static_cast<unsigned char>(out[i + 1]);
+        if (b0 == 0xC3 && b1 >= 0xA0 && b1 <= 0xBE && b1 != 0xB7) {
+            out[i + 1] = static_cast<char>(b1 - 0x20);
+            ++i;
+        }
+    }
+    return out;
+}
+
 void DrawChip(const std::string& text, float right, float y, Color back, Color ink) {
-    const float w = static_cast<float>(MeasureText(text.c_str(), 14)) + 12.0f;
-    DrawRectangleRounded(Rectangle{right - w, y, w, 19.0f}, 0.35f, 4, back);
-    DrawText(text.c_str(), static_cast<int>(right - w + 6.0f), static_cast<int>(y + 3.0f), 14, ink);
+    const float w = static_cast<float>(MeasureText(text.c_str(), 13)) + 12.0f;
+    look::SkewBlade(Rectangle{right - w, y, w, 19.0f}, 5.0f, back);
+    DrawText(text.c_str(), static_cast<int>(right - w + 6.0f), static_cast<int>(y + 3.0f), 13, ink);
 }
 
 int CartTotal(const GameDatabase& db, const OwnedCar& saved, const OwnedCar& draft) {
@@ -749,19 +778,31 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         show_cart_modal_ = false;
     }
     if (DropForbidden(db, *car, draft_car_)) ShowToast("O carro deixou de ser de classe X e as peças só dessa classe saíram. Continuam a ser tuas.", Color{255, 190, 90, 255});
+    // Level 0 (legacy 6-box detour) jumps straight into Level 1 with always-visible top category blades
+    if (shop_level_ < 1) shop_level_ = 1;
+    if (shop_category_ < 0 || shop_category_ >= 6 || shop_category_ == kAero) shop_category_ = 0;
+
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+    // Subtle dark vignette + giant engine code stencil on the concrete wall behind the 2D car
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{7, 8, 11, 56});
+    const EngineDef* cur_eng = db.FindEngine(draft_car_.engine_id);
+    if (cur_eng != nullptr) {
+        const std::string stencil = UpperShort(cur_eng->code) + " // " + UpperShort(cur_eng->layout);
+        look::DisplayFit(stencil, 34.0f, 112.0f, 152, 640.0f, Color{255, 255, 255, 34}, 66, false);
+    }
+
     const bool asking_swap = !swap_engine_id_.empty();
     const bool window = show_cart_modal_ || asking_swap;
 
-    // Back: one step up, and out of the shop only with the bill settled
+    // Back: Level 2 -> Level 1; Level 1 -> exit shop (or cart checkout modal if pending changes)
     const bool want_back = !asking_swap && (raw_in.cancel || header_back_clicked_);
     header_back_clicked_ = false;
     if (want_back) {
         audio.TriggerUiClick();
         if (show_cart_modal_) {
             show_cart_modal_ = false;
-        } else if (shop_level_ > 0) {
-            --shop_level_;
+        } else if (shop_level_ > 1) {
+            shop_level_ = 1;
         } else if (sim_on_ || CollectCartItems(db, *car, draft_car_).empty()) {
             FitForFree(db, *car);
             save_mgr.Save(save);
@@ -776,28 +817,59 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     const auto over = [&](Rectangle r) { return !window && CheckCollisionPointRec(GetMousePosition(), r); };
     const bool tapped = !window && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
+    // ---- Top Slanted Category Blades (always visible: 1 click or [L]/[R] switches instantly!) ----------------------
+    static constexpr int kNavCats[5] = {0, 1, 2, 3, 5};
+    const int turn = in.tab_next ? 1 : (in.tab_prev ? -1 : 0);
+    if (turn != 0) {
+        if (shop_level_ == 1) {
+            int pos = 0;
+            for (int i = 0; i < 5; ++i) if (kNavCats[i] == shop_category_) pos = i;
+            shop_category_ = kNavCats[(pos + turn + 5) % 5];
+            shop_cursor_ = 0;
+            audio.TriggerUiClick();
+        } else if (shop_level_ == 2) {
+            std::vector<int> pl = PlacesOf(db, draft_car_, shop_category_);
+            const int n = static_cast<int>(pl.size());
+            int at = static_cast<int>(std::find(pl.begin(), pl.end(), mech_tab_idx_) - pl.begin());
+            if (at >= n) at = 0;
+            do at = (at + turn + n) % n;
+            while (pl[static_cast<size_t>(at)] == kRims && n > 1);
+            mech_tab_idx_ = pl[static_cast<size_t>(at)];
+            shop_cursor_ = at;
+            mech_item_idx_ = -1;
+            audio.TriggerUiClick();
+        }
+    }
+
+    float tab_x = 24.0f;
+    for (int i = 0; i < 5; ++i) {
+        const int cat = kNavCats[i];
+        const float tw = (cat == 2) ? 168.0f : (cat == 5 ? 156.0f : 132.0f);
+        const Rectangle tr{tab_x, 60.0f, tw, 34.0f};
+        const bool active_cat = (shop_category_ == cat);
+        const bool hov = over(tr);
+        look::SkewBlade(tr, 11.0f,
+                        active_cat ? look::kVolt : (hov ? Color{30, 34, 44, 240} : Color{10, 11, 15, 228}),
+                        active_cat ? BLANK : (hov ? look::kVolt : Color{255, 255, 255, 165}),
+                        active_cat ? 0.0f : 1.35f,
+                        active_cat ? look::kCrimson : Color{0, 0, 0, 95});
+        look::DisplayCentered(kCategories[cat].name, tr.x + tr.width * 0.5f, tr.y + 6.0f, 19, tr.width - 24.0f,
+                              active_cat ? look::kInk : RAYWHITE, !active_cat);
+        if (hov && tapped) {
+            shop_category_ = cat;
+            shop_level_ = 1;
+            shop_cursor_ = 0;
+            audio.TriggerUiClick();
+        }
+        tab_x += tw + 8.0f;
+    }
+    if (raw_in.using_gamepad) {
+        look::Text("[L] [R]", 1258.0f - look::TextWidth("[L] [R]", 15), 69.0f, 15, look::kSoft);
+    }
+
     // The turbo leaves the engine room when the engine loses it
     std::vector<int> places = PlacesOf(db, draft_car_, shop_category_);
     if (shop_level_ == 2 && std::find(places.begin(), places.end(), mech_tab_idx_) == places.end()) shop_level_ = 1;
-
-    // The shoulders go through the categories, or through the places of this one
-    const int turn = in.tab_next ? 1 : (in.tab_prev ? -1 : 0);
-    if (turn != 0 && shop_level_ == 1) {
-        do shop_category_ = (shop_category_ + turn + 6) % 6;
-        while (shop_category_ == kAero);
-        places = PlacesOf(db, draft_car_, shop_category_);
-        shop_cursor_ = 0;
-        audio.TriggerUiClick();
-    } else if (turn != 0 && shop_level_ == 2) {
-        const int n = static_cast<int>(places.size());
-        int at = static_cast<int>(std::find(places.begin(), places.end(), mech_tab_idx_) - places.begin());
-        do at = (at + turn + n) % n;
-        while (places[static_cast<size_t>(at)] == kRims);
-        mech_tab_idx_ = places[static_cast<size_t>(at)];
-        shop_cursor_ = at;
-        mech_item_idx_ = -1;
-        audio.TriggerUiClick();
-    }
     const bool engines = shop_level_ == 2 && mech_tab_idx_ == kEngine;
 
     std::vector<ShopEntry> entries;
@@ -812,7 +884,6 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             return;
         }
         if (mech_item_idx_ < 0) {
-            // Opens on the part that is fitted
             for (size_t i = 0; i < entries.size(); ++i) {
                 if (entries[i].in_draft && mech_item_idx_ < 0) mech_item_idx_ = static_cast<int>(i);
             }
@@ -820,44 +891,61 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         mech_item_idx_ = std::clamp(mech_item_idx_, 0, static_cast<int>(entries.size()) - 1);
     }
 
-    // ---- Moving about: a grid of three columns, or the list of engines ---------------------------------------------
-    constexpr int kCols = 3;
-    const int count = shop_level_ == 0 ? 6 : (shop_level_ == 1 ? static_cast<int>(places.size()) : static_cast<int>(entries.size()));
-    int& cursor = shop_level_ == 0 ? shop_category_ : (shop_level_ == 1 ? shop_cursor_ : mech_item_idx_);
-    cursor = std::clamp(cursor, 0, count - 1);
+    // ---- Navigation: 2-column grid on Level 1, horizontal tier carousel on Level 2 (or vertical list for Engine Swaps) ----
+    const int count = shop_level_ == 1 ? static_cast<int>(places.size()) : static_cast<int>(entries.size());
+    int& cursor = shop_level_ == 1 ? shop_cursor_ : mech_item_idx_;
+    cursor = std::clamp(cursor, 0, std::max(0, count - 1));
     const int before = cursor;
     const float wheel = window ? 0.0f : GetMouseWheelMove();
-    const int row_step = engines ? 1 : kCols;
-    if (in.nav_up || wheel > 0.2f) cursor = cursor >= row_step ? cursor - row_step : (engines ? count - 1 : cursor);
-    if (in.nav_down || wheel < -0.2f) cursor = cursor + row_step < count ? cursor + row_step : (engines ? 0 : (cursor / kCols < (count - 1) / kCols ? count - 1 : cursor));
-    if (!engines && in.nav_left) cursor = std::max(0, cursor - 1);
-    if (!engines && in.nav_right) cursor = std::min(count - 1, cursor + 1);
+    if (shop_level_ == 1) {
+        constexpr int kCols = 2;
+        if (in.nav_up || wheel > 0.2f) cursor = cursor >= kCols ? cursor - kCols : cursor;
+        if (in.nav_down || wheel < -0.2f) cursor = cursor + kCols < count ? cursor + kCols : (cursor / kCols < (count - 1) / kCols ? count - 1 : cursor);
+        if (in.nav_left) cursor = std::max(0, cursor - 1);
+        if (in.nav_right) cursor = std::min(count - 1, cursor + 1);
+    } else if (engines) {
+        if (in.nav_up || wheel > 0.2f) cursor = cursor > 0 ? cursor - 1 : count - 1;
+        if (in.nav_down || wheel < -0.2f) cursor = cursor + 1 < count ? cursor + 1 : 0;
+    } else {
+        // Horizontal slanted tier carousel along the bottom
+        if (in.nav_left || wheel > 0.2f) cursor = std::max(0, cursor - 1);
+        if (in.nav_right || wheel < -0.2f) cursor = std::min(count - 1, cursor + 1);
+    }
     if (cursor != before) audio.TriggerUiClick();
 
-    // ---- The car, on the right -------------------------------------------------------------------------------------
+    // ---- Left/Center 2D Car Stage with 2D X-Ray Cutaway & Rev Pads ------------------------------------------------
     const CarDef* cdef = db.FindCar(draft_car_.car_id);
-    const OwnedCar& shown = shop_level_ == 2 && !entries[static_cast<size_t>(mech_item_idx_)].in_draft ? entries[static_cast<size_t>(mech_item_idx_)].car : draft_car_;
+    const OwnedCar& shown = (shop_level_ == 2 && !entries[static_cast<size_t>(mech_item_idx_)].in_draft)
+                            ? entries[static_cast<size_t>(mech_item_idx_)].car
+                            : draft_car_;
     const ComputedCarStats shown_stats = db.ComputeCarStats(shown);
-    RevEngine(db, shown, shown_stats, in, audio, dt, window ? Rectangle{} : Rectangle{946.0f, engines ? 68.0f : 396.0f, 310.0f, 52.0f});
-    const Rectangle zone = engines ? Rectangle{560.0f, 62.0f, 700.0f, 218.0f} : Rectangle{560.0f, 62.0f, 700.0f, 392.0f};
+    const bool tier_view = (shop_level_ == 2 && !engines);
+    const Rectangle zone = tier_view ? Rectangle{22.0f, 102.0f, 662.0f, 276.0f}
+                         : (engines  ? Rectangle{22.0f, 102.0f, 662.0f, 212.0f}
+                                     : Rectangle{22.0f, 102.0f, 662.0f, 362.0f});
+
     CarRenderPose pose;
-    pose.px_per_meter = std::min(engines ? 98.0f : 138.0f, (zone.width - 60.0f) / (cdef != nullptr ? cdef->visual.length_m : 4.5f));
-    pose.rear_bumper_screen_x = zone.x + (zone.width - (cdef != nullptr ? cdef->visual.length_m : 4.5f) * pose.px_per_meter) * 0.5f;
-    pose.ground_screen_y = zone.y + zone.height - (engines ? 26.0f : 60.0f);
+    const float car_len_m = cdef != nullptr ? cdef->visual.length_m : 4.5f;
+    pose.px_per_meter = std::min(tier_view ? 124.0f : (engines ? 98.0f : 138.0f), (zone.width - 48.0f) / car_len_m);
+    pose.rear_bumper_screen_x = zone.x + (zone.width - car_len_m * pose.px_per_meter) * 0.5f;
+    pose.ground_screen_y = zone.y + zone.height - (tier_view ? 34.0f : (engines ? 24.0f : 56.0f));
+    pose.beam = false;
     const CarRenderAnchors anchors = car_renderer.DrawCarShowroom(db, draft_car_, pose);
-    const int pointed = shop_level_ == 2 ? mech_tab_idx_ : (shop_level_ == 1 ? places[static_cast<size_t>(shop_cursor_)] : -1);
+    const int pointed = shop_level_ == 2 ? mech_tab_idx_ : places[static_cast<size_t>(shop_cursor_)];
+
     if (!engines) {
-        const Rectangle xray_btn{zone.x + zone.width - 134.0f, zone.y + 6.0f, 124.0f, 28.0f};
         if (show_xray_) {
             DrawCarXRayOverlay(db, shown, cdef, pose, anchors, zone, static_cast<float>(GetTime()));
         } else if (pointed >= 0 && pointed != kRims) {
             DrawCarPartLocationOverlay(zone, cdef, cdef != nullptr ? shown.Drive(*cdef) : std::string("RWD"), pose, anchors, pointed, static_cast<float>(GetTime()));
         }
-        const bool xray_hov = !window && CheckCollisionPointRec(GetMousePosition(), xray_btn);
-        look::Box(xray_btn, show_xray_ ? Color{22, 68, 92, 236} : (xray_hov ? Color{34, 46, 68, 232} : Color{14, 19, 30, 214}),
-                  show_xray_ ? look::kIce : look::kEdge, show_xray_ ? 1.8f : 1.2f, 6.0f);
-        DrawTextCentered(std::string(in.using_gamepad ? "[X] " : "") + (show_xray_ ? "RAIO-X: ON" : "RAIO-X"), xray_btn.x + xray_btn.width * 0.5f, xray_btn.y + 6.0f, 14, xray_btn.width - 10.0f,
-                         show_xray_ ? look::kIce : look::kSoft);
+        const Rectangle xray_btn{zone.x + 8.0f, zone.y + zone.height - 34.0f, 142.0f, 28.0f};
+        const bool xray_hov = over(xray_btn);
+        look::SkewBlade(xray_btn, 9.0f, show_xray_ ? look::kIce : (xray_hov ? Color{28, 34, 46, 236} : Color{10, 11, 15, 224}),
+                        show_xray_ ? BLANK : (xray_hov ? look::kIce : Color{255, 255, 255, 140}), show_xray_ ? 0.0f : 1.2f);
+        look::DisplayCentered(std::string(in.using_gamepad ? "[X] " : "") + (show_xray_ ? "RAIO-X: ON" : "RAIO-X: OFF"),
+                              xray_btn.x + xray_btn.width * 0.5f, xray_btn.y + 5.0f, 15, xray_btn.width - 18.0f,
+                              show_xray_ ? look::kInk : RAYWHITE, !show_xray_);
         if (!window && ((xray_hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || in.x_pressed)) {
             show_xray_ = !show_xray_;
             audio.TriggerUiClick();
@@ -865,96 +953,94 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     } else if (pointed >= 0 && pointed != kRims) {
         DrawCarPartLocationOverlay(zone, cdef, cdef != nullptr ? shown.Drive(*cdef) : std::string("RWD"), pose, anchors, pointed, static_cast<float>(GetTime()));
     }
-    DrawTopHeader(db, save, "MECÂNICA", raw_in.using_gamepad, sw);
+    RevEngine(db, shown, shown_stats, in, audio, dt, window ? Rectangle{} : Rectangle{zone.x + zone.width - 280.0f, zone.y + 6.0f, 272.0f, 36.0f});
 
-    // ---- The tiles, on the left ------------------------------------------------------------------------------------
-    const Rectangle grid{20.0f, 106.0f, 528.0f, engines ? 544.0f : 348.0f};
-    std::string path = shop_level_ == 0 ? std::string("LOJA DE PEÇAS") : std::string(kCategories[static_cast<size_t>(shop_category_)].name);
-    if (shop_level_ == 2) path += "  >  " + std::string(NameOf(db, draft_car_, mech_tab_idx_).name);
+    DrawTopHeader(db, save, "LOJA MECÂNICA", raw_in.using_gamepad, sw);
 
-    const Rectangle details = engines ? Rectangle{560.0f, 286.0f, 700.0f, 168.0f} : Rectangle{20.0f, 462.0f, 528.0f, 190.0f};
-    const Rectangle curves{560.0f, 462.0f, 700.0f, 190.0f};
-    const float gap = 8.0f;
-    const float tw = (grid.width - gap * 2.0f) / 3.0f;
-    auto cell = [&](int i, float h) { return Rectangle{grid.x + static_cast<float>(i % kCols) * (tw + gap), grid.y + static_cast<float>(i / kCols) * (h + gap), tw, h}; };
-
-    // More rows than fit: a mark on the side, and buttons for the finger
-    auto scroll_bar = [&](int rows, int visible, int first, int& at) {
-        if (rows <= visible) return;
-        const float track = grid.height * static_cast<float>(visible) / static_cast<float>(rows);
-        DrawRectangleRec(Rectangle{grid.x + grid.width + 4.0f, grid.y, 4.0f, grid.height}, Color{255, 255, 255, 30});
-        DrawRectangleRec(Rectangle{grid.x + grid.width + 4.0f, grid.y + (grid.height - track) * static_cast<float>(first) / static_cast<float>(rows - visible), 4.0f, track}, tile::kAmber);
-        if (raw_in.using_gamepad) return;
-        if (DrawInteractiveButton(Rectangle{grid.x + grid.width - 108.0f, 64.0f, 50.0f, 34.0f}, "▲", false)) at = std::max(0, at - kCols * (visible - 1));
-        if (DrawInteractiveButton(Rectangle{grid.x + grid.width - 52.0f, 64.0f, 50.0f, 34.0f}, "▼", false)) at = std::min(count - 1, at + kCols * (visible - 1));
-    };
-    if (!engines) DrawRectangleRec(Rectangle{grid.x - 8.0f, 58.0f, grid.width + 18.0f, grid.y + grid.height + 6.0f - 58.0f}, Color{9, 11, 17, 226});
-    DrawRibbon(path, grid.x, 64.0f, 32.0f);
-    if (shop_level_ > 0 && raw_in.using_gamepad) look::Text("[L] [R]", grid.x + grid.width - look::TextWidth("[L] [R]", 16), 72.0f, 16, kSoft);
-    if (shop_level_ == 0) {
-        const float h = (grid.height - gap) * 0.5f;
-        int open = in.confirm ? shop_category_ : -1;
-        for (int i = 0; i < 6; ++i) {
-            const Rectangle r = cell(i, h);
-            if (over(r) && tapped) shop_category_ = open = i;
-            const bool sel = shop_category_ == i;
-            DrawShopTile(r, sel, false);
-            DrawTileIcon(kCategoryIcons[i], Vector2{r.x + r.width * 0.5f, r.y + h * 0.42f}, 124.0f);
-            DrawTextCentered(kCategories[static_cast<size_t>(i)].name, r.x + r.width * 0.5f, r.y + h - 30.0f, 17, r.width - 14.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
-            DrawShopFrame(r, sel);
-        }
-        const ShopPlace& c = kCategories[static_cast<size_t>(shop_category_)];
-        DrawDetails(db, details, c.name, c.hint, "", kSoft, *car, draft_car_);
+    // ---- VIEW 1: Category Slot Explorer (2-column high-density grid on right + Live Dyno bottom-left) --------------
+    if (shop_level_ == 1) {
+        const Rectangle curves{22.0f, 472.0f, 662.0f, 178.0f};
         DrawCurves(db, curves, *car, draft_car_);
-        if (open == kAero) {
-            audio.TriggerUiClick();
-            vis_tab_idx_ = vis_row_idx_ = 0;
-            parent_ = AppScreen::MECH_UPGRADES;
-            screen_ = AppScreen::VISUAL_SHOP;
-            g_pointer_blocked = false;
-            return;
-        }
-        if (open >= 0) {
-            audio.TriggerUiClick();
-            shop_level_ = 1;
-            shop_cursor_ = 0;
-        }
-    } else if (shop_level_ == 1) {
-        constexpr int kPlaceRows = 4;
+
+        const Rectangle panel{698.0f, 102.0f, 560.0f, 548.0f};
+        look::Box(panel, Color{10, 11, 15, 240}, Color{255, 255, 255, 118}, 1.4f);
+        DrawRectangleRec(Rectangle{panel.x, panel.y, panel.width, 3.0f}, look::kVolt);
+        look::SlashTicks(panel.x + panel.width - 42.0f, panel.y - 10.0f, 8.0f, 5, Color{255, 255, 255, 145});
+
+        const ShopPlace& cat_info = kCategories[static_cast<size_t>(shop_category_)];
+        look::DisplayText(cat_info.name, panel.x + 16.0f, panel.y + 10.0f, 22, look::kVolt, false);
+        DrawTextFit(cat_info.hint, panel.x + 16.0f, panel.y + 36.0f, 13, panel.width - 134.0f, look::kSoft);
+
+        constexpr int kCols = 2;
+        constexpr int kRowsVis = 4;
         const int rows = (count + kCols - 1) / kCols;
-        const int seen = std::clamp(rows, 2, kPlaceRows);
-        const float h = std::min(170.0f, (grid.height - gap * static_cast<float>(seen - 1)) / static_cast<float>(seen));
-        const int first = std::clamp(shop_cursor_ / kCols - kPlaceRows / 2, 0, std::max(0, rows - kPlaceRows));
+        const int first = std::clamp(shop_cursor_ / kCols - 1, 0, std::max(0, rows - kRowsVis));
+        if (rows > kRowsVis && !raw_in.using_gamepad) {
+            const Rectangle up_r{panel.x + panel.width - 108.0f, panel.y + 10.0f, 44.0f, 30.0f};
+            const Rectangle dn_r{panel.x + panel.width - 58.0f, panel.y + 10.0f, 44.0f, 30.0f};
+            if (DrawInteractiveButton(up_r, "", false)) shop_cursor_ = std::max(0, shop_cursor_ - kCols * 2);
+            DrawArrow(up_r.x + up_r.width * 0.5f, up_r.y + up_r.height * 0.5f, true, RAYWHITE);
+            if (DrawInteractiveButton(dn_r, "", false)) shop_cursor_ = std::min(count - 1, shop_cursor_ + kCols * 2);
+            DrawArrow(dn_r.x + dn_r.width * 0.5f, dn_r.y + dn_r.height * 0.5f, false, RAYWHITE);
+        }
+
+        const float gx = panel.x + 14.0f;
+        const float gy = panel.y + 62.0f;
+        const float gap = 10.0f;
+        const float cw = (panel.width - 28.0f - gap) * 0.5f;
+        const float ch = (panel.height - 76.0f - gap * static_cast<float>(kRowsVis - 1)) / static_cast<float>(kRowsVis);
         int open = in.confirm ? shop_cursor_ : -1;
-        for (int i = first * kCols; i < std::min(count, (first + kPlaceRows) * kCols); ++i) {
+
+        for (int i = first * kCols; i < std::min(count, (first + kRowsVis) * kCols); ++i) {
             const int slot = places[static_cast<size_t>(i)];
-            const Rectangle r = cell(i - first * kCols, h);
+            const int local = i - first * kCols;
+            const Rectangle r{gx + static_cast<float>(local % kCols) * (cw + gap),
+                              gy + static_cast<float>(local / kCols) * (ch + gap), cw, ch};
             if (over(r) && tapped) shop_cursor_ = open = i;
-            const bool sel = shop_cursor_ == i;
-            // What is fitted now, and how far it is from the best one
-            std::string fitted;
+            const bool sel = (shop_cursor_ == i);
+
+            std::string fitted, fitted_lbl = "DE ORIGEM";
             int stage = 0, stages = 0;
             if (slot != kRims) {
                 const std::vector<ShopEntry> list = EntriesOf(db, *car, draft_car_, slot, 0, 0, 0);
                 for (size_t k = 0; k < list.size(); ++k) {
                     if (!list[k].in_draft || !fitted.empty()) continue;
                     fitted = list[k].id;
+                    fitted_lbl = list[k].label;
                     stage = static_cast<int>(k);
                 }
-                stages = slot == kEngine || slot == kDrive || slot == kAspiration || slot == kGearbox || slot == kNitro ? 0 : static_cast<int>(list.size()) - 1;
+                stages = (slot == kEngine || slot == kDrive || slot == kAspiration || slot == kGearbox || slot == kNitro) ? 0 : static_cast<int>(list.size()) - 1;
+            } else {
+                fitted_lbl = "VER NA OFICINA VISUAL";
             }
-            DrawShopTile(r, sel, false);
-            const Rectangle art{r.x + 10.0f, r.y + 3.0f, r.width - 20.0f, h - 28.0f};
-            DrawIconArt(slot == kRims ? std::string("ui_rims") : PictureOf(db, draft_car_, slot, fitted), art);
-            const float step = std::min(11.0f, (h - 38.0f) / static_cast<float>(std::max(1, stages)));
-            for (int k = 0; k < stages; ++k) DrawRectangleRec(Rectangle{r.x + r.width - 10.0f, r.y + h - 26.0f - static_cast<float>(k + 1) * step, 5.0f, step - (step > 8.0f ? 3.0f : 2.0f)}, k < stage ? tile::kAmber : Color{255, 255, 255, 40});
-            DrawTextCentered(NameOf(db, draft_car_, slot).name, r.x + r.width * 0.5f, r.y + h - 25.0f, 16, r.width - 14.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
+
+            DrawShopTile(r, sel, stage > 0);
+            // Recessed 3D Blender part icon well on the left
+            const float iw = std::min(76.0f, ch - 12.0f);
+            const Rectangle icon_well{r.x + 8.0f, r.y + (ch - iw) * 0.5f, iw, iw};
+            DrawRectangleRec(icon_well, Color{16, 18, 24, 245});
+            DrawRectangleLinesEx(icon_well, 1.0f, Color{255, 255, 255, 36});
+            DrawIconArt(slot == kRims ? std::string("ui_rims") : PictureOf(db, draft_car_, slot, fitted),
+                        Rectangle{icon_well.x + 4.0f, icon_well.y + 4.0f, icon_well.width - 8.0f, icon_well.height - 8.0f});
+
+            const float tx = icon_well.x + icon_well.width + 10.0f;
+            const float tw_avail = r.x + r.width - tx - 10.0f;
+            look::DisplayFit(NameOf(db, draft_car_, slot).name, tx, r.y + 12.0f, 19, tw_avail, sel ? look::kVolt : RAYWHITE, 13, false);
+            DrawTextFit(fitted_lbl, tx, r.y + 38.0f, 13, tw_avail, stage > 0 ? Color{215, 224, 236, 255} : look::kSoft);
+            if (stages > 0) {
+                DrawStagePips(tx, r.y + ch - 22.0f, std::min(120.0f, tw_avail), 8.0f, stage, stages);
+            } else {
+                DrawTextFit(slot == kRims ? "VISUAL »" : "ESCOLHER »", tx, r.y + ch - 24.0f, 12, tw_avail, sel ? look::kVolt : look::kIce);
+            }
             DrawShopFrame(r, sel);
         }
-        scroll_bar(rows, kPlaceRows, first, shop_cursor_);
-        const ShopPlace p = NameOf(db, draft_car_, places[static_cast<size_t>(shop_cursor_)]);
-        DrawDetails(db, details, p.name, p.hint, "", kSoft, *car, draft_car_);
-        DrawCurves(db, curves, *car, draft_car_);
+
+        if (rows > kRowsVis) {
+            const float track = (panel.height - 76.0f) * static_cast<float>(kRowsVis) / static_cast<float>(rows);
+            DrawRectangleRec(Rectangle{panel.x + panel.width - 6.0f, gy, 3.0f, panel.height - 76.0f}, Color{255, 255, 255, 26});
+            DrawRectangleRec(Rectangle{panel.x + panel.width - 6.0f, gy + (panel.height - 76.0f - track) * static_cast<float>(first) / static_cast<float>(rows - kRowsVis), 3.0f, track}, look::kVolt);
+        }
+
         if (open >= 0) {
             audio.TriggerUiClick();
             if (places[static_cast<size_t>(open)] == kRims) {
@@ -969,80 +1055,227 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             mech_tab_idx_ = places[static_cast<size_t>(open)];
             mech_item_idx_ = -1;
         }
-    } else {
-        int fit = in.confirm ? mech_item_idx_ : -1;
-        const ComputedCarStats draft_stats = db.ComputeCarStats(draft_car_);
-        if (engines) {
-            DrawPanel(grid);
-            const float top = DrawEngineFilters(db, cdef != nullptr ? cdef->stock_engine_id : std::string(), in, audio, grid);
-            const float row_h = 53.0f;
-            const int visible = static_cast<int>((grid.y + grid.height - 50.0f - top) / row_h);
-            const int start = std::clamp(mech_item_idx_ - visible / 2, 0, std::max(0, count - visible));
-            for (int i = start; i < std::min(count, start + visible); ++i) {
-                const ShopEntry& e = entries[static_cast<size_t>(i)];
-                const EngineDef* eng = db.FindEngine(e.id);
-                const Rectangle r{grid.x + 10.0f, top + static_cast<float>(i - start) * row_h, grid.width - 20.0f, row_h - 6.0f};
-                if (over(r) && tapped) mech_item_idx_ = fit = i;
-                const bool sel = mech_item_idx_ == i;
-                DrawShopTile(r, sel, e.in_draft);
-                const std::string tag = e.in_draft ? "MONTADO" : (e.owned ? "JÁ TEU" : FormatMoney(e.price));
-                const float tag_w = static_cast<float>(MeasureText(tag.c_str(), 17));
-                constexpr float tick = 50.0f;
-                DrawIconArt(PictureOf(db, draft_car_, kEngine, e.id), Rectangle{r.x + 6.0f, r.y + 1.0f, 46.0f, r.height - 2.0f});
-                if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 13.0f, r.y + 13.0f});
-                DrawTextFit(e.label, r.x + 14.0f + tick, r.y + 5.0f, 18, r.width - 42.0f - tag_w - tick, RAYWHITE);
-                DrawText(tag.c_str(), static_cast<int>(r.x + r.width - 14.0f - tag_w), static_cast<int>(r.y + 6.0f), 17, e.in_draft || e.owned ? tile::kAmber : (save.money >= e.price ? kUp : kDown));
-                if (eng != nullptr) DrawTextFit(EngineSummary(*eng), r.x + 14.0f + tick, r.y + 27.0f, 14, r.width - 28.0f - tick, Color{198, 210, 234, 255});
-                DrawShopFrame(r, sel);
-            }
-            if (count > visible) {
-                const float y = grid.y + grid.height - 44.0f;
-                if (DrawInteractiveButton(Rectangle{grid.x + 10.0f, y, 249.0f, 36.0f}, "▲ Mais acima", false)) mech_item_idx_ = std::max(0, mech_item_idx_ - visible);
-                if (DrawInteractiveButton(Rectangle{grid.x + 269.0f, y, 249.0f, 36.0f}, "▼ Mais abaixo", false)) mech_item_idx_ = std::min(count - 1, mech_item_idx_ + visible);
-            }
-        } else {
-            constexpr int kRows = 3;
-            const float h = (grid.height - gap * 2.0f) / 3.0f;
-            const int rows = (count + kCols - 1) / kCols;
-            const int first = std::clamp(mech_item_idx_ / kCols - 1, 0, std::max(0, rows - kRows));
-            for (int i = first * kCols; i < std::min(count, (first + kRows) * kCols); ++i) {
-                const ShopEntry& e = entries[static_cast<size_t>(i)];
-                const Rectangle r = cell(i - first * kCols, h);
-                if (over(r) && tapped) mech_item_idx_ = fit = i;
-                const bool sel = mech_item_idx_ == i;
-                const int tier = StageOfPart(db, e.id);
-                DrawShopTile(r, sel, e.in_draft, tier);
-                DrawIconArt(PictureOf(db, draft_car_, mech_tab_idx_, e.id), Rectangle{r.x + 8.0f, r.y + 5.0f, r.width - 16.0f, h - 28.0f});
-                if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 15.0f, r.y + 17.0f});
-                DrawTextCentered(e.label, r.x + r.width * 0.5f, r.y + h - 20.0f, 14, r.width - 10.0f, sel ? RAYWHITE : Color{206, 216, 236, 255});
-                const Gain gain = GainOf(db, mech_tab_idx_, e.id, draft_car_, draft_stats, e.car, db.ComputeCarStats(e.car));
-                if (!e.only_class.empty()) {
-                    DrawRectangleRec(r, Color{8, 10, 16, 120});
-                    DrawChip("SÓ CLASSE " + e.only_class, r.x + r.width - 5.0f, r.y + 6.0f, look::Mix(ClassColor(ClassFromName(e.only_class)).ToRaylib(), BLACK, 0.25f), RAYWHITE);
-                } else if (e.in_draft) DrawChip("MONTADA", r.x + r.width - 5.0f, r.y + 6.0f, tile::kAmber, tile::kInk);
-                else if (!gain.text.empty()) DrawChip(gain.text, r.x + r.width - 5.0f, r.y + 6.0f, gain.good ? Color{36, 156, 88, 255} : Color{186, 52, 48, 255}, RAYWHITE);
-                DrawShopFrame(r, sel, tier);
-            }
-            scroll_bar(rows, kRows, first, mech_item_idx_);
-        }
+    } else if (engines) {
+        // ---- VIEW 2A: Engine Swap Explorer (filterable list on right, car + dyno + details on left) ---------------
         const ShopEntry& sel = entries[static_cast<size_t>(mech_item_idx_)];
-        const std::string price = sel.in_draft ? "MONTADA" : (sel.owned ? "JÁ É TUA" : FormatMoney(sel.price));
+        const OwnedCar& preview_car = sel.in_draft ? draft_car_ : sel.car;
+        const std::string price = sel.in_draft ? "MONTADO" : (sel.owned ? "JÁ É TEU" : FormatMoney(sel.price));
+        DrawDetails(db, Rectangle{22.0f, 320.0f, 662.0f, 152.0f}, sel.label, GetComponentBriefDescription(kEngine, db, sel.id),
+                    price, sel.in_draft || sel.owned ? look::kVolt : (save.money >= sel.price ? kUp : kDown), *car, preview_car);
+        DrawCurves(db, Rectangle{22.0f, 478.0f, 662.0f, 172.0f}, *car, preview_car);
+
+        const Rectangle grid{698.0f, 102.0f, 560.0f, 548.0f};
+        look::Box(grid, Color{10, 11, 15, 242}, Color{255, 255, 255, 118}, 1.4f);
+        DrawRectangleRec(Rectangle{grid.x, grid.y, grid.width, 3.0f}, look::kVolt);
+        const float top = DrawEngineFilters(db, cdef != nullptr ? cdef->stock_engine_id : std::string(), in, audio, grid);
+        const float row_h = 54.0f;
+        const int visible = std::max(1, static_cast<int>((grid.y + grid.height - 52.0f - top) / row_h));
+        const int start = std::clamp(mech_item_idx_ - visible / 2, 0, std::max(0, count - visible));
+        int fit = in.confirm ? mech_item_idx_ : -1;
+
+        for (int i = start; i < std::min(count, start + visible); ++i) {
+            const ShopEntry& e = entries[static_cast<size_t>(i)];
+            const EngineDef* eng = db.FindEngine(e.id);
+            const Rectangle r{grid.x + 10.0f, top + static_cast<float>(i - start) * row_h, grid.width - 20.0f, row_h - 6.0f};
+            if (over(r) && tapped) mech_item_idx_ = fit = i;
+            const bool is_sel = (mech_item_idx_ == i);
+            DrawShopTile(r, is_sel, e.in_draft);
+            const std::string tag = e.in_draft ? "MONTADO" : (e.owned ? "JÁ TEU" : FormatMoney(e.price));
+            const float tag_w = look::DisplayTextWidth(tag, 18);
+            constexpr float tick = 52.0f;
+            DrawIconArt(PictureOf(db, draft_car_, kEngine, e.id), Rectangle{r.x + 6.0f, r.y + 1.0f, 46.0f, r.height - 2.0f});
+            if (e.owned && e.price > 0) DrawOwnedTick(Vector2{r.x + 13.0f, r.y + 13.0f});
+            look::DisplayFit(e.label, r.x + 14.0f + tick, r.y + 5.0f, 19, r.width - 42.0f - tag_w - tick, is_sel ? look::kVolt : RAYWHITE, 13, false);
+            look::DisplayText(tag, r.x + r.width - 14.0f - tag_w, r.y + 6.0f, 18, e.in_draft || e.owned ? look::kVolt : (save.money >= e.price ? kUp : kDown), false);
+            if (eng != nullptr) DrawTextFit(EngineSummary(*eng), r.x + 14.0f + tick, r.y + 28.0f, 13, r.width - 28.0f - tick, look::kSoft);
+            DrawShopFrame(r, is_sel);
+        }
+        if (count > visible) {
+            const float y = grid.y + grid.height - 44.0f;
+            if (DrawInteractiveButton(Rectangle{grid.x + 10.0f, y, 265.0f, 36.0f}, "▲ Mais acima", false)) mech_item_idx_ = std::max(0, mech_item_idx_ - visible);
+            if (DrawInteractiveButton(Rectangle{grid.x + 285.0f, y, 265.0f, 36.0f}, "▼ Mais abaixo", false)) mech_item_idx_ = std::min(count - 1, mech_item_idx_ + visible);
+        }
+        if (fit >= 0 && !entries[static_cast<size_t>(fit)].in_draft) {
+            audio.TriggerUiClick();
+            swap_engine_id_ = entries[static_cast<size_t>(fit)].id;
+        }
+    } else {
+        // ---- VIEW 2B: Part Install & Direct Telemetry Delta Comparison (Mockup 2 Kinetic Street!) -----------------
+        const ShopEntry& sel = entries[static_cast<size_t>(mech_item_idx_)];
+        const OwnedCar& preview_car = sel.in_draft ? draft_car_ : sel.car;
+        const ComputedCarStats base_st = db.ComputeCarStats(draft_car_);
+        const ComputedCarStats next_st = db.ComputeCarStats(preview_car);
+
+        // Lower-Left Live Overlaid Dyno Curve
+        DrawCurves(db, Rectangle{22.0f, 384.0f, 662.0f, 152.0f}, draft_car_, preview_car);
+
+        // Right Brutalist Telemetry Delta & Part Spec Panel
+        const Rectangle spec{698.0f, 102.0f, 560.0f, 434.0f};
+        look::Box(spec, Color{10, 11, 15, 244}, Color{255, 255, 255, 128}, 1.5f);
+        DrawRectangleRec(Rectangle{spec.x, spec.y, spec.width, 4.0f}, look::kVolt);
+
+        // Header: Component // Selected Part + 3D Blender Part Preview Thumbnail
+        const Rectangle thumb{spec.x + spec.width - 114.0f, spec.y + 16.0f, 98.0f, 84.0f};
+        DrawRectangleRec(thumb, Color{16, 18, 24, 245});
+        DrawRectangleLinesEx(thumb, 1.2f, Color{255, 255, 255, 48});
+        DrawIconArt(PictureOf(db, draft_car_, mech_tab_idx_, sel.id),
+                    Rectangle{thumb.x + 6.0f, thumb.y + 6.0f, thumb.width - 12.0f, thumb.height - 12.0f});
+
+        const std::string slot_hdr = std::string(NameOf(db, draft_car_, mech_tab_idx_).name) + " //";
+        look::DisplayFit(slot_hdr, spec.x + 20.0f, spec.y + 16.0f, 18, spec.width - 148.0f, look::kVolt, 13, false);
+        look::DisplayFit(UpperShort(sel.label), spec.x + 20.0f, spec.y + 38.0f, 28, spec.width - 148.0f, RAYWHITE, 16, true);
+        const std::string status_tag = !sel.only_class.empty() ? ("REQUER CLASSE " + sel.only_class)
+                                     : sel.in_draft ? "ATUALMENTE MONTADA"
+                                     : sel.owned    ? "JÁ COMPRADA (MONTAGEM GRÁTIS)"
+                                                    : ("PREÇO: " + FormatMoney(sel.price));
+        DrawTextFit(status_tag, spec.x + 20.0f, spec.y + 74.0f, 14, spec.width - 148.0f,
+                    !sel.only_class.empty() ? look::kCrimson : (sel.in_draft || sel.owned ? look::kVolt : look::kSoft));
+
+        DrawLineEx(Vector2{spec.x + 18.0f, spec.y + 110.0f}, Vector2{spec.x + spec.width - 18.0f, spec.y + 110.0f}, 1.0f, Color{255, 255, 255, 40});
+
+        // Brutalist Direct Telemetry Delta Rows (POTÊNCIA, BINÁRIO, PRESSÃO/REDLINE, PESO)
+        float ry = spec.y + 122.0f;
+        auto delta_row = [&](const char* label, const std::string& from_s, const std::string& to_s, float diff, const char* fmt_d, bool higher_good, Color accent_to = RAYWHITE) {
+            DrawText(label, static_cast<int>(spec.x + 20.0f), static_cast<int>(ry + 4.0f), 14, look::kSoft);
+            const bool chg = std::abs(diff) >= 0.05f;
+            const Color dcol = !chg ? look::kSoft : ((diff > 0.0f) == higher_good ? look::kVolt : look::kCrimson);
+            look::DisplayText(from_s, spec.x + 148.0f, ry, 22, chg ? Color{176, 182, 194, 255} : RAYWHITE, false);
+            if (chg) {
+                look::DisplayText(">>", spec.x + 250.0f, ry + 1.0f, 18, dcol, false);
+                look::DisplayText(to_s, spec.x + 286.0f, ry, 22, accent_to, true);
+                const std::string ds = TextFormat(fmt_d, diff);
+                look::DisplayText(ds, spec.x + spec.width - 22.0f - look::DisplayTextWidth(ds, 22), ry, 22, dcol, false);
+            }
+            ry += 34.0f;
+        };
+        delta_row("POTÊNCIA", TextFormat("%.0f CV", base_st.peak_hp), TextFormat("%.0f CV", next_st.peak_hp),
+                  next_st.peak_hp - base_st.peak_hp, "%+.0f CV", true);
+        delta_row("BINÁRIO", TextFormat("%.0f NM", base_st.peak_torque_nm), TextFormat("%.0f NM", next_st.peak_torque_nm),
+                  next_st.peak_torque_nm - base_st.peak_torque_nm, "%+.0f NM", true);
+        if (next_st.max_boost_bar > 0.05f || base_st.max_boost_bar > 0.05f) {
+            delta_row("PRESSÃO", TextFormat("%.2f BAR", base_st.max_boost_bar), TextFormat("%.2f BAR", next_st.max_boost_bar),
+                      next_st.max_boost_bar - base_st.max_boost_bar, "%+.2f BAR", true, look::kIce);
+        } else {
+            delta_row("REDLINE", TextFormat("%.0f RPM", base_st.redline_rpm), TextFormat("%.0f RPM", next_st.redline_rpm),
+                      next_st.redline_rpm - base_st.redline_rpm, "%+.0f RPM", true, look::kIce);
+        }
+        delta_row("PESO", TextFormat("%.0f KG", base_st.total_weight_kg), TextFormat("%.0f KG", next_st.total_weight_kg),
+                  next_st.total_weight_kg - base_st.total_weight_kg, "%+.0f KG", false);
+
+        // Class PI Jump Plate
+        const int pi_a = IndexOf(db, draft_car_);
+        const int pi_b = IndexOf(db, preview_car);
+        const float bw1 = DrawClassBadge(pi_a, spec.x + 20.0f, ry + 4.0f, 28.0f);
+        if (pi_b != pi_a) {
+            look::DisplayText(">>", spec.x + 20.0f + bw1 + 10.0f, ry + 8.0f, 18, pi_b > pi_a ? look::kVolt : look::kCrimson, false);
+            DrawClassBadge(pi_b, spec.x + 20.0f + bw1 + 38.0f, ry + 4.0f, 28.0f);
+        }
+        ry += 44.0f;
+
+        // Concise mechanical note
         std::string about = GetComponentBriefDescription(mech_tab_idx_, db, sel.id);
         if (mech_tab_idx_ == kStroke) {
             const EngineDef* e = db.FindEngine(draft_car_.engine_id);
             const MechPartDef* block = db.FindMechPart(sel.id);
-            if (e != nullptr && block != nullptr && block->stage > 0) about = TextFormat("%.1f L passam a %.1f L. ", e->displacement_l, e->displacement_l * GameDatabase::PartTorque(*e, *block)) + about;
+            if (e != nullptr && block != nullptr && block->stage > 0)
+                about = TextFormat("%.1f L passam a %.1f L. ", e->displacement_l, e->displacement_l * GameDatabase::PartTorque(*e, *block)) + about;
         }
-        DrawDetails(db, details, sel.label, about, price, sel.in_draft || sel.owned ? tile::kAmber : (save.money >= sel.price ? kUp : kDown), *car,
-                    sel.in_draft ? draft_car_ : sel.car);
-        DrawCurves(db, curves, *car, sel.in_draft ? draft_car_ : sel.car);
+        DrawTextWrapped(about, Rectangle{spec.x + 20.0f, ry, spec.width - 40.0f, 54.0f}, 14, Color{196, 204, 218, 255}, 12);
+
+        // Explosive Acid Volt Lime skewed Install / Add-to-Cart CTA Blade
+        const Rectangle cta{spec.x + 20.0f, spec.y + spec.height - 58.0f, spec.width - 40.0f, 44.0f};
+        const bool can_fit = !sel.in_draft && sel.only_class.empty();
+        const std::string cta_txt = !sel.only_class.empty() ? ("BLOQUEADO — SÓ CLASSE " + sel.only_class)
+                                  : sel.in_draft ? "PEÇA JÁ MONTADA NO CARRO"
+                                  : sel.owned    ? "MONTAR PEÇA (JÁ É TUA)  »"
+                                  : (sel.price > 0 ? ("MONTAR / CARRINHO  " + FormatMoney(sel.price) + "  »") : "MONTAR DE ORIGEM  »");
+        const bool cta_hov = over(cta);
+        if (can_fit) {
+            look::SkewBlade(cta, 13.0f, cta_hov ? RAYWHITE : look::kVolt, look::kInk, 1.4f, look::kCrimson);
+            look::DisplayCentered(cta_txt, cta.x + cta.width * 0.5f, cta.y + 9.0f, 23, cta.width - 34.0f, look::kInk, false);
+        } else {
+            look::SkewBlade(cta, 13.0f, Color{22, 24, 30, 235}, sel.in_draft ? look::kVolt : look::kCrimson, 1.5f);
+            look::DisplayCentered(cta_txt, cta.x + cta.width * 0.5f, cta.y + 9.0f, 20, cta.width - 34.0f, sel.in_draft ? look::kVolt : look::kCrimson, false);
+        }
+
+        int fit = (in.confirm || (cta_hov && tapped)) ? mech_item_idx_ : -1;
+
+        // ---- Bottom Horizontal Slanted Tier Carousel (up to 5 blades across full width!) ---------------------------
+        constexpr int kMaxShow = 5;
+        const int shown_n = std::min(count, kMaxShow);
+        const int first_tier = std::clamp(mech_item_idx_ - kMaxShow / 2, 0, std::max(0, count - kMaxShow));
+        const bool has_arrows = count > kMaxShow;
+        const float strip_x = has_arrows ? 68.0f : 22.0f;
+        const float strip_w = has_arrows ? (static_cast<float>(sw) - 136.0f) : (static_cast<float>(sw) - 44.0f);
+        const float b_gap = 10.0f;
+        const float bw = (strip_w - b_gap * static_cast<float>(shown_n - 1)) / static_cast<float>(std::max(1, shown_n));
+        const float by = 548.0f;
+        const float bh = 96.0f;
+
+        if (has_arrows) {
+            if (DrawInteractiveButton(Rectangle{22.0f, by + 20.0f, 38.0f, 56.0f}, "<", false) && mech_item_idx_ > 0) {
+                --mech_item_idx_;
+                audio.TriggerUiClick();
+            }
+            if (DrawInteractiveButton(Rectangle{static_cast<float>(sw) - 60.0f, by + 20.0f, 38.0f, 56.0f}, ">", false) && mech_item_idx_ + 1 < count) {
+                ++mech_item_idx_;
+                audio.TriggerUiClick();
+            }
+        }
+
+        for (int k = 0; k < shown_n; ++k) {
+            const int idx = first_tier + k;
+            const ShopEntry& e = entries[static_cast<size_t>(idx)];
+            const Rectangle br{strip_x + static_cast<float>(k) * (bw + b_gap), by, bw, bh};
+            const bool is_sel = (idx == mech_item_idx_);
+            const bool hov = over(br);
+            const int tier = StageOfPart(db, e.id);
+            const Color tier_c = tier >= 0 ? PartTierColor(tier) : look::kVolt;
+
+            if (hov && tapped) {
+                if (is_sel) fit = idx;  // Second tap on active tier mounts it immediately!
+                else {
+                    mech_item_idx_ = idx;
+                    audio.TriggerUiClick();
+                }
+            }
+
+            const float slant = 14.0f;
+            if (is_sel) {
+                look::SkewBlade(Rectangle{br.x, br.y - 4.0f, br.width, br.height}, slant, look::kVolt, RAYWHITE, 2.0f, look::kCrimson);
+            } else {
+                look::SkewBlade(br, slant, e.in_draft ? Color{18, 28, 20, 238} : (hov ? Color{26, 29, 38, 240} : Color{10, 11, 15, 234}),
+                                e.in_draft ? look::kVolt : (hov ? look::kVolt : Color{255, 255, 255, 130}),
+                                e.in_draft ? 1.8f : 1.3f, Color{0, 0, 0, 110});
+                // Crisp top tier accent strip
+                DrawLineEx(Vector2{br.x + slant + 2.0f, br.y + 2.0f}, Vector2{br.x + br.width - 2.0f, br.y + 2.0f}, 3.0f, tier_c);
+            }
+
+            const float dy = is_sel ? -4.0f : 0.0f;
+            const Color ink = is_sel ? look::kInk : RAYWHITE;
+            const Color sub_ink = is_sel ? Color{24, 28, 18, 225} : (e.in_draft ? look::kVolt : (save.money >= e.price ? Color{200, 208, 220, 255} : look::kCrimson));
+            look::DisplayCentered(UpperShort(e.label), br.x + br.width * 0.5f, br.y + dy + 22.0f, 20, br.width - 36.0f, ink, !is_sel);
+            const std::string sub = !e.only_class.empty() ? ("CLASSE " + e.only_class)
+                                  : e.in_draft ? "MONTADA"
+                                  : e.owned    ? "JÁ É TUA"
+                                               : FormatMoney(e.price);
+            look::DisplayCentered(sub, br.x + br.width * 0.5f, br.y + dy + 52.0f, 18, br.width - 36.0f, sub_ink, false);
+
+            // Live +CV chip in top-right corner of non-fitted tiers
+            if (!e.in_draft && e.only_class.empty()) {
+                const Gain gain = GainOf(db, mech_tab_idx_, e.id, draft_car_, base_st, e.car, db.ComputeCarStats(e.car));
+                if (!gain.text.empty()) {
+                    DrawChip(gain.text, br.x + br.width - 14.0f, br.y + dy + 6.0f,
+                             is_sel ? look::kInk : (gain.good ? Color{28, 145, 78, 240} : Color{186, 44, 52, 240}),
+                             is_sel ? look::kVolt : RAYWHITE);
+                }
+            }
+        }
 
         if (fit >= 0 && !entries[static_cast<size_t>(fit)].in_draft) {
             audio.TriggerUiClick();
             const std::string& only = entries[static_cast<size_t>(fit)].only_class;
-            // A new engine takes the place of the old one with all its parts, so that is asked first
             if (!only.empty()) ShowToast("Esta peça é só para carros de classe " + only + ". Melhora o carro até lá chegares.", Color{255, 190, 90, 255});
-            else if (engines) swap_engine_id_ = entries[static_cast<size_t>(fit)].id;
             else draft_car_ = entries[static_cast<size_t>(fit)].car;
         }
     }

@@ -85,15 +85,15 @@ std::string WallTagForCar(const CarDef* def) {
 void DrawMoodyUndergroundBackdrop(int /*sw*/, int sh, const std::string& wall_stencil) {
     const float left = Video::Left();
     const float vw = Video::Width();
-    // Desaturated moody concrete-tunnel atmosphere over the 3D garage
-    DrawRectangleRec(Rectangle{left, 0.0f, vw, static_cast<float>(sh)}, Color{8, 9, 12, 108});
-    DrawRectangleGradientH(static_cast<int>(left), 0, 380, sh, Color{7, 8, 11, 185}, Color{7, 8, 11, 0});
-    DrawRectangleGradientV(static_cast<int>(left), 0, static_cast<int>(vw), 110, Color{7, 8, 11, 165}, Color{7, 8, 11, 0});
-    DrawRectangleGradientV(static_cast<int>(left), sh - 240, static_cast<int>(vw), 240, Color{7, 8, 11, 0}, Color{7, 8, 11, 224});
+    // Subtle contrast vignette over our brutalist architectural concrete garage so raw concrete & ceiling LEDs shine
+    DrawRectangleRec(Rectangle{left, 0.0f, vw, static_cast<float>(sh)}, Color{7, 8, 11, 42});
+    DrawRectangleGradientH(static_cast<int>(left), 0, 390, sh, Color{7, 8, 11, 182}, Color{7, 8, 11, 0});
+    DrawRectangleGradientV(static_cast<int>(left), 0, static_cast<int>(vw), 108, Color{7, 8, 11, 155}, Color{7, 8, 11, 0});
+    DrawRectangleGradientV(static_cast<int>(left), sh - 235, static_cast<int>(vw), 235, Color{7, 8, 11, 0}, Color{7, 8, 11, 218});
 
-    // GIANT brutalist stencil watermark painted across the concrete wall behind the car
+    // GIANT brutalist stencil watermark painted across the raw concrete wall behind the car
     if (!wall_stencil.empty()) {
-        look::DisplayFit(wall_stencil, 316.0f, 124.0f, 208, 930.0f, Color{255, 255, 255, 34}, 88, false);
+        look::DisplayFit(wall_stencil, 316.0f, 124.0f, 208, 930.0f, Color{255, 255, 255, 42}, 88, false);
     }
 }
 
@@ -106,7 +106,7 @@ void DrawCarOnConcrete(CarRenderer& renderer, const GameDatabase& db, const Owne
     const float car_w = def->visual.length_m * pose.px_per_meter;
     pose.rear_bumper_screen_x = 300.0f + (930.0f - car_w) * 0.50f;
     pose.ground_screen_y = 468.0f;
-    pose.beam = true;
+    pose.beam = false;  // Crisp showroom LED lens glow (keeps front bumper & headlight optics sharp)
     pose.light_sweep = light_sweep;
 
     if (def->visual.anchors.Valid()) {
@@ -114,14 +114,14 @@ void DrawCarOnConcrete(CarRenderer& renderer, const GameDatabase& db, const Owne
         mirror.reflection = true;
         mirror.beam = false;
         renderer.DrawCar(db, car, mirror);
-        // Smooth dark wet-asphalt reflection fade cleanly masked before the bottom kinetic blade strip
+        // Smooth damp-concrete floor reflection fade preserving the wet floor sheen cleanly above bottom blades
         DrawRectangleGradientV(static_cast<int>(Video::Left()), static_cast<int>(pose.ground_screen_y),
-                               static_cast<int>(Video::Width()), 52, Color{10, 11, 15, 178}, Color{8, 9, 12, 255});
-        DrawRectangleRec(Rectangle{Video::Left(), pose.ground_screen_y + 52.0f, Video::Width(), 220.0f}, Color{8, 9, 12, 252});
+                               static_cast<int>(Video::Width()), 62, Color{10, 11, 15, 148}, Color{8, 9, 12, 242});
+        DrawRectangleRec(Rectangle{Video::Left(), pose.ground_screen_y + 62.0f, Video::Width(), 210.0f}, Color{8, 9, 12, 238});
     }
     // Crisp dark contact occlusion under tires & sills
     DrawEllipse(static_cast<int>(pose.rear_bumper_screen_x + car_w * 0.5f), static_cast<int>(pose.ground_screen_y + 3.0f),
-                car_w * 0.49f, 11.0f, Color{0, 0, 0, 185});
+                car_w * 0.49f, 12.0f, Color{0, 0, 0, 200});
     renderer.DrawCar(db, car, pose);
 }
 
@@ -217,7 +217,7 @@ void UiScreens::SteerTo(MenuAction action, InputState& in) const {
 
 void UiScreens::OpenShop(const OwnedCar& car, int category, int slot, AppScreen back) {
     shop_category_ = std::max(0, category);
-    shop_level_ = slot >= 0 ? 2 : (category >= 0 ? 1 : 0);
+    shop_level_ = slot >= 0 ? 2 : 1;
     mech_tab_idx_ = std::max(0, slot);
     mech_item_idx_ = -1;
     shop_cursor_ = 0;
@@ -235,8 +235,11 @@ void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& sa
     parent_ = screen_ == AppScreen::UPGRADES_HUB ? AppScreen::UPGRADES_HUB : AppScreen::GARAGE_HUB;
     auto open_dealer = [&](int class_filter) {
         dealer_class_ = class_filter;
-        dealer_cat_idx_ = 0;
+        dealer_cat_idx_ = class_filter >= 0 ? 1 : 0;  // 0 = Marcas grid, 1 = Todos when filtering by class
         dealer_car_idx_ = 0;
+        dealer_brand_idx_ = 0;
+        dealer_brand_.clear();
+        header_back_clicked_ = false;
         screen_ = AppScreen::DEALERSHIP;
     };
     auto open_visual = [&](int tab) {

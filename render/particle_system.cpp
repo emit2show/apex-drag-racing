@@ -106,49 +106,67 @@ void ParticleSystem::EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, f
 }
 
 void ParticleSystem::EmitTireSmoke(float world_x_m, float screen_y_px, float intensity, float car_speed_mps) {
-    int count = std::clamp(static_cast<int>(intensity * 3.5f) + 1, 1, 6);
+    int count = std::clamp(static_cast<int>(intensity * 4.5f) + 2, 2, 8);
     for (int i = 0; i < count; ++i) {
-        if (particles_.size() > 900) break;
+        if (particles_.size() > 920) break;
         Particle p;
         p.kind = ParticleKind::TIRE_SMOKE;
-        p.pos = Vector2{world_x_m + RandRange(-0.22f, 0.14f), screen_y_px + RandRange(-8.0f, 5.0f)};
-        p.vel = Vector2{car_speed_mps * 0.25f - RandRange(1.5f, 5.5f), RandRange(-42.0f, -12.0f)};
-        p.radius = RandRange(9.0f, 18.0f);
-        p.growth = RandRange(34.0f, 68.0f);
-        p.max_life = RandRange(0.65f, 1.35f);
+        p.pos = Vector2{world_x_m + RandRange(-0.26f, 0.16f), screen_y_px + RandRange(-10.0f, 5.0f)};
+        p.vel = Vector2{car_speed_mps * 0.22f - RandRange(1.6f, 6.2f), RandRange(-52.0f, -14.0f)};
+        p.radius = RandRange(11.0f, 22.0f);
+        p.growth = RandRange(42.0f, 82.0f);
+        p.max_life = RandRange(0.75f, 1.55f);
         p.life = p.max_life;
-        unsigned char shade = static_cast<unsigned char>(RandRange(205.0f, 245.0f));
-        unsigned char alpha = static_cast<unsigned char>(std::clamp(intensity * 135.0f, 55.0f, 175.0f));
-        p.color = Color{shade, shade, static_cast<unsigned char>(std::min(255, shade + 6)), alpha};
+        unsigned char shade = static_cast<unsigned char>(RandRange(210.0f, 248.0f));
+        unsigned char alpha = static_cast<unsigned char>(std::clamp(intensity * 155.0f, 68.0f, 195.0f));
+        p.color = Color{shade, shade, static_cast<unsigned char>(std::min(255, shade + 8)), alpha};
         p.origin_y = screen_y_px;
         p.angle = RandRange(0.0f, 360.0f);
-        p.spin = RandRange(-40.0f, 40.0f);
+        p.spin = RandRange(-52.0f, 52.0f);
         particles_.push_back(p);
     }
 }
 
 void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps) {
-    int count = is_nitro ? 4 : 6;
+    int count = is_nitro ? 5 : 8;
     for (int i = 0; i < count; ++i) {
-        if (particles_.size() > 950) break;
+        if (particles_.size() > 960) break;
         Particle p;
         p.kind = is_nitro ? ParticleKind::NITRO_FLAME : ParticleKind::EXHAUST_FLAME;
         p.pos = Vector2{world_x_m + RandRange(-0.05f, 0.05f), screen_y_px + RandRange(-3.0f, 3.0f)};
-        float jet = RandRange(0.5f, 7.0f);
-        p.vel = Vector2{car_speed_mps + dir.x * jet, dir.y * jet * 55.0f + RandRange(-18.0f, 18.0f)};
-        p.radius = RandRange(5.0f, 11.0f);
-        p.growth = RandRange(12.0f, 28.0f);
-        p.max_life = is_nitro ? RandRange(0.06f, 0.13f) : RandRange(0.07f, 0.16f);
+        float jet = RandRange(0.8f, 8.2f);
+        p.vel = Vector2{car_speed_mps + dir.x * jet, dir.y * jet * 55.0f + RandRange(-16.0f, 16.0f)};
+        p.radius = (i == 0) ? RandRange(4.0f, 7.0f) : RandRange(6.0f, 13.0f);
+        p.growth = RandRange(14.0f, 32.0f);
+        p.max_life = is_nitro ? RandRange(0.07f, 0.15f) : RandRange(0.08f, 0.18f);
         p.life = p.max_life;
         if (is_nitro) {
-            p.color = (i % 2 == 0) ? Color{60, 210, 255, 235} : Color{150, 95, 255, 220};
+            p.color = (i == 0) ? Color{220, 248, 255, 250} : ((i % 2 == 0) ? Color{40, 224, 255, 240} : Color{165, 92, 255, 225});
         } else {
-            p.color = (i % 2 == 0) ? Color{255, 185, 45, 240} : Color{255, 85, 20, 225};
+            // Cinematic anti-lag / shift backfire: hot blue-white core + bright amber + deep orange tail
+            p.color = (i == 0) ? Color{195, 232, 255, 245}
+                    : (i % 3 == 1) ? Color{255, 206, 62, 245}
+                                   : Color{255, 82, 18, 230};
         }
         p.origin_y = screen_y_px;
         p.angle = RandRange(0.0f, 360.0f);
-        p.spin = RandRange(-40.0f, 40.0f);
+        p.spin = RandRange(-50.0f, 50.0f);
         particles_.push_back(p);
+    }
+    // Occasional hot carbon ember spark shooting out of the exhaust on violent backfire
+    if (!is_nitro && particles_.size() < 980 && RandRange(0.0f, 1.0f) < 0.45f) {
+        Particle sp;
+        sp.kind = ParticleKind::SPARK;
+        sp.pos = Vector2{world_x_m, screen_y_px};
+        float jet = RandRange(4.0f, 10.0f);
+        sp.vel = Vector2{car_speed_mps + dir.x * jet, dir.y * jet * 55.0f + RandRange(-45.0f, 25.0f)};
+        sp.radius = RandRange(2.0f, 3.6f);
+        sp.growth = -4.0f;
+        sp.max_life = RandRange(0.14f, 0.30f);
+        sp.life = sp.max_life;
+        sp.color = Color{255, 220, 110, 255};
+        sp.origin_y = screen_y_px;
+        particles_.push_back(sp);
     }
 }
 

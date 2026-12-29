@@ -635,8 +635,10 @@ private:
     Rectangle rev_pads_{};           // on this frame, empty = none
 
     // Dealership state
-    int dealer_cat_idx_ = 0;
+    int dealer_cat_idx_ = 0;     // 0 = Marcas (grid), 1 = Todos, 2..8 = categorias
     int dealer_car_idx_ = 0;
+    int dealer_brand_idx_ = 0;
+    std::string dealer_brand_;   // non-empty when browsing models of a selected manufacturer
     int dealer_class_ = -1;      // -1 = every class
     std::map<std::string, std::string> dealer_version_;  // which engine is chosen for the models that have several
     std::string heard_car_;      // whose engine is running in the showroom

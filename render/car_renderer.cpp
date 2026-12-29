@@ -273,6 +273,7 @@ void CarRenderer::UnloadCachedTextures() {
     UnloadWheelArt();
     UnloadVinylArt();
     UnloadIconArt();
+    UnloadBrandArt();
     UnloadHudArt();
     atlases_checked_ = false;
 }
@@ -350,6 +351,7 @@ void CarRenderer::EnsureAtlases(const GameDatabase& db) {
         if (atlas.id != 0) SetVinylAtlas(atlas, db.Vinyls());
     }
     if (const Texture2D icons = take("assets/icons.png"); icons.id != 0) SetIconAtlas(icons, db.Icons());
+    if (const Texture2D brands = take("assets/brands.png"); brands.id != 0) SetBrandAtlas(brands, db.Brands());
     const Texture2D cases = take("assets/hud_cases.png");
     if (const Texture2D parts = take("assets/hud_parts.png"); cases.id != 0 && parts.id != 0) SetHudArt(cases, parts, take("assets/hud_cases_2.png"), db.Hud());
 }

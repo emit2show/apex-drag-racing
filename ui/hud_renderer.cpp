@@ -186,27 +186,34 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     gauges.erase(std::remove_if(gauges.begin(), gauges.end(), [&](const Gauge& g) { return (g.key & already_shown) != 0; }), gauges.end());
     if (!gauges.empty()) {
         const Rectangle strip{16.0f, static_cast<float>(sh - 58), 22.0f + 152.0f * static_cast<float>(gauges.size()), 46.0f};
-        DrawRectangleRounded(strip, 0.28f, 6, panel);
-        DrawRectangleRoundedLinesEx(strip, 0.28f, 6, 1.4f, edge);
+        look::Box(strip, panel, edge, 1.35f);
+        DrawRectangleRec(Rectangle{strip.x, strip.y, 4.0f, strip.height}, look::kVolt);
         for (size_t i = 0; i < gauges.size(); ++i) {
             const Gauge& g = gauges[i];
             const float x = strip.x + 16.0f + static_cast<float>(i) * 152.0f;
-            look::Text(g.label, x, strip.y + 7.0f, 15, Color{172, 186, 212, 255});
-            DrawText(g.value.c_str(), static_cast<int>(x + 136.0f) - MeasureText(g.value.c_str(), 16), static_cast<int>(strip.y + 6), 16, RAYWHITE);
+            look::Text(g.label, x, strip.y + 7.0f, 14, look::kSoft);
+            look::DisplayText(g.value, x + 136.0f - look::DisplayTextWidth(g.value, 16), strip.y + 6.0f, 16, RAYWHITE, false);
             DrawMeter(Rectangle{x, strip.y + 27.0f, 136.0f, 10.0f}, g.norm, g.col);
         }
     }
 
-    // Shift feedback right after each gear change
+    // Concept B kinetic shift feedback right after each gear change
     if (st.shift_grade_timer > 0.0f && session.Phase() == RacePhase::RACING) {
         const float k = std::clamp(st.shift_grade_timer / 0.9f, 0.0f, 1.0f);
-        const char* txt = (st.shift_grade == 3) ? "PASSAGEM PERFEITA!" : (st.shift_grade == 2) ? "Boa passagem" : (st.shift_grade == 1) ? "Cedo demais" : "Tarde demais";
-        Color col = (st.shift_grade == 3) ? Color{72, 250, 132, 255} : (st.shift_grade == 2) ? Color{250, 214, 82, 255} : Color{255, 128, 90, 255};
-        col.a = static_cast<unsigned char>(255.0f * std::min(1.0f, k * 2.0f));
-        const int fs = (st.shift_grade == 3) ? 36 : 28;
-        const float y = 118.0f - (1.0f - k) * 18.0f;
-        DrawShade(sw * 0.5f, y, static_cast<float>(MeasureText(txt, fs)), static_cast<float>(fs), static_cast<float>(col.a) / 255.0f);
-        DrawText(txt, static_cast<int>(sw * 0.5f - MeasureText(txt, fs) * 0.5f), static_cast<int>(y), fs, col);
+        const char* txt = (st.shift_grade == 3) ? "PASSAGEM PERFEITA!" : (st.shift_grade == 2) ? "BOA PASSAGEM" : (st.shift_grade == 1) ? "CEDO DEMAIS" : "TARDE DEMAIS";
+        Color col = (st.shift_grade == 3) ? look::kVolt : (st.shift_grade == 2) ? look::kGood : look::kCrimson;
+        const float alpha = std::min(1.0f, k * 2.0f);
+        const int fs = (st.shift_grade == 3) ? 40 : 30;
+        const float y = 114.0f - (1.0f - k) * 20.0f;
+        const float tw = look::DisplayTextWidth(txt, fs);
+        if (st.shift_grade == 3) {
+            const Rectangle badge{sw * 0.5f - tw * 0.5f - 28.0f, y - 6.0f, tw + 56.0f, static_cast<float>(fs) + 12.0f};
+            look::SkewBlade(badge, 12.0f, look::Faint(look::kVolt, alpha), BLANK, 0.0f, look::Faint(look::kCrimson, alpha));
+            look::DisplayCentered(txt, sw * 0.5f, y, fs, badge.width - 20.0f, look::Faint(look::kInk, alpha), false);
+        } else {
+            DrawShade(sw * 0.5f, y, tw + 24.0f, static_cast<float>(fs), alpha);
+            look::DisplayCentered(txt, sw * 0.5f, y, fs, static_cast<float>(sw) - 120.0f, look::Faint(col, alpha), true);
+        }
     }
     if (st.clutch_slipping && session.Phase() == RacePhase::RACING) {
         const char* why = st.clutch_health <= 0.01f ? "EMBRAIAGEM QUEIMADA: na próxima larga-a de uma vez"
@@ -216,72 +223,74 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
         DrawTextCentered(why, sw * 0.5f, 96.0f, 18, 700.0f, Color{255, 170, 72, 255});
     }
 
-    // Phase-specific center banners (Burnout Guide, Christmas Tree RT, Overheat, Engine Blown)
+    // Phase-specific center banners (Burnout Guide, Christmas Tree RT, Overheat, Engine Blown) — Concept B Kinetic Street
     if (session.Rules().coached) {
         // The lesson says what to do instead
     } else if (session.Phase() == RacePhase::BURNOUT) {
-        Rectangle b_card{static_cast<float>(sw / 2 - 290), 74.0f, 580.0f, 92.0f};
-        DrawRectangleRounded(b_card, 0.18f, 6, Color{12, 16, 24, 232});
-        DrawRectangleRoundedLinesEx(b_card, 0.18f, 6, 2.0f, tire_c);
+        Rectangle b_card{static_cast<float>(sw / 2 - 296), 74.0f, 592.0f, 92.0f};
+        look::Box(b_card, Color{10, 11, 15, 238}, tire_c, 1.8f);
+        DrawRectangleRec(Rectangle{b_card.x, b_card.y, 5.0f, b_card.height}, tire_c);
 
         char b_hdr[96];
-        std::snprintf(b_hdr, sizeof(b_hdr), "FASE DE BURNOUT - AQUECE OS PNEUS! (%.1fs)", session.BurnoutTimerSec());
-        DrawText(b_hdr, static_cast<int>(b_card.x + 22), static_cast<int>(b_card.y + 10), 18, Color{255, 210, 55, 255});
+        std::snprintf(b_hdr, sizeof(b_hdr), "FASE DE BURNOUT // AQUECE OS PNEUS (%.1fs)", session.BurnoutTimerSec());
+        look::DisplayText(b_hdr, b_card.x + 20.0f, b_card.y + 8.0f, 21, look::kVolt, true);
 
         const char* ctrl_hint = using_gamepad
                                     ? "Mantém [ZL Travão] + [ZR Acelerador] p/ Burnout  |  Solta ZL p/ Alinhar"
                                 : using_touch
                                     ? "Mantém TRAVÃO + ACELERADOR p/ Burnout  |  Toca em ALINHAR quando estiver quente"
                                     : "Mantém [S Travão] + [W Acelerador] p/ Burnout  |  [SPACE/ENTER] Alinhar Já";
-        DrawText(ctrl_hint, static_cast<int>(b_card.x + 18), static_cast<int>(b_card.y + 36), 13, Color{215, 224, 238, 255});
+        DrawText(ctrl_hint, static_cast<int>(b_card.x + 20), static_cast<int>(b_card.y + 38), 13, Color{215, 224, 238, 255});
 
         float grip_mult = session.ComputeGripFactor(player_car, stats, st.tire_temp_c) / std::max(0.5f, stats.base_tire_grip);
         char grip_info[96];
         std::snprintf(grip_info, sizeof(grip_info), "Temp Pneu: %.0f°C (Ideal: %.0f°C)  ->  Eficiência Grip: %.0f%%",
                       st.tire_temp_c, stats.optimal_tire_temp_c, grip_mult * 100.0f);
-        DrawText(grip_info, static_cast<int>(b_card.x + 22), static_cast<int>(b_card.y + 60), 15, tire_c);
+        DrawText(grip_info, static_cast<int>(b_card.x + 20), static_cast<int>(b_card.y + 62), 15, tire_c);
     } else if (session.Phase() == RacePhase::TREE_COUNTDOWN && session.Rules().roll_mps <= 0.0f && !(session.Rules().manual_staging && session.TreeLightStep() <= 1)) {
-        Rectangle c_card{static_cast<float>(sw / 2 - 260), 74.0f, 520.0f, 66.0f};
-        DrawRectangleRounded(c_card, 0.2f, 6, Color{12, 16, 24, 232});
+        Rectangle c_card{static_cast<float>(sw / 2 - 266), 74.0f, 532.0f, 66.0f};
+        look::Box(c_card, Color{10, 11, 15, 238}, look::kVolt, 1.8f);
+        DrawRectangleRec(Rectangle{c_card.x, c_card.y, 5.0f, c_card.height}, look::kVolt);
         const float my_wait = session.PlayerDelaySec() - session.OpponentDelaySec();
         const std::string title = !session.Rules().Handicap() ? std::string("PREPARA O ARRANQUE!")
                                   : my_wait > 0.0f ? std::string(TextFormat("O RIVAL SAI PRIMEIRO: ESPERA %.2f s PELO TEU VERDE", my_wait))
                                                    : std::string(TextFormat("SAIS PRIMEIRO, %.2f s ANTES DO RIVAL", -my_wait));
-        DrawTextCentered(title, c_card.x + c_card.width * 0.5f, c_card.y + 10.0f, 18, c_card.width - 24.0f, Color{255, 200, 45, 255});
+        look::DisplayCentered(title, c_card.x + c_card.width * 0.5f, c_card.y + 8.0f, 21, c_card.width - 28.0f, look::kVolt, true);
         const char* launch_hint = using_gamepad
                                       ? "Segura [L Embraiagem] + [ZR] p/ Launch Control; larga L no VERDE!"
                                   : using_touch
                                       ? "Segura EMBRAIAGEM + ACELERADOR p/ Launch Control; larga a embraiagem no VERDE!"
                                       : "Segura [SHIFT Embraiagem] + [W] p/ Launch Control; larga no VERDE!";
-        DrawText(launch_hint, static_cast<int>(c_card.x + 16), static_cast<int>(c_card.y + 36), 12, Color{200, 215, 235, 255});
+        DrawText(launch_hint, static_cast<int>(c_card.x + 18), static_cast<int>(c_card.y + 39), 12, Color{208, 216, 230, 255});
     } else if (session.Phase() == RacePhase::RACING) {
         if (st.telemetry.reaction_recorded && session.RaceClockSec() < 3.2f && session.Rules().roll_mps <= 0.0f) {
-            Rectangle rt_box{static_cast<float>(sw / 2 - 145), 74.0f, 290.0f, 38.0f};
-            Color rtc = st.telemetry.false_start_red_light ? Color{255, 42, 42, 255} : Color{55, 245, 115, 255};
-            DrawRectangleRounded(rt_box, 0.25f, 6, Color{12, 16, 24, 225});
-            DrawRectangleRoundedLinesEx(rt_box, 0.25f, 6, 2.0f, rtc);
+            Rectangle rt_box{static_cast<float>(sw / 2 - 160), 74.0f, 320.0f, 38.0f};
+            const bool foul = st.telemetry.false_start_red_light;
+            Color rtc = foul ? look::kCrimson : look::kVolt;
+            look::SkewBlade(rt_box, 10.0f, Color{10, 11, 15, 235}, rtc, 1.8f);
             char rt_s[64];
-            if (st.telemetry.false_start_red_light) {
+            if (foul) {
                 std::snprintf(rt_s, sizeof(rt_s), "RED LIGHT! FALSA PARTIDA (%.3fs)", st.telemetry.reaction_time_sec);
             } else {
-                std::snprintf(rt_s, sizeof(rt_s), "TEMPO DE REAÇÃO: %.3fs", st.telemetry.reaction_time_sec);
+                std::snprintf(rt_s, sizeof(rt_s), "REAÇÃO // %.3fs", st.telemetry.reaction_time_sec);
             }
-            DrawText(rt_s, static_cast<int>(rt_box.x + 18), static_cast<int>(rt_box.y + 11), 15, rtc);
+            look::DisplayCentered(rt_s, rt_box.x + rt_box.width * 0.5f, rt_box.y + 8.0f, 19, rt_box.width - 28.0f, rtc, false);
         }
     }
 
     // Critical Engine Overheat / Blown Warning
     if (st.engine_blown) {
-        Rectangle blow_box{static_cast<float>(sw / 2 - 190), 172.0f, 380.0f, 54.0f};
-        DrawRectangleRounded(blow_box, 0.2f, 6, Color{185, 22, 24, 240});
-        DrawText(st.over_revved ? "O MOTOR PASSOU DAS ROTAÇÕES E PARTIU!" : st.knock_seconds > 0.8f ? "O MOTOR DETONOU E PARTIU!" : st.rev_warning > 0.95f ? "O MOTOR PARTIU NO CORTE!" : "MOTOR ESTOUROU! SOBREAQUECIMENTO!", static_cast<int>(blow_box.x + 22), static_cast<int>(blow_box.y + 18), 17, RAYWHITE);
+        Rectangle blow_box{static_cast<float>(sw / 2 - 210), 172.0f, 420.0f, 52.0f};
+        look::SkewBlade(blow_box, 12.0f, look::kCrimson, RAYWHITE, 1.6f, Color{0, 0, 0, 170});
+        const char* bmsg = st.over_revved ? "MOTOR PASSOU DAS ROTAÇÕES E PARTIU!" : st.knock_seconds > 0.8f ? "MOTOR DETONOU E PARTIU!" : st.rev_warning > 0.95f ? "MOTOR PARTIU NO CORTE!" : "MOTOR ESTOUROU! SOBREAQUECIMENTO!";
+        look::DisplayCentered(bmsg, blow_box.x + blow_box.width * 0.5f, blow_box.y + 14.0f, 20, blow_box.width - 36.0f, RAYWHITE, true);
     } else {
         float y = 172.0f;
         auto warn = [&](const char* text, bool serious) {
             const bool blink = !serious || std::fmod(session.RaceClockSec(), 0.4f) < 0.26f;
-            const Rectangle box{static_cast<float>(sw / 2 - 200), y, 400.0f, 36.0f};
-            DrawRectangleRounded(box, 0.3f, 6, serious ? Color{205, 34, 26, static_cast<unsigned char>(blink ? 240 : 150)} : Color{214, 120, 18, 225});
-            DrawTextCentered(text, sw * 0.5f, y + 9.0f, 17, 380.0f, RAYWHITE);
+            const Rectangle box{static_cast<float>(sw / 2 - 204), y, 408.0f, 36.0f};
+            look::SkewBlade(box, 10.0f, serious ? Color{255, 31, 110, static_cast<unsigned char>(blink ? 240 : 145)} : Color{214, 120, 18, 228}, RAYWHITE, 1.2f);
+            look::DisplayCentered(text, sw * 0.5f, y + 7.0f, 18, 376.0f, RAYWHITE, true);
             y += 42.0f;
         };
         if (st.tire_blown) warn("REBENTOU UM PNEU!", true);

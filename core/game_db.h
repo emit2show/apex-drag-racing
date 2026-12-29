@@ -29,6 +29,7 @@ public:
     void InstallGearbox(OwnedCar& car, const std::string& gearbox_id) const;
     const WheelArtSheet& WheelArt() const { return wheel_art_; }
     const IconSheet& Icons() const { return icons_; }
+    const BrandSheet& Brands() const { return brands_; }
     const HudSheet& Hud() const { return hud_; }
     const std::vector<VisualPartDef>& VisualParts(const std::string& category) const;
     const BodyKitDef* FindBodyKit(int style) const;
@@ -131,6 +132,7 @@ private:
     std::vector<NamedColor> palette_;
     WheelArtSheet wheel_art_;
     IconSheet icons_;
+    BrandSheet brands_;
     HudSheet hud_;
 
     std::unordered_map<std::string, size_t> car_index_;

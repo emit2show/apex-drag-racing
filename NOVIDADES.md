@@ -1,3 +1,11 @@
+**Novo na V1.4**
+
+- **Stand Automóvel por Fabricantes**: os 132 carros foram organizados por **36 marcas fictícias reconhecíveis** (`F0RD-Snake`, `Nisano`, `Chevrol`, `Toyoko`, `Hondo`, `VolksV`, `Bimmer`, `Dodg-R`, `MAZD-4`, `Mitsushiki`, `Aud-4`, `Renalt`, etc.) com uma nova **grelha 6×6 de emblemas 3D metálicos**, badge de país de origem, contagem de modelos, preço mínimo e filtro por classe
+- **Oficina Mecânica 2D redesenhada no estilo Kinetic Street**: entrada direta nos slots com abas inclinadas permanentes (`MOTOR`, `CHASSIS`, `TRANSMISSÃO`, `PNEUS`, `CONVERSÃO`), grelha 2 colunas com ícones 3D e barras de evolução, ecrã de instalação com carrossel horizontal inferior e painel de comparação direta de telemetria (`POTÊNCIA`, `BINÁRIO`, `PRESSÃO/REDLINE`, `PESO` e salto de Classe/PI) + gráfico de Dyno sobreposto ao vivo
+- **Raio-X anti-sobreposição**: algoritmo de posicionamento automático das etiquetas no modo Raio-X para que os textos nunca se sobreponham entre si nem tapem os controlos de arranque do motor
+- **Nova Garagem Subterrânea em Betão Arquitetónico** com iluminação superior em LED, sombras de cave de roda mais realistas, reflexo suave no chão húmido, faróis de estúdio sem halo leitoso, fumo de burnout mais denso e chamas de escape/anti-lag multicolor com faíscas
+- **Ícones AAA unificados** para Android, Windows e Nintendo Switch, e acabamento visual *Kinetic Street* estendido ao Ecrã de Entrada, Loja Visual, Pausa, Folha de Tempos e HUD de corrida
+
 **Novo na V1.3**
 
 - Interface completamente redesenhada de raiz no novo estilo **Kinetic Street**: cabeçalho unificado com abas inclinadas (`LOJA / GARAGEM / CORRER / OPÇÕES`), tipografia condensada de alto impacto, marca d'água dinâmica do carro/motor na parede da garagem, telemetria limpa sem caixas pesadas e botões de ação em lima ácido + magenta elétrico

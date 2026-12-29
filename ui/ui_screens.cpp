@@ -8,6 +8,7 @@
 #include "../audio/engine_state.h"
 #include "../core/ota_updater.h"
 #include "../core/video.h"
+#include "../render/icon_art.h"
 #include "../render/wheel_art.h"
 
 #include <algorithm>
@@ -85,7 +86,7 @@ void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save
     if (show_back) {
         const char* back_lbl = using_gamepad ? "[B] VOLTAR" : "< VOLTAR";
         if (DrawInteractiveButton(Rectangle{money_blade.x - back_w - 14.0f, 11.0f, back_w, 34.0f}, back_lbl, false, look::kCrimson)) {
-            if (screen_ == AppScreen::MECH_UPGRADES || screen_ == AppScreen::VISUAL_SHOP || screen_ == AppScreen::TUNING_MENU || screen_ == AppScreen::MY_CARS) header_back_clicked_ = true;
+            if (screen_ == AppScreen::DEALERSHIP || screen_ == AppScreen::MECH_UPGRADES || screen_ == AppScreen::VISUAL_SHOP || screen_ == AppScreen::TUNING_MENU || screen_ == AppScreen::MY_CARS) header_back_clicked_ = true;
             else screen_ = screen_ == AppScreen::DYNO_ROOM ? parent_ : AppScreen::GARAGE_HUB;
         }
     }
@@ -383,43 +384,76 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
     }
 }
 
+namespace {
+struct BrandOrigin {
+    const char* code;
+    Color accent;
+};
+
+BrandOrigin BrandOriginOf(const std::string& brand) {
+    if (brand == "Nisano" || brand == "Toyoko" || brand == "Hondo" || brand == "MAZD-4" ||
+        brand == "Mitsushiki" || brand == "Suba-R" || brand == "Suzu-K") {
+        return {"JAP", Color{255, 62, 102, 255}};
+    }
+    if (brand == "F0RD-Snake" || brand == "Chevrol" || brand == "Dodg-R" || brand == "Pontik" ||
+        brand == "Buik" || brand == "GM-C" || brand == "JIP-X" || brand == "Plymo") {
+        return {"EUA", Color{62, 175, 255, 255}};
+    }
+    if (brand == "VolksV" || brand == "Bimmer" || brand == "Aud-4" || brand == "Merc-B" ||
+        brand == "Opl" || brand == "PorshX") {
+        return {"ALE", Color{255, 200, 48, 255}};
+    }
+    if (brand == "Abart-F" || brand == "Ferra-Red" || brand == "Lambo-R" || brand == "Lancy") {
+        return {"ITA", Color{62, 230, 122, 255}};
+    }
+    if (brand == "Renalt" || brand == "Citron" || brand == "Peujo" || brand == "Bugat-I") {
+        return {"FRA", Color{92, 198, 255, 255}};
+    }
+    if (brand == "McLar-N" || brand == "M1NI") {
+        return {"GBR", Color{255, 134, 52, 255}};
+    }
+    if (brand == "S3AT") {
+        return {"ESP", Color{255, 92, 68, 255}};
+    }
+    if (brand == "Volv-O" || brand == "Koenig-X" || brand == "S4AB") {
+        return {"SUE", Color{86, 224, 255, 255}};
+    }
+    if (brand == "Skod-A") {
+        return {"CZE", Color{118, 238, 136, 255}};
+    }
+    return {"INT", Color{190, 200, 215, 255}};
+}
+}  // namespace
+
 void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& raw_in,
                                  EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                  DragRaceSession& race_session, ParticleSystem& particles, float dt, int sw, int sh) {
     const bool choosing_test = show_test_modal_;
     const InputState in = choosing_test ? raw_in.WithoutMenu() : raw_in;
     g_pointer_blocked = choosing_test;
+    car_renderer.EnsureAtlases(db);
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
     DrawTopHeader(db, save, TextFormat("CONCESSIONÁRIO: %d CARROS", static_cast<int>(db.BaseCars())), in.using_gamepad, sw);
 
-    if (in.cancel && !save.garage.empty()) {
-        screen_ = AppScreen::GARAGE_HUB;
-        audio.TriggerUiClick();
-        return;
-    }
-
-    const char* cats[8] = {"TODOS", "JDM", "Muscle", "Euro", "Supercar", "PocketRocket", "ClassicSleeper", "PureSleeper"};
-    const char* cat_names[8] = {"Todos", "JDM", "Muscle", "Euro", "Supercars", "Pocket", "Clássicos", "Sleepers"};
-    std::array<int, 8> cat_count{};
-    for (const auto& c : db.Cars()) {
-        if (!c.version_of.empty()) continue;
-        ++cat_count[0];
-        for (size_t k = 1; k < cat_count.size(); ++k) cat_count[k] += c.category == cats[k] ? 1 : 0;
-    }
-
-    if (in.tab_prev) { dealer_cat_idx_ = (dealer_cat_idx_ + 7) % 8; dealer_car_idx_ = 0; audio.TriggerUiClick(); }
-    if (in.tab_next) { dealer_cat_idx_ = (dealer_cat_idx_ + 1) % 8; dealer_car_idx_ = 0; audio.TriggerUiClick(); }
-
-    for (int c = 0; c < 8; ++c) {
-        if (DrawInteractiveButton(Rectangle{16.0f + c * 156.0f, 64.0f, 148.0f, 34.0f}, TextFormat("%s (%d)", cat_names[c], cat_count[static_cast<size_t>(c)]), dealer_cat_idx_ == c)) {
-            dealer_cat_idx_ = c;
+    const bool want_back = in.cancel || header_back_clicked_;
+    header_back_clicked_ = false;
+    if (want_back) {
+        if (dealer_cat_idx_ == 0 && !dealer_brand_.empty()) {
+            dealer_brand_.clear();
             dealer_car_idx_ = 0;
             audio.TriggerUiClick();
+            g_pointer_blocked = false;
+            return;
+        }
+        if (!save.garage.empty()) {
+            screen_ = AppScreen::GARAGE_HUB;
+            audio.TriggerUiClick();
+            g_pointer_blocked = false;
+            return;
         }
     }
 
-    std::vector<const CarDef*> filtered;
-    // One line for each model, with the engine that was chosen for it, or the first one of the class on show
+    // Build brand summary list (sorted by model count desc, then alphabetically)
     const auto in_class = [&](const CarDef& c) { return dealer_class_ < 0 || static_cast<int>(ClassOf(IndexOf(db, db.CreateStockOwnedCar(c, 0)))) == dealer_class_; };
     const auto versions_of = [&](const std::string& base) {
         std::vector<const CarDef*> out;
@@ -428,9 +462,214 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         return out;
     };
+
+    struct BrandSummary {
+        std::string name;
+        int total = 0;
+        int matching = 0;
+        int min_price = 0;
+    };
+    std::vector<BrandSummary> brands;
+    {
+        std::map<std::string, BrandSummary> bmap;
+        for (size_t i = 0; i < db.BaseCars(); ++i) {
+            const CarDef& c = db.Cars()[i];
+            const std::string bname = c.manufacturer.empty() ? std::string("Outros") : c.manufacturer;
+            auto& entry = bmap[bname];
+            if (entry.name.empty()) entry.name = bname;
+            ++entry.total;
+            const std::vector<const CarDef*> vs = versions_of(c.id);
+            if (!vs.empty()) {
+                ++entry.matching;
+                for (const CarDef* v : vs) {
+                    if (entry.min_price == 0 || v->price < entry.min_price) entry.min_price = v->price;
+                }
+            }
+        }
+        brands.reserve(bmap.size());
+        for (auto& kv : bmap) brands.push_back(std::move(kv.second));
+        std::sort(brands.begin(), brands.end(), [](const BrandSummary& a, const BrandSummary& b) {
+            if (a.total != b.total) return a.total > b.total;
+            return a.name < b.name;
+        });
+    }
+
+    // 9 Kinetic Street slanted tabs: MARCAS + TODOS + 7 categories
+    constexpr int kTabs = 9;
+    const char* cats[kTabs] = {"MARCAS", "TODOS", "JDM", "Muscle", "Euro", "Supercar", "PocketRocket", "ClassicSleeper", "PureSleeper"};
+    const char* cat_names[kTabs] = {"MARCAS", "TODOS", "JDM", "MUSCLE", "EURO", "SUPER", "POCKET", "CLÁSSICOS", "SLEEPERS"};
+    std::array<int, kTabs> cat_count{};
+    cat_count[0] = static_cast<int>(brands.size());
     for (size_t i = 0; i < db.BaseCars(); ++i) {
         const CarDef& c = db.Cars()[i];
-        if (dealer_cat_idx_ != 0 && c.category != cats[dealer_cat_idx_]) continue;
+        ++cat_count[1];
+        for (size_t k = 2; k < cat_count.size(); ++k) cat_count[k] += c.category == cats[k] ? 1 : 0;
+    }
+
+    if (in.tab_prev) {
+        dealer_cat_idx_ = (dealer_cat_idx_ + kTabs - 1) % kTabs;
+        dealer_car_idx_ = 0;
+        dealer_brand_.clear();
+        audio.TriggerUiClick();
+    }
+    if (in.tab_next) {
+        dealer_cat_idx_ = (dealer_cat_idx_ + 1) % kTabs;
+        dealer_car_idx_ = 0;
+        dealer_brand_.clear();
+        audio.TriggerUiClick();
+    }
+
+    const float tab_gap = 6.0f;
+    const float tab_w = (static_cast<float>(sw) - 32.0f - tab_gap * static_cast<float>(kTabs - 1)) / static_cast<float>(kTabs);
+    const Vector2 mouse = GetMousePosition();
+    const bool tapped = !choosing_test && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    for (int c = 0; c < kTabs; ++c) {
+        const Rectangle tr{16.0f + static_cast<float>(c) * (tab_w + tab_gap), 60.0f, tab_w, 34.0f};
+        const bool active = dealer_cat_idx_ == c;
+        const bool hov = !choosing_test && CheckCollisionPointRec(mouse, tr);
+        look::SkewBlade(tr, 10.0f,
+                        active ? look::kVolt : (hov ? Color{30, 34, 44, 240} : Color{10, 11, 15, 228}),
+                        active ? BLANK : (hov ? look::kVolt : Color{255, 255, 255, 145}),
+                        active ? 0.0f : 1.25f,
+                        active ? look::kCrimson : Color{0, 0, 0, 90});
+        const std::string lbl = TextFormat("%s (%d)", cat_names[c], cat_count[static_cast<size_t>(c)]);
+        look::DisplayCentered(lbl, tr.x + tr.width * 0.5f, tr.y + 7.0f, 16, tr.width - 18.0f, active ? look::kInk : RAYWHITE, !active);
+        if (hov && tapped) {
+            dealer_cat_idx_ = c;
+            dealer_car_idx_ = 0;
+            dealer_brand_.clear();
+            audio.TriggerUiClick();
+        }
+    }
+
+    // ---- MANUFACTURER GRID (6 x 6 = all 36 brands on one screen!) -----------------------------------------
+    if (dealer_cat_idx_ == 0 && dealer_brand_.empty() && !brands.empty()) {
+        const int bcount = static_cast<int>(brands.size());
+        constexpr int kCols = 6;
+        const int rows = (bcount + kCols - 1) / kCols;
+        dealer_brand_idx_ = std::clamp(dealer_brand_idx_, 0, bcount - 1);
+
+        const int before = dealer_brand_idx_;
+        if (in.nav_left) dealer_brand_idx_ = dealer_brand_idx_ > 0 ? dealer_brand_idx_ - 1 : bcount - 1;
+        if (in.nav_right) dealer_brand_idx_ = (dealer_brand_idx_ + 1) % bcount;
+        if (in.nav_up) dealer_brand_idx_ = dealer_brand_idx_ >= kCols ? dealer_brand_idx_ - kCols : dealer_brand_idx_;
+        if (in.nav_down) dealer_brand_idx_ = dealer_brand_idx_ + kCols < bcount ? dealer_brand_idx_ + kCols : dealer_brand_idx_;
+        if (dealer_brand_idx_ != before) audio.TriggerUiClick();
+
+        // Top info bar + Class Filter blade
+        const float bar_y = 102.0f;
+        const std::string sub = dealer_class_ < 0
+            ? TextFormat("FABRICANTES  //  ESCOLHE UMA MARCA PARA VER OS MODELOS (%d MARCAS)", bcount)
+            : TextFormat("FABRICANTES  //  FILTRO ATIVO: CLASSE %s", ClassName(static_cast<CarClass>(dealer_class_)));
+        look::DisplayFit(sub, 22.0f, bar_y + 3.0f, 18, 920.0f, RAYWHITE, 13, false);
+
+        const Rectangle cls_btn{static_cast<float>(sw) - 210.0f, bar_y, 188.0f, 30.0f};
+        const bool cls_hov = CheckCollisionPointRec(mouse, cls_btn);
+        look::SkewBlade(cls_btn, 10.0f,
+                        dealer_class_ >= 0 ? look::kCrimson : (cls_hov ? Color{34, 38, 48, 240} : Color{12, 14, 20, 232}),
+                        dealer_class_ >= 0 ? BLANK : (cls_hov ? look::kVolt : Color{255, 255, 255, 140}),
+                        dealer_class_ >= 0 ? 0.0f : 1.2f);
+        const std::string cls_lbl = std::string(in.using_gamepad ? "[X] " : "") +
+                                    (dealer_class_ < 0 ? std::string("CLASSE: TODAS") : "CLASSE " + std::string(ClassName(static_cast<CarClass>(dealer_class_))));
+        look::DisplayCentered(cls_lbl, cls_btn.x + cls_btn.width * 0.5f, cls_btn.y + 5.0f, 16, cls_btn.width - 20.0f, RAYWHITE, false);
+        if (in.x_pressed || (cls_hov && tapped)) {
+            dealer_class_ = dealer_class_ >= static_cast<int>(CarClass::S2) ? -1 : dealer_class_ + 1;
+            audio.TriggerUiClick();
+        }
+
+        // 6 x 6 Kinetic Street Brand Card Grid
+        const float gx = 22.0f;
+        const float gy = 138.0f;
+        const float gap_x = 10.0f;
+        const float gap_y = 9.0f;
+        const float grid_w = static_cast<float>(sw) - 44.0f;
+        const float grid_h = static_cast<float>(sh) - gy - 14.0f;
+        const float cw = (grid_w - gap_x * static_cast<float>(kCols - 1)) / static_cast<float>(kCols);
+        const float ch = (grid_h - gap_y * static_cast<float>(rows - 1)) / static_cast<float>(rows);
+
+        int open_brand = in.confirm ? dealer_brand_idx_ : -1;
+        const Vector2 moved = GetMouseDelta();
+        for (int i = 0; i < bcount; ++i) {
+            const BrandSummary& b = brands[static_cast<size_t>(i)];
+            const BrandOrigin org = BrandOriginOf(b.name);
+            const Rectangle r{gx + static_cast<float>(i % kCols) * (cw + gap_x),
+                              gy + static_cast<float>(i / kCols) * (ch + gap_y), cw, ch};
+            const bool hov = CheckCollisionPointRec(mouse, r);
+            if (hov && (std::abs(moved.x) + std::abs(moved.y) > 0.5f)) dealer_brand_idx_ = i;
+            if (hov && tapped) {
+                dealer_brand_idx_ = i;
+                open_brand = i;
+            }
+            const bool sel = (i == dealer_brand_idx_) || hov;
+            const bool avail = b.matching > 0;
+
+            if (sel) {
+                DrawRectangleRec(Rectangle{r.x + 3.0f, r.y + 3.0f, r.width, r.height}, Color{255, 31, 110, 175});
+            }
+            DrawRectangleRec(r, sel ? Color{20, 23, 31, 246} : (avail ? Color{11, 13, 18, 236} : Color{10, 11, 15, 160}));
+            DrawRectangleLinesEx(r, sel ? 1.8f : 1.0f, sel ? look::kVolt : (avail ? Color{255, 255, 255, 68} : Color{255, 255, 255, 24}));
+
+            // Signature left accent bar
+            const Color bar_c = sel ? look::kVolt : (avail ? org.accent : Color{80, 86, 98, 120});
+            DrawRectangleRec(Rectangle{r.x, r.y, sel ? 4.0f : 3.0f, r.height}, bar_c);
+
+            // Top-right origin badge (JAP, EUA, ALE, ITA, ...)
+            const Rectangle badge{r.x + r.width - 39.0f, r.y + 6.0f, 32.0f, 16.0f};
+            DrawRectangleRec(badge, avail ? Color{org.accent.r, org.accent.g, org.accent.b, 38} : Color{255, 255, 255, 12});
+            DrawRectangleLinesEx(badge, 1.0f, avail ? Color{org.accent.r, org.accent.g, org.accent.b, 145} : Color{255, 255, 255, 28});
+            DrawTextCentered(org.code, badge.x + badge.width * 0.5f, badge.y + 2.5f, 10, badge.width - 4.0f, avail ? org.accent : Color{110, 116, 128, 180});
+
+            // 3D Metallic Brand Emblem (with crisp typography fallback if missing)
+            if (HasBrandArt(b.name)) {
+                const Rectangle logo_box{r.x + 10.0f, r.y + 4.0f, r.width - 48.0f, r.height - 24.0f};
+                const Color logo_tint = avail ? WHITE : Color{150, 155, 165, 125};
+                DrawBrandArt(b.name, logo_box, logo_tint);
+            } else {
+                look::DisplayFit(b.name, r.x + 12.0f, r.y + 18.0f, 24, r.width - 58.0f,
+                                 sel ? look::kVolt : (avail ? RAYWHITE : Color{120, 126, 138, 170}), 15, true);
+            }
+
+            // Bottom row: model count + starting price
+            const std::string cnt_s = dealer_class_ < 0
+                ? (b.total == 1 ? std::string("1 MODELO") : std::string(TextFormat("%d MODELOS", b.total)))
+                : (b.matching == 0 ? std::string("0 NESTA CLASSE") : std::string(TextFormat("%d / %d", b.matching, b.total)));
+            DrawText(cnt_s.c_str(), static_cast<int>(r.x + 10.0f), static_cast<int>(r.y + r.height - 18.0f), 12,
+                     avail ? (sel ? look::kVolt : Color{186, 194, 210, 255}) : Color{130, 96, 102, 200});
+
+            if (avail && b.min_price > 0) {
+                const std::string pr = FormatMoney(b.min_price) + "+";
+                DrawText(pr.c_str(), static_cast<int>(r.x + r.width - 9.0f - MeasureText(pr.c_str(), 12)),
+                         static_cast<int>(r.y + r.height - 18.0f), 12, Color{92, 238, 140, 255});
+            }
+            if (sel) {
+                look::SlashTicks(r.x + r.width - 26.0f, r.y + 28.0f, 6.0f, 3, Color{212, 255, 0, 150});
+            }
+        }
+
+        if (open_brand >= 0 && open_brand < bcount) {
+            const BrandSummary& picked = brands[static_cast<size_t>(open_brand)];
+            if (picked.matching > 0) {
+                dealer_brand_ = picked.name;
+                dealer_car_idx_ = 0;
+                audio.TriggerUiClick();
+            } else {
+                ShowToast(picked.name + " não tem modelos na classe " + std::string(ClassName(static_cast<CarClass>(dealer_class_))) + ".", look::kCrimson);
+                audio.TriggerUiClick();
+            }
+        }
+        g_pointer_blocked = false;
+        return;
+    }
+
+    // ---- CAR SHOWROOM (either inside a selected brand OR browsing Todos / category) ------------------------
+    std::vector<const CarDef*> filtered;
+    for (size_t i = 0; i < db.BaseCars(); ++i) {
+        const CarDef& c = db.Cars()[i];
+        if (dealer_cat_idx_ == 0) {
+            if (c.manufacturer != dealer_brand_) continue;
+        } else if (dealer_cat_idx_ >= 2 && c.category != cats[dealer_cat_idx_]) {
+            continue;
+        }
         const std::vector<const CarDef*> all = versions_of(c.id);
         if (all.empty()) continue;
         const auto wanted = dealer_version_.find(c.id);
@@ -447,8 +686,17 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
         return;
     }
     if (filtered.empty()) {
-        DrawTextCentered("Nenhum carro desta categoria é da classe " + std::string(ClassName(static_cast<CarClass>(dealer_class_))) + ".", sw * 0.5f, 330.0f, 24, 1000.0f, RAYWHITE);
-        DrawTextCentered(in.using_gamepad ? "[X] Outra classe" : "Toca no botão da classe para ver outra", sw * 0.5f, 370.0f, 18, 1000.0f, Color{190, 204, 230, 255});
+        const std::string scope = (dealer_cat_idx_ == 0 && !dealer_brand_.empty())
+            ? ("da marca " + dealer_brand_)
+            : std::string("desta categoria");
+        DrawTextCentered("Nenhum carro " + scope + " é da classe " + std::string(ClassName(static_cast<CarClass>(dealer_class_))) + ".", sw * 0.5f, 320.0f, 24, 1000.0f, RAYWHITE);
+        DrawTextCentered(in.using_gamepad ? "[X] Outra classe" : "Toca no botão da classe para ver outra", sw * 0.5f, 360.0f, 18, 1000.0f, Color{190, 204, 230, 255});
+        if (dealer_cat_idx_ == 0 && !dealer_brand_.empty()) {
+            if (DrawInteractiveButton(Rectangle{sw * 0.5f - 130.0f, 410.0f, 260.0f, 44.0f}, "« VOLTAR ÀS MARCAS", false, look::kVolt)) {
+                dealer_brand_.clear();
+                audio.TriggerUiClick();
+            }
+        }
         DrawTextCentered(TextFormat("Classe %s", ClassName(static_cast<CarClass>(dealer_class_))), 1002.0f, 666.0f, 17, 145.0f, RAYWHITE);
         g_pointer_blocked = false;
         return;
@@ -483,6 +731,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     pose.px_per_meter = 110.0f;
     pose.rear_bumper_screen_x = 95.0f;
     pose.ground_screen_y = sh * 0.65f;
+    pose.beam = false;
     car_renderer.DrawCarShowroom(db, preview, pose);
 
     // Spec card bottom-left
@@ -491,7 +740,8 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     DrawText(TextFormat("#%03d  %s", sel_car->number, sel_car->name.c_str()),
              54, static_cast<int>(info.y + 12), 22, RAYWHITE);
-    DrawText(TextFormat("Categoria: %s  |  Tração: %s  |  Peso: %.0f kg  |  Garagem: %zu carros (Ilimitada)",
+    DrawText(TextFormat("Marca: %s  |  %s  |  Tração: %s  |  Peso: %.0f kg  |  Garagem: %zu",
+                        sel_car->manufacturer.empty() ? "---" : sel_car->manufacturer.c_str(),
                         sel_car->category.c_str(), sel_car->drivetrain.c_str(), sel_car->weight_kg, save.garage.size()),
              54, static_cast<int>(info.y + 46), 15, Color{195, 210, 235, 255});
     DrawText(TextFormat("Motor: %s (%.0f CV / %.0f Nm)  |  Ralentim %.0f -> Redline %.0f RPM",
@@ -499,6 +749,9 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
                         stats.idle_rpm, stats.redline_rpm),
              54, static_cast<int>(info.y + 76), 15, Color{95, 235, 145, 255});
     DrawClassBadge(IndexOf(db, preview), info.x + info.width - 98.0f, info.y + 11.0f, 32.0f);
+    if (!sel_car->manufacturer.empty() && HasBrandArt(sel_car->manufacturer)) {
+        DrawBrandArt(sel_car->manufacturer, Rectangle{info.x + info.width - 196.0f, info.y + 6.0f, 88.0f, 44.0f});
+    }
     DrawText(("Preço: " + FormatMoney(sel_car->price)).c_str(),
              54, static_cast<int>(info.y + 108), 24,
              (save.money >= sel_car->price) ? Color{80, 245, 120, 255} : Color{255, 75, 75, 255});
@@ -549,16 +802,45 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
     }
 
-    // Scrollable Car List on Right with touch scroll buttons
+    // Scrollable Car List on Right (with Brand Banner when inside a manufacturer!)
     Rectangle list_panel{745.0f, 108.0f, 515.0f, 594.0f};
-    DrawRectangleRec(list_panel, Color{12, 16, 24, 232});
+    look::Box(list_panel, Color{10, 11, 15, 238}, Color{255, 255, 255, 95}, 1.3f);
 
+    const bool in_brand = (dealer_cat_idx_ == 0 && !dealer_brand_.empty());
+    float list_top = list_panel.y + 10.0f;
     int visible = 11;
+    if (in_brand) {
+        const BrandOrigin org = BrandOriginOf(dealer_brand_);
+        DrawRectangleRec(Rectangle{list_panel.x, list_panel.y, list_panel.width, 3.0f}, look::kVolt);
+        const Rectangle back_b{list_panel.x + 12.0f, list_panel.y + 10.0f, 134.0f, 34.0f};
+        const bool bhov = !choosing_test && CheckCollisionPointRec(mouse, back_b);
+        look::SkewBlade(back_b, 9.0f, bhov ? look::kVolt : Color{22, 26, 36, 240}, bhov ? BLANK : look::kVolt, bhov ? 0.0f : 1.25f);
+        look::DisplayCentered("« MARCAS", back_b.x + back_b.width * 0.5f, back_b.y + 7.0f, 16, back_b.width - 16.0f, bhov ? look::kInk : look::kVolt, false);
+        if (bhov && tapped) {
+            dealer_brand_.clear();
+            dealer_car_idx_ = 0;
+            audio.TriggerUiClick();
+            g_pointer_blocked = false;
+            return;
+        }
+        if (HasBrandArt(dealer_brand_)) {
+            DrawBrandArt(dealer_brand_, Rectangle{list_panel.x + 154.0f, list_panel.y + 7.0f, 74.0f, 40.0f});
+            look::DisplayFit(dealer_brand_, list_panel.x + 234.0f, list_panel.y + 13.0f, 24, 168.0f, RAYWHITE, 15, true);
+        } else {
+            look::DisplayFit(dealer_brand_, list_panel.x + 158.0f, list_panel.y + 12.0f, 26, 245.0f, RAYWHITE, 16, true);
+        }
+        const std::string meta = TextFormat("%s  //  %d %s", org.code, static_cast<int>(filtered.size()), filtered.size() == 1 ? "MOD." : "MODS");
+        look::DisplayText(meta, list_panel.x + list_panel.width - 14.0f - look::DisplayTextWidth(meta, 15), list_panel.y + 18.0f, 15, org.accent, false);
+        DrawLineEx(Vector2{list_panel.x + 12.0f, list_panel.y + 52.0f}, Vector2{list_panel.x + list_panel.width - 12.0f, list_panel.y + 52.0f}, 1.0f, Color{255, 255, 255, 42});
+        list_top = list_panel.y + 58.0f;
+        visible = 10;
+    }
+
     int start = std::clamp(dealer_car_idx_ - visible / 2, 0, std::max(0, static_cast<int>(filtered.size()) - visible));
     for (int i = 0; i < visible && (start + i) < static_cast<int>(filtered.size()); ++i) {
         int idx = start + i;
         const CarDef* item = filtered[idx];
-        Rectangle row{list_panel.x + 10.0f, list_panel.y + 10.0f + i * 48.0f, list_panel.width - 20.0f, 43.0f};
+        Rectangle row{list_panel.x + 10.0f, list_top + i * 48.0f, list_panel.width - 20.0f, 43.0f};
         const bool pressed = DrawInteractiveButton(row, "", idx == dealer_car_idx_, Color{44, 118, 215, 255});
         DrawClassBadge(IndexOf(db, db.CreateStockOwnedCar(*item, 0)), row.x + 10.0f, row.y + 9.0f, 25.0f);
         DrawTextFit(item->name, row.x + 86.0f, row.y + 13.0f, 18, row.width - 240.0f, RAYWHITE);
@@ -572,12 +854,12 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     if (DrawInteractiveButton(Rectangle{list_panel.x + 10.0f, list_panel.y + list_panel.height - 48.0f, 162.0f, 40.0f},
-                              "▲ Subir", false, Color{50, 68, 98, 255})) {
+                              "« SUBIR", false, Color{50, 68, 98, 255})) {
         dealer_car_idx_ = std::max(0, dealer_car_idx_ - 5);
         audio.TriggerUiClick();
     }
     if (DrawInteractiveButton(Rectangle{list_panel.x + 343.0f, list_panel.y + list_panel.height - 48.0f, 162.0f, 40.0f},
-                              "▼ Descer", false, Color{50, 68, 98, 255})) {
+                              "DESCER »", false, Color{50, 68, 98, 255})) {
         dealer_car_idx_ = std::min(static_cast<int>(filtered.size()) - 1, dealer_car_idx_ + 5);
         audio.TriggerUiClick();
     }
@@ -708,7 +990,8 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (vis_tab_idx_ == 2) vinyl_editor_.DrawSelection(*car, on_screen);
 
     Rectangle panel{715.0f, 106.0f, 545.0f, 540.0f};
-    look::Box(panel, Color{14, 18, 26, 236}, Color{65, 80, 108, 215}, 1.5f);
+    look::Box(panel, Color{10, 11, 15, 240}, Color{255, 255, 255, 115}, 1.5f);
+    DrawRectangleRec(Rectangle{panel.x, panel.y, panel.width, 3.0f}, look::kVolt);
 
     if (picking_rims) {
         DrawRimPicker(db, *car, *saved_car, in, audio, panel);
@@ -1627,13 +1910,14 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
     }
 
-    // Pause Modal
+    // Pause Modal — Concept B Kinetic Street
     if (race_paused_ && race_session.Phase() != RacePhase::FINISHED) {
-        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{0, 0, 0, 150});
-        Rectangle pm{sw * 0.5f - 210.0f, sh * 0.5f - 178.0f, 420.0f, 356.0f};
-        look::Box(pm, Color{12, 16, 26, 244}, look::kGold, 1.8f, 10.0f);
-        look::CornerBrackets(pm, look::kGold, 12.0f, 2.2f);
-        DrawTextCentered("CORRIDA EM PAUSA", pm.x + pm.width * 0.5f, pm.y + 20.0f, 23, pm.width - 40.0f, RAYWHITE);
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 5, 8, 178});
+        Rectangle pm{sw * 0.5f - 216.0f, sh * 0.5f - 182.0f, 432.0f, 364.0f};
+        look::Box(pm, Color{10, 11, 15, 246}, look::kVolt, 1.8f);
+        DrawRectangleRec(Rectangle{pm.x, pm.y, pm.width, 4.0f}, look::kVolt);
+        look::CornerBrackets(pm, look::kVolt, 12.0f, 2.2f);
+        look::DisplayCentered("CORRIDA EM PAUSA", pm.x + pm.width * 0.5f, pm.y + 18.0f, 26, pm.width - 40.0f, look::kVolt, true);
         g_pad_menu.Begin(in, 3, 0);
         const float bx = pm.x + 40.0f;
         const float bw = pm.width - 80.0f;
@@ -1699,13 +1983,17 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             CountRun(db, save, race_session);
         }
 
-        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 16, 175});
-        Rectangle slip{sw * 0.5f - 340.0f, 44.0f, 680.0f, 636.0f};
-        Color border_c = reward_summary_.player_won ? look::kGood : look::kBad;
-        look::Box(slip, Color{11, 15, 24, 244}, border_c, 2.2f, 10.0f);
-        look::CornerBrackets(slip, border_c, 15.0f, 2.5f);
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 5, 8, 192});
+        Rectangle slip{sw * 0.5f - 344.0f, 42.0f, 688.0f, 640.0f};
+        Color border_c = reward_summary_.player_won ? look::kVolt : look::kCrimson;
+        look::Box(slip, Color{10, 11, 15, 248}, border_c, 2.0f);
+        DrawRectangleRec(Rectangle{slip.x, slip.y, slip.width, 4.0f}, border_c);
+        look::CornerBrackets(slip, border_c, 15.0f, 2.4f);
 
-        DrawTextFit(reward_summary_.headline, slip.x + 28.0f, slip.y + 20.0f, 22, slip.width - 236.0f, border_c);
+        const Rectangle hdr_blade{slip.x + 24.0f, slip.y + 14.0f, slip.width - 230.0f, 40.0f};
+        look::SkewBlade(hdr_blade, 11.0f, border_c, BLANK, 0.0f, Color{0, 0, 0, 140});
+        look::DisplayFit(reward_summary_.headline, hdr_blade.x + 18.0f, hdr_blade.y + 7.0f, 25, hdr_blade.width - 34.0f,
+                         reward_summary_.player_won ? look::kInk : RAYWHITE, 15, !reward_summary_.player_won);
 
         if (!recorder_.Empty() && (DrawInteractiveButton(Rectangle{slip.x + slip.width - 194.0f, slip.y + 14.0f, 172.0f, 40.0f}, in.using_gamepad ? "[Y] Repetição" : "Repetição", false, Color{58, 92, 165, 255}) || in.y_pressed)) {
             audio.TriggerUiClick();

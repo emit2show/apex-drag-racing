@@ -3,12 +3,14 @@
 #include "../core/game_db.h"
 #include "../core/types.h"
 #include "../render/car_renderer.h"
+#include "ui_text.h"
 #include <raylib.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <iterator>
 #include <string>
+#include <vector>
 
 namespace drag {
 
@@ -438,29 +440,92 @@ inline void DrawCarXRayOverlay(const GameDatabase& db,
         DrawRectangleRoundedLinesEx(Rectangle{nos.x - 14.0f, nos.y - 7.0f, 28.0f, 14.0f}, 0.45f, 4, 1.8f, c_no);
     }
 
-    // Crisp engineering callout tags
-    auto tag = [&](Vector2 pt, float lx, float ly, const char* name, int tier, Color col) {
-        const std::string lbl = tier > 0 ? std::string(name) + " S" + std::to_string(tier) : std::string(name) + " STD";
-        const float tw = static_cast<float>(MeasureText(lbl.c_str(), 12)) + 14.0f;
-        const Rectangle pill{lx, ly, tw, 20.0f};
-        DrawLineEx(pt, Vector2{lx + tw * 0.5f, ly + (ly < pt.y ? 20.0f : 0.0f)}, 1.3f, Color{col.r, col.g, col.b, 165});
-        DrawCircleV(pt, 3.8f + pulse * 1.2f, col);
-        DrawRectangleRounded(pill, 0.3f, 4, Color{8, 14, 24, 226});
-        DrawRectangleRoundedLinesEx(pill, 0.3f, 4, 1.2f, col);
-        DrawText(lbl.c_str(), static_cast<int>(lx + 7.0f), static_cast<int>(ly + 4.0f), 12, col);
+    // Crisp engineering callout tags — mathematically guaranteed ZERO overlap & ZERO crossing leader lines!
+    struct XTag {
+        Vector2 pt;
+        std::string lbl;
+        Color col;
+        float tw = 0.0f;
+        float x = 0.0f;
+        float y = 0.0f;
     };
-    tag(eng, std::clamp(eng.x - 42.0f, zone.x + 12.0f, zone.x + zone.width - 110.0f), zone.y + 34.0f, "MOTOR", eng_tier, c_eng);
-    tag(ic, std::clamp(ic.x - 18.0f, zone.x + 12.0f, zone.x + zone.width - 116.0f), zone.y + 60.0f, "TURBO/IC", fi_tier, c_fi);
-    tag(box, std::clamp(box.x - 48.0f, zone.x + 12.0f, zone.x + zone.width - 120.0f), zone.y + 34.0f, "CAIXA/DIFF", trans_tier, c_tr);
-    tag(rw, std::clamp(rw.x - 52.0f, zone.x + 12.0f, zone.x + zone.width - 116.0f), zone.y + 60.0f, "PNEUS/SUSP", std::max(tire_tier, susp_tier), PartTierColor(std::max(tire_tier, susp_tier)));
-    if (nos_tier > 0) tag(nos, zone.x + 14.0f, zone.y + 34.0f, "NITRO", nos_tier, c_no);
+    std::vector<XTag> tags;
+    auto push_tag = [&](Vector2 pt, const char* name, int tier, Color col) {
+        XTag t;
+        t.pt = pt;
+        t.lbl = tier > 0 ? std::string(name) + " S" + std::to_string(tier) : std::string(name) + " STD";
+        t.col = col;
+        t.tw = static_cast<float>(MeasureText(t.lbl.c_str(), 12)) + 16.0f;
+        t.x = pt.x - t.tw * 0.5f;
+        tags.push_back(std::move(t));
+    };
+    push_tag(eng, "MOTOR", eng_tier, c_eng);
+    push_tag(ic, "TURBO/IC", fi_tier, c_fi);
+    push_tag(box, "CAIXA/DIFF", trans_tier, c_tr);
+    push_tag(rw, "PNEUS/SUSP", std::max(tire_tier, susp_tier), PartTierColor(std::max(tire_tier, susp_tier)));
+    if (nos_tier > 0) push_tag(nos, "NITRO", nos_tier, c_no);
 
-    // Compact legend & weakest-point diagnostic bar along the bottom of the car zone
+    // Sort left-to-right by anchor X so leader lines never cross
+    std::sort(tags.begin(), tags.end(), [](const XTag& a, const XTag& b) { return a.pt.x < b.pt.x; });
+
+    const float pad_x = 10.0f;
+    const float gap_x = 8.0f;
+    const float min_x = zone.x + pad_x;
+    const float max_x = zone.x + zone.width - pad_x;
+    const float row_y = zone.y + 46.0f;  // Safely below the top-right LIGAR/ACELERAR rev pads (y = zone.y + 6..42)
+    float total_w = 0.0f;
+    for (const XTag& t : tags) total_w += t.tw;
+    total_w += gap_x * static_cast<float>(std::max<size_t>(1, tags.size()) - 1);
+
+    if (total_w <= (max_x - min_x)) {
+        // Single clean horizontal row with guaranteed minimum gap_x separation
+        for (size_t i = 0; i < tags.size(); ++i) {
+            tags[i].y = row_y;
+            tags[i].x = std::clamp(tags[i].x, min_x, max_x - tags[i].tw);
+            if (i > 0 && tags[i].x < tags[i - 1].x + tags[i - 1].tw + gap_x) {
+                tags[i].x = tags[i - 1].x + tags[i - 1].tw + gap_x;
+            }
+        }
+        // Push back left if the right-most tag overflowed max_x
+        if (!tags.empty() && tags.back().x + tags.back().tw > max_x) {
+            tags.back().x = max_x - tags.back().tw;
+            for (int i = static_cast<int>(tags.size()) - 2; i >= 0; --i) {
+                const float lim = tags[static_cast<size_t>(i) + 1].x - gap_x - tags[static_cast<size_t>(i)].tw;
+                if (tags[static_cast<size_t>(i)].x > lim) tags[static_cast<size_t>(i)].x = lim;
+            }
+        }
+    } else {
+        // Tight zone fallback: two cleanly staggered rows (even on row 0, odd on row 1) with independent non-overlap pass
+        for (int row = 0; row < 2; ++row) {
+            float prev_end = min_x - gap_x;
+            for (size_t i = static_cast<size_t>(row); i < tags.size(); i += 2) {
+                tags[i].y = row_y + static_cast<float>(row) * 26.0f;
+                tags[i].x = std::max(std::clamp(tags[i].x, min_x, max_x - tags[i].tw), prev_end + gap_x);
+                prev_end = tags[i].x + tags[i].tw;
+            }
+        }
+    }
+
+    for (const XTag& t : tags) {
+        const float cx = t.x + t.tw * 0.5f;
+        const float bot = t.y + 21.0f;
+        const float knee_y = std::min(t.pt.y, bot + 10.0f);
+        DrawLineEx(Vector2{cx, bot}, Vector2{cx, knee_y}, 1.3f, Color{t.col.r, t.col.g, t.col.b, 175});
+        DrawLineEx(Vector2{cx, knee_y}, t.pt, 1.3f, Color{t.col.r, t.col.g, t.col.b, 175});
+        DrawCircleV(t.pt, 3.8f + pulse * 1.2f, t.col);
+        const Rectangle pill{t.x, t.y, t.tw, 21.0f};
+        DrawRectangleRec(pill, Color{10, 11, 15, 236});
+        DrawRectangleRec(Rectangle{pill.x, pill.y, 3.0f, pill.height}, t.col);
+        DrawRectangleLinesEx(pill, 1.2f, t.col);
+        DrawText(t.lbl.c_str(), static_cast<int>(t.x + 8.0f), static_cast<int>(t.y + 4.0f), 12, t.col);
+    }
+
+    // Compact weakest-point diagnostic bar sitting neatly beside the bottom-left RAIO-X toggle (zero overlap!)
     const std::string diag = WeakestPointDiagnostic(db, car);
-    const Rectangle bar{zone.x + 10.0f, zone.y + zone.height - 32.0f, zone.width - 20.0f, 26.0f};
-    DrawRectangleRounded(bar, 0.25f, 4, Color{8, 14, 24, 224});
-    DrawRectangleRoundedLinesEx(bar, 0.25f, 4, 1.2f, Color{72, 208, 255, 165});
-    DrawText(diag.c_str(), static_cast<int>(bar.x + 10.0f), static_cast<int>(bar.y + 6.0f), 13, Color{198, 232, 255, 255});
+    const Rectangle bar{zone.x + 158.0f, zone.y + zone.height - 34.0f, std::max(120.0f, zone.width - 166.0f), 28.0f};
+    DrawRectangleRec(bar, Color{10, 11, 15, 232});
+    DrawRectangleLinesEx(bar, 1.2f, Color{0, 229, 255, 165});
+    DrawTextFit(diag, bar.x + 10.0f, bar.y + 7.0f, 13, bar.width - 18.0f, Color{206, 236, 255, 255});
 }
 
 

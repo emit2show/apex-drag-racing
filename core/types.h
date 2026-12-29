@@ -276,6 +276,14 @@ struct IconSheet {
     std::map<std::string, int> index;
 };
 
+// Manufacturer emblems atlas (data/assets/brands.png + data/brands.json)
+struct BrandSheet {
+    int cell_w = 256;
+    int cell_h = 160;
+    int columns = 6;
+    std::map<std::string, int> index;
+};
+
 // Attachment points measured on each car's own artwork (data/car_anchors.json, built by tools/build_sheet_art.py).
 // X is a fraction of the car length (0 = rear), heights are fractions of the car height above the ground.
 struct CarAnchors {
@@ -368,6 +376,7 @@ struct CarDef {
     std::string version_of;  // the same model with another engine: the id of the car that lends it the body, the wheels and the kits
     const std::string& ArtId() const { return version_of.empty() ? id : version_of; }
     std::string name;
+    std::string manufacturer;
     std::string category;
     std::string drivetrain;  // FWD, RWD, AWD
     int year = 2000;

@@ -547,7 +547,10 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             DrawRing(c, rim_r * 0.68f, rim_r * 0.80f, 0.0f, 360.0f, 40, WithAlpha(Shade(blur_col, 0.90f), blur * 0.30f));
         }
         if (pose.brake_glow > 0.02f) DrawHotDisc(c, rim_r * 0.77f, pose.brake_glow * (w.x == front_w.x ? 1.0f : 0.6f));
-        DrawGlow(Vector2{c.x, c.y - wheel_r * 0.86f}, wheel_r * 1.05f, wheel_r * 0.30f, Color{0, 0, 0, 190});
+        // Deep curved fender-arch cast shadow grounding the upper 35% of the tire & rim inside the wheel well
+        DrawCircleSector(Vector2{c.x, c.y - wheel_r * 0.04f}, wheel_r * 1.02f, 198.0f, 342.0f, 24, Color{0, 0, 0, 108});
+        DrawRing(c, wheel_r * 0.56f, wheel_r * 1.03f, 206.0f, 334.0f, 24, Color{0, 0, 0, 95});
+        DrawGlow(Vector2{c.x, c.y - wheel_r * 0.76f}, wheel_r * 1.12f, wheel_r * 0.42f, Color{0, 0, 0, 224});
     }
     out.rear_wheel = rear_w;
     out.front_wheel = front_w;
@@ -923,10 +926,15 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             DrawTexturePro(beam, Rectangle{0.0f, 0.0f, static_cast<float>(beam.width), static_cast<float>(beam.height)},
                            Rectangle{hp.x, hp.y, bl, bh}, Vector2{0.0f, bh * 0.5f}, 3.0f - pose.chassis_pitch_deg, WithAlpha(hl, 0.30f * power));
             DrawGlow(Vector2{hp.x + ppm * 2.3f, gy + ppm * 0.03f}, ppm * 2.0f, ppm * 0.16f, WithAlpha(hl, 0.26f * power));
+            DrawGlow(hp, ppm * 0.52f, ppm * 0.34f, WithAlpha(hl, 0.36f * power));
+            DrawGlow(hp, ppm * 0.30f, ppm * 0.20f, WithAlpha(hl, 0.56f * power));
+            DrawGlow(hp, ppm * 0.12f, ppm * 0.085f, WithAlpha(WHITE, power));
+        } else {
+            // Showroom / daytime crisp LED-Xenon lens glint (keeps headlight optics sharp without milky white fog)
+            DrawGlow(hp, ppm * 0.28f, ppm * 0.17f, WithAlpha(hl, 0.24f * power));
+            DrawGlow(hp, ppm * 0.15f, ppm * 0.095f, WithAlpha(hl, 0.44f * power));
+            DrawGlow(hp, ppm * 0.085f, ppm * 0.060f, WithAlpha(WHITE, 0.82f * power));
         }
-        DrawGlow(hp, ppm * 0.54f, ppm * 0.36f, WithAlpha(hl, 0.38f * power));
-        DrawGlow(hp, ppm * 0.34f, ppm * 0.22f, WithAlpha(hl, 0.62f * power));
-        DrawGlow(hp, ppm * 0.12f, ppm * 0.085f, WithAlpha(WHITE, power));
         if (hls == 4) DrawRing(Vector2{hp.x - 0.04f * ppm, hp.y}, 0.035f * ppm, 0.052f * ppm, 0.0f, 360.0f, 22, hl);
         if (hls == 5 || hls == 9) DrawLineEx(P(hx - 0.16f * mx, an.TopAt(0.93f) - 0.10f * mv), hp, std::max(2.0f, 0.022f * ppm), hl);
         EndBlendMode();

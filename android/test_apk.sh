@@ -47,10 +47,13 @@ open_game
 sleep 20; shot entrada; start; shot carro_inicial; alive arranque
 tap 640 683; sleep 4; shot oferta_guiada
 tap 816 432; sleep 2; shot garagem
-hold 759 250 5000 & sleep 4; shot motor_ligado; wait $!
-tap 599 250; sleep 1; shot motor_desligado
-tap 755 83; sleep 2; shot lets_race
-tap 574 384; sleep 5; shot carreira
+# Stage rev pads (Concept B top-right kStagePads = {948, 92, 298, 44})
+tap 1097 114; sleep 1
+hold 1172 114 4000 & sleep 3; shot motor_ligado; wait $!
+tap 1022 114; sleep 1; shot motor_desligado
+# Top nav tab: CORRER (x=401, y=40) -> Hero blade CARREIRA (x=1091, y=610)
+tap 401 40; sleep 2; shot lets_race
+tap 1091 610; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista
 hold 1350 398 7000 & sleep 4; shot aquecimento; wait $!
 # Without the clutch the car leaves before the green, and the race stops to ask
@@ -67,73 +70,84 @@ open_game; sleep 5; shot voltar_ao_jogo; alive "voltar ao jogo"
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot botao_voltar; alive "botão voltar"
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10; start; shot segundo_arranque; alive "segundo arranque"
-# The tiles of the main menu, one page at a time. "back" is the button of the header
-back() { tap 1104 27; sleep 2; }
+# Concept B main menu blades, one tab at a time. "back" is the header < VOLTAR blade (x=1050, y=28)
+back() { tap 1050 28; sleep 2; }
 key_back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 page() { tap "$1" "$2"; sleep 4; shot "$3"; }
-page 574 384 garagem; back
-page 162 520 pintura; page 792 80 vinis; tap 1118 175; sleep 3; shot pinturas_completas; key_back; tap 856 175; sleep 3; shot catalogo; tap 829 610; sleep 3; shot colocar; tap 896 683; sleep 2; key_back; back
-page 1050 250 dyno; back
-page 1050 516 fotografia
+# Tab GARAGEM: OS MEUS CARROS (792, 610)
+page 792 610 garagem; back
+# Tab GARAGEM: DESIGN & VINIS (356, 610) -> Vinis tab (792, 80)
+page 356 610 pintura; page 792 80 vinis; tap 1118 175; sleep 3; shot pinturas_completas; key_back; tap 856 175; sleep 3; shot catalogo; tap 829 610; sleep 3; shot colocar; tap 896 683; sleep 2; key_back; back
+# Tab GARAGEM: DYNO (574, 610), FOTOGRAFIA (793, 546), TROFÉUS (1098, 546)
+page 574 610 dyno; back
+page 793 546 fotografia
 tap 220 672; sleep 3; shot fotografia_guardada; tap 1174 672; sleep 2
 adb shell 'ls -l /sdcard/Pictures/*/ 2>/dev/null' | tail -n 3
-page 1050 609 trofeus; back
-page 162 250 melhorias
-page 1050 200 afinacao; back
-page 162 250 melhoria_automatica; tap 640 520; sleep 2
-page 574 384 loja
-page 100 190 loja_motor
-page 100 140 loja_admissao
-page 286 160 loja_peca; back; back; back; sleep 1; shot loja_carrinho
-tap 640 598; sleep 2; shot depois_da_loja; back; back
-tap 755 83; sleep 2
-page 162 250 desafio
+page 1098 546 trofeus; back
+# Tab GARAGEM -> OFICINA (138, 610) -> AFINAÇÃO (171, 610), MELHORIA AUTOMÁTICA (233, 546), LOJA MECÂNICA (1066, 610)
+page 138 610 melhorias
+page 171 610 afinacao; back
+page 233 546 melhoria_automatica; tap 640 520; sleep 2
+page 1066 610 loja
+# Opens directly on MOTOR slots on the right (2-col grid): ADMISSÃO is top-left slot (842, 215)
+page 842 215 loja_admissao
+# Tier 2 blade in bottom horizontal carousel (385, 596) + CTA install button (978, 500)
+tap 385 596; sleep 1; page 978 500 loja_peca; back; back; sleep 1; shot loja_carrinho
+tap 640 598; sleep 2; shot depois_da_loja; back
+# Top nav tab: CORRER (401, 40)
+tap 401 40; sleep 2
+page 151 546 desafio
 page 800 623 desafio_pista
 tap 1371 75; sleep 2; shot desafio_pausa
 adb shell input keyevent KEYCODE_BACK; sleep 2
 alive desafio
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10; start
-tap 755 83; sleep 2
-# Online: a name, the page with the open races, and a code given by the real server
-page 1050 287 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; tap 1148 105; sleep 4; shot online
+tap 401 40; sleep 2
+# Online (480, 610): a name, the page with the open races, and a code given by the real server
+page 480 610 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; tap 1148 105; sleep 4; shot online
 tap 310 288; sleep 8; shot online_codigo; alive online; key_back; key_back
-page 1050 354 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
+# 2 Jogadores (660, 610)
+page 660 610 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
 tap 954 620; sleep 4; shot dois_aquecimento
 # The child only keeps a finger on his half
 hold 420 600 34000 & sleep 14; shot dois_corrida; sleep 9; shot dois_corrida_2; wait $!
 alive "dois jogadores"
-tap 1366 30; sleep 1; shot dois_pausa; tap 640 460; sleep 2; tap 755 83; sleep 2
-page 1050 423 torneio; back
-page 1050 490 clandestinas; back
-page 1050 555 arranque_lancado
+tap 1366 30; sleep 1; shot dois_pausa; tap 640 460; sleep 2; tap 401 40; sleep 2
+# Torneio (396, 546), Clandestinas (640, 546), Arranque Lançado (884, 546)
+page 396 546 torneio; back
+page 640 546 clandestinas; back
+page 884 546 arranque_lancado
 tap 1012 621; sleep 6; shot buzinas
 hold 1350 398 9000 & sleep 6; shot lancado; wait $!
 alive "arranque lançado"
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10; start
-tap 755 83; sleep 2
-page 162 520 pista_livre
+tap 401 40; sleep 2
+# Pista Livre (841, 610)
+page 841 610 pista_livre
 tap 1110 555; sleep 4; shot guiada
 hold 1350 398 9000 & sleep 5; shot guiada_2; wait $!
 alive guiada
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10; start
-tap 283 83; sleep 2; shot comprar
-page 574 384 concessionario; back
-page 1050 148 usados
+# Top nav tab: LOJA (103, 40) -> CONCESSIONÁRIO (1071, 610), CARROS USADOS (460, 610)
+tap 103 40; sleep 2; shot comprar
+page 1071 610 concessionario; back
+page 460 610 usados
 tap 240 660; sleep 2; shot estragado; back
-tap 991 83; sleep 2; shot opcoes
+# Top nav tab: OPÇÕES (543, 40) -> PASSAR O JOGO (233, 546), DEFINIÇÕES (756, 610), ATUALIZAÇÕES (465, 610), SAIR (1047, 546)
+tap 543 40; sleep 2; shot opcoes
 alive menus
-page 1050 375 passar_o_jogo; tap 400 375; sleep 3; shot codigo; alive codigo; key_back; key_back
-page 1050 487 definicoes
+page 233 546 passar_o_jogo; tap 400 375; sleep 3; shot codigo; alive codigo; key_back; key_back
+page 756 610 definicoes
 page 303 629 botoes_do_ecra; tap 800 154; sleep 2
 page 977 629 luzes; tap 240 283; sleep 2; shot posicao; key_back
 shot velocimetro; key_back
 alive velocimetro
-page 1050 250 atualizacoes; alive atualizacoes
+page 465 610 atualizacoes; alive atualizacoes
 adb shell input keyevent KEYCODE_BACK; sleep 2
-tap 1050 600; sleep 6; alive "depois de sair"; shot sair
+tap 1047 546; sleep 6; alive "depois de sair"; shot sair
 open_game; sleep 10; start; shot reabrir; alive reabrir
 
 adb logcat -d -v time > "$OUT/logcat.txt" 2>&1
