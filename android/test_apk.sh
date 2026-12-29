@@ -56,6 +56,10 @@ hold 1350 398 7000 & sleep 4; shot aquecimento; wait $!
 # Without the clutch the car leaves before the green, and the race stops to ask
 hold 1350 398 14000 & sleep 5; shot corrida_1; sleep 4; shot falsa_partida; wait $!
 tap 640 404; sleep 1; shot outra_vez_na_linha
+# The thumb goes to the throttle, slides to the left and comes back, and slides up, without ever being lifted
+finger() { adb shell input motionevent "$1" "$(px "$2" 0)" "$(py 0 "$3")"; }
+sleep 6; finger DOWN 1350 398; sleep 3; for x in 1320 1290 1260; do finger MOVE $x 398; done; shot deslizar_mudanca
+for x in 1300 1350; do finger MOVE $x 398; done; for y in 370 340 310; do finger MOVE 1350 $y; done; shot deslizar_nitro; finger UP 1350 310
 alive corrida
 tap 1371 75; sleep 2; shot pausa
 adb shell input keyevent KEYCODE_HOME; sleep 3

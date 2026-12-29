@@ -80,6 +80,7 @@ private:
     std::unordered_map<std::string, Texture2D> sprite_cache_;
     std::unordered_map<std::string, bool> sprite_checked_;
     std::unordered_map<std::string, unsigned int> sprite_last_use_;
+    std::unordered_map<std::string, unsigned int> sprite_retry_;     // the picture from which one that failed is asked for again
     unsigned int frame_index_ = 0;
     bool atlases_checked_ = false;
 

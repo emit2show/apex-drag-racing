@@ -1,3 +1,10 @@
+**Novo na V1.2.3**
+
+- Telemóvel e ecrã tátil: já não precisas de largar o acelerador para mudar de caixa ou abrir o nitro. Desliza o polegar para a esquerda e sobe a mudança, desliza-o para cima e abre o nitro. O acelerador fica a fundo até levantares o dedo, com os botões em qualquer sítio
+- Vale também no online e a dois no mesmo ecrã. Os botões CAIXA + e NITRO continuam a funcionar como antes
+- Corrigido no online: às vezes o carro do outro não aparecia no lobby nem na pista, só no mapa de cima. Podia acontecer no telemóvel, ao voltar ao jogo depois de enviar o código. Agora, se a imagem de um carro falhar, o jogo volta a carregá-la
+- O jogo ocupa menos memória no telemóvel e na Switch depois de passar por muitas pistas
+
 **Novo na V1.2.2**
 
 - Falsa partida: se arrancares antes do verde, a corrida para um segundo depois, diz quanto te adiantaste e escolhes entre Repetir e Desistir. Podes repetir 3 vezes; à quarta falsa partida és desqualificado

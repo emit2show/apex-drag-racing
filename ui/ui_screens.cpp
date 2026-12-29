@@ -1374,8 +1374,16 @@ void UiScreens::DrawRacePads(const PlayerSaveData& save, const InputState& in, b
     draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::CLUTCH, save.settings.touch), "EMBRAIAGEM", in.clutch > 0.2f, Color{235, 165, 45, 255});
 
     draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::NITRO, save.settings.touch), "NITRO", in.nitro_held, Color{55, 205, 255, 255});
-    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_UP, save.settings.touch), "CAIXA +", in.shift_up_pressed, Color{95, 215, 130, 255});
+    draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_UP, save.settings.touch), "CAIXA +", in.shift_up_pressed || in.slide_shift, Color{95, 215, 130, 255});
     draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::THROTTLE, save.settings.touch), "ACELERADOR", in.throttle > 0.2f, Color{65, 235, 110, 255});
+    look::SlideHints(RaceTouchLayout::Of(RaceTouchLayout::THROTTLE, save.settings.touch), in.slide_shift, in.slide_nitro);
+    // Until it has been done a few times
+    if (const auto done = save.counters.find("thumb_slides"); can_stage && (done == save.counters.end() || done->second < 4)) {
+        const Rectangle tip{Video::Width() * 0.5f - 290.0f, 174.0f, 580.0f, 56.0f};
+        look::Box(tip, Color{12, 16, 24, 226}, Color{65, 235, 110, 220}, 1.6f, 8.0f);
+        DrawTextCentered("Sem largares o acelerador, desliza o dedo:", tip.x + tip.width * 0.5f, tip.y + 9.0f, 17, tip.width - 24.0f, RAYWHITE);
+        DrawTextCentered("para a esquerda sobe a mudança, para cima abre o nitro", tip.x + tip.width * 0.5f, tip.y + 31.0f, 17, tip.width - 24.0f, Color{160, 244, 184, 255});
+    }
 
     draw_touch_pad(RaceTouchLayout::Hud(), "HUD", false, Color{135, 150, 180, 255});
     draw_touch_pad(RaceTouchLayout::Pause(), "PAUSA", false, Color{205, 135, 75, 255});
@@ -1520,6 +1528,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         ++run_changes_;
         if (race_session.Player().shift_grade >= 2) ++run_good_changes_;
     }
+    if (in.slide_shift && in.shift_up_pressed) ++save.counters["thumb_slides"];
     PlayRaceAudio(db, race_session, audio, in.throttle, held);
     if (!held) {
         recorder_.Add(race_session, dt);

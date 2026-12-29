@@ -252,6 +252,7 @@ void CarRenderer::UnloadCachedTextures() {
     sprite_cache_.clear();
     sprite_checked_.clear();
     sprite_last_use_.clear();
+    sprite_retry_.clear();
     if (shaders_ready_) {
         for (Shader* sh : {&paint_sh_, &vinyl_sh_, &rub_sh_, &trim_sh_, &glass_sh_}) UnloadShader(*sh);
         shaders_ready_ = false;
@@ -343,13 +344,24 @@ void CarRenderer::EnsureAtlases(const GameDatabase& db) {
 
 void CarRenderer::BeginFrame() {
     constexpr size_t kMaxSprites = 72;
+    // The scenery of one place weighs as much as thirty cars: what counts is the memory, and a phone or a console has little
+#if defined(__ANDROID__) || defined(__SWITCH__)
+    constexpr size_t kMaxBytes = 150u * 1024u * 1024u;
+#else
+    constexpr size_t kMaxBytes = 400u * 1024u * 1024u;
+#endif
     ++frame_index_;
-    while (sprite_cache_.size() > kMaxSprites) {
+    const auto weight = [](const Texture2D& t) { return static_cast<size_t>(GetPixelDataSize(t.width, t.height, t.format)) * 4u / 3u; };
+    size_t bytes = 0;
+    for (const auto& kv : sprite_cache_) bytes += weight(kv.second);
+    while (sprite_cache_.size() > kMaxSprites || bytes > kMaxBytes) {
         auto oldest = sprite_cache_.begin();
         for (auto it = sprite_cache_.begin(); it != sprite_cache_.end(); ++it) {
             if (sprite_last_use_[it->first] < sprite_last_use_[oldest->first]) oldest = it;
         }
         const std::string key = oldest->first;
+        if (sprite_last_use_[key] + 2 > frame_index_) break;    // all of them are on the screen
+        bytes -= weight(oldest->second);
         UnloadTexture(oldest->second);
         sprite_cache_.erase(oldest);
         sprite_checked_.erase(key);
@@ -358,15 +370,19 @@ void CarRenderer::BeginFrame() {
 }
 
 const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_path, bool may_load) {
-    auto chk = sprite_checked_.find(relative_path);
-    if (chk == sprite_checked_.end() && !may_load) return nullptr;
-    sprite_last_use_[relative_path] = frame_index_;
-    if (chk != sprite_checked_.end()) {
-        if (!chk->second) return nullptr;
+    constexpr unsigned int kRetryFrames = 20;
+    const auto chk = sprite_checked_.find(relative_path);
+    if (chk != sprite_checked_.end() && chk->second) {
+        sprite_last_use_[relative_path] = frame_index_;
         return &sprite_cache_[relative_path];
     }
+    if (!may_load) return nullptr;
+    // One that failed is asked for again after a while: a phone that is coming back to the game has no screen for a moment, and
+    // what is loaded then does not arrive
+    if (chk != sprite_checked_.end() && frame_index_ < sprite_retry_[relative_path]) return nullptr;
 
     sprite_checked_[relative_path] = false;
+    sprite_retry_[relative_path] = frame_index_ + kRetryFrames;
     const Image img = FindSpriteImage(relative_path);
     if (img.data == nullptr) return nullptr;
     Texture2D tex = LoadTextureFromImage(img);
@@ -377,6 +393,8 @@ const Texture2D* CarRenderer::TryGetOptionalSprite(const std::string& relative_p
     SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
     sprite_cache_[relative_path] = tex;
     sprite_checked_[relative_path] = true;
+    sprite_last_use_[relative_path] = frame_index_;
+    sprite_retry_.erase(relative_path);
     return &sprite_cache_[relative_path];
 }
 
@@ -390,7 +408,9 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     EnsureAtlases(db);
     if (cdef->visual.anchors.Valid()) {
         const MechPartDef* hd_brakes = db.FindMechPart(owned.brakes_id);
-        return DrawCarHd(*cdef, owned, pose, hd_brakes ? hd_brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255});
+        const CarRenderAnchors drawn = DrawCarHd(*cdef, owned, pose, hd_brakes ? hd_brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255});
+        if (drawn.body_size.x > 0.0f) return drawn;
+        // Its pictures are not here: a plain drawing of the car, and never an empty lane
     }
 
     const float scale = pose.px_per_meter;

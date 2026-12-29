@@ -261,13 +261,16 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const std::string base_path = "assets/cars/" + cdef.ArtId();
     // A kit replaces the whole body; one this car does not have leaves the stock body
     const auto kit = vis.kits.find(owned.bodykit_preset);
-    const bool kit_art = kit != vis.kits.end();
-    const std::string layer = kit_art ? base_path + "_kit" + std::to_string(kit->first) : base_path;
+    const Texture2D *paint_p = nullptr, *trim_p = nullptr, *mask_p = nullptr;
+    const auto load = [&](const std::string& layer) {
+        paint_p = TryGetOptionalSprite(layer + "_paint.png");
+        trim_p = TryGetOptionalSprite(layer + "_trim.png");
+        mask_p = TryGetOptionalSprite(layer + "_mask.png");
+        return paint_p != nullptr && trim_p != nullptr && mask_p != nullptr;
+    };
+    const bool kit_art = kit != vis.kits.end() && load(base_path + "_kit" + std::to_string(kit->first));
+    if (!kit_art && !load(base_path)) return out;
     const CarAnchors& an = kit_art ? kit->second : vis.anchors;
-    const Texture2D* paint_p = TryGetOptionalSprite(layer + "_paint.png");
-    const Texture2D* trim_p = TryGetOptionalSprite(layer + "_trim.png");
-    const Texture2D* mask_p = TryGetOptionalSprite(layer + "_mask.png");
-    if (paint_p == nullptr || trim_p == nullptr || mask_p == nullptr) return out;
     const Texture2D paint_tex = *paint_p;
     const Texture2D trim_tex = *trim_p;
     const Texture2D mask_tex = *mask_p;

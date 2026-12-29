@@ -698,6 +698,7 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
         track_renderer.NewRun();
         new_run_ = false;
     }
+    if (in.slide_shift && in.shift_up_pressed) ++save.counters["thumb_slides"];
     PlayRaceAudio(db, race_session, audio, in.throttle, foul_called_, race_session.Opponent().last_throttle);
     if (!foul_called_) particles.Update(dt);
     track_renderer.DrawDragStripScene(db, race_session, race_car_, &active_rival_car_, car_renderer, particles, dt, sw, sh);

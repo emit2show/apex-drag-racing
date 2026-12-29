@@ -218,11 +218,20 @@ void InputManager::Poll(float dt) {
     s.using_touch = touch_mode_;
 
     bool t_up = false, t_down = false, t_stage = false, t_hud = false, t_pause = false;
+    thumb_.Begin();
     if (race_touch_active_ && touch_mode_) {
         for (int i = 0; i < touch_cnt; ++i) {
             Vector2 tp = GetTouchPosition(i);
             const auto on = [&](int button) { return CheckCollisionPointRec(tp, RaceTouchLayout::Of(button, touch_spots_)); };
-            if (on(RaceTouchLayout::THROTTLE)) s.throttle = 1.0f;
+            const ThrottleFinger::Move thumb = thumb_.Follow(GetTouchPointId(i), tp, on(RaceTouchLayout::THROTTLE), dt);
+            if (thumb.gas) {
+                s.throttle = 1.0f;
+                s.shift_up_pressed = s.shift_up_pressed || thumb.shift_up;
+                s.slide_shift = s.slide_shift || thumb.shifting;
+                s.slide_nitro = s.slide_nitro || thumb.nitro;
+                s.nitro_held = s.nitro_held || thumb.nitro;
+                continue;
+            }
             if (on(RaceTouchLayout::BRAKE)) s.brake = 1.0f;
             if (on(RaceTouchLayout::CLUTCH)) s.clutch = 1.0f;
             if (on(RaceTouchLayout::NITRO)) s.nitro_held = true;
@@ -233,6 +242,7 @@ void InputManager::Poll(float dt) {
             if (CheckCollisionPointRec(tp, RaceTouchLayout::Pause())) t_pause = true;
         }
     }
+    thumb_.End();
     if (t_up && !prev_touch_shift_up_) s.shift_up_pressed = true;
     if (t_down && !prev_touch_shift_down_) s.shift_down_pressed = true;
     if (t_stage && !prev_touch_stage_) s.stage_pressed = true;
@@ -339,21 +349,29 @@ void InputManager::PollVersus(InputState& s, float dt) {
             }
             case Seat::TOUCH: {
                 if (!racing) break;
-                bool up = false, down = false;
+                bool up = false, down = false, slid = false;
+                versus_thumbs_[i].Begin();
                 for (int t = 0; t < GetTouchPointCount(); ++t) {
                     const Vector2 at = GetTouchPosition(t);
                     if (CheckCollisionPointRec(at, VersusTouchLayout::Pause(versus_.kid))) continue;
                     const bool mine = (at.y >= VersusTouchLayout::kHalf) == (i == 1);
                     auto on = [&](int button) { return CheckCollisionPointRec(at, VersusTouchLayout::Of(static_cast<int>(i), button)); };
                     pressed = pressed || mine;
-                    if (on(VersusTouchLayout::THROTTLE)) d.throttle = 1.0f;
+                    const ThrottleFinger::Move thumb = versus_thumbs_[i].Follow(GetTouchPointId(t), at, on(VersusTouchLayout::THROTTLE), dt);
+                    if (thumb.gas) {
+                        d.throttle = 1.0f;
+                        d.nitro = d.nitro || thumb.nitro;
+                        slid = slid || thumb.shift_up;
+                        continue;
+                    }
                     if (on(VersusTouchLayout::BRAKE)) d.brake = 1.0f;
                     if (on(VersusTouchLayout::CLUTCH)) d.clutch = 1.0f;
                     if (on(VersusTouchLayout::NITRO)) d.nitro = true;
                     up = up || on(VersusTouchLayout::SHIFT_UP);
                     down = down || on(VersusTouchLayout::SHIFT_DOWN);
                 }
-                d.shift_up = up && !old_touch_[i][0];
+                versus_thumbs_[i].End();
+                d.shift_up = slid || (up && !old_touch_[i][0]);
                 d.shift_down = down && !old_touch_[i][1];
                 old_touch_[i] = {up, down};
                 break;

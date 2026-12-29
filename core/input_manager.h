@@ -1,5 +1,6 @@
 #pragma once
 
+#include "throttle_finger.h"
 #include "player_pads.h"
 #include "types.h"
 #include "video.h"
@@ -63,6 +64,8 @@ struct InputState {
 
     bool using_gamepad = false;
     bool using_touch = false;
+    bool slide_shift = false;       // the thumb went from the throttle to the left, and did not come back yet
+    bool slide_nitro = false;
 
     // Races for two players
     std::array<DriverInput, 2> driver{};
@@ -157,6 +160,8 @@ private:
     int last_stick_x_ = 0;
     int last_stick_y_ = 0;
     std::array<TouchSpot, kTouchButtons> touch_spots_{};
+    ThrottleFinger thumb_;
+    std::array<ThrottleFinger, 2> versus_thumbs_;
     bool race_touch_active_ = false;
     bool touch_mode_ = false;       // the last thing used was the screen, not the gamepad
     int last_touch_count_ = 0;
