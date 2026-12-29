@@ -1,3 +1,9 @@
+**Novo na V1.0.2**
+
+- A aderência voltou a ser a da V1.0, no seco e à chuva: os carros muito potentes já voltam a arrancar bem com o controlo de tração desligado, e a eletrónica dos carros que a trazem volta a ajudar
+- O launch control já se pode afinar até à rotação máxima do motor, em vez de parar antes da zona vermelha
+- No lobby online, o marcador da série e a dica das reações já não tapam nada
+
 **Novo na V1.0.1**
 
 - O cronómetro para quando cortas a meta: a verde se chegaste primeiro, com o teu melhor tempo ao lado, em pequeno. Se o bateres, diz RECORDE!. Agora conta desde que o carro sai da linha, tal como a folha de tempos, e o pórtico da meta mostra esse mesmo tempo

@@ -4,7 +4,6 @@
 #include "../core/exhaust_pops.h"
 #include "../core/types.h"
 #include "vehicle_setup.h"
-#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -148,13 +147,10 @@ struct RaceFrame {
     float clock_sec = 0.0f;
 };
 
-// Share of the wheelspin taken away with the traction control on: what every car gets, or its own electronics if they are better
-inline float PlayerTrim(const ComputedCarStats& stats) { return std::max(stats.traction_control, 0.45f); }
-
 // Rules of a race besides the distance
 struct RaceRules {
     RaceConditions conditions;
-    bool traction_help = false;     // traction control for the player: eases off the throttle when the tyres let go
+    bool traction_help = false;     // eases off the throttle for the player when the tyres let go
     bool prize_race = false;        // there is a prize and no stake: only changes what the screen says
     bool challenge = false;         // the player drives a borrowed car: there is a prize, but nothing to lose
     bool coached = false;           // the guided race waits for the player before each step

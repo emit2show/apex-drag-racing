@@ -394,7 +394,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     bool launch_ctrl_active = (!in_burnout_phase && st.speed_mps < 1.2f &&
                                (hold_at_line || in.clutch > 0.5f || st.gear == 0) &&
                                in.throttle > 0.5f);
-    float lc_rpm = std::clamp(car.tuning.launch_control_rpm, stats.idle_rpm + 600.0f, stats.redline_rpm - 100.0f);
+    float lc_rpm = std::clamp(car.tuning.launch_control_rpm, stats.idle_rpm + 600.0f, stats.LimiterRpm());
     // The brakes can only hold a torque converter up to a point; a transbrake holds it at its full stall speed
     if (stats.torque_converter) lc_rpm = std::min(lc_rpm, stats.stall_rpm * (stats.transbrake ? 1.0f : 0.80f));
     if (launch_ctrl_active && st.rpm > lc_rpm) {
@@ -513,8 +513,6 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float in_water = burnout_lock ? 0.34f : 1.0f;  // standing water under the tyres in the burnout box
     const bool wet = rules_.conditions.weather == Weather::RAIN;
     const float surface = in_water * (wet ? 1.03f : ((st.position_m < 60.0f) ? 1.13f : 1.06f));  // sprayed and rubbered launch pad, washed off by the rain
-    // Water gets under a tyre that only spins, the more so the less tread it has: in the rain wheelspin costs a lot more
-    const float slide = stats.tire_slide_ratio * (wet ? 0.75f + 0.11f * stats.wet_grip : 1.0f);
     const float idle_w = stats.idle_rpm * 0.104719755f;
 
     // Revs the clutch is slipped at while pulling away: a high launch keeps the engine in its power band
@@ -525,11 +523,11 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float stall_w = stats.stall_rpm * 0.104719755f;
     const float pump_k = stats.peak_torque_nm / (stall_w * stall_w);
 
-    // How well the throttle is trimmed when the tyres let go. For the player there is one switch, in the settings: off, not even the electronics of the car help
-    float trim = 0.0f;
-    if (st.kid) trim = std::max(stats.traction_control, kKidTrim);
-    else if (st.luck != 0) trim = rules_.traction_help ? PlayerTrim(stats) : 0.0f;
-    else trim = rules_.rival_trim >= 0.0f ? rules_.rival_trim : std::max(stats.traction_control, (ai_skill_ - 0.50f) * 1.15f);
+    // How well the throttle is trimmed when the tyres let go: electronics, the help for the player or the hands of a rival
+    float trim = stats.traction_control;
+    if (st.kid) trim = std::max(trim, kKidTrim);
+    else if (st.luck == 0) trim = std::max(trim, rules_.rival_trim >= 0.0f ? rules_.rival_trim : (ai_skill_ - 0.50f) * 1.15f);
+    else if (rules_.traction_help) trim = std::max(trim, 0.45f);
     const float trim_from = 1.40f - 0.35f * trim;
     const float trim_width = std::max(0.35f, 3.2f - 3.4f * trim);
     const float trim_hold = 0.62f + 0.22f * trim;
@@ -577,7 +575,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             f = x * (2.0f - x);
             df = (2.0f - 2.0f * x) / stats.tire_slip_peak;
         } else {
-            f = slide + (1.0f - slide) * std::exp(-(x - 1.0f) * 0.28f);
+            f = stats.tire_slide_ratio + (1.0f - stats.tire_slide_ratio) * std::exp(-(x - 1.0f) * 0.28f);
         }
         const float dir = (slip < 0.0f) ? -1.0f : 1.0f;
         const float tire_f = dir * peak_n * f;
@@ -678,7 +676,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     }
 
     // A remapped Diesel cuts a little past the redline, where the factory map would already be running out of fuel
-    const float cut_rpm = stats.diesel ? stats.redline_rpm + 0.45f * (stats.max_rpm - stats.redline_rpm) : stats.max_rpm;
+    const float cut_rpm = stats.LimiterRpm();
     if (st.rpm >= cut_rpm && !st.engine_blown && (stats.hard_cut || !stats.diesel)) {
         st.rev_limiter_timer = stats.diesel ? 0.028f : 0.050f;
         st.cut_hold = 0.13f;
@@ -792,7 +790,9 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         // Bouncing off the limiter breaks valves and rods however cold the engine is; forged internals only buy time
         const int forged = internals ? internals->stage : 0;
         const float endure = 1.5f * (1.0f + 0.35f * static_cast<float>(forged) + 0.10f * static_cast<float>(forged * forged));
-        if (st.rpm > stats.max_rpm * 0.985f) st.rev_stress += dt * (in_burnout_phase ? 0.30f : 1.0f);
+        // The launch control holds it there gently, however high it is set
+        const bool too_high = st.rpm > stats.max_rpm * 0.985f && !launch_ctrl_active;
+        if (too_high) st.rev_stress += dt * (in_burnout_phase ? 0.30f : 1.0f);
         else st.rev_stress = std::max(0.0f, st.rev_stress - dt * 0.22f);
         st.rev_warning = st.rev_stress / endure;
         if (st.rev_stress > endure) st.engine_risk = std::min(5.0f, st.engine_risk + 0.22f * std::exp((st.rev_stress - endure) * 1.3f));
@@ -801,7 +801,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (st.knock > 1.5f) st.engine_risk = std::min(5.0f, st.engine_risk + 0.012f * std::pow(st.knock - 1.5f, 1.6f) / toughness);
         if (over_rev > 0.0f) st.engine_risk = std::min(60.0f, st.engine_risk + 700.0f * over_rev * over_rev / (1.0f + 0.25f * static_cast<float>(forged)));
         if (st.luck != 0) {
-            if (st.rpm > stats.max_rpm * 0.985f) st.limiter_seconds += dt;
+            if (too_high) st.limiter_seconds += dt;
         }
         if ((st.overload_timer >= 1.35f && !st.kid) || FailsNow(st, st.engine_risk, dt)) {
             st.engine_blown = true;

@@ -1017,6 +1017,9 @@ struct ComputedCarStats {
     float spool_mult = 1.0f;
     float spool_lag = 1.0f;
     float front_weight_shift = 0.0f;    // % moved to the front axle by a drivetrain conversion
+
+    // Where the limiter is. A Diesel runs out of fuel a little past the redline
+    float LimiterRpm() const { return diesel ? redline_rpm + 0.45f * (max_rpm - redline_rpm) : max_rpm; }
 };
 
 }  // namespace drag
