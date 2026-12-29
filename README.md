@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://github.com/emit2show/apex-drag-racing/releases/latest"><img src="https://img.shields.io/github/v/release/emit2show/apex-drag-racing?label=vers%C3%A3o&color=ffca4e" alt="Versão"></a>
   <a href="https://github.com/emit2show/apex-drag-racing/releases"><img src="https://img.shields.io/github/downloads/emit2show/apex-drag-racing/total?label=descargas&color=2f9e5b" alt="Descargas"></a>
+  <a href="https://discord.gg/AtuMpzQwhN"><img src="https://img.shields.io/badge/Discord-entrar-5865f2" alt="Discord"></a>
   <img src="https://img.shields.io/badge/PC%20%7C%20Switch%20%7C%20Android-1c2436" alt="PC, Switch e Android">
 </p>
 
@@ -17,7 +18,7 @@ O Apex Drag Racing é um jogo de corridas de arranque em que a mecânica conta a
 
 **Este jogo foi todo feito com a ajuda de inteligência artificial**, e prefiro dizê-lo já. Percebo a frustração que isso possa causar, mas sem essa ajuda este projeto nunca teria sido possível. As ideias são minhas: vêm de experiências da vida real e da inspiração em filmes e jogos antigos de drag racing.
 
-Se o experimentares, diz-me o que achaste. É com isso que ele vai melhorando.
+Se o experimentares, diz-me o que achaste no [Discord](https://discord.gg/AtuMpzQwhN). É com isso que ele vai melhorando.
 
 ## Descarregar
 
@@ -93,9 +94,9 @@ No PC, **Alt + Enter** troca entre janela e ecrã inteiro e **F3** mostra os FPS
 
 **Posso continuar o mesmo jogo noutro aparelho?** Sim. Com os dois no mesmo Wi-Fi, vai a Opções, Passar o jogo.
 
-**Como corro contra um amigo?** Em Let's Race, Online. Cria uma corrida privada e dá-lhe o código. Têm de ter a mesma versão do jogo.
+**Como corro contra um amigo?** Em Let's Race, Online. Cria uma corrida privada e dá-lhe o código. Têm de ter a mesma versão do jogo. Se não tiveres com quem correr, há um canal só para isso no [Discord](https://discord.gg/AtuMpzQwhN).
 
-**Encontrei um erro ou tenho uma ideia.** Conta em [Issues](https://github.com/emit2show/apex-drag-racing/issues/new/choose). Ajuda dizeres em que aparelho jogas e o que estavas a fazer.
+**Encontrei um erro ou tenho uma ideia.** Conta no [Discord](https://discord.gg/AtuMpzQwhN) ou em [Issues](https://github.com/emit2show/apex-drag-racing/issues/new/choose). Ajuda dizeres em que aparelho jogas e o que estavas a fazer.
 
 **O que mudou em cada versão?** Está nas [Novidades](NOVIDADES.md).
 
@@ -110,7 +111,7 @@ Apex Drag Racing is a free drag racing game for Windows, Android and Nintendo Sw
 - **Android 8 or later:** open `drag_racing.apk` and allow the installation.
 - **Nintendo Switch:** copy `drag_racing.nro` to `/switch/drag_racing/` on the SD card and open it from the Homebrew Menu.
 
-Get them from the [latest release](https://github.com/emit2show/apex-drag-racing/releases/latest).
+Join the [Discord](https://discord.gg/AtuMpzQwhN), and get the game from the [latest release](https://github.com/emit2show/apex-drag-racing/releases/latest).
 </details>
 
 <details>
