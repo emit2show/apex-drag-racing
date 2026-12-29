@@ -249,6 +249,19 @@ public:
     // The rest of the other car's run, one step at a time, for whoever does not want to watch it. False at the end, and then comes the time slip
     bool HurryRival(const GameDatabase& db);
     bool PlayerRedLight() const { return player_state_.telemetry.false_start_red_light; }
+
+    // ---- False starts. The race stops a moment after one, and whoever made it may go back to the line a few times ----
+    static constexpr int kRetries = 3;
+    // Somebody whose false start counts left early, long enough ago to have seen the red light
+    bool FalseStartStands() const { return jumped_sec_ >= kFalseStartSec && !rival_gone_ && phase_ != RacePhase::FINISHED; }
+    bool JumpedStart(size_t lane) const { return (lane == 0 ? player_state_ : opponent_state_).telemetry.false_start_red_light; }
+    int FalseStarts(size_t lane) const { return false_starts_[lane] + (JumpedStart(lane) ? 1 : 0); }   // with the one of now
+    bool OutOfRetries(size_t lane) const { return FalseStarts(lane) > kRetries; }
+    int Restarts() const { return restarts_; }
+    bool Restaging() const { return restage_sec_ > 0.0f; }     // back at the line, a moment before the lights
+    void Restage();                                             // both cars as they were when the tree started
+    void PlayOn() { jumped_sec_ = kNotJumped; }                 // practice: goes on with the red light
+    void Disqualify(bool player, bool opponent);                // the race ends here, and they lost it
     bool HasOpponent() const { return has_opponent_; }
     bool PlayerWon() const { return player_won_; }
     const RaceRules& Rules() const { return rules_; }
@@ -281,6 +294,8 @@ private:
     bool BrokeOut(const VehicleSimState& st, float dial) const { return rules_.Handicap() && st.finished && FinishEt(st) < dial - 0.0005f; }
     bool DecideWinner() const;
     static bool Jumped(VehicleSimState& st, float time_to_green);
+    void LightTree(float already_sec);
+    void WatchStart(float dt);
     int LightsAt(float lane_time) const;
     void CoolDown(VehicleSimState& st, bool chute, VehicleControlInput& in) const;
     void TimeLane(VehicleSimState& st, float lane_clock) const;
@@ -335,6 +350,15 @@ private:
     bool rival_gone_ = false;
     float post_finish_timer_ = 0.0f;
     float staged_sec_ = 0.0f;       // both cars in the beams and standing still
+
+    static constexpr float kFalseStartSec = 1.0f;
+    static constexpr float kNotJumped = -1.0e6f;
+    static constexpr float kRestageSec = 2.0f;
+    float jumped_sec_ = 0.0f;       // since the false start
+    float restage_sec_ = 0.0f;
+    int restarts_ = 0;
+    std::array<int, 2> false_starts_{};   // before the last restart
+    std::array<VehicleSimState, 2> at_line_;
 
     VehicleSimState player_state_;
     VehicleSimState opponent_state_;

@@ -147,13 +147,18 @@ constexpr const char* kScript[] = {
     // The options, the buttons of the touch screen, and into the beams by hand
     "@HUD", "w6", "37a_velocimetro.png", "l", "l", "l", ".", "R", "R", "D", "R", "R", "R", "D", "R", "R", ".", "37b_cores.png", "X", ".", "37c_posicao.png", "r", ".", "37d_luzes.png", "R", "R", "U", "U", "U", "U", "U", "U", "Z", "z", ".", "37e_luzes.png", "r", ".", "37f_vtec.png", "-", "l", "-", "A", ".", "D", "L", "L", "U", "L", "L", "L", "U", "L", "L", "r", "r", "r", "A", ".",
     "@SETTINGS", "w6", "36a_definicoes.png", "A", ".", "36v_video.png", "B", ".", "D", "A", ".", "36a2_audio.png", "D", "D", "R", "R", "X", "w60", "36a3_audio.png", "B", ".", "D", "D", "D", "D", "A", "D", "D", "L", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
+    // Leaving before the green: back to the line three times and out at the fourth, practice where it may go on, and two players
+    "w4", "@CHALLENGE", ".", "A", "f", "#", "w14", "43a_falsa_partida.png", "A", "w12", "43b_outra_vez.png", "#", "w14", "A", "#", "w14", "43c_ultima.png", "A", "~", ".", "43d_desqualificado.png", "f", "B", ".", "B", ".", ".",
+    "@FREE_RUN", "A", "f", "#", "w14", "43e_treino.png", "D", "A", "f", "~", ".", "43f_treino_folha.png", "A", ".", ".",
+    "@VERSUS", "w9", "+", "f", "#", "w14", "43g_dois.png", "A", "w12", "43h_dois_linha.png", "#", "w14", "D", "A", "f", "~", "w30", "43i_dois_resultado.png", "D", "A", ".", "B", ".",
     // Saved games, and out through the menu
     // Two players: another car for each one, a child in the second lane, and a race to the end
     "@VERSUS", "w9", "39a_dois.png", "A", "D", "R", "A", "U", "U", "A", ".", "39b_dois_kid.png", "+", "w20", "39c_dois_aquecer.png", "w46", "39d_dois_luzes.png", "w30", "39e_dois_corrida.png", "P", ".", "39f_dois_pausa.png", "A", "~", "w30",
     "39g_dois_resultado.png", "D", "A", ".", "39h_dois_mudar.png", "B", ".",
     // Online: a name, a code, the lobby with a friend, the race and what happens when the friend goes away
-    "@ONLINE", ".", "40a_nome.png", "D", "R", "R", "A", "A", ".", "+", ".", "40b_online.png", "D", "D", "A", ".", "40c_escrever.png", "B", ".", "L", "U", "U", "U", "L", "A", "w20", "40d_codigo.png", "j", "?", "w15", "40e_lobby.png", "Y", ".", "40l_garagem.png", "R", "A", "w30", "40e2_lobby.png", "X", ".", "40m_mecanica.png", "B", ".", "-", ".", "40n_afinacao.png", "B", "w20", "40o_lobby.png", "+", "w9", "40e3_portao.png", "w8", "40e4_luz.png", "w14", "40e5_carros.png", "!", "w10", "40f_aquecer.png", "w40", "40g_pista.png",
-    "P", ".", "40h_menu.png", "A", "~", "w30", "40i_resultado.png", "A", ".", "40j_lobby.png", "q", "w20", "40k_saiu.png", "A", ".", "B", ".",
+    "w7", "@ONLINE", ".", "40a_nome.png", "D", "R", "R", "A", "A", ".", "+", ".", "40b_online.png", "D", "D", "A", ".", "40c_escrever.png", "B", ".", "L", "U", "U", "U", "L", "A", "w20", "40d_codigo.png", "j", "?", "w15", "40e_lobby.png", "Y", ".", "40l_garagem.png", "R", "A", "w30", "40e2_lobby.png", "X", ".", "40m_mecanica.png", "B", ".", "-", ".", "40n_afinacao.png", "B", "w20", "40o_lobby.png", "+", "w9", "40e3_portao.png", "w8", "40e4_luz.png", "w14", "40e5_carros.png", "!", "w10", "40f_aquecer.png", "w40", "40g_pista.png",
+    "P", ".", "40h_menu.png", "A", "~", "w30", "40i_resultado.png", "A", ".", "40j_lobby.png", "+", "!", "f", "#", "w14", "43j_online.png", "A", "f", "J", "w12", "43k_online_linha.png", "#", "w14", "43l_online_espera.png", "J", "~", "w30", "43m_online_resultado.png", "A", ".",
+    "+", "!", "J", "#", "w14", "J", "~", "w30", "43n_online_ele_desistiu.png", "A", ".", "+", "!", "f", "#", "w14", "D", "A", "f", "w30", "43o_online_desisti.png", "A", ".", "q", "w20", "40k_saiu.png", "A", ".", "B", ".",
     "@SYNC", ".", "38a_passar.png", "A", ".", ".", "38b_codigo.png", "B", ".", "R", "A", ".", "A", "R", "A", "D", "A", ".", "38c_escrever.png", "B", ".", "B", ".", "@SAVES", ".", ".", "19_jogos.png", "D", "A", ".", "19b_jogo_novo.png", "A", ".", ".", "28d_oferta.png", "B", ".", "@SAVES", ".", "U", "A", ".", "@QUIT", "."};
 
 MenuAction TileNamed(const std::string& name) {
@@ -197,6 +202,7 @@ class FarFriend {
 public:
     void Join(const std::string& code) { net_.Join(code, "", OtaUpdater::kAppVersion, {"RUI", "Switch"}); }
     void Leave() { net_.Stop(); }
+    void Jump(bool on) { jumps_ = on; }
 
     void Update(const GameDatabase& db, const OwnedCar& car, bool they_are_ready) {
         net_.Update();
@@ -215,11 +221,22 @@ public:
             session_.ForceStagePlayer();
         }
         if (race_ == 0) return;
+        if (net_.HearRetry()) session_.Restage();
+        // After a false start of his own he thinks for a while and tries again, but only the first time
+        thinks_ = session_.FalseStartStands() && session_.JumpedStart(0) ? thinks_ + 1 : 0;
+        if (thinks_ > 200 && !tried_) {
+            tried_ = true;
+            net_.Retry();
+            session_.Restage();
+        } else if (thinks_ > 200) {
+            net_.SayOut();
+            session_.Disqualify(true, false);
+        }
         std::string news;
         VehicleSimState st;
         float clock = 0.0f;
         if (net_.HearWhere(news) && ReadCar(news, st, clock)) session_.HearRival(st, clock);
-        if (session_.Player().staged) net_.SayStaged();
+        if (session_.Player().staged && !session_.Restaging()) net_.SayStaged();
         float seconds = 0.0f;
         if (session_.Phase() < RacePhase::TREE_COUNTDOWN && net_.TreeIn(seconds)) session_.CallTree(seconds);
         net_.SayWhere(PackCar(session_.Player(), session_.SinceGreen()));
@@ -228,7 +245,7 @@ public:
         if (race_ == 0) return;
         VehicleControlInput foot;
         foot.throttle = 1.0f;
-        foot.clutch = session_.Phase() == RacePhase::TREE_COUNTDOWN ? 1.0f : 0.0f;
+        foot.clutch = session_.Phase() == RacePhase::TREE_COUNTDOWN && !(jumps_ && session_.SharedLights() >= 3) ? 1.0f : 0.0f;
         foot.shift_up = session_.Player().rpm > session_.Player().best_shift_rpm;
         session_.StepVersus(db, foot, VehicleControlInput{});
     }
@@ -237,6 +254,9 @@ private:
     NetRace net_;
     DragRaceSession session_;
     int race_ = 0;
+    bool jumps_ = false;
+    int thinks_ = 0;
+    bool tried_ = false;
 };
 
 bool CheckEngineSwap(const OwnedCar& car) {
@@ -397,6 +417,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
     };
     size_t script_step = 0;
     int script_wait = 0;
+    bool leaves_early = false, friend_jumps = false;
     int tile_presses = 0;
     if (!from.empty()) {
         // Straight to a page of the script, to look at it again
@@ -586,6 +607,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                         const bool racing = step[0] == '~' && (ui_.CurrentScreen() != AppScreen::RACE_ACTIVE || race_session_.Phase() != RacePhase::FINISHED);
                         const bool too_fast = (step[0] == '%' && ui_.RaceSpeed() > 0.6f) || (step[0] == '^' && ui_.RaceSpeed() < 0.9f);
                         const bool short_of_line = step[0] == '&' && ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !race_session_.Player().finished;
+                        const bool unstopped = step[0] == '#' && !ui_.IsRacePaused();   // until a false start stops the race
                         const bool alone = step[0] == '?' && ui_.Online().Now() != NetRace::Phase::LOBBY;     // until the friend arrives
                         const bool in_lobby = step[0] == '!' && ui_.CurrentScreen() != AppScreen::RACE_ACTIVE;  // until the race starts
                         const bool counting = step[0] == 'w' && ++script_wait < std::atoi(step + 1);
@@ -594,9 +616,11 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                         } else {
                             if (step[0] == 'j') far_friend.Join(ui_.Online().Code());
                             else if (step[0] == 'q') far_friend.Leave();
+                            else if (step[0] == 'f') leaves_early = !leaves_early;
+                            else if (step[0] == 'J') far_friend.Jump(friend_jumps = !friend_jumps);
                             else shot_name = PressScripted(in, step);
                         }
-                        if (!racing && !too_fast && !counting && !short_of_line && !alone && !in_lobby) ++script_step;
+                        if (!racing && !too_fast && !counting && !short_of_line && !alone && !in_lobby && !unstopped) ++script_step;
                     }
                 }
                 if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused()) {
@@ -609,7 +633,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                         in.stage_pressed = !cold;
                     }
                     if (race_session_.Phase() == RacePhase::STAGING) in.throttle = p.position_m < -0.1f ? 0.25f : 0.0f;
-                    if (race_session_.Phase() == RacePhase::TREE_COUNTDOWN) in.clutch = 1.0f;
+                    if (race_session_.Phase() == RacePhase::TREE_COUNTDOWN) in.clutch = leaves_early && race_session_.SharedLights() >= 3 ? 0.0f : 1.0f;
                     if (race_session_.Phase() == RacePhase::RACING && p.rpm > p.best_shift_rpm + (race_session_.Rules().coached ? 120.0f : 0.0f) && p.shift_timer <= 0.0f && frame % 3 == 0) in.shift_up_pressed = true;
                 }
                 break;

@@ -53,7 +53,9 @@ tap 755 83; sleep 2; shot lets_race
 tap 574 384; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista
 hold 1350 398 7000 & sleep 4; shot aquecimento; wait $!
-hold 1350 398 14000 & sleep 5; shot corrida_1; sleep 4; shot corrida_2; wait $!
+# Without the clutch the car leaves before the green, and the race stops to ask
+hold 1350 398 14000 & sleep 5; shot corrida_1; sleep 4; shot falsa_partida; wait $!
+tap 640 404; sleep 1; shot outra_vez_na_linha
 alive corrida
 tap 1371 75; sleep 2; shot pausa
 adb shell input keyevent KEYCODE_HOME; sleep 3

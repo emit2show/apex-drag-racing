@@ -1487,9 +1487,15 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         RestartRun(db, save, race_session, particles);
     }
 
-    if (in.pause_pressed && race_session.Phase() != RacePhase::FINISHED) {
+    if (in.pause_pressed && !foul_called_ && race_session.Phase() != RacePhase::FINISHED) {
         race_paused_ = !race_paused_;
     }
+    const bool practice = !race_session.HasOpponent();
+    if (FoulStands(race_session) && !practice && race_session.OutOfRetries(0)) {
+        race_session.Disqualify(true, false);
+        foul_called_ = false;
+    }
+    const bool held = race_paused_ || foul_called_;
 
     if (new_run_) {
         track_renderer.NewRun();
@@ -1497,7 +1503,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
     if (race_session.CoolingDown() && (in.confirm || in.cancel)) race_session.EndCoolDown();
     // Nobody has to watch the other car arrive. Not right away: the finger may still be on the button of the last gear
-    const bool can_skip = !race_paused_ && race_session.WaitingForRival();
+    const bool can_skip = !held && race_session.WaitingForRival();
     waited_sec_ = can_skip ? waited_sec_ + dt : 0.0f;
     if (waited_sec_ > kSkipAfterSec && (in.confirm || in.cancel || skip_tapped_)) {
         constexpr int kStepsPerPicture = 4;
@@ -1514,13 +1520,13 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         ++run_changes_;
         if (race_session.Player().shift_grade >= 2) ++run_good_changes_;
     }
-    PlayRaceAudio(db, race_session, audio, in.throttle, race_paused_);
-    if (!race_paused_) {
+    PlayRaceAudio(db, race_session, audio, in.throttle, held);
+    if (!held) {
         recorder_.Add(race_session, dt);
         TraceRun(race_session);
     }
 
-    if (!race_paused_) {
+    if (!held) {
         particles.Update(dt * coach_speed_);
     }
 
@@ -1539,19 +1545,45 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
                              active_race_is_bracket_ ? BracketPrize(save) : active_race_is_challenge_ ? ChallengePrize(save) : race_event_ == RaceEvent::CUP ? cup_.prize : race_event_ == RaceEvent::ROLL ? roll_.prize : race_event_ == RaceEvent::KING_NIGHT ? koth_round_prize_ : race_event_ == RaceEvent::STREET ? (street_bet_ > 0 ? street_bet_ : -1) : active_rival_.cash_bet, sw, sh);
 
     DrawGhostGap(race_session, sw);
-    if (!race_paused_) {
+    if (!held) {
         DrawCoach(race_session, in, dt, sw);
         DrawStagingHelp(race_session, in, sw);
+        DrawBackAtLine(race_session, sw);
         DrawPreRaceFaceOff(db, save, race_session, dt, sw, sh);
     }
 
-    if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
+    if (in.using_touch && !held && race_session.Phase() != RacePhase::FINISHED) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
     end_tapped_ = false;
-    if (!race_session.HasOpponent() && race_session.TargetDistanceM() > kMileM + 50.0f && !race_paused_ && race_session.Phase() == RacePhase::RACING) DrawSpeedBoard(race_session);
-    if (endless && !race_paused_) end_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) - 218.0f, 14.0f, 202.0f, 38.0f}, in.using_gamepad ? "[-] Terminar" : "Terminar", false, Color{165, 45, 48, 255});
+    if (!race_session.HasOpponent() && race_session.TargetDistanceM() > kMileM + 50.0f && !held && race_session.Phase() == RacePhase::RACING) DrawSpeedBoard(race_session);
+    if (endless && !held) end_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) - 218.0f, 14.0f, 202.0f, 38.0f}, in.using_gamepad ? "[-] Terminar" : "Terminar", false, Color{165, 45, 48, 255});
     if (waited_sec_ > kSkipAfterSec) {
         const char* const label = in.using_gamepad ? "[A] Ver a folha de tempos" : in.using_touch ? "Ver a folha de tempos" : "Ver a folha de tempos (Enter)";
         skip_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) * 0.5f - 160.0f, 76.0f, 320.0f, 44.0f}, label, true, Color{38, 155, 85, 255});
+    }
+
+    if (foul_called_) {
+        switch (DrawFoul(race_session, in, {}, true, practice, practice ? (test_drive_ ? "Voltar ao concessionário" : "Voltar à garagem") : GiveUpLabel(), dt, sw, sh)) {
+            case FoulAnswer::AGAIN:
+                audio.TriggerUiClick();
+                BackToTheLine(save, race_session, particles);
+                break;
+            case FoulAnswer::PLAY_ON:
+                audio.TriggerUiClick();
+                race_session.PlayOn();
+                foul_called_ = false;
+                break;
+            case FoulAnswer::GIVE_UP:
+                audio.TriggerUiClick();
+                foul_called_ = false;
+                if (practice) {
+                    save_mgr.Save(save);
+                    screen_ = ScreenAfterRace(save);
+                    return;
+                }
+                race_session.Disqualify(true, false);
+                break;
+            case FoulAnswer::NONE: break;
+        }
     }
 
     // Pause Modal
@@ -1620,6 +1652,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (race_session.Phase() == RacePhase::FINISHED) {
         if (!reward_summary_.settled) {
             SettleRaceOutcome(db, save, save_mgr, race_session);
+            if (!practice && race_session.OutOfRetries(0) && !reward_summary_.pink_slips) reward_summary_.headline = TextFormat("DESQUALIFICADO: %d FALSAS PARTIDAS!", race_session.FalseStarts(0));
             BuildRunGraph(race_session);
             photo_margin_ = PhotoFinishMargin(race_session);
             CountRun(db, save, race_session);

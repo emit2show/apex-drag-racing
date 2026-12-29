@@ -114,8 +114,8 @@ void NetRace::Forget() {
     phase_ = Phase::IDLE;
     through_server_ = server_ready_ = false;
     refusal_.clear();
-    ready_ = other_ready_ = staged_ = other_staged_ = other_left_race_ = where_new_ = false;
-    tree_at_ = -1.0;
+    ready_ = other_ready_ = other_left_race_ = false;
+    BackToLine(0);
     my_car_.clear();
     other_car_.clear();
     other_ = Person{};
@@ -283,8 +283,8 @@ void NetRace::Hear(size_t line, const std::string& message) {
         case GO:
             if (hosting_) break;
             ++race_;
-            staged_ = other_staged_ = other_left_race_ = where_new_ = ready_ = other_ready_ = false;
-            tree_at_ = -1.0;
+            other_left_race_ = ready_ = other_ready_ = false;
+            BackToLine(0);
             break;
         case STAGED:
             other_staged_ = true;
@@ -293,12 +293,21 @@ void NetRace::Hear(size_t line, const std::string& message) {
             if (!hosting_) tree_at_ = Number(body, 0) - ahead_;
             break;
         case WHERE:
-            where_ = body;
+            // What was still on its way when the race started again is of no use
+            if (body.empty() || body[0] != static_cast<char>(attempt_)) break;
+            where_ = body.substr(1);
             where_new_ = true;
             break;
         case LEFT: other_left_race_ = true; break;
         case REACT: other_react_ = std::clamp(static_cast<int>(Number(body, 0)), 0, 5); break;
         case RESPECT: other_respect_ = true; break;
+        case RETRY:
+            // Both may ask for it at the same time, and it is the same one
+            if (static_cast<int>(Number(body, 0)) != attempt_ + 1) break;
+            BackToLine(attempt_ + 1);
+            retry_new_ = true;
+            break;
+        case OUT: other_out_ = true; break;
     }
 }
 
@@ -399,8 +408,8 @@ void NetRace::SetReady(bool ready) {
 void NetRace::Start() {
     if (!hosting_ || !ready_ || !other_ready_) return;
     ++race_;
-    staged_ = other_staged_ = other_left_race_ = where_new_ = ready_ = other_ready_ = false;
-    tree_at_ = -1.0;
+    other_left_race_ = ready_ = other_ready_ = false;
+    BackToLine(0);
     Say(GO, "");
 }
 
@@ -416,7 +425,26 @@ bool NetRace::TreeIn(float& seconds) const {
     return true;
 }
 
-void NetRace::SayWhere(const std::string& news) { Say(WHERE, news); }
+void NetRace::SayWhere(const std::string& news) { Say(WHERE, std::string(1, static_cast<char>(attempt_)) + news); }
+
+void NetRace::BackToLine(int attempt) {
+    attempt_ = attempt;
+    staged_ = other_staged_ = where_new_ = retry_new_ = other_out_ = false;
+    tree_at_ = -1.0;
+}
+
+void NetRace::Retry() {
+    BackToLine(attempt_ + 1);
+    Say(RETRY, Packed({static_cast<double>(attempt_)}));
+}
+
+bool NetRace::HearRetry() {
+    const bool heard = retry_new_;
+    retry_new_ = false;
+    return heard;
+}
+
+void NetRace::SayOut() { Say(OUT, ""); }
 
 bool NetRace::HearWhere(std::string& news) {
     if (!where_new_) return false;

@@ -95,6 +95,7 @@ set(DRAG_SOURCES
     ui/ui_replay.cpp
     ui/ui_slip.cpp
     ui/ui_events.cpp
+    ui/ui_false_start.cpp
     ui/ui_market.cpp
     ui/ui_records.cpp
     ui/ui_photo.cpp
