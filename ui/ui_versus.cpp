@@ -541,11 +541,11 @@ void UiScreens::DrawDuelResult(const GameDatabase& db, const DragRaceSession& ra
     if (cars[0]->finished && cars[1]->finished) {
         const float apart = std::abs(cars[0]->telemetry.finish_time_sec - cars[1]->telemetry.finish_time_sec);
         const bool foul = cars[winner]->telemetry.finish_time_sec > cars[1 - winner]->telemetry.finish_time_sec;
-        DrawTextCentered(foul ? std::string("O outro chegou primeiro, mas fez falsa partida.") : std::string(TextFormat("Por %.3f segundos", apart)), mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
+        DrawTextCentered(foul ? names[1 - winner] + " chegou primeiro, mas fez falsa partida." : std::string(TextFormat("Por %.3f segundos", apart)), mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
     } else if (!nobody) {
         const VehicleSimState& lost = *cars[1 - winner];
         const bool out = lost.telemetry.false_start_red_light;
-        DrawTextCentered(out ? (race_session.OutOfRetries(1 - winner) ? "O outro foi desqualificado, com quatro falsas partidas." : "O outro fez falsa partida e desistiu.") : lost.engine_blown ? "O motor do outro carro partiu." : "O outro carro não chegou à meta.", mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
+        DrawTextCentered(names[1 - winner] + (out ? (race_session.OutOfRetries(1 - winner) ? " foi desqualificado, com quatro falsas partidas." : " fez falsa partida e desistiu.") : lost.engine_blown ? " partiu o motor." : " não chegou à meta."), mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
     }
 
     for (size_t i = 0; i < 2; ++i) {
