@@ -88,6 +88,47 @@ void UiScreens::BuildRunGraph(const DragRaceSession& session) {
     graph_.ready = true;
 }
 
+void UiScreens::DrawSpeedPage(Rectangle box, const DragRaceSession& session) const {
+    const TelemetryData& mine = session.Player().telemetry;
+    const TelemetryData& theirs = session.Opponent().telemetry;
+    const bool two = session.HasOpponent();
+    const float x1 = box.x + (two ? 250.0f : 330.0f), x2 = box.x + 440.0f;
+    DrawText(two ? "TU" : "TEMPO", static_cast<int>(x1), static_cast<int>(box.y), 17, Color{95, 245, 135, 255});
+    if (two) DrawText("RIVAL", static_cast<int>(x2), static_cast<int>(box.y), 17, Color{255, 105, 105, 255});
+    float y = box.y + 30.0f;
+    const auto row = [&](const std::string& what, const std::string& a, const std::string& b) {
+        DrawRectangleRec(Rectangle{box.x, y - 6.0f, box.width, 1.0f}, Color{36, 44, 60, 255});
+        DrawText(what.c_str(), static_cast<int>(box.x + 4.0f), static_cast<int>(y), 18, Color{205, 216, 235, 255});
+        DrawText(a.c_str(), static_cast<int>(x1), static_cast<int>(y), 18, RAYWHITE);
+        if (two) DrawText(b.c_str(), static_cast<int>(x2), static_cast<int>(y), 18, Color{215, 195, 195, 255});
+        y += 34.0f;
+    };
+    const auto at = [](float sec) { return sec > 0.0f ? std::string(TextFormat("%.2f s", sec)) : std::string("--"); };
+    for (size_t i = 0; i < kSpeedMarksKmh.size(); ++i) row(TextFormat("0 a %.0f km/h", kSpeedMarksKmh[i]), at(mine.mark_sec[i]), at(theirs.mark_sec[i]));
+    const auto leap = [&](const TelemetryData& t) { return t.mark_sec[2] > 0.0f && t.mark_sec[1] > 0.0f ? at(t.mark_sec[2] - t.mark_sec[1]) : std::string("--"); };
+    row("100 a 200 km/h", leap(mine), leap(theirs));
+    row("Velocidade máxima", TextFormat("%.1f km/h", mine.peak_speed_kmh), TextFormat("%.1f km/h", theirs.peak_speed_kmh));
+    row("Chegou lá aos", TextFormat("%.0f m", mine.peak_at_m), TextFormat("%.0f m", theirs.peak_at_m));
+}
+
+// Beside the strip while the car runs: each speed as it is reached
+void UiScreens::DrawSpeedBoard(const DragRaceSession& session) const {
+    const TelemetryData& t = session.Player().telemetry;
+    const Rectangle box{16.0f, 98.0f, 212.0f, 226.0f};
+    look::Box(box, Color{9, 12, 19, 214}, Color{70, 82, 108, 210}, 1.4f, 8.0f);
+    float y = box.y + 12.0f;
+    for (size_t i = 0; i < kSpeedMarksKmh.size(); ++i) {
+        const bool done = t.mark_sec[i] > 0.0f;
+        DrawText(TextFormat("%.0f km/h", kSpeedMarksKmh[i]), static_cast<int>(box.x + 14.0f), static_cast<int>(y), 17, done ? RAYWHITE : Color{120, 132, 158, 255});
+        const char* const v = done ? TextFormat("%.2f s", t.mark_sec[i]) : "--";
+        DrawText(v, static_cast<int>(box.x + box.width - 14.0f) - MeasureText(v, 17), static_cast<int>(y), 17, done ? Color{72, 244, 132, 255} : Color{120, 132, 158, 255});
+        y += 24.0f;
+    }
+    DrawText("Máxima", static_cast<int>(box.x + 14.0f), static_cast<int>(y + 6.0f), 17, tile::kAmber);
+    const char* const top = TextFormat("%.0f km/h", t.peak_speed_kmh);
+    DrawText(top, static_cast<int>(box.x + box.width - 14.0f) - MeasureText(top, 21), static_cast<int>(y + 3.0f), 21, tile::kAmber);
+}
+
 void UiScreens::DrawRunGraph(Rectangle box, const DragRaceSession& session) const {
     if (!graph_.ready) {
         DrawTextCentered("Não há gráfico: o carro não chegou a andar.", box.x + box.width * 0.5f, box.y + 120.0f, 19, box.width, Color{190, 204, 228, 255});
@@ -115,7 +156,7 @@ void UiScreens::DrawRunGraph(Rectangle box, const DragRaceSession& session) cons
     };
     constexpr Mark kMarks[] = {{100.0f, "100 m"}, {201.168f, "1/8"}, {402.336f, "1/4"}, {804.672f, "1/2"}, {1207.0f, "3/4"}, {1609.344f, "1 milha"}};
     for (const Mark& m : kMarks) {
-        if (m.m > target + 1.0f || (target > 900.0f && m.m < 150.0f)) continue;
+        if (m.m > target + 1.0f || m.m < target * 0.09f || (target > 900.0f && m.m < 150.0f)) continue;
         const float x = x_at(m.m / target);
         DrawRectangleRec(Rectangle{x, speed.y, 1.0f, gap.y + gap.height - speed.y}, Color{46, 55, 76, 255});
         DrawText(m.name, static_cast<int>(std::min(x, box.x + box.width - 4.0f) - static_cast<float>(MeasureText(m.name, 14)) - 3.0f), static_cast<int>(speed.y + speed.height + 4.0f), 14, Color{160, 176, 206, 255});

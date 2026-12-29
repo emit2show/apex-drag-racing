@@ -407,7 +407,7 @@ void TrackRenderer::DrawMarkers(const SceneView& v, float target_m) {
         float m;
         const char* label;
     };
-    const Marker marks[] = {{0.0f, "PARTIDA"}, {18.288f, "60 PÉS"}, {100.0f, "100 M"}, {201.168f, "1/8 MILHA"}, {304.8f, "1000 PÉS"}, {402.336f, "1/4 MILHA"}, {600.0f, "600 M"}, {804.672f, "1/2 MILHA"}, {1000.0f, "1000 M"}, {1207.0f, "3/4 MILHA"}, {1400.0f, "1400 M"}, {1609.344f, "1 MILHA"}};
+    const Marker marks[] = {{0.0f, "PARTIDA"}, {18.288f, "60 PÉS"}, {100.0f, "100 M"}, {201.168f, "1/8 MILHA"}, {304.8f, "1000 PÉS"}, {402.336f, "1/4 MILHA"}, {600.0f, "600 M"}, {804.672f, "1/2 MILHA"}, {1000.0f, "1000 M"}, {1207.0f, "3/4 MILHA"}, {1400.0f, "1400 M"}, {1609.344f, "1 MILHA"}, {2000.0f, "2 KM"}, {2414.0f, "1 1/2 MILHA"}, {2800.0f, "2800 M"}, {3218.688f, "2 MILHAS"}};
     for (const Marker& mk : marks) {
         if (mk.m > target_m + 5.0f) continue;
         float x = v.X(mk.m + 3.65f);
@@ -746,12 +746,12 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         trail(player_pose, player_car, kPlayerGround, player_pose.braking);
         EndBlendMode();
     }
-    DrawMarkers(v, session.TargetDistanceM());
+    DrawMarkers(v, session.Rules().endless ? kEndlessM : session.TargetDistanceM());
 
     // Live giant LED finish-line gantry scoreboard displaying real winning ET & trap speed
     {
         const float fx = v.X(session.TargetDistanceM() + 3.65f) + 8.0f;
-        if (fx > -320.0f && fx < screen_w + 320.0f) {
+        if (!session.Rules().endless && fx > -320.0f && fx < screen_w + 320.0f) {
             const bool p_fin = p_st.finished && p_st.telemetry.finish_time_sec > 0.0f;
             const bool o_fin = has_opp && session.Opponent().finished && session.Opponent().telemetry.finish_time_sec > 0.0f;
             const bool any_fin = p_fin || o_fin;

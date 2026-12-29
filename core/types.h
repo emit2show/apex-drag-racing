@@ -475,6 +475,8 @@ struct NamedColor {
     RGBAColor color;
 };
 
+inline constexpr float kLongestFinal = 1.00f;   // for engines that turn slowly and still want to go fast
+
 struct CarTuning {
     std::vector<float> gear_ratios;
     float final_drive = 3.90f;
@@ -704,6 +706,7 @@ struct OwnedCar {
     float best_quarter_sec = 0.0f;
     float best_half_sec = 0.0f;
     float best_mile_sec = 0.0f;
+    float best_two_mile_sec = 0.0f;
     float best_trap_kmh = 0.0f;
 
     // Car Mastery (4 goals -> Bronze / Prata / Ouro / Lenda +10% cash)

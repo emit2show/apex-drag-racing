@@ -22,6 +22,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
                            OwnedCar& saved_car,
                            OwnedCar& draft_car,
                            bool& show_cart_modal,
+                           bool pretend,
                            bool& exit_to_garage,
                            EngineAudioSynth& audio,
                            std::string& out_toast,
@@ -39,7 +40,9 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
     look::Box(bar, Color{15, 21, 32, 248}, affordable ? Color{68, 195, 130, 235} : Color{245, 75, 75, 245}, 1.8f);
 
     if (cart.empty()) {
-        DrawTextFit("Experimenta à vontade: só pagas quando confirmares.", 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, Color{185, 210, 238, 255});
+        DrawTextFit(pretend ? "Simulação: monta o que quiseres, não gastas nada." : "Experimenta à vontade: só pagas quando confirmares.", 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, Color{185, 210, 238, 255});
+    } else if (pretend) {
+        DrawTextFit(TextFormat("Simulação: %zu %s por %s. Ao voltar, ficam montadas.", cart.size(), cart.size() == 1 ? "peça" : "peças", FormatMoney(total_cost).c_str()), 38.0f, bar.y + 14.0f, 17, bar.width - 590.0f, Color{250, 210, 60, 255});
     } else {
         Color sum_c = affordable ? Color{95, 245, 145, 255} : Color{255, 88, 88, 255};
         const char* rem_txt = affordable
@@ -56,7 +59,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
         saved_car = draft_car;
         save_mgr.Save(save);
         audio.TriggerBackfire(0.8f);
-        out_toast = (total_cost > 0) ? "Peças instaladas! Pagaste " + FormatMoney(total_cost) : std::string("Alterações guardadas!");
+        out_toast = pretend ? std::string("Peças montadas!") : (total_cost > 0) ? "Peças instaladas! Pagaste " + FormatMoney(total_cost) : std::string("Alterações guardadas!");
         out_toast_col = Color{80, 245, 130, 255};
     };
 
@@ -75,7 +78,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
             out_toast_col = Color{180, 210, 250, 255};
         }
         const std::string pay_lbl = std::string(in.using_gamepad ? "[+] " : "") +
-                                    (total_cost > 0 ? "Pagar " + FormatMoney(total_cost) : std::string("Guardar alterações"));
+                                    (pretend ? std::string("Montar") : total_cost > 0 ? "Pagar " + FormatMoney(total_cost) : std::string("Guardar alterações"));
         if (DrawInteractiveButton(Rectangle{bar.x + bar.width - 224.0f, bar.y + 6.0f, 212.0f, 36.0f},
                                   pay_lbl.c_str(), true, affordable ? Color{34, 175, 88, 255} : Color{145, 52, 52, 255}) ||
             in.plus_pressed) {
@@ -100,7 +103,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
         look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
 
         DrawText("PEÇAS QUE ESTÁS A EXPERIMENTAR", static_cast<int>(md.x + 24), static_cast<int>(md.y + 16), 20, Color{250, 210, 60, 255});
-        DrawText(TextFormat("Tens %s   |   Custa %s   |   %s %s", FormatMoney(save.money).c_str(), FormatMoney(total_cost).c_str(), affordable ? "Ficas com" : "Faltam", FormatMoney(affordable ? remaining : -remaining).c_str()),
+        DrawText(pretend ? TextFormat("Simulação: custavam %s", FormatMoney(total_cost).c_str()) : TextFormat("Tens %s   |   Custa %s   |   %s %s", FormatMoney(save.money).c_str(), FormatMoney(total_cost).c_str(), affordable ? "Ficas com" : "Faltam", FormatMoney(affordable ? remaining : -remaining).c_str()),
                  static_cast<int>(md.x + 24), static_cast<int>(md.y + 48), 16,
                  affordable ? Color{95, 240, 145, 255} : Color{255, 85, 85, 255});
 
@@ -141,7 +144,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
             audio.TriggerUiClick();
         }
         const bool buy = DrawInteractiveButton(Rectangle{md.x + 454.0f, md.y + md.height - 62.0f, 224.0f, 44.0f},
-                                               ("Pagar " + FormatMoney(total_cost)).c_str(), false,
+                                               (pretend ? std::string("Montar") : "Pagar " + FormatMoney(total_cost)).c_str(), false,
                                                affordable ? Color{36, 178, 88, 255} : Color{110, 50, 50, 255});
         g_pad_menu.End();
         if (buy && affordable) {
@@ -753,8 +756,8 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             show_cart_modal_ = false;
         } else if (shop_level_ > 0) {
             --shop_level_;
-        } else if (CollectCartItems(db, *car, draft_car_).empty()) {
-            *car = draft_car_;
+        } else if (sim_on_ || CollectCartItems(db, *car, draft_car_).empty()) {
+            FitForFree(db, *car);
             save_mgr.Save(save);
             screen_ = shop_back_;
             return;
@@ -1046,7 +1049,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
     bool leave = false;
     std::string toast;
     Color toast_color{80, 235, 130, 255};
-    RenderDraftCheckoutUi(db, save, save_mgr, *car, draft_car_, show_cart_modal_, leave, audio, toast, toast_color, raw_in, sw, sh);
+    RenderDraftCheckoutUi(db, save, save_mgr, *car, draft_car_, show_cart_modal_, sim_on_, leave, audio, toast, toast_color, raw_in, sw, sh);
     g_pointer_blocked = false;
     if (!toast.empty()) ShowToast(toast, toast_color);
     if (leave) screen_ = shop_back_;

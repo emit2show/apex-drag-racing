@@ -20,6 +20,7 @@ public:
     void DeleteSlot(int slot) const;
 
     bool Save(const PlayerSaveData& save_data) const;
+    void SetPaused(bool paused) { paused_ = paused; }   // while on, nothing is written: what is being played is only a trial
 
     // One car in a piece of text, for the other player of an online race
     static std::string CarText(const OwnedCar& car);
@@ -48,6 +49,7 @@ private:
     bool ReadGame(const GameDatabase& db, const std::string& text, PlayerSaveData& out_save) const;
 
     int slot_ = 0;
+    bool paused_ = false;
 };
 
 }  // namespace drag

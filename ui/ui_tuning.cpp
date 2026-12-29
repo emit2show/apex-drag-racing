@@ -92,10 +92,12 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     car_renderer.DrawCarShowroom(db, *car, pose);
 
     // ---- Left: buttons, prediction and the drawing that goes with the tab ------------------------------------------
+    // On the strip without an end what counts is the top speed, as in the longest one
+    if (free_run_dist_idx_ >= kTimedDistances) free_run_dist_idx_ = kTimedDistances - 1;
     const RaceDistance& distance = kDistances[free_run_dist_idx_];
-    const char* const short_name[3] = {"1/4 de milha", "1/2 milha", "1 milha"};
+    const char* const short_name[kTimedDistances] = {"1/4 de milha", "1/2 milha", "1 milha", "2 milhas"};
     if (DrawInteractiveButton(Rectangle{24.0f, 66.0f, 292.0f, 38.0f}, TextFormat("%sAfinar para: %s", pad ? "[X] " : "", short_name[free_run_dist_idx_]), false, Color{58, 92, 165, 255}) || in.x_pressed) {
-        free_run_dist_idx_ = (free_run_dist_idx_ + 1) % 3;
+        free_run_dist_idx_ = (free_run_dist_idx_ + 1) % kTimedDistances;
         tune_time_sec_ = 0.0f;
         tune_before_sec_ = 0.0f;
         audio.TriggerUiClick();
@@ -251,7 +253,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
             float& ratio = tune.gear_ratios[static_cast<size_t>(g)];
             slider(TextFormat("%dª mudança", g + 1), ratio, 0.38f, 5.60f, 0.02f, TextFormat("%.2f", ratio), SKYBLUE, kTipGear);
         }
-        slider("Diferencial final", tune.final_drive, 2.00f, 6.50f, 0.02f, TextFormat("%.2f", tune.final_drive), GOLD, kTipFinal);
+        slider("Diferencial final", tune.final_drive, kLongestFinal, 6.50f, 0.02f, TextFormat("%.2f", tune.final_drive), GOLD, kTipFinal);
         if (stall) {
             const float top = std::floor(std::max(lim.stall_max, stats.LimiterRpm()) / 50.0f) * 50.0f;
             slider("Launch control (conversor)", tune.stall_rpm, 1800.0f, top, 50.0f,

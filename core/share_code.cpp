@@ -87,7 +87,7 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
         for (const MechPartDef* p : db.GetMechPartsByCategory(slot.category)) ids.push_back(p->id);
         wide = wide || far(ids, car.*slot.car, 8);
     }
-    if (wide) version = kWideParts;
+    if (wide || (!car.tuning.gear_ratios.empty() && car.tuning.final_drive < 1.895f)) version = kWideParts;
     bits.Field(version, 3);
     if (version < kFirstParts || version > kWideParts) return false;
     const int part_bits = version == kWideParts ? 4 : 3, fi_bits = version == kWideParts ? 5 : 4;
@@ -140,7 +140,8 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
         for (float& r : car.tuning.gear_ratios) bits.Number(r, 0.40f, 5.51f, 9);
     }
     CarTuning& t = car.tuning;
-    bits.Number(t.final_drive, 1.90f, 7.01f, 9);
+    if (version == kWideParts) bits.Number(t.final_drive, kLongestFinal, 11.23f, 10);
+    else bits.Number(t.final_drive, 1.90f, 7.01f, 9);
     bits.Number(t.tire_pressure_psi, 12.0f, 43.5f, 6);
     bits.Number(t.boost_target_bar, 0.0f, 5.1f, 8);
     bits.Number(t.launch_control_rpm, 1000.0f, 13700.0f, 7);

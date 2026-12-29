@@ -46,6 +46,7 @@ void UiScreens::ShowToast(const std::string& msg, Color col) {
 void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, bool using_gamepad, int sw) {
     int info_x = std::max(335, static_cast<int>(DrawPageTitle(title, sw)) + 18);
 
+    const std::string money_txt = sim_on_ ? std::string("SIMULAÇÃO") : FormatMoney(save.money);
     // Active car summary in center (only drawn when enough horizontal space remains)
     const OwnedCar* active = nullptr;
     for (const auto& c : save.garage) {
@@ -64,13 +65,12 @@ void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save
                       edef ? edef->code.c_str() : "ENG",
                       st.peak_hp, st.peak_torque_nm, st.total_weight_kg);
         info_x += static_cast<int>(DrawClassBadge(IndexOf(db, *active), static_cast<float>(info_x), 15.0f, 25.0f)) + 14;
-        const float right_edge = static_cast<float>(sw - MeasureText(FormatMoney(save.money).c_str(), 24) - 172);
+        const float right_edge = static_cast<float>(sw - MeasureText(money_txt.c_str(), 24) - 172);
         if (right_edge - info_x > 120.0f) DrawTextFit(car_info, static_cast<float>(info_x), 19.0f, 15, right_edge - info_x, Color{205, 218, 238, 255});
     } else if (active == nullptr) {
         DrawText("GARAGEM VAZIA - COMPRA UM CARRO NO CONCESSIONÁRIO!", info_x, 19, 15, Color{255, 95, 95, 255});
     }
 
-    const std::string money_txt = FormatMoney(save.money);
     int mw = MeasureText(money_txt.c_str(), 24);
     DrawText(money_txt.c_str(), sw - mw - 24, 15, 24, look::kGood);
 
@@ -505,13 +505,20 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
                          version_box.width - 80.0f, RAYWHITE);
     }
 
-    const bool test_clicked = DrawInteractiveButton(Rectangle{54.0f, info.y + 148.0f, 300.0f, 46.0f},
+    if (DrawInteractiveButton(Rectangle{278.0f, info.y + 148.0f, 214.0f, 46.0f}, in.using_gamepad ? "[+] Simular build" : "Simular build", false, Color{206, 118, 28, 255}) || in.plus_pressed) {
+        audio.TriggerUiClick();
+        OpenSimulator(save, save_mgr, preview);
+        screen_ = AppScreen::UPGRADES_HUB;
+        g_pointer_blocked = false;
+        return;
+    }
+    const bool test_clicked = DrawInteractiveButton(Rectangle{54.0f, info.y + 148.0f, 214.0f, 46.0f},
                                                     in.using_gamepad ? "[Y] Testar na pista" : "Testar na pista", false, Color{58, 92, 190, 255});
     if (test_clicked || in.y_pressed) {
         show_test_modal_ = true;
         audio.TriggerUiClick();
     }
-    bool buy_clicked = DrawInteractiveButton(Rectangle{400.0f, info.y + 148.0f, 300.0f, 46.0f},
+    bool buy_clicked = DrawInteractiveButton(Rectangle{502.0f, info.y + 148.0f, 198.0f, 46.0f},
                                              in.using_gamepad ? "[A] Comprar carro" : "Comprar carro", true,
                                              (save.money >= sel_car->price) ? Color{36, 175, 85, 255} : Color{110, 45, 45, 255});
     if (in.confirm || buy_clicked) {
@@ -643,8 +650,8 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             audio.TriggerUiClick();
         } else {
             auto pending = CollectCartItems(db, *saved_car, draft_car_);
-            if (pending.empty()) {
-                *saved_car = draft_car_;
+            if (sim_on_ || pending.empty()) {
+                FitForFree(db, *saved_car);
                 save_mgr.Save(save);
                 screen_ = parent_;
                 audio.TriggerUiClick();
@@ -930,7 +937,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     bool exit_garage = false;
     std::string toast_msg;
     Color toast_col = Color{80, 235, 130, 255};
-    RenderDraftCheckoutUi(db, save, save_mgr, *saved_car, draft_car_, show_cart_modal_, exit_garage,
+    RenderDraftCheckoutUi(db, save, save_mgr, *saved_car, draft_car_, show_cart_modal_, sim_on_, exit_garage,
                           audio, toast_msg, toast_col, raw_in, sw, sh);
     if (!toast_msg.empty()) ShowToast(toast_msg, toast_col);
     if (exit_garage) screen_ = parent_;
@@ -1091,6 +1098,10 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         if (tel.time_mile_sec > 0.0f &&
             (player_car->best_mile_sec <= 0.0f || tel.time_mile_sec < player_car->best_mile_sec)) {
             player_car->best_mile_sec = tel.time_mile_sec;
+        }
+        if (std::abs(race_session.TargetDistanceM() - kTwoMileM) < 1.0f) {
+            const float two = tel.finish_time_sec - tel.reaction_time_sec;
+            if (player_car->best_two_mile_sec <= 0.0f || two < player_car->best_two_mile_sec) player_car->best_two_mile_sec = two;
         }
         player_car->best_trap_kmh = std::max(player_car->best_trap_kmh, tel.finish_speed_kmh);
     }
@@ -1455,7 +1466,11 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         DrawHudPicker(db, race_car_, save, save_mgr, in, audio, hud_renderer, dt, sw, sh);
         return;
     }
-    if (in.hud_cycle_pressed) {
+    const bool endless = race_session.Rules().endless && race_session.Phase() == RacePhase::RACING && !race_session.Player().finished;
+    if (endless && !race_paused_ && (in.minus_pressed || end_tapped_)) {
+        race_session.EndHere();
+        slip_page_ = 2;
+    } else if (in.hud_cycle_pressed) {
         save.hud_style = static_cast<HudStyle>((static_cast<int>(save.hud_style) + 1) % kHudStyles);
         save_mgr.Save(save);
         ShowToast(std::string("Velocímetro: ") + GaugeName(save.hud_style));
@@ -1534,6 +1549,9 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
+    end_tapped_ = false;
+    if (!race_session.HasOpponent() && race_session.TargetDistanceM() > kMileM + 50.0f && !race_paused_ && race_session.Phase() == RacePhase::RACING) DrawSpeedBoard(race_session);
+    if (endless && !race_paused_) end_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) * 0.5f - 130.0f, 76.0f, 260.0f, 42.0f}, in.using_gamepad ? "[-] Terminar" : "Terminar", true, Color{165, 45, 48, 255});
     if (waited_sec_ > kSkipAfterSec) {
         const char* const label = in.using_gamepad ? "[A] Ver a folha de tempos" : in.using_touch ? "Ver a folha de tempos" : "Ver a folha de tempos (Enter)";
         skip_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) * 0.5f - 160.0f, 76.0f, 320.0f, 44.0f}, label, true, Color{38, 155, 85, 255});
@@ -1629,10 +1647,14 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
 
         int ty = static_cast<int>(slip.y + 68);
         const bool pad = in.using_gamepad;
-        if (DrawInteractiveButton(Rectangle{slip.x + 26.0f, slip.y + 62.0f, 130.0f, 30.0f}, pad ? "[L] Folha" : "Folha", slip_page_ == 0, tile::kSteel) || in.tab_prev) slip_page_ = 0;
-        if (DrawInteractiveButton(Rectangle{slip.x + 162.0f, slip.y + 62.0f, 130.0f, 30.0f}, pad ? "[R] Gráfico" : "Gráfico", slip_page_ == 1, tile::kSteel) || in.tab_next) slip_page_ = 1;
+        if (in.tab_prev) slip_page_ = std::max(0, slip_page_ - 1);
+        if (in.tab_next) slip_page_ = std::min(2, slip_page_ + 1);
+        if (DrawInteractiveButton(Rectangle{slip.x + 26.0f, slip.y + 62.0f, 124.0f, 30.0f}, pad ? "[L] Folha" : "Folha", slip_page_ == 0, tile::kSteel)) slip_page_ = 0;
+        if (DrawInteractiveButton(Rectangle{slip.x + 156.0f, slip.y + 62.0f, 110.0f, 30.0f}, "Gráfico", slip_page_ == 1, tile::kSteel)) slip_page_ = 1;
+        if (DrawInteractiveButton(Rectangle{slip.x + 272.0f, slip.y + 62.0f, 196.0f, 30.0f}, pad ? "Velocidades [R]" : "Velocidades", slip_page_ == 2, tile::kSteel)) slip_page_ = 2;
         const bool times = slip_page_ == 0;
-        if (!times) DrawRunGraph(Rectangle{slip.x + 26.0f, slip.y + 104.0f, slip.width - 52.0f, 420.0f}, race_session);
+        if (slip_page_ == 2) DrawSpeedPage(Rectangle{slip.x + 26.0f, slip.y + 108.0f, slip.width - 52.0f, 400.0f}, race_session);
+        if (slip_page_ == 1) DrawRunGraph(Rectangle{slip.x + 26.0f, slip.y + 104.0f, slip.width - 52.0f, 420.0f}, race_session);
         if (times && race_session.HasOpponent()) {
             DrawText("TU", static_cast<int>(slip.x + 315), ty, 17, Color{95, 245, 135, 255});
             DrawText("RIVAL", static_cast<int>(slip.x + 495), ty, 17, Color{255, 105, 105, 255});
@@ -1770,32 +1792,8 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 }
 
-void UiScreens::UpdateAndDraw(GameDatabase& db,
-                              PlayerSaveData& save,
-                              SaveManager& save_mgr,
-                              const InputState& input,
-                              EngineAudioSynth& audio,
-                              CarRenderer& car_renderer,
-                              TrackRenderer& track_renderer,
-                              ParticleSystem& particles,
-                              HudRenderer& hud_renderer,
-                              DragRaceSession& race_session,
-                              DynoSimulator& dyno_sim,
-                              float dt,
-                              int screen_w,
-                              int screen_h,
-                              bool& out_quit_requested) {
-    g_pad_menu.NewFrame();
-    g_pointer_blocked = false;
-    rev_pads_ = Rectangle{};
-    if (toast_timer_ > 0.0f) {
-        toast_timer_ = std::max(0.0f, toast_timer_ - dt);
-    }
-
-    audio.SetParams(SynthControlParams{});  // silence, unless the screen below has an engine running
-
-    LoadGhosts(db, save_mgr);
-    UpdateOnline(db, save, race_session, particles, dt);
+void UiScreens::ShowScreen(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& input, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles,
+                           HudRenderer& hud_renderer, DragRaceSession& race_session, DynoSimulator& dyno_sim, float dt, int screen_w, int screen_h, bool& out_quit_requested) {
     switch (screen_) {
         case AppScreen::STARTER_SELECT:
             HandleStarterSelect(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
@@ -1873,22 +1871,59 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
             HandleActiveRace(db, save, save_mgr, input, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dt, screen_w, screen_h);
             break;
     }
+}
+
+void UiScreens::UpdateAndDraw(GameDatabase& db,
+                              PlayerSaveData& save,
+                              SaveManager& save_mgr,
+                              const InputState& input,
+                              EngineAudioSynth& audio,
+                              CarRenderer& car_renderer,
+                              TrackRenderer& track_renderer,
+                              ParticleSystem& particles,
+                              HudRenderer& hud_renderer,
+                              DragRaceSession& race_session,
+                              DynoSimulator& dyno_sim,
+                              float dt,
+                              int screen_w,
+                              int screen_h,
+                              bool& out_quit_requested) {
+    g_pad_menu.NewFrame();
+    g_pointer_blocked = false;
+    rev_pads_ = Rectangle{};
+    if (toast_timer_ > 0.0f) {
+        toast_timer_ = std::max(0.0f, toast_timer_ - dt);
+    }
+
+    audio.SetParams(SynthControlParams{});  // silence, unless the screen below has an engine running
+
+    LoadGhosts(db, save_mgr);
+    UpdateOnline(db, save, race_session, particles, dt);
+    if (sim_on_) {
+        const bool inside = screen_ == AppScreen::MECH_UPGRADES || screen_ == AppScreen::VISUAL_SHOP || screen_ == AppScreen::TUNING_MENU || screen_ == AppScreen::DYNO_ROOM ||
+                            screen_ == AppScreen::FREE_RUN_SETUP || screen_ == AppScreen::RACE_ACTIVE;
+        if (!inside) HandleSimulator(db, save, save_mgr, input, audio, car_renderer, track_renderer, dyno_sim, dt, screen_w, screen_h);
+        else ShowScreen(db, sim_save_, save_mgr, input, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dyno_sim, dt, screen_w, screen_h, out_quit_requested);
+    } else {
+        ShowScreen(db, save, save_mgr, input, audio, car_renderer, track_renderer, particles, hud_renderer, race_session, dyno_sim, dt, screen_w, screen_h, out_quit_requested);
+    }
 
     // Music between races, quieter while somebody revs an engine
     const bool racing = screen_ == AppScreen::RACE_ACTIVE;
     const bool quiet = screen_ == AppScreen::DYNO_ROOM || input.throttle > 0.1f || showroom_pedal_ > 0.0f;
-    audio.SetLevels(save.settings.sound);
+    const GameSettings& options = sim_on_ ? sim_save_.settings : save.settings;
+    audio.SetLevels(options.sound);
     audio.SetMusic(racing ? 0.0f : (quiet ? 0.12f : 0.50f));
     for (int i = 0; i < 2; ++i) {
-        Haptics::Of(i).SetEnabled(save.settings.vibration);
+        Haptics::Of(i).SetEnabled(options.vibration);
         Haptics::Of(i).Update(dt);
     }
 
     DrawRevPads();
     DrawCurtain(dt, screen_w, screen_h);
     if (!racing || reward_summary_.settled) {
-        if (screen_ != AppScreen::RACE_ACTIVE) DeliverRepairs(db, save, save_mgr);
-        CheckTrophies(db, save, save_mgr);
+        if (screen_ != AppScreen::RACE_ACTIVE && !sim_on_) DeliverRepairs(db, save, save_mgr);
+        if (!sim_on_) CheckTrophies(db, save, save_mgr);
         DrawTrophyBanner(dt, screen_w);
     }
 

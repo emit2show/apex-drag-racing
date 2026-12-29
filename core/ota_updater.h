@@ -32,7 +32,7 @@ struct UpdateStatus {
 //   Android only accepts it when both builds were signed with the same key (see .github/workflows/release.yml)
 class OtaUpdater {
 public:
-    static constexpr const char* kAppVersion = "V1.0.3";
+    static constexpr const char* kAppVersion = "V1.1";
     static constexpr const char* kDefaultRepo = "emit2show/apex-drag-racing";
 
     static OtaUpdater& Instance();

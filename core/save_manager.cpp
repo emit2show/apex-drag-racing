@@ -201,6 +201,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.best_quarter_sec = jc.value("best_quarter_sec", 0.0f);
     oc.best_half_sec = jc.value("best_half_sec", 0.0f);
     oc.best_mile_sec = jc.value("best_mile_sec", 0.0f);
+    oc.best_two_mile_sec = jc.value("best_two_mile_sec", 0.0f);
     oc.best_trap_kmh = jc.value("best_trap_kmh", 0.0f);
     oc.mastery_sub_et = jc.value("mastery_sub_et", false);
     oc.mastery_speed = jc.value("mastery_speed", false);
@@ -289,6 +290,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["best_quarter_sec"] = oc.best_quarter_sec;
     jc["best_half_sec"] = oc.best_half_sec;
     jc["best_mile_sec"] = oc.best_mile_sec;
+    if (oc.best_two_mile_sec > 0.0f) jc["best_two_mile_sec"] = oc.best_two_mile_sec;
     jc["best_trap_kmh"] = oc.best_trap_kmh;
     if (oc.mastery_sub_et) jc["mastery_sub_et"] = true;
     if (oc.mastery_speed) jc["mastery_speed"] = true;
@@ -380,6 +382,7 @@ std::vector<GhostRun> SaveManager::LoadGhosts(const GameDatabase& db) const {
 }
 
 bool SaveManager::SaveGhosts(const std::vector<GhostRun>& ghosts) const {
+    if (paused_) return true;
     nlohmann::json j = nlohmann::json::array();
     for (const GhostRun& g : ghosts) {
         nlohmann::json cm = nlohmann::json::array();
@@ -679,6 +682,7 @@ bool SaveManager::ReadGame(const GameDatabase& db, const std::string& text, Play
 }
 
 bool SaveManager::Save(const PlayerSaveData& save_data) const {
+    if (paused_) return true;
     try {
         nlohmann::json j;
         j["money"] = save_data.money;

@@ -9,7 +9,7 @@
         },
         {
           "title": "Corrida guiada, fantasma e repetição",
-          "text": "Corrida guiada: em Let's Race, Pista Livre. Diz-te o que fazer em cada momento e abranda o tempo quando há alguma coisa para fazer.\nFantasma: na Pista Livre, o teu melhor tempo de cada carro e distância fica guardado e corre na pista ao lado. O número em cima à direita diz quanto vais à frente (verde) ou atrás (vermelho). Podes desligá-lo antes de ires para a pista.\nRepetição: no fim de qualquer corrida, com câmara lenta no arranque e na meta."
+          "text": "Corrida guiada: em Let's Race, Pista Livre. Diz-te o que fazer em cada momento e abranda o tempo quando há alguma coisa para fazer.\nFantasma: na Pista Livre, o teu melhor tempo de cada carro e distância fica guardado e corre na pista ao lado. O número em cima à direita diz quanto vais à frente (verde) ou atrás (vermelho). A corrida contra ele é sempre na pista em que o tempo foi feito, com o mesmo clima. Em Ver o carro dele comparas as peças e a afinação, e podes montar o teu como estava. Podes desligá-lo antes de ires para a pista.\nRepetição: no fim de qualquer corrida, com câmara lenta no arranque e na meta."
         },
         {
           "title": "Os comandos",
@@ -22,6 +22,14 @@
         {
           "title": "Ganhar dinheiro",
           "text": "Cada rival paga o prémio inteiro na primeira vitória e metade na desforra.\nOs desafios (em Let's Race) são com carros emprestados: não gastas nem perdes nada, e o Desafio do Dia paga o triplo, uma vez por dia.\nAs corridas com handicap (em Let's Race) pagam mais a cada vitória seguida, e o que conta é seres regular: dá para ganhar com qualquer carro.\nNo Concessionário podes testar um carro antes de o comprar."
+        },
+        {
+          "title": "Simular uma build",
+          "text": "No Concessionário, escolhe um carro e carrega em Simular build. Montas peças, pintas, afinas, vais ao banco de potência e à pista, sem gastar nada.\nEm cima vês quanto custava tudo. Se gostares, guarda a build como setup, para a montares mais tarde, ou compra logo o carro como está.\nAqui dentro nada conta: nem dinheiro, nem troféus, nem recordes."
+        },
+        {
+          "title": "Qualquer carro na classe X",
+          "text": "Todos os motores têm peças para chegarem lá, do mais fraco ao mais forte. Quanto mais fraco é o motor de origem, mais rendem os níveis altos.\nCilindrada: dez níveis, do primeiro aumento ao bloco feito de raiz.\nTurbo, twin-turbo e compressor: seis tamanhos cada um.\nCabeça, internos e peso também têm mais níveis. Reforça os internos e a embraiagem à medida que a força sobe.\nA embraiagem e os pneus mais fortes de todos são só para carros que já estão na classe X. Se o carro descer de classe, saem do carro, mas continuam a ser teus."
         },
         {
           "title": "As classes e o índice",
@@ -78,7 +86,7 @@
         },
         {
           "title": "Caixas semiautomáticas",
-          "text": "O conversor deixa o motor subir antes de o carro andar e multiplica a força no arranque.\nAs de drag têm trava de transmissão: seguram o carro na linha com o motor a fundo e largam-no de uma vez. São as melhores para turbos grandes.\nAs mudanças são sempre tuas, em todas as caixas: carregas quando acende a verde e a caixa faz o resto.\nNa Afinação escolhes a rotação do conversor."
+          "text": "O conversor deixa o motor subir antes de o carro andar e multiplica a força no arranque.\nAs de drag têm trava de transmissão: seguram o carro na linha com o motor a fundo e largam-no de uma vez. São as melhores para turbos grandes.\nAs mudanças são sempre tuas, em todas as caixas: carregas quando acende a verde e a caixa faz o resto.\nNa Afinação, em Launch control (conversor), escolhes a rotação com que ele espera pelo verde, até ao corte do motor."
         },
         {
           "title": "Embraiagem",
@@ -243,6 +251,10 @@
         {
           "title": "1/2 milha e 1 milha",
           "text": "Quanto mais longe, menos conta o arranque e mais contam a potência e o ar.\nDiferencial final mais baixo, pneus perto da pressão normal, mistura mais rica e bom arrefecimento.\nTração total ajuda no início, mas pesa no fim."
+        },
+        {
+          "title": "2 milhas e pista sem fim",
+          "text": "Na Pista Livre, a de 2 milhas serve para procurar a velocidade máxima, com tempo e recorde como as outras.\nA pista sem fim só acaba quando quiseres: carrega em Terminar [-]. Vai marcando o tempo aos 50, 100, 200, 300, 400, 500 e 600 km/h e a velocidade máxima, e aqui nada parte. No fim, os tempos estão no separador Velocidades.\nSe o carro chega ao corte na última mudança, baixa o diferencial final."
         }
       ]
     }

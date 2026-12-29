@@ -12,6 +12,9 @@ namespace drag {
 inline constexpr float kQuarterMileM = 402.336f;
 inline constexpr float kHalfMileM = 804.672f;
 inline constexpr float kMileM = 1609.344f;
+inline constexpr float kTwoMileM = 3218.688f;
+inline constexpr float kEndlessM = 5.0e6f;   // a strip that ends when the driver has had enough
+inline constexpr std::array<float, 7> kSpeedMarksKmh = {50.0f, 100.0f, 200.0f, 300.0f, 400.0f, 500.0f, 600.0f};
 
 enum class RacePhase : int {
     BURNOUT = 0,
@@ -40,6 +43,8 @@ struct TelemetryData {
     float finish_time_sec = 0.0f;
     float finish_speed_kmh = 0.0f;
     float peak_speed_kmh = 0.0f;
+    float peak_at_m = 0.0f;            // where that was
+    std::array<float, kSpeedMarksKmh.size()> mark_sec{};   // when each of kSpeedMarksKmh was reached, 0 = never
     float peak_accel_g = 0.0f;
 };
 
@@ -153,6 +158,7 @@ struct RaceRules {
     bool traction_help = false;     // eases off the throttle for the player when the tyres let go
     bool prize_race = false;        // there is a prize and no stake: only changes what the screen says
     bool challenge = false;         // the player drives a borrowed car: there is a prize, but nothing to lose
+    bool endless = false;           // test strip without an end: nothing breaks, and it is over when the driver says so
     bool coached = false;           // the guided race waits for the player before each step
     bool rival_only = false;        // simulations: the player's lane stays empty
     float rival_trim = -1.0f;       // simulations: how well the driver holds the tyres at their limit, below 0 = by skill
@@ -233,6 +239,8 @@ public:
     // Christmas tree lights: 0=PreStage, 1=Stage, 2=Amber1, 3=Amber2, 4=Amber3, 5=Green, 6=RedLight
     int TreeLightStep() const { return tree_step_; }
     bool DeepStaged() const { return rules_.manual_staging && player_state_.position_m > kDeepM && phase_ <= RacePhase::TREE_COUNTDOWN; }
+    // The line comes to the car, on the strip without one
+    void EndHere() { if (rules_.endless && phase_ == RacePhase::RACING && !player_state_.finished) target_distance_m_ = std::max(1.0f, player_state_.position_m); }
     bool CoolingDown() const { return post_finish_timer_ > 0.0f && phase_ == RacePhase::RACING; }
     // Straight to the time slip. Not right away: the finger may still be on the button of the last gear
     void EndCoolDown() { if (CoolingDown() && post_finish_timer_ > 0.7f) post_finish_timer_ = 100.0f; }
