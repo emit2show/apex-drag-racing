@@ -178,6 +178,8 @@ public:
     // Presses the button that brings the gamepad closer to a tile, and A once it is there
     void SteerTo(MenuAction action, InputState& in) const;
     bool IsRacePaused() const { return race_paused_; }
+    // The race uses all of a wide screen, the pages stay in the middle
+    bool SideToSide() const { return screen_ == AppScreen::RACE_ACTIVE && !show_hud_picker_; }
     const NetRace& Online() const { return net_; }
     void LeaveOnline();     // at the end of the game: says goodbye and waits for the threads
     bool MenuOverRace() const { return online_racing_ && online_menu_; }
@@ -320,7 +322,7 @@ private:
     void DrawVersusResult(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, DragRaceSession& race_session, ParticleSystem& particles, float dt, int sw, int sh);
 
     void HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh);
-    void DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh);
+    void DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sh);
     // The page that has just opened comes in from behind a slanted curtain
     void DrawCurtain(float dt, int sw, int sh);
 
@@ -582,9 +584,12 @@ private:
     ParticleSystem versus_smoke_;
 
     bool edit_touch_ = false;
+    bool show_video_ = false;       // how the picture is made on this machine
+    int video_row_ = 0;
     bool show_audio_ = false;       // the levels of each kind of sound
     int audio_row_ = 0;
     float audio_demo_ = -1.0f;      // seconds of the run that lets each level be heard, below 0 = silent
+    void DrawVideoSettings(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh);
     void DrawAudioLevels(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh);
     void PlayAudioDemo(const GameDatabase& db, const PlayerSaveData& save, EngineAudioSynth& audio, float dt);
     int touch_sel_ = 6;

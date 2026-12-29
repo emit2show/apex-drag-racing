@@ -6,6 +6,7 @@
 #include "ui_widgets.h"
 #include "../core/haptics.h"
 #include "../core/ota_updater.h"
+#include "../core/video.h"
 #include "../physics/auto_tune.h"
 #include "../physics/car_class.h"
 #include "../physics/car_news.h"
@@ -373,7 +374,7 @@ void UiScreens::DrawOnlineName(PlayerSaveData& save, SaveManager& save_mgr, cons
     const bool erase = DrawInteractiveButton(Rectangle{x0 + w * 7.0f, y0 + h * 3.0f, w * 3.0f - 6.0f, h - 6.0f}, "Apagar", false, Color{176, 46, 50, 255});
     const std::string name = CleanName(online_typed_);
     const bool good = name.size() >= 2;
-    const bool done = DrawInteractiveButton(Rectangle{mid - 210.0f, y0 + h * 4.0f + 16.0f, 420.0f, 62.0f}, in.using_gamepad ? "[+] Guardar" : "Guardar", good, good ? Color{38, 155, 85, 255} : Color{60, 64, 74, 255}) || in.plus_pressed || IsKeyPressed(KEY_ENTER);
+    const bool done = DrawInteractiveButton(Rectangle{mid - 210.0f, y0 + h * 4.0f + 16.0f, 420.0f, 62.0f}, in.using_gamepad ? "[+] Guardar" : "Guardar", good, good ? Color{38, 155, 85, 255} : Color{60, 64, 74, 255}) || in.plus_pressed || EnterPressed();
     g_pad_menu.End();
     if (typed != 0 && online_typed_.size() < kLongestName && (typed != ' ' || !online_typed_.empty())) {
         online_typed_ += typed;
@@ -405,7 +406,7 @@ void UiScreens::DrawOnlineCode(const GameDatabase& db, const PlayerSaveData& sav
     }
     const bool erase = DrawInteractiveButton(Rectangle{mid - w * 1.5f, 214.0f + 3.0f * h, w - 8.0f, h - 8.0f}, "Apagar", false, Color{176, 46, 50, 255});
     if (DrawInteractiveButton(Rectangle{mid - w * 0.5f, 214.0f + 3.0f * h, w - 8.0f, h - 8.0f}, "0", false)) typed = 0;
-    const bool go = DrawInteractiveButton(Rectangle{mid + w * 0.5f, 214.0f + 3.0f * h, w - 8.0f, h - 8.0f}, "Entrar", full, full ? Color{38, 155, 85, 255} : Color{60, 64, 74, 255}) || IsKeyPressed(KEY_ENTER);
+    const bool go = DrawInteractiveButton(Rectangle{mid + w * 0.5f, 214.0f + 3.0f * h, w - 8.0f, h - 8.0f}, "Entrar", full, full ? Color{38, 155, 85, 255} : Color{60, 64, 74, 255}) || EnterPressed();
     g_pad_menu.End();
     if (typed >= 0 && !full) {
         online_typed_ += static_cast<char>('0' + typed);
@@ -609,12 +610,14 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
 
 // Both are ready: the page gives way to the workshop, the door comes down and the cars are seen
 void UiScreens::DrawOnlineReveal(const GameDatabase& db, const PlayerSaveData& save, const OwnedCar& mine, CarRenderer& car_renderer, int sw, int sh) {
+    const PageFrame whole(true);
+    sw = static_cast<int>(Video::Width());
     const float t = online_both_;
     const float open = std::clamp(t / 0.55f, 0.0f, 1.0f), k = open * open * (3.0f - 2.0f * open);
     const float w = static_cast<float>(sw), h = static_cast<float>(sh);
     const auto mix = [k](float a, float b) { return a + (b - a) * k; };
-    const Rectangle view{mix(20.0f, 0.0f), mix(62.0f, 0.0f), mix(1240.0f, w), mix(268.0f, h)};
-    DrawRectangle(0, 0, sw, sh, Color{5, 7, 11, static_cast<unsigned char>(255.0f * k)});
+    const Rectangle view{mix(w * 0.5f - 620.0f, 0.0f), mix(62.0f, 0.0f), mix(1240.0f, w), mix(268.0f, h)};
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{5, 7, 11, static_cast<unsigned char>(255.0f * k)});
     const float reveal = std::clamp((t - 0.45f) / (kRevealSec - 0.45f), 0.0f, 1.0f);
     face_off_.Draw(db, car_renderer, mine, &online_theirs_, view, reveal, static_cast<float>(GetTime()));
     if (reveal > 0.02f && reveal < 0.62f) Haptics::Instance().Feel(0.18f, 60.0f, 0.12f, 210.0f);   // the motor of the door
@@ -673,7 +676,7 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
         save_mgr.Save(save);
         ShowToast(std::string("Velocímetro: ") + GaugeName(save.hud_style));
     }
-    if (race_session.Phase() == RacePhase::BURNOUT && (IsKeyPressed(KEY_ENTER) || in.stage_pressed)) race_session.ForceStagePlayer();
+    if (race_session.Phase() == RacePhase::BURNOUT && (EnterPressed() || in.stage_pressed)) race_session.ForceStagePlayer();
     if (in.pause_pressed && !over) online_menu_ = !online_menu_;
     if (over) online_menu_ = false;
     if (race_session.CoolingDown() && !online_menu_ && (in.confirm || in.cancel)) race_session.EndCoolDown();
@@ -705,7 +708,7 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
         audio.TriggerUiClick();
     };
     if (online_menu_) {
-        DrawRectangle(0, 0, sw, sh, Color{0, 0, 0, 120});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{0, 0, 0, 120});
         const Rectangle pm{mid - 230.0f, static_cast<float>(sh) * 0.5f - 130.0f, 460.0f, 260.0f};
         DrawRectangleRec(pm, Color{16, 20, 30, 250});
         DrawTextCentered("A CORRIDA NÃO PARA!", mid, pm.y + 20.0f, 23, pm.width - 40.0f, RAYWHITE);
@@ -725,6 +728,8 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
     }
     if (!over) return;
 
+    const PageFrame middle(false);
+    sw = Video::kPointsW;
     const bool nobody = race_session.NobodyWon();
     const size_t winner = race_session.PlayerWon() ? 0 : 1;
     if (!online_counted_) {

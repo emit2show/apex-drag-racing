@@ -1,5 +1,6 @@
 // The parts shop: categories, places of the car and parts, all of them as tiles, and the build made by the game
 #include "ui_shop.h"
+#include "../core/video.h"
 #include "ui_screens.h"
 #include "mech_illustrations.h"
 #include "ui_text.h"
@@ -98,7 +99,7 @@ void RenderDraftCheckoutUi(const GameDatabase& db,
         const int rows = std::min(static_cast<int>(cart.size()), kMaxRows);
         g_pointer_blocked = false;
         g_pad_menu.Begin(in, 2, affordable ? rows + 2 : 0);
-        DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 185});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 185});
         Rectangle md{sw * 0.5f - 350.0f, 82.0f, 700.0f, 556.0f};
         look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
 
@@ -179,7 +180,7 @@ void UiScreens::DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& ca
     const std::vector<std::string> coming = names(car.KitOf(to->id));
 
     g_pad_menu.Begin(in, 4, 1);
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 400.0f, 108.0f, 800.0f, 500.0f};
     look::Box(md, Color{15, 20, 30, 252}, Color{255, 170, 50, 245}, 2.0f);
     DrawText("ATENÇÃO: TROCA DE MOTOR", static_cast<int>(md.x + 26), static_cast<int>(md.y + 20), 24, Color{255, 190, 60, 255});
@@ -1181,7 +1182,7 @@ void UiScreens::DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save
         return;
     }
     const int index = IndexOf(db, *car);
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 380.0f, 128.0f, 760.0f, 448.0f};
     look::Box(md, Color{17, 21, 31, 253}, tile::kAmber, 2.0f);
     DrawRibbon("MELHORIA AUTOMÁTICA", md.x + 22.0f, md.y + 20.0f, 36.0f);

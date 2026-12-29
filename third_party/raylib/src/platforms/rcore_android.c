@@ -49,6 +49,7 @@
 #include <android_native_app_glue.h>    // Required for: android_app struct and activity management
 #include <android/window.h>             // Required for: AWINDOW_FLAG_FULLSCREEN definition and others
 //#include <android/sensor.h>           // Required for: Android sensors functions (accelerometer, gyroscope, light...)
+#include <dlfcn.h>                      // Required for: dlsym() [Used in SetDisplayRate()]
 #include <jni.h>                        // Required for: JNIEnv and JavaVM [Used in OpenURL()]
 
 #include <EGL/egl.h>                    // Native platform windowing system interface
@@ -253,7 +254,9 @@ int InitPlatform(void);          // Initialize platform (graphics, inputs and mo
 void ClosePlatform(void);        // Close platform
 
 static void AndroidCommandCallback(struct android_app *app, int32_t cmd);           // Process Android activity lifecycle commands
-static void FitToWindow(struct android_app *app);                                   // Follow the size of the window
+static void FitToWindow(struct android_app *app, bool always);                      // Follow the size of the window
+static float apexRate = 0.0f;        // What SetDisplayRate() asked for
+static int apexLines = 0;           // Rows of pixels that are drawn at most, with a canvas. 0 = all the ones of the display
 static bool tapWaiting = false;     // A tap shorter than a frame, held until the next poll
 static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event);   // Process Android inputs
 static GamepadButton AndroidTranslateGamepadButton(int button);                     // Map Android gamepad button to raylib gamepad button
@@ -713,7 +716,7 @@ void PollInputEvents(void)
         }
     }
 
-    FitToWindow(platform.app);
+    FitToWindow(platform.app, false);
 }
 
 //----------------------------------------------------------------------------------
@@ -836,6 +839,25 @@ void ClosePlatform(void)
 // NOTE: width and height represent the screen (framebuffer) desired size, not actual display size
 // If width or height are 0, default display size will be used for framebuffer size
 // NOTE: returns false in case graphic device could not be created
+// With a canvas the window is drawn with its own pixels, or in the same shape with fewer rows
+static void ApexSetupFramebuffer(void)
+{
+    if (apexCanvas.width == 0)
+    {
+        SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);
+        return;
+    }
+    int width = CORE.Window.display.width, height = CORE.Window.display.height;
+    if ((apexLines > 0) && (height > apexLines))
+    {
+        width = (int)roundf((float)width*(float)apexLines/(float)height);
+        height = apexLines;
+    }
+    CORE.Window.screen.width = CORE.Window.render.width = width;
+    CORE.Window.screen.height = CORE.Window.render.height = height;
+    CORE.Window.renderOffset.x = CORE.Window.renderOffset.y = 0;
+}
+
 static int InitGraphicsDevice(void)
 {
     CORE.Window.fullscreen = true;
@@ -915,7 +937,7 @@ static int InitGraphicsDevice(void)
     //  -> CORE.Window.screen.width/CORE.Window.screen.height
     //  -> CORE.Window.render.width/CORE.Window.render.height
     //  -> CORE.Window.screenScale
-    SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);
+    ApexSetupFramebuffer();
 
     ANativeWindow_setBuffersGeometry(platform.app->window, CORE.Window.render.width, CORE.Window.render.height, displayFormat);
     //ANativeWindow_setBuffersGeometry(platform.app->window, 0, 0, displayFormat);       // Force use of native display size
@@ -955,9 +977,26 @@ static int InitGraphicsDevice(void)
     return 0;
 }
 
+void SetDisplayLines(int lines)
+{
+    if (apexLines == lines) return;
+    apexLines = lines;
+    FitToWindow(platform.app, true);
+}
+
+void SetDisplayRate(float hz)
+{
+    apexRate = hz;
+    // Only from Android 11 on
+    typedef int32_t (*SetRate)(ANativeWindow *, float, int8_t);
+    static SetRate setRate = NULL;
+    if (setRate == NULL) setRate = (SetRate)dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRate");
+    if ((setRate != NULL) && (platform.app->window != NULL)) setRate(platform.app->window, hz, 0);
+}
+
 // ANDROID: Follow the size of the window. When the app starts with the phone upright, the window can appear with
 // another size (even 1x1) and only get the right one after the rotation
-static void FitToWindow(struct android_app *app)
+static void FitToWindow(struct android_app *app, bool always)
 {
     if ((app->window == NULL) || !isGpuReady || platform.contextRebindRequired || (platform.surface == EGL_NO_SURFACE)) return;
 
@@ -968,12 +1007,12 @@ static void FitToWindow(struct android_app *app)
     bool wasEmpty = (CORE.Window.display.width <= 1) || (CORE.Window.display.height <= 1);
     float ratio = (float)width/(float)height;
     float oldRatio = wasEmpty? 0.0f : (float)CORE.Window.display.width/(float)CORE.Window.display.height;
-    if (fabsf(ratio - oldRatio) < 0.01f) return;
+    if (!always && (fabsf(ratio - oldRatio) < 0.01f)) return;
 
     CORE.Window.display.width = width;
     CORE.Window.display.height = height;
     CORE.Window.screenScale = MatrixIdentity();
-    SetupFramebuffer(width, height);
+    ApexSetupFramebuffer();
 
     EGLint displayFormat = 0;
     eglGetConfigAttrib(platform.device, platform.config, EGL_NATIVE_VISUAL_ID, &displayFormat);
@@ -1025,6 +1064,7 @@ static void AndroidCommandCallback(struct android_app *app, int32_t cmd)
                     eglMakeCurrent(platform.device, platform.surface, platform.surface, platform.context);
 
                     platform.contextRebindRequired = false;
+                    if (apexRate > 0.0f) SetDisplayRate(apexRate);  // the new window knows nothing
                 }
                 else
                 {

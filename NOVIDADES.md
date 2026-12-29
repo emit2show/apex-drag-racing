@@ -1,3 +1,12 @@
+**Novo na V1.2**
+
+- PC: o jogo abre em ecrã inteiro, na resolução do teu monitor. Alt + Enter ou F11 trocam para janela, que também podes esticar
+- Imagem a 1080p a sério no PC e no telemóvel, com textos e carros mais nítidos. Antes era sempre desenhada a 720p e esticada
+- Página Vídeo nas Definições: resolução, limite de FPS (30, 60, 120, 144 ou sem limite), sincronização vertical, suavização das arestas, nível dos efeitos e contador de FPS. No PC, F3 mostra o contador
+- Ecrãs ultrawide e telemóveis compridos sem barras pretas: na corrida vês mais pista à frente, com o velocímetro e os botões nos cantos. Nos menus o fundo enche o ecrã e o resto fica ao centro, sem cortar nada em cima nem em baixo
+- O movimento fica mais suave acima dos 60 FPS. A física é a mesma, por isso os tempos não mudam
+- PC: a partir desta versão o jogo atualiza-se sozinho, como já fazia na Switch e no Android. Desta vez ainda tens de descarregar o .zip à mão
+
 **Novo na V1.1**
 
 - Qualquer carro pode chegar à classe X, com o motor que quiseres, até um Carocha com o motor de origem. A cilindrada passa a ter 10 níveis e cada tipo de turbo e o compressor 6 tamanhos, e há mais níveis de cabeça, internos, peso e embraiagem. Sobe aos poucos, nível a nível. Os motores mais fracos são os que mais ganham com as peças novas

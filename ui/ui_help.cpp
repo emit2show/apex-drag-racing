@@ -1,5 +1,6 @@
 // Help: what this car needs, how to tune it and what to do when something goes wrong
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 #include "../physics/auto_tune.h"
@@ -10,7 +11,7 @@ namespace drag {
 
 void UiScreens::HandleHelp(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh) {
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawRectangle(0, 0, sw, sh, Color{6, 9, 15, 120});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{6, 9, 15, 120});
     DrawTopHeader(db, save, "AJUDA", in.using_gamepad, sw);
     if (in.cancel) {
         screen_ = AppScreen::GARAGE_HUB;

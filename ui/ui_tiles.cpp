@@ -1,4 +1,5 @@
 #include "ui_tiles.h"
+#include "../core/video.h"
 #include "ui_style.h"
 #include "ui_text.h"
 #include "../render/icon_art.h"
@@ -48,19 +49,19 @@ float DrawRibbon(const std::string& text, float x, float y, float height, Color 
     return w + height * 1.1f;
 }
 
-float DrawPageTitle(const std::string& text, int sw) {
+float DrawPageTitle(const std::string& text) {
     constexpr float kTall = 54.0f;
-    const float width = static_cast<float>(sw);
-    DrawRectangleGradientV(0, 0, sw, static_cast<int>(kTall), Color{16, 21, 32, 246}, Color{9, 12, 20, 248});
+    const float from = Video::Left();
+    DrawRectangleGradientV(static_cast<int>(Video::Left()), 0, static_cast<int>(Video::Width()), static_cast<int>(kTall), Color{16, 21, 32, 246}, Color{9, 12, 20, 248});
     const float w = static_cast<float>(MeasureText(text.c_str(), 26)) + 40.0f;
     const float end = w + 62.0f;
-    const Vector2 plate[4] = {{0.0f, 0.0f}, {0.0f, kTall}, {end, kTall}, {end + 34.0f, 0.0f}};
+    const Vector2 plate[4] = {{from, 0.0f}, {from, kTall}, {end, kTall}, {end + 34.0f, 0.0f}};
     DrawTriangle(plate[0], plate[1], plate[2], Color{28, 36, 54, 248});
     DrawTriangle(plate[0], plate[2], plate[3], Color{28, 36, 54, 248});
-    DrawRectangleRec(Rectangle{0.0f, 0.0f, 4.0f, kTall}, look::kGold);
+    DrawRectangleRec(Rectangle{from, 0.0f, 4.0f, kTall}, look::kGold);
     DrawLineEx(Vector2{end, kTall}, Vector2{end + 34.0f, 0.0f}, 1.8f, Color{102, 122, 162, 255});
-    DrawRectangleRec(Rectangle{0.0f, kTall, width, 1.4f}, Color{68, 84, 118, 220});
-    DrawRectangleGradientH(0, static_cast<int>(kTall) - 2, static_cast<int>(end + 24.0f), 3, Color{255, 202, 78, 245}, Color{255, 202, 78, 0});
+    DrawRectangleRec(Video::Across(kTall, 1.4f), Color{68, 84, 118, 220});
+    DrawRectangleGradientH(static_cast<int>(from), static_cast<int>(kTall) - 2, static_cast<int>(end + 24.0f - from), 3, Color{255, 202, 78, 245}, Color{255, 202, 78, 0});
     DrawText(text.c_str(), 24, 15, 26, Color{0, 0, 0, 150});
     DrawText(text.c_str(), 23, 13, 26, look::kGold);
     look::Chevrons(w + 2.0f, 8.0f, kTall - 16.0f, 3, look::kGold);

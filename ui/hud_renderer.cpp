@@ -48,7 +48,7 @@ HudLayout HudRenderer::Place(HudStyle style, const HudSettings& s, bool using_to
     const Vector2 mid{b.x + b.width * 0.5f, b.y + b.height * 0.5f};
     const float hw = b.width * 0.5f * l.gauge_scale;
     const float hh = b.height * 0.5f * l.gauge_scale;
-    Vector2 at = s.gauge.moved ? Vector2{s.gauge.x, s.gauge.y} : Vector2{static_cast<float>(sw) - hw - 10.0f, static_cast<float>(sh) - hh - 6.0f};
+    Vector2 at = s.gauge.moved ? Vector2{Spread(s.gauge.x, static_cast<float>(sw)), s.gauge.y} : Vector2{static_cast<float>(sw) - hw - 10.0f, static_cast<float>(sh) - hh - 6.0f};
     at.x = std::clamp(at.x, hw * 0.6f, static_cast<float>(sw) - hw * 0.6f);
     at.y = std::clamp(at.y, 60.0f + hh * 0.6f, static_cast<float>(sh) - hh * 0.6f);
     l.gauge = Rectangle{at.x - hw, at.y - hh, hw * 2.0f, hh * 2.0f};
@@ -59,7 +59,7 @@ HudLayout HudRenderer::Place(HudStyle style, const HudSettings& s, bool using_to
     l.lights_on = s.shown == LightsShown::ALWAYS || (s.shown == LightsShown::AUTO && !built_in);
     l.lights_scale = s.lights.scale;
     const Vector2 size = s.light_style == LightStyle::LAMP ? Vector2{50.0f, 50.0f} : Vector2{148.0f, 40.0f};
-    Vector2 c = s.lights.moved ? Vector2{s.lights.x, s.lights.y}
+    Vector2 c = s.lights.moved ? Vector2{Spread(s.lights.x, static_cast<float>(sw)), s.lights.y}
                                : (using_touch ? Vector2{static_cast<float>(sw) - 170.0f, 190.0f} : Vector2{l.gauge.x + l.gauge.width * 0.5f - 34.0f, l.gauge.y - 24.0f * l.lights_scale});
     auto keep = [&](Vector2 v, Vector2 half) { return Vector2{std::clamp(v.x, half.x + 4.0f, static_cast<float>(sw) - half.x - 4.0f), std::clamp(v.y, half.y + 4.0f, static_cast<float>(sh) - half.y - 4.0f)}; };
     c = keep(c, Vector2{size.x * 0.5f * l.lights_scale, size.y * 0.5f * l.lights_scale});
@@ -69,7 +69,7 @@ HudLayout HudRenderer::Place(HudStyle style, const HudSettings& s, bool using_to
     l.cam_scale = s.cam.scale * (s.cam.moved || l.lights_on ? 1.0f : l.gauge_scale * 0.86f);
     Vector2 v{l.lights.x + l.lights.width + 41.0f * l.cam_scale, c.y};
     if (s.cam.moved) {
-        v = Vector2{s.cam.x, s.cam.y};
+        v = Vector2{Spread(s.cam.x, static_cast<float>(sw)), s.cam.y};
     } else if (!l.lights_on && built_in) {
         const Vector2 spot = GaugeCamSpot(style);
         v = Vector2{l.canvas.x + (spot.x - hud::kWidth * 0.5f) * l.gauge_scale, l.canvas.y + (spot.y - hud::kHeight * 0.5f) * l.gauge_scale};

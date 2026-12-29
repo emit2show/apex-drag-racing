@@ -1,5 +1,6 @@
 // Races with rules of their own: the tournament of eight cars, the night races and the rolling starts
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "../physics/auto_tune.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
@@ -71,7 +72,7 @@ void DrawCarIn(CarRenderer& renderer, const GameDatabase& db, const OwnedCar& ca
 bool UiScreens::PageHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh) {
     const AppScreen here = screen_;
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawRectangle(0, 54, sw, sh - 54, Color{7, 9, 14, 172});
+    DrawRectangleRec(Video::Across(54.0f, static_cast<float>(sh - 54)), Color{7, 9, 14, 172});
     DrawTopHeader(db, save, title, in.using_gamepad, sw);
     if (screen_ != here) return false;
     if (in.cancel || header_back_clicked_) {

@@ -979,6 +979,16 @@ RLAPI bool IsWindowState(unsigned int flag);                      // Check if on
 RLAPI void SetWindowState(unsigned int flags);                    // Set window configuration state using flags
 RLAPI void ClearWindowState(unsigned int flags);                  // Clear window configuration state flags
 RLAPI void ToggleFullscreen(void);                                // Toggle window state: fullscreen/windowed, resizes monitor to match window resolution
+// Apex Drag Racing: drawing with fixed measures at the resolution of the window, and the window itself (desktop)
+RLAPI void SetCanvasSize(int width, int height);                  // 0 x 0 = without a canvas
+RLAPI void SetCanvasLeft(float x);                                // where the canvas starts to count, below 0 = there is something at the left of 0
+RLAPI Rectangle GetCanvasInWindow(void);                          // where it is, in pixels of the window
+RLAPI void SetCanvasSamples(int samples);                         // before InitWindow(): 2, 4, 8
+RLAPI void PlaceWindow(int mode, int width, int height);          // 0 = window, 1 = borderless over the monitor, 2 = full screen in that resolution
+RLAPI void SetSwapWait(bool on);                                  // wait for the monitor before each picture (desktop)
+RLAPI int GetMonitorSizes(Vector2 *sizes, int most);              // resolutions of the monitor of the window, the largest first
+RLAPI void SetDisplayLines(int lines);                            // Android: rows of pixels that are drawn, at most. 0 = all the ones of the display
+RLAPI void SetDisplayRate(float hz);                              // Android: how often the game wants to be shown, 0 = as the system likes
 RLAPI void ToggleBorderlessWindowed(void);                        // Toggle window state: borderless windowed, resizes window to match monitor resolution
 RLAPI void MaximizeWindow(void);                                  // Set window state: maximized, if resizable
 RLAPI void MinimizeWindow(void);                                  // Set window state: minimized, if resizable

@@ -4,6 +4,9 @@
 #include <cstdint>
 #include <mutex>
 #include <string>
+#ifdef _WIN32
+#include <thread>
+#endif
 
 namespace drag {
 
@@ -13,7 +16,7 @@ enum class UpdatePhase {
     UP_TO_DATE,
     AVAILABLE,
     DOWNLOADING,
-    READY,   // new build downloaded: the Switch swaps it when the game closes, Android asks the player to install it
+    READY,   // new build downloaded: the console and the computer swap it when the game closes, Android asks the player
     FAILED
 };
 
@@ -30,9 +33,10 @@ struct UpdateStatus {
 // - Switch: downloads drag_racing.nro in the background, swaps it once the game closes and relaunches it
 // - Android: downloads drag_racing.apk with the download manager of the system and hands it to the installer.
 //   Android only accepts it when both builds were signed with the same key (see .github/workflows/release.yml)
+// - Windows: downloads drag_racing.zip in the background, changes the files of the game once it closes and opens it again
 class OtaUpdater {
 public:
-    static constexpr const char* kAppVersion = "V1.1";
+    static constexpr const char* kAppVersion = "V1.2";
     static constexpr const char* kDefaultRepo = "emit2show/apex-drag-racing";
 
     static OtaUpdater& Instance();
@@ -74,6 +78,10 @@ private:
     static void CheckThread(void* silent);
     static void DownloadThread(void* self);
     void Launch(void (*entry)(void*), void* arg);
+    bool relaunch_ = false;
+#endif
+#ifdef _WIN32
+    std::thread worker_;
     bool relaunch_ = false;
 #endif
 #ifdef __ANDROID__

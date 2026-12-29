@@ -20,7 +20,7 @@ public:
     static constexpr int kScreenWidth = 1280;
     static constexpr int kScreenHeight = 720;
 
-    bool Initialize();
+    bool Initialize(bool fixed_window = false);   // fixed: for the automatic pictures
     void Run();
     void Shutdown();
 
@@ -48,8 +48,14 @@ private:
     std::array<std::array<bool, 2>, 2> pending_versus_{};   // changes of gear of both players, up and down
     bool pending_shift_up_ = false;
     bool pending_shift_down_ = false;
-    bool initialized_ = false;
+    void LoadUiFont();               // sharp for the pixels that the screen has now
+    void DrawFrameRate(float dt);
     Font ui_font_{};
+    int ui_font_size_ = 0;
+    float rate_sec_ = 0.0f;          // the pictures of the last half second
+    int rate_count_ = 0;
+    float rate_shown_ = 0.0f;
+    bool initialized_ = false;
 };
 
 }  // namespace drag

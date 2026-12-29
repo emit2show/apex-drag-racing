@@ -32,7 +32,7 @@ void DrawSlanted(Rectangle r, float slant, Color c);
 float DrawRibbon(const std::string& text, float x, float y, float height, Color color = tile::kAmber);
 
 // The bar at the top of a page, with its name. Returns where the name ends
-float DrawPageTitle(const std::string& text, int sw);
+float DrawPageTitle(const std::string& text);
 
 // Flat panel of the tile pages
 void DrawPanel(Rectangle r);

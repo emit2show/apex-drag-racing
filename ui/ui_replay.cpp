@@ -1,5 +1,6 @@
 // What surrounds a race: the ghost of the best run, the lesson of the first one and the replay at the end
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "ui_widgets.h"
@@ -123,6 +124,7 @@ GhostView UiScreens::GhostNow(const DragRaceSession& session) const {
     view.position_m = GhostPosition(race_ghost_, t);
     const size_t i = std::min(static_cast<size_t>(t / kGhostStep), race_ghost_.pitch_deg.size() - 1);
     view.pitch_deg = race_ghost_.pitch_deg[i];
+    if (t > 0.0f) view.speed_mps = (GhostPosition(race_ghost_, t + kGhostStep) - view.position_m) / kGhostStep;
     return view;
 }
 
@@ -266,7 +268,7 @@ void UiScreens::DrawStagingHelp(const DragRaceSession& session, const InputState
 }
 
 void UiScreens::DrawGuidedOffer(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const InputState& in, EngineAudioSynth& audio, int sw, int sh) {
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 190});
     const Rectangle md{sw * 0.5f - 320.0f, 210.0f, 640.0f, 270.0f};
     look::Box(md, Color{17, 21, 31, 253}, tile::kAmber, 2.0f);
     DrawRibbon("A TUA PRIMEIRA CORRIDA", md.x + 22.0f, md.y + 20.0f, 36.0f);
@@ -358,7 +360,7 @@ void UiScreens::HandleReplay(const GameDatabase& db, PlayerSaveData& save, SaveM
         const bool mine = replay_.PlayerWon();
         const float apart = margin * std::max(5.0f, frame.player.speed_mps);
         DrawTextCentered(TextFormat("%s por %.3f s, uns %.0f cm", mine ? "Ganhaste" : "Perdeste", margin, apart * 100.0f), box.x + 300.0f, box.y + 52.0f, 21, 560.0f, mine ? kAhead : kBehind);
-        if (shown < 0.18f) DrawRectangle(0, 0, sw, sh, Color{255, 255, 255, static_cast<unsigned char>((1.0f - shown / 0.18f) * 230.0f)});
+        if (shown < 0.18f) DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{255, 255, 255, static_cast<unsigned char>((1.0f - shown / 0.18f) * 230.0f)});
     }
 
     // Cinema bars, with the time and the speed under the picture

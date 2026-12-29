@@ -2,17 +2,30 @@
 #include "ui_screens.h"
 #include "../audio/engine_state.h"
 #include "../core/haptics.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "ui_widgets.h"
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <iterator>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace drag {
 
 namespace {
+
+#if defined(__SWITCH__)
+constexpr const char* kVideoText = "Imagens por segundo, efeitos e contador de FPS.";
+#elif defined(__ANDROID__)
+constexpr const char* kVideoText = "Resolução, imagens por segundo, efeitos e contador de FPS.";
+#else
+constexpr const char* kVideoText = "Ecrã inteiro ou janela, resolução, imagens por segundo, suavização, efeitos e contador de FPS.";
+#endif
 
 constexpr const char* kButtonNames[kTouchButtons] = {"CAIXA -", "ALINHAR", "TRAVÃO", "EMBRAIAGEM", "NITRO", "CAIXA +", "ACELERADOR"};
 
@@ -48,7 +61,11 @@ Spots TopPaddles() {
 
 void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh) {
     if (edit_touch_) {
-        DrawTouchEditor(save, save_mgr, in, audio, dt, sw, sh);
+        DrawTouchEditor(save, save_mgr, in, audio, dt, sh);
+        return;
+    }
+    if (show_video_) {
+        DrawVideoSettings(db, save, in, audio, track_renderer, sw, sh);
         return;
     }
     if (show_audio_) {
@@ -64,6 +81,7 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
         bool* value;
     };
     const Row rows[] = {
+        {"Vídeo", kVideoText, nullptr},
         {"Áudio", "Música, motor, rateres, assobio da caixa, turbo, pneus e o resto: cada som com o seu volume.", nullptr},
         {"Vibração", "Mudanças, arranque, patinagem e corte. Nos comandos da Switch e no telemóvel.", &s.vibration},
         {"Controlo de tração", "Alivia o acelerador quando as rodas patinam. Desligado, só ajuda a eletrónica dos carros que já a trazem.", &save.traction_help},
@@ -71,17 +89,18 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
         {"Paraquedas", "Nas classes S2 e X, abre depois da meta quando passas a mais de 260 km/h.", &s.chutes},
     };
     g_pad_menu.Begin(in, 13, 0);
-    float y = 84.0f;
+    float y = 76.0f;
     for (const Row& r : rows) {
-        const Rectangle box{140.0f, y, 1000.0f, 82.0f};
+        const Rectangle box{140.0f, y, 1000.0f, 78.0f};
         DrawPanel(box);
-        DrawTextFit(r.name, box.x + 24.0f, box.y + 14.0f, 23, 640.0f, RAYWHITE);
-        DrawTextFit(r.text, box.x + 24.0f, box.y + 48.0f, 16, 760.0f, Color{186, 200, 226, 255});
-        const Rectangle at{box.x + box.width - 186.0f, box.y + 17.0f, 164.0f, 48.0f};
+        DrawTextFit(r.name, box.x + 24.0f, box.y + 12.0f, 23, 640.0f, RAYWHITE);
+        DrawTextFit(r.text, box.x + 24.0f, box.y + 46.0f, 16, 760.0f, Color{186, 200, 226, 255});
+        const Rectangle at{box.x + box.width - 186.0f, box.y + 15.0f, 164.0f, 48.0f};
         if (r.value == nullptr) {
             if (DrawInteractiveButton(at, "AJUSTAR", false, Color{38, 138, 235, 255})) {
-                show_audio_ = true;
-                audio_row_ = 0;
+                show_video_ = &r == rows;
+                show_audio_ = !show_video_;
+                video_row_ = audio_row_ = 0;
                 audio_demo_ = -1.0f;
                 audio.TriggerUiClick();
             }
@@ -92,7 +111,7 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
             if (r.value == &s.vibration) Haptics::Instance().Pulse(0.8f, 0.25f);
             save_mgr.Save(save);
         }
-        y += 92.0f;
+        y += 87.0f;
     }
     if (DrawInteractiveButton(Rectangle{140.0f, y + 4.0f, 326.0f, 56.0f}, "Botões do ecrã tátil", false, tile::kSteel)) {
         edit_touch_ = true;
@@ -110,6 +129,151 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
         audio.TriggerUiClick();
     }
     g_pad_menu.End();
+}
+
+namespace {
+
+// One line of the page of the picture: what it is, what it says now and what happens when it moves one step
+struct VideoRow {
+    const char* name;
+    std::string text;
+    std::string value;
+    std::function<void(int)> move;      // empty = nothing to choose
+};
+
+// The next one of a list, and round again
+template <typename T>
+T Next(const std::vector<T>& list, const T& now, int way) {
+    const auto at = std::find(list.begin(), list.end(), now);
+    const int count = static_cast<int>(list.size());
+    const int i = at == list.end() ? 0 : static_cast<int>(at - list.begin()) + way;
+    return list[static_cast<size_t>((i % count + count) % count)];
+}
+
+std::string SizeName(int w, int h) { return std::to_string(w) + " x " + std::to_string(h); }
+
+std::vector<VideoRow> VideoRows(Video& video) {
+    VideoSettings& s = video.settings;
+    std::vector<VideoRow> rows;
+#if defined(__ANDROID__)
+    rows.push_back({"Resolução", "Menos linhas aquecem menos o telemóvel e gastam menos bateria.", s.lines == 0 ? std::string("A do ecrã") : std::to_string(s.lines) + "p",
+                    [&s](int way) { s.lines = Next<int>({720, 1080, 0}, s.lines, way); }});
+#elif !defined(__SWITCH__)
+    const int rate = video.MonitorRate();
+    rows.push_back({"Ecrã", "Alt + Enter ou F11 trocam entre a janela e o ecrã inteiro. O exclusivo muda a resolução do próprio monitor.",
+                    s.mode == WindowMode::WINDOW ? "Janela" : s.mode == WindowMode::BORDERLESS ? "Ecrã inteiro" : "Ecrã inteiro exclusivo",
+                    [&s](int way) { s.mode = static_cast<WindowMode>((static_cast<int>(s.mode) + way + 3) % 3); }});
+    const std::vector<Vector2> known = video.Resolutions();
+    if (s.mode == WindowMode::BORDERLESS || known.empty()) {
+        rows.push_back({"Resolução", "Em ecrã inteiro o jogo usa sempre todos os pontos do monitor.", "A do monitor", {}});
+    } else {
+        using Size = std::pair<int, int>;
+        std::vector<Size> sizes;
+        const bool window = s.mode == WindowMode::WINDOW;
+        if (window) {
+            for (const Size& z : {Size{1280, 720}, Size{1600, 900}, Size{1920, 1080}, Size{2560, 1440}, Size{3200, 1800}, Size{3840, 2160}}) {
+                if (z.first <= static_cast<int>(known.front().x) && z.second <= static_cast<int>(known.front().y)) sizes.push_back(z);
+            }
+            if (sizes.empty()) sizes.emplace_back(1280, 720);
+        } else {
+            for (auto it = known.rbegin(); it != known.rend(); ++it) sizes.emplace_back(static_cast<int>(it->x), static_cast<int>(it->y));
+        }
+        Size now = window ? Size{s.window_w, s.window_h} : Size{s.screen_w, s.screen_h};
+        if (!window && std::find(sizes.begin(), sizes.end(), now) == sizes.end()) now = sizes.back();
+        rows.push_back({"Resolução", window ? "Tamanho da janela. Também a podes esticar com o rato." : "O texto e os carros ficam mais nítidos com a resolução do monitor.", SizeName(now.first, now.second),
+                        [&s, sizes, now, window](int way) {
+                            const Size next = Next(sizes, now, way);
+                            (window ? s.window_w : s.screen_w) = next.first;
+                            (window ? s.window_h : s.screen_h) = next.second;
+                        }});
+    }
+#endif
+
+    VideoRow fps{"Limite de FPS", "Mais imagens por segundo, movimento mais suave. A física da corrida é sempre a mesma.", s.fps == 0 ? std::string("Sem limite") : std::to_string(s.fps) + " FPS", {}};
+#if defined(__SWITCH__)
+    fps.text = "30 gasta menos bateria. A física da corrida é sempre a mesma.";
+    fps.value = s.fps == 30 ? "30 FPS" : "60 FPS";
+    fps.move = [&s](int) { s.fps = s.fps == 30 ? 60 : 30; };
+#elif defined(__ANDROID__)
+    fps.text = "Acima de 60 só se o ecrã do telemóvel deixar. A física da corrida é sempre a mesma.";
+    fps.move = [&s](int way) { s.fps = Next<int>({30, 60, 120, 144, 0}, s.fps, way); };
+#else
+    // More than the monitor shows is only possible without waiting for it
+    fps.move = [&s, rate](int way) {
+        s.fps = Next<int>({30, 60, 120, 144, 0}, s.fps, way);
+        if (s.fps == 0 || s.fps > rate + 1) s.vsync = false;
+    };
+    rows.push_back(fps);
+    rows.push_back({"Sincronização vertical", TextFormat("Espera pelo monitor (%d Hz), para a imagem não aparecer cortada. Os FPS não passam daí.", rate), s.vsync ? "Ligada" : "Desligada",
+                    [&s, rate](int) {
+                        s.vsync = !s.vsync;
+                        if (s.vsync && s.fps > rate + 1) s.fps = rate >= 144 ? 144 : rate >= 120 ? 120 : 60;
+                    }});
+    rows.push_back({"Suavização das arestas", video.SamplesWait() ? "Muda quando abrires o jogo outra vez." : "Tira os degraus das linhas inclinadas. Baixa-a se a placa gráfica for fraca.",
+                    s.samples == 0 ? std::string("Desligada") : std::to_string(s.samples) + "x", [&s](int way) { s.samples = Next<int>({0, 2, 4, 8}, s.samples, way); }});
+#endif
+#if defined(__SWITCH__) || defined(__ANDROID__)
+    rows.push_back(fps);
+#endif
+    rows.push_back({"Efeitos", "Fumo, faíscas, água e o reflexo dos carros no asfalto.", s.effects == EffectLevel::ALL ? "Todos" : s.effects == EffectLevel::SOME ? "Alguns" : "Poucos",
+                    [&s](int way) { s.effects = static_cast<EffectLevel>((static_cast<int>(s.effects) + way + 3) % 3); }});
+    rows.push_back({"Contador de FPS", "Num canto do ecrã, com o tempo de cada imagem. No teclado, F3 liga-o e desliga-o.", s.show_fps ? "Ligado" : "Desligado", [&s](int) { s.show_fps = !s.show_fps; }});
+    return rows;
+}
+
+}  // namespace
+
+void UiScreens::DrawVideoSettings(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh) {
+    Video& video = Video::Instance();
+    if (!PageHeader(db, save, "VÍDEO", in, audio, track_renderer, sw, sh)) {
+        screen_ = AppScreen::SETTINGS;  // back to the page it came from
+        show_video_ = false;
+        return;
+    }
+    const std::vector<VideoRow> rows = VideoRows(video);
+    const int count = static_cast<int>(rows.size());
+    video_row_ = std::clamp(video_row_, 0, count - 1);
+    if (in.nav_up) video_row_ = (video_row_ + count - 1) % count;
+    if (in.nav_down) video_row_ = (video_row_ + 1) % count;
+    if (in.nav_up || in.nav_down) audio.TriggerUiClick();
+
+    int moved = -1, way = 0;
+    if (in.nav_left || in.nav_right || in.confirm) {
+        moved = video_row_;
+        way = in.nav_left ? -1 : 1;
+    }
+    float y = 76.0f;
+    for (int i = 0; i < count; ++i, y += 74.0f) {
+        const VideoRow& r = rows[static_cast<size_t>(i)];
+        const Rectangle box{140.0f, y, 1000.0f, 66.0f};
+        DrawPanel(box);
+        if (i == video_row_) DrawFocusRow(box);
+        DrawTextFit(r.name, box.x + 22.0f, box.y + 10.0f, 21, 560.0f, RAYWHITE);
+        DrawTextFit(r.text, box.x + 22.0f, box.y + 40.0f, 15, 610.0f, Color{186, 200, 226, 255});
+        const Rectangle value{box.x + 710.0f, box.y + 10.0f, 214.0f, 46.0f};
+        const bool can = static_cast<bool>(r.move);
+        DrawRectangleRec(value, Color{16, 21, 32, 236});
+        DrawTextCentered(r.value, value.x + value.width * 0.5f, value.y + 13.0f, 20, value.width - 12.0f, can ? tile::kAmber : Color{170, 182, 206, 255});
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), box)) video_row_ = i;
+        if (!can) continue;
+        const bool less = DrawInteractiveButton(Rectangle{value.x - 58.0f, value.y, 52.0f, 46.0f}, "<", false, tile::kSteel);
+        const bool more = DrawInteractiveButton(Rectangle{value.x + value.width + 6.0f, value.y, 52.0f, 46.0f}, ">", false, tile::kSteel);
+        if (less || more) {
+            moved = i;
+            way = less ? -1 : 1;
+        }
+    }
+    const bool again = DrawInteractiveButton(Rectangle{140.0f, 612.0f, 300.0f, 50.0f}, in.using_gamepad ? "[Y] Repor tudo" : "Repor tudo", false, tile::kSteel) || in.y_pressed;
+    if (again) video.settings = VideoSettings{};
+    const bool change = moved >= 0 && rows[static_cast<size_t>(moved)].move;
+    if (change) rows[static_cast<size_t>(moved)].move(way);
+    if (again || change) {
+        audio.TriggerUiClick();
+        video.Apply();
+        video.Save();
+    }
+    const Vector2 drawn = Video::PixelsDrawn();
+    DrawTextFit("A desenhar a " + SizeName(static_cast<int>(drawn.x), static_cast<int>(drawn.y)) + ". Isto fica só neste aparelho.", 464.0f, 629.0f, 17, 676.0f, Color{186, 200, 226, 255});
 }
 
 void UiScreens::DrawAudioLevels(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh) {
@@ -242,17 +406,20 @@ void UiScreens::PlayAudioDemo(const GameDatabase& db, const PlayerSaveData& save
     audio.SetParams(sp);
 }
 
-void UiScreens::DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh) {
+void UiScreens::DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sh) {
     Spots& spots = save.settings.touch;
-    DrawRectangleGradientV(0, 0, sw, sh / 2, Color{26, 32, 48, 255}, Color{40, 46, 62, 255});
-    DrawRectangleGradientV(0, sh / 2, sw, sh / 2, Color{44, 46, 54, 255}, Color{22, 23, 29, 255});
-    DrawRectangle(0, 480, sw, 5, Color{238, 196, 62, 160});
-    DrawPageTitle("BOTÕES DO ECRÃ", sw);
+    DrawRectangleGradientV(static_cast<int>(Video::Left()), 0, static_cast<int>(Video::Width()), sh / 2, Color{26, 32, 48, 255}, Color{40, 46, 62, 255});
+    DrawRectangleGradientV(static_cast<int>(Video::Left()), sh / 2, static_cast<int>(Video::Width()), sh / 2, Color{44, 46, 54, 255}, Color{22, 23, 29, 255});
+    DrawRectangleRec(Video::Across(480.0f, 5.0f), Color{238, 196, 62, 160});
+    DrawPageTitle("BOTÕES DO ECRÃ");
     const bool pad = in.using_gamepad;
     DrawTextFit(pad ? "[L] [R] escolhem o botão, as setas mudam-no de sítio, [X] e [Y] o tamanho, [-] outra disposição" : "Arrasta os botões para onde te dá jeito. Toca num para lhe mudares o tamanho", 330.0f, 18.0f, 18, 930.0f, Color{206, 218, 240, 255});
 
+    // The buttons are where the race has them, the rest stays in the middle
+    const float across = Video::Width(), middle = Video::Left();
+
     // ---- Moving them -------------------------------------------------------------------------------------------------
-    const Vector2 mouse = GetMousePosition();
+    const Vector2 mouse{GetMousePosition().x - middle, GetMousePosition().y};
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         for (int b = 0; b < kTouchButtons; ++b) {
             if (!CheckCollisionPointRec(mouse, RaceTouchLayout::Of(b, spots))) continue;
@@ -266,7 +433,9 @@ void UiScreens::DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, con
     TouchSpot& s = spots[static_cast<size_t>(touch_sel_)];
     if (touch_drag_) {
         const Vector2 d = GetMouseDelta();
-        s.dx += d.x;
+        const Rectangle at = RaceTouchLayout::Of(touch_sel_, spots);
+        const float x = at.x + at.width * 0.5f;
+        s.dx += Gather(x + d.x, across) - Gather(x, across);
         s.dy += d.y;
     }
     s.dx += in.left_stick.x * 420.0f * dt + (in.nav_right ? 8.0f : 0.0f) - (in.nav_left ? 8.0f : 0.0f);
@@ -296,13 +465,14 @@ void UiScreens::DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, con
 
     // The place that is kept is the one on the screen, not beyond its edge
     for (int b = 0; b < kTouchButtons; ++b) {
-        const Rectangle at = RaceTouchLayout::Of(b, spots);
+        const Rectangle at = RaceTouchLayout::Kept(b, spots);
         TouchSpot& t = spots[static_cast<size_t>(b)];
-        const Rectangle home = RaceTouchLayout::Of(b, Spots{});
+        const Rectangle home = RaceTouchLayout::Kept(b, Spots{});
         t.dx = at.x + at.width * 0.5f - (home.x + home.width * 0.5f);
         t.dy = at.y + at.height * 0.5f - (home.y + home.height * 0.5f);
         const bool sel = b == touch_sel_;
-        look::TouchPad(at, kButtonNames[b], sel ? look::kGold : Color{150, 170, 210, 255}, sel);
+        const PageFrame whole(true);
+        look::TouchPad(RaceTouchLayout::Of(b, spots), kButtonNames[b], sel ? look::kGold : Color{150, 170, 210, 255}, sel);
     }
 
     const bool done = DrawInteractiveButton(Rectangle{664.0f, by, 266.0f, 50.0f}, pad ? "[A] Guardar" : "Guardar", true, Color{36, 150, 88, 255}) || in.confirm || in.cancel;
@@ -324,6 +494,8 @@ void UiScreens::DrawCurtain(float dt, int sw, int sh) {
     }
     curtain_page_ = page;
     if (curtain_ <= 0.0f) return;
+    const PageFrame whole(true);
+    sw = static_cast<int>(Video::Width());
     const bool race = screen_ == AppScreen::RACE_ACTIVE;
     const float t = 1.0f - curtain_;
     const float ease = t * t * (3.0f - 2.0f * t);

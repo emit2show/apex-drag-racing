@@ -1,4 +1,5 @@
 #include "vinyl_editor.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "ui_widgets.h"
@@ -837,7 +838,7 @@ void VinylEditor::DrawLayerStrip(const GameDatabase& db, const OwnedCar& car, Re
 void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh) {
     const bool pad = in.using_gamepad;
     const float by = static_cast<float>(sh) - 60.0f;
-    DrawRectangle(0, 0, sw - 320, 54, Color{10, 13, 20, 255});
+    DrawRectangleRec(Rectangle{Video::Left(), 0.0f, static_cast<float>(sw) - 320.0f - Video::Left(), 54.0f}, Color{10, 13, 20, 255});
     DrawTextFit("DAR FORMA AO VINIL", 22.0f, 15.0f, 23, 560.0f, Color{120, 226, 236, 255});
     static const char* const kNames[VinylCorners::COUNT] = {"em cima, atrás", "em cima, à frente", "em baixo, à frente", "em baixo, atrás"};
     DrawTextFit(std::string("Canto escolhido: ") + kNames[corner_], 330.0f, 19.0f, 17, 480.0f, RAYWHITE);
@@ -1011,7 +1012,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     DrawSelection(car, at);
     DrawLayerStrip(db, car, Rectangle{static_cast<float>(sw) - 156.0f, 70.0f, 140.0f, static_cast<float>(sh) - 200.0f});
 
-    DrawRectangle(0, 0, sw, 54, Color{10, 13, 20, 235});
+    DrawRectangleRec(Video::Across(0.0f, 54.0f), Color{10, 13, 20, 235});
     const std::string what = moving_ > 0 ? std::string(TextFormat("O GRUPO %d", moving_)) : ShapeName(db, vl.shape);
     DrawTextFit((vl.erase ? "APAGAR COM: " : (moving_ > 0 ? "MEXER EM: " : "COLOCAR VINIL: ")) + what, 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
     const char* info = TextFormat("Tamanho %.0f x %.0f cm   Rotação %.0f°", vl.scale_x * cdef->visual.length_m * 100.0f, vl.scale_y * cdef->visual.height_m * 100.0f, vl.rotation_deg);

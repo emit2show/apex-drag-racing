@@ -15,7 +15,7 @@ cd "$ROOT_DIR"
 adb() { "$SDK/platform-tools/adb.exe" -s "emulator-$PORT" "$@"; }
 SHOT=0
 shot() { SHOT=$((SHOT + 1)); adb exec-out screencap -p > "$OUT/$(printf '%02d' $SHOT)_$1.png"; }
-# Positions in the 1280x720 of the game, on a 2400x1080 screen
+# Positions in the 1280x720 of the pages, on a 2400x1080 screen. A race goes from side to side: 160 more at the right
 px() { echo $((240 + $1 * 3 / 2)); }
 py() { echo $(($2 * 3 / 2)); }
 hold() { adb shell input swipe "$(px "$1" 0)" "$(py 0 "$2")" "$(px "$1" 0)" "$(py 0 "$2")" "$3"; }
@@ -49,10 +49,10 @@ tap 599 250; sleep 1; shot motor_desligado
 tap 755 83; sleep 2; shot lets_race
 tap 574 384; sleep 5; shot carreira
 tap 835 685; sleep 5; shot pista
-hold 1190 398 7000 & sleep 4; shot aquecimento; wait $!
-hold 1190 398 14000 & sleep 5; shot corrida_1; sleep 4; shot corrida_2; wait $!
+hold 1350 398 7000 & sleep 4; shot aquecimento; wait $!
+hold 1350 398 14000 & sleep 5; shot corrida_1; sleep 4; shot corrida_2; wait $!
 alive corrida
-tap 1211 75; sleep 2; shot pausa
+tap 1371 75; sleep 2; shot pausa
 adb shell input keyevent KEYCODE_HOME; sleep 3
 open_game; sleep 5; shot voltar_ao_jogo; alive "voltar ao jogo"
 adb shell input keyevent KEYCODE_BACK; sleep 2; shot botao_voltar; alive "botão voltar"
@@ -80,7 +80,7 @@ tap 640 598; sleep 2; shot depois_da_loja; back; back
 tap 755 83; sleep 2
 page 162 250 desafio
 page 800 623 desafio_pista
-tap 1211 75; sleep 2; shot desafio_pausa
+tap 1371 75; sleep 2; shot desafio_pausa
 adb shell input keyevent KEYCODE_BACK; sleep 2
 alive desafio
 adb shell am force-stop $APP; sleep 1
@@ -94,19 +94,19 @@ tap 954 620; sleep 4; shot dois_aquecimento
 # The child only keeps a finger on his half
 hold 420 600 34000 & sleep 14; shot dois_corrida; sleep 9; shot dois_corrida_2; wait $!
 alive "dois jogadores"
-tap 1206 30; sleep 1; shot dois_pausa; tap 640 460; sleep 2; tap 755 83; sleep 2
+tap 1366 30; sleep 1; shot dois_pausa; tap 640 460; sleep 2; tap 755 83; sleep 2
 page 1050 394 torneio; back
 page 1050 469 clandestinas; back
 page 1050 544 arranque_lancado
 tap 1012 621; sleep 6; shot buzinas
-hold 1190 398 9000 & sleep 6; shot lancado; wait $!
+hold 1350 398 9000 & sleep 6; shot lancado; wait $!
 alive "arranque lançado"
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10
 tap 755 83; sleep 2
 page 162 520 pista_livre
 tap 1110 555; sleep 4; shot guiada
-hold 1190 398 9000 & sleep 5; shot guiada_2; wait $!
+hold 1350 398 9000 & sleep 5; shot guiada_2; wait $!
 alive guiada
 adb shell am force-stop $APP; sleep 1
 open_game; sleep 10

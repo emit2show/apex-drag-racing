@@ -492,6 +492,47 @@ static void InitTimer(void);                                // Initialize timer,
 static void SetupFramebuffer(int width, int height);        // Setup main framebuffer (required by InitPlatform())
 static void SetupViewport(int width, int height);           // Set viewport for a provided width and height
 
+// Apex Drag Racing: the game draws with fixed measures on a canvas that fills the window and keeps its shape, at the
+// full resolution of the window. With a canvas of 0 x 0 everything is as raylib made it
+static struct { int width, height; float left; } apexCanvas = { 0 };   // left = the x of its left edge
+int apexSamples = 4;                                        // of the window, for FLAG_MSAA_4X_HINT
+
+static Rectangle ApexCanvasInWindow(void)
+{
+    const float w = (float)CORE.Window.render.width, h = (float)CORE.Window.render.height;
+    float scale = fminf(w/(float)apexCanvas.width, h/(float)apexCanvas.height);
+    if (scale < 0.01f) scale = 0.01f;                       // minimized
+    const Rectangle r = { floorf((w - apexCanvas.width*scale)*0.5f), floorf((h - apexCanvas.height*scale)*0.5f), floorf(apexCanvas.width*scale + 0.5f), floorf(apexCanvas.height*scale + 0.5f) };
+    return r;
+}
+
+void SetCanvasSize(int width, int height)
+{
+    if ((apexCanvas.width == width) && (apexCanvas.height == height)) return;
+    apexCanvas.width = width;
+    apexCanvas.height = height;
+    if (!CORE.Window.ready) return;                         // asked for before InitWindow()
+    rlDrawRenderBatchActive();
+    if (!CORE.Window.usingFbo) SetupViewport(CORE.Window.render.width, CORE.Window.render.height);
+}
+
+void SetCanvasLeft(float x)
+{
+    if (apexCanvas.left == x) return;
+    apexCanvas.left = x;
+    if (!CORE.Window.ready) return;
+    rlDrawRenderBatchActive();
+    if (!CORE.Window.usingFbo) SetupViewport(CORE.Window.render.width, CORE.Window.render.height);
+}
+
+Rectangle GetCanvasInWindow(void)
+{
+    const Rectangle all = { 0.0f, 0.0f, (float)CORE.Window.render.width, (float)CORE.Window.render.height };
+    return (apexCanvas.width > 0)? ApexCanvasInWindow() : all;
+}
+
+void SetCanvasSamples(int samples) { apexSamples = samples; }
+
 static void ScanDirectoryFiles(const char *basePath, FilePathList *list, const char *filter);   // Scan all files and directories in a base path
 static void ScanDirectoryFilesRecursively(const char *basePath, FilePathList *list, const char *filter);  // Scan all files and directories recursively from a base path
 
@@ -796,13 +837,13 @@ bool IsWindowState(unsigned int flag)
 // Get current screen width
 int GetScreenWidth(void)
 {
-    return CORE.Window.screen.width;
+    return (apexCanvas.width > 0)? apexCanvas.width : CORE.Window.screen.width;
 }
 
 // Get current screen height
 int GetScreenHeight(void)
 {
-    return CORE.Window.screen.height;
+    return (apexCanvas.width > 0)? apexCanvas.height : CORE.Window.screen.height;
 }
 
 // Get current render width which is equal to screen width*dpi scale
@@ -1173,6 +1214,14 @@ void BeginScissorMode(int x, int y, int width, int height)
         rlScissor((int)(x*scale.x), (int)(CORE.Window.currentFbo.height - (y + height)*scale.y), (int)(width*scale.x), (int)(height*scale.y));
     }
 #endif
+    else if (!CORE.Window.usingFbo && (apexCanvas.width > 0))
+    {
+        const Rectangle in = ApexCanvasInWindow();
+        const float k = in.width/(float)apexCanvas.width;
+        const int left = (int)floorf(in.x + (x - apexCanvas.left)*k), right = (int)ceilf(in.x + (x + width - apexCanvas.left)*k);
+        const int top = (int)floorf(in.y + y*k), bottom = (int)ceilf(in.y + (y + height)*k);
+        rlScissor(left, CORE.Window.render.height - bottom, right - left, bottom - top);
+    }
     else
     {
         rlScissor(x, CORE.Window.currentFbo.height - (y + height), width, height);
@@ -3387,15 +3436,13 @@ bool IsMouseButtonUp(int button)
 // Get mouse position X
 int GetMouseX(void)
 {
-    int mouseX = (int)((CORE.Input.Mouse.currentPosition.x + CORE.Input.Mouse.offset.x)*CORE.Input.Mouse.scale.x);
-    return mouseX;
+    return (int)GetMousePosition().x;
 }
 
 // Get mouse position Y
 int GetMouseY(void)
 {
-    int mouseY = (int)((CORE.Input.Mouse.currentPosition.y + CORE.Input.Mouse.offset.y)*CORE.Input.Mouse.scale.y);
-    return mouseY;
+    return (int)GetMousePosition().y;
 }
 
 // Get mouse position XY
@@ -3405,6 +3452,13 @@ Vector2 GetMousePosition(void)
 
     position.x = (CORE.Input.Mouse.currentPosition.x + CORE.Input.Mouse.offset.x)*CORE.Input.Mouse.scale.x;
     position.y = (CORE.Input.Mouse.currentPosition.y + CORE.Input.Mouse.offset.y)*CORE.Input.Mouse.scale.y;
+
+    if (apexCanvas.width > 0)
+    {
+        const Rectangle in = ApexCanvasInWindow();
+        position.x = (position.x - in.x)*(float)apexCanvas.width/in.width + apexCanvas.left;
+        position.y = (position.y - in.y)*(float)apexCanvas.height/in.height;
+    }
 
     return position;
 }
@@ -3416,6 +3470,13 @@ Vector2 GetMouseDelta(void)
 
     delta.x = CORE.Input.Mouse.currentPosition.x - CORE.Input.Mouse.previousPosition.x;
     delta.y = CORE.Input.Mouse.currentPosition.y - CORE.Input.Mouse.previousPosition.y;
+
+    if (apexCanvas.width > 0)
+    {
+        const float k = (float)apexCanvas.width/ApexCanvasInWindow().width;
+        delta.x *= k;
+        delta.y *= k;
+    }
 
     return delta;
 }
@@ -3479,7 +3540,16 @@ Vector2 GetTouchPosition(int index)
 {
     Vector2 position = { -1.0f, -1.0f };
 
-    if (index < MAX_TOUCH_POINTS) position = CORE.Input.Touch.position[index];
+    if (index < MAX_TOUCH_POINTS)
+    {
+        position = CORE.Input.Touch.position[index];
+        if (apexCanvas.width > 0)
+        {
+            const Rectangle in = ApexCanvasInWindow();
+            position.x = (position.x - in.x)*(float)apexCanvas.width/in.width + apexCanvas.left;
+            position.y = (position.y - in.y)*(float)apexCanvas.height/in.height;
+        }
+    }
     else TRACELOG(LOG_WARNING, "INPUT: Required touch point out of range (Max touch points: %i)", MAX_TOUCH_POINTS);
 
     return position;
@@ -3554,7 +3624,13 @@ void SetupViewport(int width, int height)
 
     // Set orthographic projection to current framebuffer size
     // NOTE: Configured top-left corner as (0, 0)
-    rlOrtho(0, CORE.Window.render.width, CORE.Window.render.height, 0, 0.0f, 1.0f);
+    if (apexCanvas.width > 0)
+    {
+        const Rectangle in = ApexCanvasInWindow();
+        rlViewport((int)in.x, height - (int)(in.y + in.height), (int)in.width, (int)in.height);
+        rlOrtho(apexCanvas.left, apexCanvas.left + apexCanvas.width, apexCanvas.height, 0, 0.0f, 1.0f);
+    }
+    else rlOrtho(0, CORE.Window.render.width, CORE.Window.render.height, 0, 0.0f, 1.0f);
 
     rlMatrixMode(RL_MODELVIEW);         // Switch back to modelview matrix
     rlLoadIdentity();                   // Reset current matrix (modelview)

@@ -12,8 +12,13 @@
 #include <vector>
 
 #ifdef __SWITCH__
+#include "sha256.h"
 #include <curl/curl.h>
 #include <switch.h>
+#endif
+
+#ifdef _WIN32
+#include "windows_update.h"
 #endif
 
 #ifdef __ANDROID__
@@ -65,79 +70,6 @@ constexpr size_t kWriteBufferBytes = 1024 * 1024;
 
 Thread g_thread;
 bool g_thread_open = false;
-
-class Sha256 {
-public:
-    void Update(const unsigned char* p, size_t len) {
-        total_ += len;
-        while (len > 0) {
-            const size_t take = std::min(len, block_.size() - used_);
-            std::memcpy(block_.data() + used_, p, take);
-            used_ += take;
-            p += take;
-            len -= take;
-            if (used_ == block_.size()) {
-                Transform();
-                used_ = 0;
-            }
-        }
-    }
-
-    std::string Hex() {
-        const uint64_t bits = total_ * 8;
-        const unsigned char one = 0x80;
-        const unsigned char zero = 0;
-        Update(&one, 1);
-        while (used_ != 56) Update(&zero, 1);
-        std::array<unsigned char, 8> len{};
-        for (size_t i = 0; i < 8; ++i) len[i] = static_cast<unsigned char>(bits >> (56 - 8 * i));
-        Update(len.data(), len.size());
-        std::string out;
-        char word[9];
-        for (uint32_t h : h_) {
-            std::snprintf(word, sizeof(word), "%08x", static_cast<unsigned>(h));
-            out += word;
-        }
-        return out;
-    }
-
-private:
-    static uint32_t Ror(uint32_t x, int r) { return (x >> r) | (x << (32 - r)); }
-
-    void Transform() {
-        static constexpr std::array<uint32_t, 64> K = {
-            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
-        std::array<uint32_t, 64> w{};
-        for (size_t i = 0; i < 16; ++i) {
-            w[i] = static_cast<uint32_t>(block_[i * 4]) << 24 | static_cast<uint32_t>(block_[i * 4 + 1]) << 16 |
-                   static_cast<uint32_t>(block_[i * 4 + 2]) << 8 | static_cast<uint32_t>(block_[i * 4 + 3]);
-        }
-        for (size_t i = 16; i < 64; ++i) {
-            const uint32_t s0 = Ror(w[i - 15], 7) ^ Ror(w[i - 15], 18) ^ (w[i - 15] >> 3);
-            const uint32_t s1 = Ror(w[i - 2], 17) ^ Ror(w[i - 2], 19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-        }
-        std::array<uint32_t, 8> v = h_;
-        for (size_t i = 0; i < 64; ++i) {
-            const uint32_t t1 = v[7] + (Ror(v[4], 6) ^ Ror(v[4], 11) ^ Ror(v[4], 25)) + ((v[4] & v[5]) ^ (~v[4] & v[6])) + K[i] + w[i];
-            const uint32_t t2 = (Ror(v[0], 2) ^ Ror(v[0], 13) ^ Ror(v[0], 22)) + ((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
-            v = {t1 + t2, v[0], v[1], v[2], v[3] + t1, v[4], v[5], v[6]};
-        }
-        for (size_t i = 0; i < 8; ++i) h_[i] += v[i];
-    }
-
-    std::array<uint32_t, 8> h_ = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-    std::array<unsigned char, 64> block_{};
-    size_t used_ = 0;
-    uint64_t total_ = 0;
-};
 
 // Collects 1 MB before touching the SD card: many small writes are what makes downloads slow
 struct FileSink {
@@ -245,6 +177,10 @@ void OtaUpdater::LoadConfig() {
         UnloadFileText(txt);
     }
 #else
+#ifdef _WIN32
+    // What the last update left behind
+    if (Status().phase == UpdatePhase::IDLE) win::TidyUp();
+#endif
 #ifdef __SWITCH__
     std::ifstream f("sdmc:/switch/drag_racing/updater.json");
 #else
@@ -405,10 +341,21 @@ bool OtaUpdater::HttpGet(const std::string& url,
     env->CallVoidMethod(conn, disconnect);
     return cleanup_and_ret(true);
 
+#elif defined(_WIN32)
+    std::vector<std::string> headers{"Accept: " + accept_header};
+    if (!github_token_.empty()) headers.push_back("Authorization: Bearer " + github_token_);
+    out_http_code = win::Get(url, headers, cancel_, [&](const char* bytes, size_t size, int64_t) {
+        out_body.append(bytes, size);
+        return true;
+    });
+    if (out_http_code == 200) return true;
+    out_err = out_http_code == 0 ? std::string("Sem ligação ao GitHub. Confirma a internet.") : "O GitHub respondeu HTTP " + std::to_string(out_http_code) + ".";
+    return false;
+
 #else
     (void)url;
     (void)accept_header;
-    out_err = "No PC, descarrega as versões novas em github.com/" + repo_ + "/releases";
+    out_err = "Neste sistema, descarrega as versões novas em github.com/" + repo_ + "/releases";
     return false;
 #endif
 }
@@ -431,6 +378,8 @@ void OtaUpdater::RunCheck(bool silent) {
 
 #ifdef __ANDROID__
     const std::string wanted = ".apk";
+#elif defined(_WIN32)
+    const std::string wanted = ".zip";
 #else
     const std::string wanted = ".nro";
 #endif
@@ -709,6 +658,48 @@ void OtaUpdater::Finish() {}
 
 void OtaUpdater::ApplyPendingUpdate() {}
 
+#elif defined(_WIN32)
+
+void OtaUpdater::RunDownload() {
+    std::string url;
+    std::string expected_sha;
+    int64_t expected_size = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        url = asset_url_;
+        expected_sha = asset_sha256_;
+        expected_size = status_.bytes_total;
+    }
+    std::vector<std::string> headers{"Accept: application/octet-stream"};
+    if (!github_token_.empty()) headers.push_back("Authorization: Bearer " + github_token_);
+    const std::string problem = win::Fetch(url, headers, expected_size, expected_sha, cancel_, [this](int64_t done) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        status_.bytes_done = done;
+    });
+    if (!problem.empty()) {
+        Fail(problem, false);
+        return;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    status_.phase = UpdatePhase::READY;
+}
+
+void OtaUpdater::Finish() {
+    if (!worker_.joinable()) return;
+    cancel_ = true;
+    worker_.join();
+    cancel_ = false;
+}
+
+void OtaUpdater::ApplyPendingUpdate() {
+    if (Status().phase == UpdatePhase::READY && win::Swap() && relaunch_) win::Relaunch();
+}
+
+bool OtaUpdater::Install() {
+    relaunch_ = true;
+    return true;
+}
+
 #else
 
 void OtaUpdater::RunDownload() {
@@ -741,6 +732,9 @@ void OtaUpdater::StartCheck(bool silent) {
 #elif defined(__ANDROID__)
     // The updater lives as long as the process, so nobody has to wait for this thread
     std::thread([this, silent] { RunCheck(silent); }).detach();
+#elif defined(_WIN32)
+    Finish();
+    worker_ = std::thread([this, silent] { RunCheck(silent); });
 #else
     RunCheck(silent);
 #endif
@@ -755,6 +749,9 @@ void OtaUpdater::StartDownload() {
     }
 #ifdef __SWITCH__
     Launch(DownloadThread, nullptr);
+#elif defined(_WIN32)
+    Finish();
+    worker_ = std::thread([this] { RunDownload(); });
 #else
     RunDownload();
 #endif
