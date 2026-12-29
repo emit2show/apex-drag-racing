@@ -42,6 +42,30 @@ Depois disto as atualizações aparecem dentro do jogo, em **Opções, Atualiza�
 - **Pintura e vinis** por camadas, com centenas de formas e pinturas completas
 - Torneios, corridas clandestinas, desafio do dia, fantasmas, repetições, modo fotografia e 81 troféus
 
+## Tudo o que podes mudar no carro
+
+<p align="center"><img src="docs/transformar.gif" alt="O mesmo carro, de série até à classe X"></p>
+
+| Por fora | |
+|---|---|
+| **Pintura** | Qualquer cor, em sólida, metálica, perolada ou mate |
+| **Carroçaria** | 6 body kits completos, ou para-choques, saias, capô e aileron à parte |
+| **Jantes e pneus** | Mais de 100 modelos, com tamanho, perfil do pneu e cor à escolha |
+| **Vinis** | Até 100 camadas com centenas de formas, ou uma das 114 pinturas completas |
+| **Detalhes** | Faróis, farolins, ponteiras de escape, interior, vidros fumados e néon |
+| **Painel** | 21 velocímetros, com cores, tamanho e posição à tua medida |
+
+| Por dentro | |
+|---|---|
+| **Motor** | 148 para trocar. Admissão, escape, cames, cabeça, cilindrada, internos e acessórios |
+| **Ar e nitro** | Turbo, dois turbos ou compressor, em 18 kits. Coletor, wastegate, água-metanol e até 4 garrafas de nitro |
+| **Eletrónica** | ECU, ignição, mistura, pressão do turbo, anti-lag, launch control e combustível |
+| **Transmissão** | 12 caixas de 2 a 10 velocidades, embraiagem, diferencial, veios, carretos e tração à frente, atrás ou total |
+| **Chassis** | Suspensão, barras de tração, barra anti-cavalinho, travões, fundo plano, menos peso e pneus de estrada a slicks |
+| **Arrefecimento** | Intercooler, radiador de óleo e arrefecimento do combustível |
+
+Cada relação de caixa, mola, amortecedor e pressão dos pneus também se afina à mão. O jogo diz-te sempre quanto tempo ganhas ou perdes.
+
 ## Imagens
 
 | | |
@@ -106,4 +130,4 @@ Para a Switch é preciso o devkitPro (`make`) e para o Android o SDK e o NDK (`a
 
 Usa [raylib](https://github.com/raysan5/raylib) (licença zlib), [JSON for Modern C++](https://github.com/nlohmann/json) (MIT) e letras com licença SIL Open Font, cada uma com a sua licença ao lado.
 
-Projeto independente de um fã de carros, sem ligação a nenhuma marca, fabricante ou à Nintendo. As marcas e os nomes dos modelos pertencem aos seus donos.
+Projeto independente, sem ligação a nenhuma marca, fabricante ou à Nintendo. As marcas e os nomes dos modelos pertencem aos seus donos.
