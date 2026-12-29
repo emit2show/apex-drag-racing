@@ -804,13 +804,12 @@ void UiScreens::HandleKingNight(GameDatabase& db, PlayerSaveData& save, SaveMana
         const float my_et = SimulateRun(db, *mine, koth_conditions_, kQuarterMileM, save.traction_help).et_sec;
         // Earlier rounds slightly softer, round 4-5 razor close
         const float target_gap = std::max(-0.04f, 0.22f - static_cast<float>(save.koth_streak) * 0.065f);
-        const float skill = std::clamp(0.78f + static_cast<float>(save.koth_streak) * 0.045f, 0.78f, 0.97f);
         float best_diff = 1.0e9f;
         RivalDef picked;
         if (!pool.empty()) picked = *pool[Roll(x) % pool.size()];
         for (int k = 0; k < 12 && !pool.empty(); ++k) {
             const RivalDef& cand = *pool[Roll(x) % pool.size()];
-            const float cet = RivalTime(db, db.BuildRivalOnDay(cand, koth_conditions_), koth_conditions_, kQuarterMileM, skill);
+            const float cet = SimulateRun(db, db.BuildRivalOnDay(cand, koth_conditions_), koth_conditions_, kQuarterMileM, false).et_sec;
             if (cet <= 0.0f) continue;
             const float diff = std::abs((cet - my_et) - target_gap);
             if (diff < best_diff) {
@@ -818,7 +817,7 @@ void UiScreens::HandleKingNight(GameDatabase& db, PlayerSaveData& save, SaveMana
                 picked = cand;
             }
         }
-        picked.ai_skill = skill;
+        picked.ai_skill = std::clamp(0.78f + static_cast<float>(save.koth_streak) * 0.045f, 0.78f, 0.97f);
         koth_rival_ = picked;
         koth_round_prize_ = static_cast<int>(std::lround(static_cast<float>(kBasePrize[static_cast<int>(cls)]) * mult / 10.0f)) * 10;
     }

@@ -36,8 +36,8 @@ SimResult RunOnce(const GameDatabase& db, const OwnedCar& car, const RaceConditi
 
 // A good hand and an average one: a setting that only works with perfect changes is of no use
 float TimeOf(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, bool traction_help) {
-    const float good = RunOnce(db, car, conditions, distance_m, traction_help ? PlayerTrim(db.ComputeCarStats(car)) : 0.0f, 0.97f).et_sec;
-    const float fair = RunOnce(db, car, conditions, distance_m, traction_help ? PlayerTrim(db.ComputeCarStats(car)) : 0.0f, 0.80f).et_sec;
+    const float good = RunOnce(db, car, conditions, distance_m, traction_help ? 0.45f : 0.0f, 0.97f).et_sec;
+    const float fair = RunOnce(db, car, conditions, distance_m, traction_help ? 0.45f : 0.0f, 0.80f).et_sec;
     return good > 0.0f && fair > 0.0f ? 0.5f * (good + fair) : 999.0f;
 }
 
@@ -75,7 +75,7 @@ TuningLimits TuningLimits::Of(const GameDatabase& db, const OwnedCar& car) {
 }
 
 SimResult SimulateRun(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, bool traction_help) {
-    return RunOnce(db, car, conditions, distance_m, traction_help ? PlayerTrim(db.ComputeCarStats(car)) : 0.0f, 0.95f);
+    return RunOnce(db, car, conditions, distance_m, traction_help ? 0.45f : 0.0f, 0.95f);
 }
 
 float RivalTime(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, float skill) {

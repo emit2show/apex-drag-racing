@@ -444,7 +444,7 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
         if (forecast_.wait <= 0.0f) {
             const float meters = kDistances[chosen.distance].meters;
             forecast_.mine = SimulateRun(db, mine, day, meters, save.traction_help).et_sec;
-            forecast_.theirs = SimulateRun(db, online_theirs_, day, meters, save.traction_help).et_sec;
+            forecast_.theirs = SimulateRun(db, online_theirs_, day, meters, false).et_sec;
             if (forecast_.theirs <= 0.0f) forecast_.theirs = 999.0f;
         }
     }

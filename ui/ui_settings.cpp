@@ -66,7 +66,7 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
     const Row rows[] = {
         {"Áudio", "Música, motor, rateres, assobio da caixa, turbo, pneus e o resto: cada som com o seu volume.", nullptr},
         {"Vibração", "Mudanças, arranque, patinagem e corte. Nos comandos da Switch e no telemóvel.", &s.vibration},
-        {"Controlo de tração", "Alivia o acelerador quando as rodas patinam. Desligado, nem a eletrónica do carro ajuda: é tudo contigo.", &save.traction_help},
+        {"Controlo de tração", "Alivia o acelerador quando as rodas patinam. Desligado, só ajuda a eletrónica dos carros que já a trazem.", &save.traction_help},
         {"Alinhar à mão", "Levas tu o carro até às luzes da partida. Mais fundo reages melhor, mas arrancas com menos balanço.", &s.manual_staging},
         {"Paraquedas", "Nas classes S2 e X, abre depois da meta quando passas a mais de 260 km/h.", &s.chutes},
     };
