@@ -21,6 +21,12 @@ jobs:
           ref: apk
           path: signed
 
+      # GitHub takes no file above 100 MB in a branch, so it travels in pieces
+      - name: Put drag_racing.apk together
+        run: |
+          if ls signed/drag_racing.apk.* >/dev/null 2>&1; then cat signed/drag_racing.apk.* > signed/drag_racing.apk; fi
+          ls -l signed
+
       - name: Check the version and the signature of drag_racing.apk
         env:
           SIGNER_SHA256: f35cdaa63a9395d8aa6cea12e1da7fa782e135dca67a7c4f32aab445b3f8c4b1

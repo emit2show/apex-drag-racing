@@ -1548,7 +1548,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
     end_tapped_ = false;
     if (!race_session.HasOpponent() && race_session.TargetDistanceM() > kMileM + 50.0f && !race_paused_ && race_session.Phase() == RacePhase::RACING) DrawSpeedBoard(race_session);
-    if (endless && !race_paused_) end_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) * 0.5f - 130.0f, 76.0f, 260.0f, 42.0f}, in.using_gamepad ? "[-] Terminar" : "Terminar", true, Color{165, 45, 48, 255});
+    if (endless && !race_paused_) end_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) - 218.0f, 14.0f, 202.0f, 38.0f}, in.using_gamepad ? "[-] Terminar" : "Terminar", false, Color{165, 45, 48, 255});
     if (waited_sec_ > kSkipAfterSec) {
         const char* const label = in.using_gamepad ? "[A] Ver a folha de tempos" : in.using_touch ? "Ver a folha de tempos" : "Ver a folha de tempos (Enter)";
         skip_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) * 0.5f - 160.0f, 76.0f, 320.0f, 44.0f}, label, true, Color{38, 155, 85, 255});
@@ -1894,6 +1894,18 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
     }
 
     audio.SetParams(SynthControlParams{});  // silence, unless the screen below has an engine running
+    if (title_.IsOpen()) {
+        audio.SetLevels(save.settings.sound);
+        audio.SetMusic(0.50f);
+        if (title_.Draw(input, dt)) {
+            title_.Leave();
+            audio.TriggerBackfire(0.8f);
+            curtain_ = 1.0f;
+            curtain_page_ = -1;
+        }
+        return;
+    }
+    title_.Close();
 
     LoadGhosts(db, save_mgr);
     UpdateOnline(db, save, race_session, particles, dt);

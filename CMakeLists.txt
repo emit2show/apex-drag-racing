@@ -106,6 +106,7 @@ set(DRAG_SOURCES
     ui/ui_hud_editor.cpp
     ui/ui_online.cpp
     ui/face_off.cpp
+    ui/title_screen.cpp
     ui/ui_style.cpp
     core/net_socket.cpp
     core/net_race.cpp

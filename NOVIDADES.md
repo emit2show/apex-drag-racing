@@ -1,3 +1,9 @@
+**Novo na V1.2.1**
+
+- Ecrã de entrada novo, com o logótipo do jogo e uma partida animada: carrega num botão, numa tecla ou no ecrã para começar
+- Corrigido ao escrever o código para passar o jogo ou para entrar numa corrida online: com o comando já se chega aos números da terceira coluna, em vez de saltar para o botão Voltar
+- Pista sem fim: o botão Terminar passou para o canto de cima, à direita, onde não tapa as mensagens
+
 **Novo na V1.2**
 
 - PC: o jogo abre em ecrã inteiro, na resolução do teu monitor. Alt + Enter ou F11 trocam para janela, que também podes esticar

@@ -107,6 +107,7 @@ bool DragRacingApp::Initialize(bool fixed_window) {
 
 void DragRacingApp::Run() {
     if (!initialized_) return;
+    ui_.OpenTitle();
 
 #if defined(__SWITCH__) || defined(__ANDROID__) || defined(_WIN32)
     OtaUpdater::Instance().StartCheck(true);

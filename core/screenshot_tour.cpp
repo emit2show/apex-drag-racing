@@ -337,6 +337,19 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
             EndDrawing();
         }
         ExportFrame(out_dir, "00_jogo_novo.png");
+
+        TitleScreen title;
+        title.Open();
+        for (int f = 0; f < 170; ++f) {
+            InputState idle;
+            idle.using_gamepad = true;
+            Video::Instance().Fit(true);
+            BeginDrawing();
+            title.Draw(idle, 1.0f / 60.0f);
+            EndDrawing();
+            if (f == 100) ExportFrame(out_dir, "00a_entrada.png");
+        }
+        ExportFrame(out_dir, "00b_entrada_verde.png");
     }
 
     save_.choosing_starter = false;

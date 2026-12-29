@@ -6,6 +6,7 @@
 #include "../core/input_manager.h"
 #include "../core/save_manager.h"
 #include "face_off.h"
+#include "title_screen.h"
 #include "../core/net_race.h"
 #include "../core/race_list.h"
 #include "../core/save_sync.h"
@@ -154,6 +155,7 @@ public:
     static constexpr int kConversion = 5;  // category of the shop with engines, turbos and driven wheels
 
     void Initialize(const GameDatabase& db, PlayerSaveData& save);
+    void OpenTitle() { title_.Open(); }     // before the menus, when the game starts
 
     void UpdateAndDraw(GameDatabase& db,
                        PlayerSaveData& save,
@@ -179,7 +181,7 @@ public:
     void SteerTo(MenuAction action, InputState& in) const;
     bool IsRacePaused() const { return race_paused_; }
     // The race uses all of a wide screen, the pages stay in the middle
-    bool SideToSide() const { return screen_ == AppScreen::RACE_ACTIVE && !show_hud_picker_; }
+    bool SideToSide() const { return title_.IsOpen() || (screen_ == AppScreen::RACE_ACTIVE && !show_hud_picker_); }
     const NetRace& Online() const { return net_; }
     void LeaveOnline();     // at the end of the game: says goodbye and waits for the threads
     bool MenuOverRace() const { return online_racing_ && online_menu_; }
@@ -443,6 +445,7 @@ private:
     void SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, DragRaceSession& race_session);
 
     AppScreen screen_ = AppScreen::GARAGE_HUB;
+    TitleScreen title_;
     int home_tab_ = 1;           // buy and sell, garage, race, options
     PadMenu tile_nav_;
     int tile_page_ = 0;
