@@ -1,0 +1,26 @@
+name: Encontrei um erro
+description: Alguma coisa não funciona como devia
+labels: [bug]
+body:
+  - type: dropdown
+    id: aparelho
+    attributes:
+      label: Onde jogas?
+      options: [Windows, Android, Nintendo Switch]
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do jogo
+      description: Está em Opções, Atualizações.
+      placeholder: V1.2
+    validations:
+      required: true
+  - type: textarea
+    id: erro
+    attributes:
+      label: O que aconteceu?
+      description: O que estavas a fazer, o que esperavas e o que viste. Uma fotografia ajuda muito.
+    validations:
+      required: true
