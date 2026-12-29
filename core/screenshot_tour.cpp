@@ -523,10 +523,10 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                         } else if (hud_shots > 0 && hud_shots < 4 && t > 1.2f + hud_shots * 1.6f &&
                                    t < 1.2f + hud_shots * 1.6f + frame_dt * 1.05f) {
                             in.hud_cycle_pressed = true;
-                        } else if (!line_shot && p.finished && t > p.telemetry.finish_time_sec + 0.4f) {
+                        } else if (!line_shot && p.finished && t > p.telemetry.finish_time_sec + 0.85f) {
                             shot_name = "15b_meta.png";
                             line_shot = true;
-                        } else if (line_shot && p.finished && t > p.telemetry.finish_time_sec + 0.9f && !skipped) {
+                        } else if (line_shot && p.finished && t > p.telemetry.finish_time_sec + 1.0f && !skipped) {
                             // The time slip comes at once, without waiting for the other car
                             in.confirm = skipped = true;
                         }
