@@ -394,7 +394,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     bool launch_ctrl_active = (!in_burnout_phase && st.speed_mps < 1.2f &&
                                (hold_at_line || in.clutch > 0.5f || st.gear == 0) &&
                                in.throttle > 0.5f);
-    float lc_rpm = std::clamp(car.tuning.launch_control_rpm, stats.idle_rpm + 600.0f, stats.redline_rpm - 100.0f);
+    float lc_rpm = std::clamp(car.tuning.launch_control_rpm, stats.idle_rpm + 600.0f, stats.LimiterRpm());
     // The brakes can only hold a torque converter up to a point; a transbrake holds it at its full stall speed
     if (stats.torque_converter) lc_rpm = std::min(lc_rpm, stats.stall_rpm * (stats.transbrake ? 1.0f : 0.80f));
     if (launch_ctrl_active && st.rpm > lc_rpm) {
@@ -676,7 +676,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     }
 
     // A remapped Diesel cuts a little past the redline, where the factory map would already be running out of fuel
-    const float cut_rpm = stats.diesel ? stats.redline_rpm + 0.45f * (stats.max_rpm - stats.redline_rpm) : stats.max_rpm;
+    const float cut_rpm = stats.LimiterRpm();
     if (st.rpm >= cut_rpm && !st.engine_blown && (stats.hard_cut || !stats.diesel)) {
         st.rev_limiter_timer = stats.diesel ? 0.028f : 0.050f;
         st.cut_hold = 0.13f;
@@ -790,7 +790,9 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         // Bouncing off the limiter breaks valves and rods however cold the engine is; forged internals only buy time
         const int forged = internals ? internals->stage : 0;
         const float endure = 1.5f * (1.0f + 0.35f * static_cast<float>(forged) + 0.10f * static_cast<float>(forged * forged));
-        if (st.rpm > stats.max_rpm * 0.985f) st.rev_stress += dt * (in_burnout_phase ? 0.30f : 1.0f);
+        // The launch control holds it there gently, however high it is set
+        const bool too_high = st.rpm > stats.max_rpm * 0.985f && !launch_ctrl_active;
+        if (too_high) st.rev_stress += dt * (in_burnout_phase ? 0.30f : 1.0f);
         else st.rev_stress = std::max(0.0f, st.rev_stress - dt * 0.22f);
         st.rev_warning = st.rev_stress / endure;
         if (st.rev_stress > endure) st.engine_risk = std::min(5.0f, st.engine_risk + 0.22f * std::exp((st.rev_stress - endure) * 1.3f));
@@ -799,7 +801,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (st.knock > 1.5f) st.engine_risk = std::min(5.0f, st.engine_risk + 0.012f * std::pow(st.knock - 1.5f, 1.6f) / toughness);
         if (over_rev > 0.0f) st.engine_risk = std::min(60.0f, st.engine_risk + 700.0f * over_rev * over_rev / (1.0f + 0.25f * static_cast<float>(forged)));
         if (st.luck != 0) {
-            if (st.rpm > stats.max_rpm * 0.985f) st.limiter_seconds += dt;
+            if (too_high) st.limiter_seconds += dt;
         }
         if ((st.overload_timer >= 1.35f && !st.kid) || FailsNow(st, st.engine_risk, dt)) {
             st.engine_blown = true;

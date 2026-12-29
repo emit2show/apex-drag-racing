@@ -24,7 +24,7 @@ const Tip kTipGear{"Relações da caixa",
 const Tip kTipFinal{"Diferencial final",
                     "Encurta ou estica todas as mudanças de uma vez. Sobe se chegas à meta sem usar a última mudança; desce se bates no corte antes da meta. Quanto maior a distância, mais baixo."};
 const Tip kTipLaunch{"Launch control",
-                     "Rotação a que o motor espera na linha. Sobe se o carro sai mole ou o turbo está vazio; desce se patina no arranque."};
+                     "Rotação a que o motor espera na linha. Sobe se o carro sai mole ou o turbo está vazio; desce se patina no arranque. Vai até ao corte, mas perto dele o motor aquece mais na linha."};
 const Tip kTipStall{"Rotação do conversor",
                     "Até onde o motor sobe antes de o carro andar. Turbos grandes pedem um valor alto para encherem na linha. Alto demais, perdes força a escorregar em cada passagem."};
 const Tip kTipFuel{"Combustível",
@@ -255,7 +255,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         if (stall) {
             slider("Rotação do conversor", tune.stall_rpm, 1800.0f, lim.stall_max, 50.0f, TextFormat("%.0f RPM", tune.stall_rpm), Color{235, 95, 255, 255}, kTipStall);
         } else {
-            slider("Launch control", tune.launch_control_rpm, std::ceil((stats.idle_rpm + 600.0f) / 50.0f) * 50.0f, std::floor((stats.redline_rpm - 150.0f) / 50.0f) * 50.0f, 50.0f,
+            slider("Launch control", tune.launch_control_rpm, std::ceil((stats.idle_rpm + 600.0f) / 50.0f) * 50.0f, std::floor(stats.LimiterRpm() / 50.0f) * 50.0f, 50.0f,
                    TextFormat("%.0f RPM", tune.launch_control_rpm), Color{235, 95, 255, 255}, kTipLaunch,
                    stats.torque_converter ? TextFormat("o conversor de origem segura-o às %.0f RPM", stats.stall_rpm * 0.8f) : nullptr);
         }
