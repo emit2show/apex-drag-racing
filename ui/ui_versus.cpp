@@ -398,7 +398,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
     l.lights = Rectangle{c.x - size.x * 0.5f, l.gauge.y - size.y - 2.0f, size.x, size.y};
     l.cam_scale = 0.75f;
     l.cam = Rectangle{l.gauge.x - 60.0f, l.gauge.y + gh - 34.0f, 74.0f * l.cam_scale, 36.0f * l.cam_scale};
-    const GaugeInput gauge{st, stats, car.tuning.launch_control_rpm, view.RaceClockSec(), save.settings.hud.colors[static_cast<size_t>(style)], save.settings.hud.light_colors, view.TreeLightStep()};
+    const GaugeInput gauge{st, stats, car.tuning.launch_control_rpm, view.PlayerEt(), save.settings.hud.colors[static_cast<size_t>(style)], save.settings.hud.light_colors, view.TreeLightStep()};
     hud_renderer.DrawInstruments(style, gauge, save.settings.hud, l, stats.vtec_rpm > 0.0f);
 
     if (fingers && phase != RacePhase::FINISHED && !race_paused_) {

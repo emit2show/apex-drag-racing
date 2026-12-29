@@ -755,24 +755,18 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
             const bool p_fin = p_st.finished && p_st.telemetry.finish_time_sec > 0.0f;
             const bool o_fin = has_opp && session.Opponent().finished && session.Opponent().telemetry.finish_time_sec > 0.0f;
             const bool any_fin = p_fin || o_fin;
-            float show_et = 0.0f, show_kmh = 0.0f;
-            bool player_best = true;
-            if (p_fin && (!o_fin || p_st.telemetry.finish_time_sec <= session.Opponent().telemetry.finish_time_sec)) {
-                show_et = p_st.telemetry.finish_time_sec;
-                show_kmh = p_st.telemetry.finish_speed_kmh;
-                player_best = true;
-            } else if (o_fin) {
-                show_et = session.Opponent().telemetry.finish_time_sec;
-                show_kmh = session.Opponent().telemetry.finish_speed_kmh;
-                player_best = false;
-            }
+            // The one that crossed first, with the time he took since he left, as in his time slip
+            const bool player_best = session.PlayerCrossedFirst();
+            const TelemetryData& first = player_best ? p_st.telemetry : session.Opponent().telemetry;
+            const float show_et = first.finish_time_sec - first.reaction_time_sec;
+            const float show_kmh = first.finish_speed_kmh;
             const Rectangle board{fx - 148.0f, 118.0f, 296.0f, 52.0f};
             DrawRectangleV(Vector2{fx - 134.0f, 168.0f}, Vector2{6.0f, kAsphaltTop - 166.0f}, Color{46, 52, 66, 255});
             DrawRectangleV(Vector2{fx + 128.0f, 168.0f}, Vector2{6.0f, kAsphaltTop - 166.0f}, Color{46, 52, 66, 255});
             DrawRectangleRounded(board, 0.16f, 6, Color{8, 11, 18, 246});
             const Color led = any_fin ? (player_best ? Color{78, 245, 146, 255} : Color{255, 92, 84, 255}) : Color{255, 198, 64, 255};
             DrawRectangleRoundedLinesEx(board, 0.16f, 6, 2.2f, led);
-            const char* top_txt = any_fin ? (player_best ? "META - PISTA 1 (VENCEDOR)" : "META - PISTA 2 (RIVAL)") : "CRONOMETRO OFICIAL LED";
+            const char* top_txt = any_fin ? (player_best ? "1.º NA META: PISTA 1" : "1.º NA META: PISTA 2") : "CRONÓMETRO OFICIAL";
             const char* led_txt = any_fin ? TextFormat("%.3f s  |  %.0f KM/H", show_et, show_kmh)
                                           : TextFormat("ALVO: %.0f METROS", session.TargetDistanceM());
             DrawText(top_txt, static_cast<int>(board.x + (board.width - MeasureText(top_txt, 11)) * 0.5f), static_cast<int>(board.y + 6.0f), 11, Color{176, 192, 220, 255});

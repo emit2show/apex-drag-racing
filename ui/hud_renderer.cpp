@@ -26,6 +26,10 @@ void DrawShade(float cx, float y, float text_w, float text_h, float strength) {
     DrawRectangleGradientH(static_cast<int>(cx) + half, top, soft, tall, dark, clear);
 }
 
+float BestOf(const OwnedCar& car, float distance_m) {
+    return distance_m > kHalfMileM + 50.0f ? car.best_mile_sec : distance_m > kQuarterMileM + 50.0f ? car.best_half_sec : car.best_quarter_sec;
+}
+
 void At(Vector2 centre, float scale, float half_w, float half_h) {
     rlPushMatrix();
     rlTranslatef(centre.x, centre.y, 0.0f);
@@ -94,11 +98,25 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     Rectangle prog{306.0f, 14.0f, static_cast<float>(sw - 612), 50.0f};
     DrawRectangleRounded(prog, 0.3f, 6, panel);
     DrawRectangleRoundedLinesEx(prog, 0.3f, 6, 1.4f, edge);
-    const char* clock = TextFormat("%.3f", session.RaceClockSec());
-    DrawText(clock, static_cast<int>(prog.x + 18), static_cast<int>(prog.y + 11), 28, RAYWHITE);
+    // His own clock stops on the line, green for whoever gets there first, with the best time of the car beside it
+    const float et = session.PlayerEt();
+    const bool stopped = st.finished;
+    const bool red = st.telemetry.false_start_red_light;
+    const Color ink = !stopped ? RAYWHITE : red ? Color{255, 92, 84, 255} : session.PlayerCrossedFirst() ? Color{72, 244, 132, 255} : Color{255, 206, 84, 255};
+    const char* clock = TextFormat("%.3f", et);
+    const float clock_end = prog.x + 18.0f + static_cast<float>(MeasureText(clock, 28));
+    DrawText(clock, static_cast<int>(prog.x + 18), static_cast<int>(prog.y + 11), 28, ink);
+    float bar_from = 118.0f;
+    if (const float best = BestOf(player_car, session.TargetDistanceM()); stopped && best > 0.0f && session.Rules().roll_mps <= 0.0f) {
+        const bool beaten = !red && et < best;
+        const int x = static_cast<int>(clock_end + 12.0f);
+        DrawText(beaten ? "RECORDE!" : "O TEU MELHOR", x, static_cast<int>(prog.y + 12), 11, beaten ? Color{255, 206, 84, 255} : Color{160, 174, 202, 255});
+        DrawText(beaten ? TextFormat("antes %.3f", best) : TextFormat("%.3f", best), x, static_cast<int>(prog.y + 26), 14, Color{222, 230, 246, 255});
+        bar_from = clock_end + 12.0f + 98.0f - prog.x;
+    }
     DrawText(session.TargetDistanceM() > kHalfMileM + 50.0f ? "1 milha" : (session.TargetDistanceM() > kQuarterMileM + 50.0f ? "1/2 milha" : "1/4 milha"), static_cast<int>(prog.x + prog.width - 88), static_cast<int>(prog.y + 17), 16, Color{160, 174, 202, 255});
-    const float bx = prog.x + 118.0f;
-    const float bw = prog.width - 222.0f;
+    const float bx = prog.x + bar_from;
+    const float bw = prog.width - 104.0f - bar_from;
     DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw, prog.y + 25.0f}, 4.0f, Color{44, 52, 70, 255});
     const float p_t = std::clamp(st.position_m / session.TargetDistanceM(), 0.0f, 1.0f);
     DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw * p_t, prog.y + 25.0f}, 4.0f, Color{54, 226, 116, 255});
@@ -286,7 +304,7 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
     const VehicleSimState& st = session.Player();
     const ComputedCarStats& stats = session.PlayerStats();
     DrawSharedOverlays(session, player_car, opponent_label, GaugeInfo(style, st, stats), using_gamepad, using_touch, is_pink_slips, cash_stake, screen_w, screen_h);
-    const GaugeInput in{st, stats, player_car.tuning.launch_control_rpm, session.RaceClockSec(), look.colors[static_cast<size_t>(style)], look.light_colors,
+    const GaugeInput in{st, stats, player_car.tuning.launch_control_rpm, session.PlayerEt(), look.colors[static_cast<size_t>(style)], look.light_colors,
                         session.Phase() == RacePhase::RACING ? (session.PlayerRedLight() ? 6 : 5) : session.TreeLightStep()};
     DrawInstruments(style, in, look, Place(style, look, using_touch, screen_w, screen_h), stats.vtec_rpm > 0.0f);
 }

@@ -1135,6 +1135,8 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     st.driveline_efficiency = std::min(0.985f, box_eff * driveline_mult);
     st.tire_slide_ratio = std::min(0.95f, st.tire_slide_ratio + slide_bonus);
     st.base_tire_grip = 0.97f + grip_bonus;
+    st.traction_fitted = st.traction_control;
+    if (!owned.tuning.electronics) st.traction_control = 0.0f;
 
     // A factory clutch carries the factory engine with a safety margin; big power needs a stronger one
     const float stock_tq = stock_eng ? stock_eng->peak_torque_nm : eng->peak_torque_nm;

@@ -513,6 +513,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float in_water = burnout_lock ? 0.34f : 1.0f;  // standing water under the tyres in the burnout box
     const bool wet = rules_.conditions.weather == Weather::RAIN;
     const float surface = in_water * (wet ? 1.03f : ((st.position_m < 60.0f) ? 1.13f : 1.06f));  // sprayed and rubbered launch pad, washed off by the rain
+    // Water gets under a tyre that only spins, the more so the less tread it has: in the rain wheelspin costs a lot more
+    const float slide = stats.tire_slide_ratio * (wet ? 0.75f + 0.11f * stats.wet_grip : 1.0f);
     const float idle_w = stats.idle_rpm * 0.104719755f;
 
     // Revs the clutch is slipped at while pulling away: a high launch keeps the engine in its power band
@@ -575,7 +577,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             f = x * (2.0f - x);
             df = (2.0f - 2.0f * x) / stats.tire_slip_peak;
         } else {
-            f = stats.tire_slide_ratio + (1.0f - stats.tire_slide_ratio) * std::exp(-(x - 1.0f) * 0.28f);
+            f = slide + (1.0f - slide) * std::exp(-(x - 1.0f) * 0.28f);
         }
         const float dir = (slip < 0.0f) ? -1.0f : 1.0f;
         const float tire_f = dir * peak_n * f;
@@ -810,6 +812,18 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     } else {
         st.rpm = std::max(0.0f, st.rpm - 3200.0f * dt);
     }
+}
+
+float DragRaceSession::PlayerEt() const {
+    const TelemetryData& t = player_state_.telemetry;
+    if (!t.reaction_recorded) return 0.0f;
+    return std::max(0.0f, (player_state_.finished ? t.finish_time_sec : race_clock_sec_ - player_delay_) - t.reaction_time_sec);
+}
+
+bool DragRaceSession::PlayerCrossedFirst() const {
+    if (!player_state_.finished) return false;
+    return !has_opponent_ || !opponent_state_.finished ||
+           player_state_.telemetry.finish_time_sec + player_delay_ <= opponent_state_.telemetry.finish_time_sec + opponent_delay_;
 }
 
 void DragRaceSession::ShowFrame(const RaceFrame& f) {

@@ -1134,7 +1134,8 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
                 rival_post_quote_ = active_rival_.name + ": \"Boa puxada... mas não fiques confortável.\"";
             }
         } else {
-            if (save.rival_losses[active_rival_.id] >= 2) {
+            const auto lost = save.rival_losses.find(active_rival_.id);
+            if (lost != save.rival_losses.end() && lost->second >= 2) {
                 rival_post_quote_ = active_rival_.name + ": \"Já vão duas seguidas! Agora sou o teu Nemesis.\"";
             } else if (margin >= 0.0f && margin < 0.05f) {
                 rival_post_quote_ = active_rival_.name + ": \"Quase! Faltou-te uma ponta de nariz na meta.\"";

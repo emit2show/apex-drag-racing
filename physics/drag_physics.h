@@ -226,6 +226,8 @@ public:
     RacePhase Phase() const { return phase_; }
     float TargetDistanceM() const { return target_distance_m_; }
     float RaceClockSec() const { return race_clock_sec_; }
+    float PlayerEt() const;              // his own clock: from leaving the last beam to the finish line, where it stops
+    bool PlayerCrossedFirst() const;     // before the other car, whatever the lights say
     float BurnoutTimerSec() const { return burnout_timer_sec_; }
 
     // Christmas tree lights: 0=PreStage, 1=Stage, 2=Amber1, 3=Amber2, 4=Amber3, 5=Green, 6=RedLight

@@ -155,6 +155,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         t.ignition_deg = std::clamp(jt.value("ignition_deg", 0.0f), -10.0f, 10.0f);
         t.lambda = std::clamp(jt.value("lambda", 0.84f), 0.70f, 1.05f);
         t.antilag = std::clamp(jt.value("antilag", 0), 0, 2);
+        t.electronics = jt.value("electronics", true);
         t.damper_front = jt.value("damper_front", t.damper_front);
         t.damper_rear = jt.value("damper_rear", t.damper_rear);
         t.diff_lock = jt.value("diff_lock", t.diff_lock);
@@ -260,6 +261,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jt["ignition_deg"] = oc.tuning.ignition_deg;
     jt["lambda"] = oc.tuning.lambda;
     jt["antilag"] = oc.tuning.antilag;
+    jt["electronics"] = oc.tuning.electronics;
     jt["damper_front"] = oc.tuning.damper_front;
     jt["damper_rear"] = oc.tuning.damper_rear;
     jt["diff_lock"] = oc.tuning.diff_lock;

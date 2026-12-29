@@ -15,12 +15,6 @@ constexpr float kGhostStep = 1.0f / 20.0f;   // seconds between two positions of
 constexpr Color kAhead{96, 236, 136, 255};
 constexpr Color kBehind{255, 104, 88, 255};
 
-float ElapsedSec(const DragRaceSession& session) {
-    const TelemetryData& t = session.Player().telemetry;
-    if (!t.reaction_recorded) return 0.0f;
-    return std::max(0.0f, (session.Player().finished ? t.finish_time_sec : session.RaceClockSec()) - t.reaction_time_sec);
-}
-
 constexpr float kPhotoFinishSec = 2.8f;
 
 // Where the ghost was at a time, and when it went by a place
@@ -69,7 +63,7 @@ const GhostRun* UiScreens::FindGhost(int car_uid, float distance_m) const {
 
 void UiScreens::TraceRun(const DragRaceSession& session) {
     if (session.Phase() != RacePhase::RACING || !session.Player().telemetry.reaction_recorded || session.Player().finished) return;
-    const float et = ElapsedSec(session);
+    const float et = session.PlayerEt();
     const float now = session.Player().position_m;
     // The positions are kept at even times, whatever the speed of the screen
     while (static_cast<float>(trace_.position_m.size()) * kGhostStep <= et) {
@@ -101,7 +95,7 @@ void UiScreens::ResetTrace() {
 
 void UiScreens::SettleGhost(const PlayerSaveData& save, const SaveManager& save_mgr, const DragRaceSession& session) {
     if (!GhostRace(session) || !session.Player().finished || trace_.position_m.size() < 10) return;
-    const float et = ElapsedSec(session);
+    const float et = session.PlayerEt();
     const GhostRun* old = FindGhost(race_car_.uid, session.TargetDistanceM());
     ghost_gap_ = old != nullptr ? et - old->et_sec : 0.0f;
     if (old != nullptr && ghost_gap_ >= 0.0f) return;
@@ -123,7 +117,7 @@ void UiScreens::SettleGhost(const PlayerSaveData& save, const SaveManager& save_
 GhostView UiScreens::GhostNow(const DragRaceSession& session) const {
     GhostView view;
     if (!race_ghost_on_ || session.Phase() == RacePhase::BURNOUT) return view;
-    const float t = session.Phase() == RacePhase::RACING || session.Phase() == RacePhase::FINISHED ? ElapsedSec(session) : 0.0f;
+    const float t = session.Phase() == RacePhase::RACING || session.Phase() == RacePhase::FINISHED ? session.PlayerEt() : 0.0f;
     view.car = &race_ghost_.car;
     view.position_m = GhostPosition(race_ghost_, t);
     const size_t i = std::min(static_cast<size_t>(t / kGhostStep), race_ghost_.pitch_deg.size() - 1);
@@ -134,7 +128,7 @@ GhostView UiScreens::GhostNow(const DragRaceSession& session) const {
 void UiScreens::DrawGhostGap(const DragRaceSession& session, int sw) const {
     if (!race_ghost_on_ || session.Phase() != RacePhase::RACING || !session.Player().telemetry.reaction_recorded) return;
     const float pos = std::min(session.Player().position_m, session.TargetDistanceM());
-    const float gap = ElapsedSec(session) - GhostTimeAt(race_ghost_, pos);
+    const float gap = session.PlayerEt() - GhostTimeAt(race_ghost_, pos);
     const Rectangle r{static_cast<float>(sw) - 296.0f, 14.0f, 280.0f, 34.0f};
     DrawRectangleRec(r, Color{12, 16, 24, 225});
     DrawRectangleRec(Rectangle{r.x, r.y, 4.0f, r.height}, gap <= 0.0f ? kAhead : kBehind);
@@ -373,7 +367,7 @@ void UiScreens::HandleReplay(const GameDatabase& db, PlayerSaveData& save, SaveM
     DrawRibbon("REPETIÇÃO", 24.0f, 14.0f, 34.0f);
     if (replay_speed_ < 0.8f && !stopped) DrawText("CÂMARA LENTA", 220, 21, 20, Color{160, 206, 255, 255});
     const VehicleSimState& p = replay_.Player();
-    const char* const now = TextFormat("%.2f s   %.0f km/h   %d.ª", ElapsedSec(replay_), p.speed_mps * 3.6f, std::max(1, p.gear));
+    const char* const now = TextFormat("%.2f s   %.0f km/h   %d.ª", replay_.PlayerEt(), p.speed_mps * 3.6f, std::max(1, p.gear));
     DrawText(now, sw - 28 - MeasureText(now, 24), 19, 24, RAYWHITE);
     const Rectangle line{24.0f, sh - 12.0f, sw - 48.0f, 4.0f};
     DrawMeter(line, replay_time_ / std::max(0.1f, recorder_.Length()), tile::kAmber);

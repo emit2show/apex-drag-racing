@@ -464,7 +464,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     // Reserve Inspect pill rect in Garage tab so clicking it does not also trigger the center tile
     const Rectangle inspect_pill{kMidX + kMidW - 146.0f, kTop + 66.0f, 128.0f, 28.0f};
     const bool clicked_inspect = !window && home_tab_ == 1 &&
-        ((CheckCollisionPointRec(GetMousePosition(), inspect_pill) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_I));
+        ((CheckCollisionPointRec(GetMousePosition(), inspect_pill) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_I) || in.minus_pressed);
 
     const int action = RunTiles(tiles, 100 + home_tab_, in, audio, window || clicked_inspect, [&](const Tile& t) {
         const Rectangle r = t.rect;
@@ -485,7 +485,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             // Subtle "Inspecionar" showroom button
             const bool hov = !window && CheckCollisionPointRec(GetMousePosition(), inspect_pill);
             look::Box(inspect_pill, hov ? Color{42, 54, 80, 236} : Color{14, 19, 30, 210}, hov ? look::kGold : look::kEdge, 1.3f, 6.0f);
-            DrawTextCentered("Inspecionar", inspect_pill.x + inspect_pill.width * 0.5f, inspect_pill.y + 6.0f, 15, inspect_pill.width - 10.0f, hov ? look::kGold : look::kSoft);
+            DrawTextCentered(in.using_gamepad ? "[-] Inspecionar" : "Inspecionar", inspect_pill.x + inspect_pill.width * 0.5f, inspect_pill.y + 6.0f, 15, inspect_pill.width - 10.0f, hov ? look::kGold : look::kSoft);
         } else if (home_tab_ == 2) {
             DrawCarInTile(car_renderer, db, rival_car, r, 0.66f);
             const bool is_nemesis = !save.nemesis_rival_id.empty() && save.nemesis_rival_id == rival.id;
