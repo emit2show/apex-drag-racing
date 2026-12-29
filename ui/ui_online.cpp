@@ -120,7 +120,7 @@ void UiScreens::PrepareOnlineCar(MenuAction where, const PlayerSaveData& save) {
 
 // ---- What the connection brings, whatever the page ---------------------------------------------------------------------
 
-void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, float dt) {
+void UiScreens::UpdateOnline(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, float dt) {
     around_.Update(db.OnlineServer(), screen_ == AppScreen::ONLINE && online_page_ == OnlinePage::HOME);
     if (online_away_ && (screen_ == AppScreen::GARAGE_HUB || screen_ == AppScreen::UPGRADES_HUB || screen_ == AppScreen::ONLINE)) {
         online_away_ = false;
@@ -186,6 +186,9 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
     }
     if (!racing) return;
 
+    // After a false start the race begins again on both sides, or whoever made it gave it up
+    if (net_.HearRetry() && race_session.Phase() != RacePhase::FINISHED) BackToTheLine(save, race_session, particles);
+    if (net_.OtherIsOut() && race_session.Phase() != RacePhase::FINISHED) race_session.Disqualify(false, true);
     std::string news;
     if (net_.HearWhere(news)) {
         VehicleSimState theirs;
@@ -193,7 +196,7 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
         if (ReadCar(news, theirs, clock)) race_session.HearRival(theirs, clock);
     }
     if (net_.OtherLeftRace() && !online_counted_ && race_session.Phase() != RacePhase::FINISHED) race_session.RivalIsGone();
-    if (race_session.Player().staged) net_.SayStaged();
+    if (race_session.Player().staged && !race_session.Restaging()) net_.SayStaged();
     float seconds = 0.0f;
     if (race_session.Phase() < RacePhase::TREE_COUNTDOWN && net_.TreeIn(seconds)) race_session.CallTree(seconds);
     online_say_in_ -= dt;
@@ -669,6 +672,17 @@ void UiScreens::StartOnlineRace(const GameDatabase& db, const PlayerSaveData& sa
 
 void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                  ParticleSystem& particles, const HudRenderer& hud_renderer, DragRaceSession& race_session, float dt, int sw, int sh) {
+    if (FoulStands(race_session)) {
+        if (race_session.JumpedStart(0) && race_session.OutOfRetries(0)) {
+            net_.SayOut();
+            race_session.Disqualify(true, false);
+        }
+        // Gone in the middle of it: there is nobody to start again with
+        if (!race_session.FalseStartStands()) {
+            race_session.Disqualify(false, true);
+            foul_called_ = false;
+        }
+    }
     const bool over = race_session.Phase() == RacePhase::FINISHED;
     const float mid = static_cast<float>(sw) * 0.5f;
     if (in.hud_cycle_pressed) {
@@ -677,27 +691,28 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
         ShowToast(std::string("Velocímetro: ") + GaugeName(save.hud_style));
     }
     if (race_session.Phase() == RacePhase::BURNOUT && (EnterPressed() || in.stage_pressed)) race_session.ForceStagePlayer();
-    if (in.pause_pressed && !over) online_menu_ = !online_menu_;
+    if (in.pause_pressed && !over && !foul_called_) online_menu_ = !online_menu_;
     if (over) online_menu_ = false;
     if (race_session.CoolingDown() && !online_menu_ && (in.confirm || in.cancel)) race_session.EndCoolDown();
     if (new_run_) {
         track_renderer.NewRun();
         new_run_ = false;
     }
-    PlayRaceAudio(db, race_session, audio, in.throttle, false, race_session.Opponent().last_throttle);
-    particles.Update(dt);
+    PlayRaceAudio(db, race_session, audio, in.throttle, foul_called_, race_session.Opponent().last_throttle);
+    if (!foul_called_) particles.Update(dt);
     track_renderer.DrawDragStripScene(db, race_session, race_car_, &active_rival_car_, car_renderer, particles, dt, sw, sh);
     race_session.ClearEvents();
 
     const CarDef* const theirs = db.FindCar(active_rival_car_.car_id);
     hud_renderer.DrawRaceHud(race_session, race_car_, online_name_ + (theirs != nullptr ? " (" + theirs->name + ")" : ""), save.hud_style, save.settings.hud, in.using_gamepad, in.using_touch && !in.using_gamepad, false, 0, sw, sh);
-    if (race_session.Phase() <= RacePhase::STAGING && race_session.Player().staged) {
+    DrawBackAtLine(race_session, sw);
+    if (race_session.Phase() <= RacePhase::STAGING && race_session.Player().staged && !race_session.Restaging()) {
         const std::string wait = "Na linha. À espera de " + online_name_ + Dots();
         const Rectangle r{mid - 250.0f, 150.0f, 500.0f, 44.0f};
         DrawRectangleRounded(r, 0.4f, 6, Color{12, 16, 24, 226});
         DrawTextCentered(wait, mid, r.y + 12.0f, 20, r.width - 30.0f, RAYWHITE);
     }
-    if (in.using_touch && !online_menu_ && !over) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
+    if (in.using_touch && !online_menu_ && !foul_called_ && !over) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
 
     // To the lobby, or home if there is nobody there anymore
     const auto leave = [&](bool home) {
@@ -707,6 +722,25 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
         screen_ = home ? AppScreen::GARAGE_HUB : AppScreen::ONLINE;
         audio.TriggerUiClick();
     };
+    if (foul_called_) {
+        const bool mine = race_session.JumpedStart(0);
+        const FoulAnswer answer = DrawFoul(race_session, in, {"", online_name_}, mine, false, mine ? "Desistir" : "Sair e voltar ao lobby", dt, sw, sh);
+        if (answer == FoulAnswer::AGAIN) {
+            audio.TriggerUiClick();
+            net_.Retry();
+            BackToTheLine(save, race_session, particles);
+        } else if (answer == FoulAnswer::GIVE_UP && mine) {
+            audio.TriggerUiClick();
+            net_.SayOut();
+            race_session.Disqualify(true, false);
+            foul_called_ = false;
+        } else if (answer == FoulAnswer::GIVE_UP) {
+            foul_called_ = false;
+            net_.LeaveRace();
+            leave(false);
+        }
+        return;
+    }
     if (online_menu_) {
         DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{0, 0, 0, 120});
         const Rectangle pm{mid - 230.0f, static_cast<float>(sh) * 0.5f - 130.0f, 460.0f, 260.0f};

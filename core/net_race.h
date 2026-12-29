@@ -75,6 +75,11 @@ public:
     bool HearWhere(std::string& news);                // the last thing that was heard of the other
     void LeaveRace();                                 // back to the lobby in the middle of it
     bool OtherLeftRace() const { return other_left_race_; }
+    // After a false start: both go back to the line, or whoever made it gives the race up
+    void Retry();
+    bool HearRetry();                                 // the other one asked for it
+    void SayOut();
+    bool OtherIsOut() const { return other_out_; }
 
     // Online 2.0: Quick Reactions & Garage Respect
     void SendReaction(int id);
@@ -83,7 +88,7 @@ public:
     bool HearRespect();
 
 private:
-    enum Kind : uint8_t { HELLO = 1, REFUSED, BYE, PING, PONG, CAR, RULES, READY, GO, STAGED, TREE, WHERE, LEFT, REACT, RESPECT };
+    enum Kind : uint8_t { HELLO = 1, REFUSED, BYE, PING, PONG, CAR, RULES, READY, GO, STAGED, TREE, WHERE, LEFT, REACT, RESPECT, RETRY, OUT };
 
     // One of the ways to the other side
     struct Line {
@@ -100,6 +105,7 @@ private:
 
     void Fail(const std::string& why);
     void Forget();
+    void BackToLine(int attempt);
     void Say(Kind kind, const std::string& body);
     static std::string Message(Kind kind, const std::string& body);
     void Hear(size_t line, const std::string& message);
@@ -134,6 +140,8 @@ private:
     int race_ = 0;
     bool staged_ = false, other_staged_ = false, other_left_race_ = false;
     bool where_new_ = false;
+    int attempt_ = 0;                                 // goes up each time the same race starts again
+    bool retry_new_ = false, other_out_ = false;
     double tree_at_ = -1.0;                           // by our clock, below 0 = not yet
     int other_react_ = -1;
     bool other_respect_ = false;

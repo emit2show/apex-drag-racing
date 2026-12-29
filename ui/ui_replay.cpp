@@ -79,6 +79,7 @@ void UiScreens::TraceRun(const DragRaceSession& session) {
 }
 
 void UiScreens::ResetTrace() {
+    foul_called_ = false;
     trace_ = GhostRun{};
     trace_last_sec_ = trace_last_m_ = 0.0f;
     ghost_gap_ = 0.0f;

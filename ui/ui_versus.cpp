@@ -284,10 +284,18 @@ void UiScreens::StartVersus(const GameDatabase& db, const PlayerSaveData& save, 
     screen_ = AppScreen::RACE_ACTIVE;
 }
 
-void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+void UiScreens::HandleVersusRace(const GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                  ParticleSystem& particles, const HudRenderer& hud_renderer, DragRaceSession& race_session, float dt, int sw, int sh) {
     const bool over = race_session.Phase() == RacePhase::FINISHED;
-    if (in.pause_pressed && !over) race_paused_ = !race_paused_;
+    if (in.pause_pressed && !over && !foul_called_) race_paused_ = !race_paused_;
+    if (FoulStands(race_session)) {
+        const bool first = race_session.OutOfRetries(0) && race_session.JumpedStart(0), second = race_session.OutOfRetries(1) && race_session.JumpedStart(1);
+        if (first || second) {
+            race_session.Disqualify(first, second);
+            foul_called_ = false;
+        }
+    }
+    const bool held = race_paused_ || foul_called_;
     if (race_session.CoolingDown() && (in.confirm || in.cancel)) race_session.EndCoolDown();
     if (new_run_) {
         track_renderer.NewRun();
@@ -295,9 +303,9 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
         new_run_ = false;
     }
 
-    PlayRaceAudio(db, race_session, audio, in.driver[0].throttle, race_paused_, in.driver[1].throttle);
+    PlayRaceAudio(db, race_session, audio, in.driver[0].throttle, held, in.driver[1].throttle);
     const VehicleSimState& other = race_session.Opponent();
-    if (!race_paused_) {
+    if (!held) {
         // What the second player hears and feels
         Haptics& hands = Haptics::Of(1);
         if (other.gear != heard_other_gear_) {
@@ -316,7 +324,7 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
     }
 
     versus_view_.ShowFrame(race_session.MirrorFrame());
-    const float step = race_paused_ ? 0.0f : dt;
+    const float step = held ? 0.0f : dt;
     CutTo(0.0f, kHalf);
     track_renderer.SetSplit(kSceneScale, kSceneTop, 0.0f);
     track_renderer.DrawDragStripScene(db, race_session, race_car_, &active_rival_car_, car_renderer, particles, step, sw, sh);
@@ -331,12 +339,29 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
     DrawVersusHud(db, save, in, hud_renderer, versus_view_, 1);
     DrawVersusMiddle(race_session, sw);
 
-    if (in.using_touch && !race_paused_ && !over) {
+    if (in.using_touch && !held && !over) {
         const Rectangle r = VersusTouchLayout::Pause(versus_kid_);
         look::Box(r, Color{14, 18, 28, 200}, Color{205, 135, 75, 255}, 2.0f);
         DrawTextCentered("PAUSA", r.x + r.width * 0.5f, r.y + 12.0f, 16, r.width, RAYWHITE);
     }
 
+    if (foul_called_) {
+        const bool both = race_session.JumpedStart(0) && race_session.JumpedStart(1);
+        const char* const give_up = both ? "Desistir os dois" : race_session.JumpedStart(0) ? "Desistir: ganha o JOGADOR 2" : "Desistir: ganha o JOGADOR 1";
+        const FoulAnswer answer = DrawFoul(race_session, in, {"JOGADOR 1", "JOGADOR 2"}, true, false, give_up, dt, sw, sh);
+        if (answer == FoulAnswer::AGAIN) {
+            audio.TriggerUiClick();
+            BackToTheLine(save, race_session, particles);
+            versus_smoke_.Clear();
+            heard_other_gear_ = 1;
+        } else if (answer == FoulAnswer::GIVE_UP) {
+            audio.TriggerUiClick();
+            foul_called_ = false;
+            race_session.Disqualify(race_session.JumpedStart(0), race_session.JumpedStart(1));
+        }
+        return;
+    }
+    DrawBackAtLine(race_session, sw);
     if (race_paused_ && !over) {
         DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{0, 0, 0, 160});
         const Rectangle pm{static_cast<float>(sw) * 0.5f - 210.0f, static_cast<float>(sh) * 0.5f - 150.0f, 420.0f, 300.0f};
@@ -405,7 +430,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
     const GaugeInput gauge{st, stats, car.tuning.launch_control_rpm, view.PlayerEt(), save.settings.hud.colors[static_cast<size_t>(style)], save.settings.hud.light_colors, view.TreeLightStep()};
     hud_renderer.DrawInstruments(style, gauge, save.settings.hud, l, stats.vtec_rpm > 0.0f);
 
-    if (fingers && phase != RacePhase::FINISHED && !race_paused_) {
+    if (fingers && phase != RacePhase::FINISHED && !IsRacePaused()) {
         static constexpr const char* kNames[VersusTouchLayout::COUNT] = {"CAIXA -", "NITRO", "TRAVÃO", "EMBRAIAGEM", "CAIXA +", "ACELERADOR"};
         static constexpr Color kInks[VersusTouchLayout::COUNT] = {{110, 155, 235, 255}, {55, 205, 255, 255}, {235, 65, 65, 255}, {235, 165, 45, 255}, {95, 215, 130, 255}, {65, 235, 110, 255}};
         const DriverInput& d = in.driver[player];
@@ -437,7 +462,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
     const bool lights = phase == RacePhase::TREE_COUNTDOWN || (phase == RacePhase::RACING && view.RaceClockSec() < 1.2f);
     const float line = top + (player == 0 ? 10.0f : (lights ? 42.0f : 25.0f));   // below what is in the middle
     const bool pressing = in.driver[player].throttle > 0.1f;
-    if (race_paused_ || phase == RacePhase::FINISHED) return;
+    if (race_paused_ || foul_called_ || phase == RacePhase::FINISHED || view.Restaging()) return;
     if (kid) {
         const char* const press = seat == Seat::TOUCH ? "TOCA NO ECRÃ!" : "CARREGA NUM BOTÃO!";
         if (st.finished) DrawPill("CHEGASTE!", mid, line, 34, good, back);
@@ -516,10 +541,11 @@ void UiScreens::DrawDuelResult(const GameDatabase& db, const DragRaceSession& ra
     if (cars[0]->finished && cars[1]->finished) {
         const float apart = std::abs(cars[0]->telemetry.finish_time_sec - cars[1]->telemetry.finish_time_sec);
         const bool foul = cars[winner]->telemetry.finish_time_sec > cars[1 - winner]->telemetry.finish_time_sec;
-        DrawTextCentered(foul ? std::string("O outro chegou primeiro, mas fez falsa partida.") : std::string(TextFormat("Por %.3f segundos", apart)), mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
+        DrawTextCentered(foul ? names[1 - winner] + " chegou primeiro, mas fez falsa partida." : std::string(TextFormat("Por %.3f segundos", apart)), mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
     } else if (!nobody) {
         const VehicleSimState& lost = *cars[1 - winner];
-        DrawTextCentered(lost.engine_blown ? "O motor do outro carro partiu." : "O outro carro não chegou à meta.", mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
+        const bool out = lost.telemetry.false_start_red_light;
+        DrawTextCentered(names[1 - winner] + (out ? (race_session.OutOfRetries(1 - winner) ? " foi desqualificado, com quatro falsas partidas." : " fez falsa partida e desistiu.") : lost.engine_blown ? " partiu o motor." : " não chegou à meta."), mid, box.y + 78.0f, 20, box.width - 60.0f, kSoft);
     }
 
     for (size_t i = 0; i < 2; ++i) {

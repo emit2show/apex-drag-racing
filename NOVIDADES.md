@@ -1,3 +1,9 @@
+**Novo na V1.2.2**
+
+- Falsa partida: se arrancares antes do verde, a corrida para um segundo depois, diz quanto te adiantaste e escolhes entre Repetir e Desistir. Podes repetir 3 vezes; à quarta falsa partida és desqualificado
+- Vale nas corridas todas, nas de dois jogadores e nas online: no online a corrida para nos dois aparelhos e voltam os dois à linha. Têm os dois de ter esta versão
+- Na Pista Livre podes repetir as vezes que quiseres, ou continuar na mesma
+
 **Novo na V1.2.1**
 
 - Ecrã de entrada novo, com o logótipo do jogo e uma partida animada: carrega num botão, numa tecla ou no ecrã para começar

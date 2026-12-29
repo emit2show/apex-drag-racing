@@ -179,7 +179,7 @@ public:
     bool ShowsReplay() const { return show_replay_; }
     // Presses the button that brings the gamepad closer to a tile, and A once it is there
     void SteerTo(MenuAction action, InputState& in) const;
-    bool IsRacePaused() const { return race_paused_; }
+    bool IsRacePaused() const { return race_paused_ || foul_called_; }
     // The race uses all of a wide screen, the pages stay in the middle
     bool SideToSide() const { return title_.IsOpen() || (screen_ == AppScreen::RACE_ACTIVE && !show_hud_picker_); }
     const NetRace& Online() const { return net_; }
@@ -269,7 +269,7 @@ private:
     void DrawOnlineCode(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, int sw);
     void DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
     void DrawOnlineReveal(const GameDatabase& db, const PlayerSaveData& save, const OwnedCar& mine, CarRenderer& car_renderer, int sw, int sh);
-    void UpdateOnline(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, float dt);
+    void UpdateOnline(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, float dt);
     void StartOnlineRace(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
     void HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                           ParticleSystem& particles, const HudRenderer& hud_renderer, DragRaceSession& race_session, float dt, int sw, int sh);
@@ -317,7 +317,7 @@ private:
     void HandleVersus(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                       DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
     void StartVersus(const GameDatabase& db, const PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
-    void HandleVersusRace(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+    void HandleVersusRace(const GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                           ParticleSystem& particles, const HudRenderer& hud_renderer, DragRaceSession& race_session, float dt, int sw, int sh);
     void DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, const HudRenderer& hud_renderer, const DragRaceSession& view, size_t player) const;
     void DrawVersusMiddle(const DragRaceSession& session, int sw) const;
@@ -406,6 +406,14 @@ private:
     int BracketPrize(const PlayerSaveData& save) const;
 
     void HandleHelp(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh);
+    // A false start stops the race: back to the line, or it is lost
+    enum class FoulAnswer { NONE, AGAIN, GIVE_UP, PLAY_ON };
+    bool FoulStands(const DragRaceSession& race_session);
+    // `names`: of each lane, empty = the one who is reading. `ask`: the ones who may answer
+    FoulAnswer DrawFoul(const DragRaceSession& race_session, const InputState& in, const std::array<std::string, 2>& names, bool ask, bool practice, const char* give_up, float dt, int sw, int sh);
+    void BackToTheLine(PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
+    void DrawBackAtLine(const DragRaceSession& race_session, int sw) const;
+    const char* GiveUpLabel() const;
     void RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles);
 
     // Choices over the list of engines. Returns where the list starts
@@ -703,6 +711,8 @@ private:
     OwnedCar active_rival_car_{};
     RaceRewardSummary reward_summary_{};
     bool race_paused_ = false;
+    bool foul_called_ = false;      // the race is stopped after a false start, waiting for an answer
+    float foul_shown_ = 0.0f;
     OwnedCar race_car_{};        // the car on the strip, kept even if pink slips take it from the garage
     bool test_drive_ = false;
     struct SlotView {
