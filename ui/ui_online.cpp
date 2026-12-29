@@ -468,7 +468,7 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
     for (size_t i = 0; i < 2; ++i) {
         const float x = view.x + (i == 0 ? 0.0f : view.width * 0.5f);
         DrawRibbon(names[i], x + 14.0f, view.y + 10.0f, 32.0f, inks[i]);
-        const Rectangle tag{x + view.width * 0.5f - 158.0f, view.y + 10.0f, 144.0f, 32.0f};
+        const Rectangle tag{x + view.width * 0.5f - (i == 0 ? 264.0f : 158.0f), view.y + 10.0f, 144.0f, 32.0f};   // clear of the score in the middle
         DrawRectangleRec(tag, ready[i] ? Color{36, 150, 88, 255} : Color{44, 50, 66, 235});
         DrawTextCentered(ready[i] ? "PRONTO" : "a escolher", tag.x + tag.width * 0.5f, tag.y + 7.0f, 18, tag.width - 8.0f, RAYWHITE);
         DrawTextCentered(devices[i], tag.x - 70.0f, tag.y + 9.0f, 16, 120.0f, kSoft);
@@ -538,7 +538,8 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
         }
         if (pad_talk) {
             const char* const keys = "[L] [R] escolher   [ZR] dizer";
-            look::Text(keys, mid - look::TextWidth(keys, 14) * 0.5f, py - 20.0f, 14, Color{222, 230, 246, 255});
+            look::Box(Rectangle{mid - look::TextWidth(keys, 14) * 0.5f - 12.0f, py - 28.0f, look::TextWidth(keys, 14) + 24.0f, 25.0f}, Color{8, 11, 18, 226}, BLANK, 0.0f, 6.0f);
+            look::Text(keys, mid - look::TextWidth(keys, 14) * 0.5f, py - 22.0f, 14, Color{222, 230, 246, 255});
         }
         for (int r = 0; r < 6; ++r) {
             const Rectangle pr{start_x + static_cast<float>(r) * (pill_w + 6.0f), py, pill_w, 24.0f};
