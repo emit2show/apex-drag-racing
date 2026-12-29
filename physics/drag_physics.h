@@ -236,6 +236,10 @@ public:
     bool CoolingDown() const { return post_finish_timer_ > 0.0f && phase_ == RacePhase::RACING; }
     // Straight to the time slip. Not right away: the finger may still be on the button of the last gear
     void EndCoolDown() { if (CoolingDown() && post_finish_timer_ > 0.7f) post_finish_timer_ = 100.0f; }
+    // His race is over and only the other car is still out there. Of somebody in another device there is nothing to hurry
+    bool WaitingForRival() const;
+    // The rest of the other car's run, one step at a time, for whoever does not want to watch it. False at the end, and then comes the time slip
+    bool HurryRival(const GameDatabase& db);
     bool PlayerRedLight() const { return player_state_.telemetry.false_start_red_light; }
     bool HasOpponent() const { return has_opponent_; }
     bool PlayerWon() const { return player_won_; }

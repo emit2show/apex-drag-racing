@@ -9771,9 +9771,9 @@
       ]
     },
     {
-      "id": "nfs_rockport",
-      "name": "Rockport #1",
-      "text": "Inspirado no M3 GTR de Most Wanted: prata e azul de competição",
+      "id": "rua_prata",
+      "name": "Linha de Prata",
+      "text": "Prata com cunhas azuis de competição",
       "color": [
         204,
         212,
@@ -9786,7 +9786,7 @@
         255
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "bar",
@@ -9911,9 +9911,9 @@
       ]
     },
     {
-      "id": "nfs_bayview",
-      "name": "Bayview Verde",
-      "text": "Inspirado no 350Z de Underground 2: verde ácido e tribal dragão",
+      "id": "rua_serpente",
+      "name": "Serpente Ácida",
+      "text": "Verde ácido, tribal e uma serpente ao longo do carro",
       "color": [
         132,
         218,
@@ -9926,7 +9926,7 @@
         118
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "bar",
@@ -10021,9 +10021,9 @@
       ]
     },
     {
-      "id": "nfs_olympic",
-      "name": "Oeste de Olympic",
-      "text": "Inspirado no Skyline de Underground: laranja metalizado e chamas tribais",
+      "id": "rua_poente",
+      "name": "Fim de Tarde",
+      "text": "Laranja metalizado com chamas tribais",
       "color": [
         226,
         94,
@@ -10036,7 +10036,7 @@
         62
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "cut",
@@ -10146,9 +10146,9 @@
       ]
     },
     {
-      "id": "nfs_blacklist9",
-      "name": "Blacklist #9",
-      "text": "Inspirado no Evo VIII de Most Wanted: branco pérola, carmesim e carbono",
+      "id": "rua_nove",
+      "name": "Número Nove",
+      "text": "Branco pérola, cortes em carmesim e meio-tom",
       "color": [
         238,
         240,
@@ -10161,7 +10161,7 @@
         255
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "cut",
@@ -10271,9 +10271,9 @@
       ]
     },
     {
-      "id": "nfs_bushido",
-      "name": "Bushido Canyon",
-      "text": "Inspirado no RX-7 de Carbon: esmeralda profundo, katana e ondas douradas",
+      "id": "rua_katana",
+      "name": "Jardim da Katana",
+      "text": "Esmeralda profundo, uma katana e ondas douradas",
       "color": [
         16,
         108,
@@ -10286,7 +10286,7 @@
         150
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "bar",
@@ -10381,9 +10381,9 @@
       ]
     },
     {
-      "id": "nfs_intercetor",
-      "name": "Intercetor Rockport",
-      "text": "Inspirado no Corvette da polícia de Most Wanted: preto, branco e escudo",
+      "id": "rua_turno",
+      "name": "Turno da Noite",
+      "text": "Preto e branco, com um escudo na porta",
       "color": [
         18,
         20,
@@ -10396,7 +10396,7 @@
         70
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "square",
@@ -10506,9 +10506,9 @@
       ]
     },
     {
-      "id": "nfs_prostreet",
-      "name": "Máquina ProStreet",
-      "text": "Inspirado no RX-7/240SX de ProStreet: cinza mate, lima néon e laranja",
+      "id": "rua_boxe",
+      "name": "Boxe Sete",
+      "text": "Cinza mate, lima néon e laranja",
       "color": [
         84,
         90,
@@ -10521,7 +10521,7 @@
         98
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "bar",
@@ -10631,9 +10631,9 @@
       ]
     },
     {
-      "id": "nfs_razor",
-      "name": "Blacklist #15",
-      "text": "Inspirado no Mustang de Razor: preto obsidiana e chamas em três tons",
+      "id": "rua_brasa",
+      "name": "Carvão em Brasa",
+      "text": "Preto obsidiana com chamas em três tons",
       "color": [
         18,
         20,
@@ -10646,7 +10646,7 @@
         24
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "flames_wild",
@@ -10726,9 +10726,9 @@
       ]
     },
     {
-      "id": "nfs_palmont",
-      "name": "Canyon Palmont",
-      "text": "Inspirado no chefe final de Carbon: carmesim, carbono e lâminas douradas",
+      "id": "rua_lamina",
+      "name": "Lâmina Real",
+      "text": "Carmesim, carbono e lâminas douradas",
       "color": [
         172,
         20,
@@ -10741,7 +10741,7 @@
         70
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "cut",
@@ -10836,9 +10836,9 @@
       ]
     },
     {
-      "id": "nfs_palmcity",
-      "name": "Palm City Néon",
-      "text": "Inspirado em NFS Heat: amarelo elétrico, carbono, ciano e magenta",
+      "id": "rua_circuito",
+      "name": "Curto-Circuito",
+      "text": "Amarelo elétrico, carbono, ciano e magenta",
       "color": [
         248,
         202,
@@ -10851,7 +10851,7 @@
         130
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "bar",
@@ -10961,9 +10961,9 @@
       ]
     },
     {
-      "id": "nfs_blacklist6",
-      "name": "Blacklist #6",
-      "text": "Inspirado no supercarro de Ming: branco pérola, garras e escorpião",
+      "id": "rua_ferrao",
+      "name": "Ferrão",
+      "text": "Branco pérola, garras e um escorpião",
       "color": [
         242,
         244,
@@ -10976,7 +10976,7 @@
         250
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "bar",
@@ -11056,9 +11056,9 @@
       ]
     },
     {
-      "id": "nfs_underground",
-      "name": "Noite Underground",
-      "text": "Inspirado no tuning clássico de Underground: roxo pérola e vórtice néon",
+      "id": "rua_remoinho",
+      "name": "Remoinho Violeta",
+      "text": "Roxo pérola com um remoinho de néon",
       "color": [
         74,
         26,
@@ -11071,7 +11071,7 @@
         255
       ],
       "free": true,
-      "pack": "nfs",
+      "pack": "rua",
       "layers": [
         [
           "bar",
@@ -11151,9 +11151,9 @@
       ]
     },
     {
-      "id": "ff_2fast_prata",
-      "name": "2 Fast Prata",
-      "text": "Inspirado no Skyline R34 de 2 Fast 2 Furious: prata e riscas azuis",
+      "id": "neon_fria",
+      "name": "Prata Fria",
+      "text": "Prata com riscas azuis",
       "color": [
         208,
         214,
@@ -11166,7 +11166,7 @@
         255
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "bar",
@@ -11276,9 +11276,9 @@
       ]
     },
     {
-      "id": "ff_supra_10s",
-      "name": "Laranja 10 Segundos",
-      "text": "Inspirado no Supra de Velocidade Furiosa: laranja pérola e tribal metálico",
+      "id": "neon_casca",
+      "name": "Casca de Laranja",
+      "text": "Laranja pérola e tribal metálico",
       "color": [
         246,
         108,
@@ -11291,7 +11291,7 @@
         74
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "tribal_h",
@@ -11386,9 +11386,9 @@
       ]
     },
     {
-      "id": "ff_eclipse_nitro",
-      "name": "Verde Nitro",
-      "text": "Inspirado no Eclipse do primeiro filme: verde néon e raio azul elétrico",
+      "id": "neon_limao",
+      "name": "Limão Elétrico",
+      "text": "Verde néon e um raio azul",
       "color": [
         84,
         218,
@@ -11401,7 +11401,7 @@
         96
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "bar",
@@ -11496,9 +11496,9 @@
       ]
     },
     {
-      "id": "ff_toquio_han",
-      "name": "Tóquio Laranja",
-      "text": "Inspirado no RX-7 de Han em Tokyo Drift: laranja queimado e preto brilhante",
+      "id": "neon_ferrugem",
+      "name": "Ferrugem Fina",
+      "text": "Laranja queimado e preto brilhante",
       "color": [
         234,
         92,
@@ -11511,7 +11511,7 @@
         62
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "bar",
@@ -11591,9 +11591,9 @@
       ]
     },
     {
-      "id": "ff_miami_rosa",
-      "name": "Rosa de Miami",
-      "text": "Inspirado no S2000 de Suki: rosa pérola, ondas néon e flores de cerejeira",
+      "id": "neon_cerejeira",
+      "name": "Flor de Cerejeira",
+      "text": "Rosa pérola, ondas néon e flores",
       "color": [
         242,
         74,
@@ -11606,7 +11606,7 @@
         234
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "seawaves",
@@ -11701,9 +11701,9 @@
       ]
     },
     {
-      "id": "ff_evo_amarelo",
-      "name": "Evo Amarelo",
-      "text": "Inspirado no Lancer Evo VII de Miami: amarelo-lima e faixas azuis",
+      "id": "neon_girassol",
+      "name": "Girassol",
+      "text": "Amarelo-lima e faixas azuis",
       "color": [
         224,
         226,
@@ -11716,7 +11716,7 @@
         150
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "bar",
@@ -11811,9 +11811,9 @@
       ]
     },
     {
-      "id": "ff_dom_vermelho",
-      "name": "Vermelho de Dom",
-      "text": "Inspirado no RX-7 vermelho do primeiro filme: carmesim e grafismo prata",
+      "id": "neon_orbita",
+      "name": "Órbita Vermelha",
+      "text": "Carmesim com arcos em prata",
       "color": [
         194,
         18,
@@ -11826,7 +11826,7 @@
         74
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "bar",
@@ -11906,9 +11906,9 @@
       ]
     },
     {
-      "id": "ff_mona_lisa",
-      "name": "Mona Lisa Drift",
-      "text": "Inspirado no Silvia S15 de Tokyo Drift: azul profundo e laranja de drift",
+      "id": "neon_maralto",
+      "name": "Mar Alto",
+      "text": "Azul profundo com faixas laranja",
       "color": [
         22,
         68,
@@ -11921,7 +11921,7 @@
         255
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "bar",
@@ -12016,9 +12016,9 @@
       ]
     },
     {
-      "id": "ff_dk_drift",
-      "name": "Rei do Drift DK",
-      "text": "Inspirado no 350Z de Takashi em Tokyo Drift: cinza titânio e tribal preto",
+      "id": "neon_bafo",
+      "name": "Bafo de Dragão",
+      "text": "Cinza titânio e tribal preto",
       "color": [
         114,
         120,
@@ -12031,7 +12031,7 @@
         196
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "bar",
@@ -12126,9 +12126,9 @@
       ]
     },
     {
-      "id": "ff_guerra_deserto",
-      "name": "Guerra do Deserto",
-      "text": "Inspirado no Jetta branco do primeiro filme: branco puro e asas azuis",
+      "id": "neon_asa",
+      "name": "Asa Branca",
+      "text": "Branco puro e asas azuis",
       "color": [
         242,
         244,
@@ -12141,7 +12141,7 @@
         248
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "asagrande",
@@ -12221,9 +12221,9 @@
       ]
     },
     {
-      "id": "ff_charger_70",
-      "name": "1/4 de Milha Preto",
-      "text": "Inspirado no Charger de Dom: preto profundo, faixa traseira R/T e cromado",
+      "id": "neon_setenta",
+      "name": "Setenta",
+      "text": "Preto profundo e uma faixa cromada atrás",
       "color": [
         14,
         15,
@@ -12236,7 +12236,7 @@
         58
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "slant",
@@ -12331,9 +12331,9 @@
       ]
     },
     {
-      "id": "ff_assalto_noturno",
-      "name": "Assalto Noturno",
-      "text": "Inspirado nos Civics pretos do assalto: preto furtivo e néon verde esmeralda",
+      "id": "neon_musgo",
+      "name": "Musgo Aceso",
+      "text": "Preto furtivo e néon verde esmeralda",
       "color": [
         15,
         17,
@@ -12346,7 +12346,7 @@
         54
       ],
       "free": true,
-      "pack": "ff",
+      "pack": "neon",
       "layers": [
         [
           "carbon",

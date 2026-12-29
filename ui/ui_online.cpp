@@ -732,7 +732,11 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
             if (online_series_[0] >= 2 || online_series_[1] >= 2) online_series_ = {};
             ++online_series_[winner];
         }
-        if (winner == 0 && !nobody) audio.TriggerCheer(1.0f);
+        if (winner == 0 && !nobody) {
+            audio.TriggerCheer(1.0f);
+            ++save.counters["online_wins"];
+            save_mgr.Save(save);
+        }
     }
     online_shown_ += dt;
     const bool awake = online_shown_ > 1.4f;    // whoever was still on the throttle does not close it without seeing it

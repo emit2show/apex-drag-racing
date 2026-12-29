@@ -705,6 +705,8 @@ private:
 
     // V1.0 features: Inspect mode, X-Ray cutaway, Face-Off, Rei da Noite, Nemesis & Online 2.0
     bool inspect_mode_ = false;
+    float waited_sec_ = 0.0f;       // since only the other car is still racing
+    bool skip_tapped_ = false;      // the button that goes straight to the time slip
     bool show_xray_ = false;
     float faceoff_sec_ = 0.0f;
     std::string faceoff_quote_;

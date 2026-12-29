@@ -800,7 +800,11 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         }
         if (st.chute > 0.01f && a.body_size.x > 0.0f) DrawChute(Vector2{a.body_origin.x, a.body_origin.y - a.body_size.y * 0.45f}, v.ppm * (is_player ? 1.0f : opp_scale), st.chute, st.speed_mps, now);
         if (st.nitro_firing) DrawNitroJet(a.exhaust_screen_pos, a.exhaust_dir, (is_player ? 0.95f : 0.75f) * v.ppm, now);
-        if (st.wheel_slip_ratio > 0.12f) particles.EmitTireSmoke(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.wheel_slip_ratio, st.speed_mps);
+        if (st.wheel_slip_ratio > 0.12f) {
+            const float contact = to_world(a.driven_tire_contact.x);
+            if (dry) particles.EmitTireSmoke(contact, a.driven_tire_contact.y, st.wheel_slip_ratio, st.speed_mps);
+            else if (dt > 0.0f) particles.EmitWheelWater(contact, a.driven_tire_contact.y, st.wheel_slip_ratio, st.speed_mps);
+        }
         if (day.weather == Weather::RAIN && st.speed_mps > 9.0f) particles.EmitSpray(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.speed_mps);
         if (day.weather == Weather::SAND && st.speed_mps > 9.0f) particles.EmitDust(to_world(a.driven_tire_contact.x), a.driven_tire_contact.y, st.speed_mps);
         if (st.soot > 0.035f && dt > 0.0f) particles.EmitSoot(to_world(a.exhaust_screen_pos.x), a.exhaust_screen_pos.y, a.exhaust_dir, st.soot, st.speed_mps);
@@ -812,7 +816,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     if (opp_visible) {
         CarRenderAnchors a = car_renderer.DrawCar(db, *opponent_car, opp_pose);
         emit(session.Opponent(), a, false);
-        particles.Draw(v.cam_m, v.ppm, v.anchor_x, -1.0e6f, kOppGround + 40.0f);
+        particles.Draw(v.cam_m, v.ppm, v.anchor_x, p_st.speed_mps, -1.0e6f, kOppGround + 40.0f);
     }
 
     if (ghost_visible) {
@@ -824,7 +828,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     CarRenderAnchors pa = car_renderer.DrawCar(db, player_car, player_pose);
     emit(p_st, pa, true);
     rear_wheel_ = pa.rear_wheel;
-    particles.Draw(v.cam_m, v.ppm, v.anchor_x, kOppGround + 40.0f, 1.0e6f);
+    particles.Draw(v.cam_m, v.ppm, v.anchor_x, p_st.speed_mps, kOppGround + 40.0f, 1.0e6f);
 
     DrawForeground(v);
     DrawWeather(v, day.weather, true);
