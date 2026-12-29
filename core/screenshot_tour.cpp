@@ -113,7 +113,7 @@ constexpr const char* kScript[] = {
     "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
     "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
-    "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "l", ".", "04p3_pack_ff.png", "l", ".", "04p2_pack_nfs.png", "r", "r", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
+    "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "l", ".", "04p3_pack_neon.png", "l", ".", "04p2_pack_rua.png", "r", "r", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png",
     "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "-", "X", "X", "X", ".", "A", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "B", ".",
     // Keep the setup of this car and look at its price again
@@ -355,6 +355,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
     bool quit_requested = false;
     bool launch_shot = false;
     bool line_shot = false;
+    bool skipped = false;
     bool tree_shot = false;
     bool burnout_shot = false;
 
@@ -522,9 +523,12 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
                         } else if (hud_shots > 0 && hud_shots < 4 && t > 1.2f + hud_shots * 1.6f &&
                                    t < 1.2f + hud_shots * 1.6f + frame_dt * 1.05f) {
                             in.hud_cycle_pressed = true;
-                        } else if (!line_shot && p.finished && t > p.telemetry.finish_time_sec + 0.4f) {
+                        } else if (!line_shot && p.finished && t > p.telemetry.finish_time_sec + 0.85f) {
                             shot_name = "15b_meta.png";
                             line_shot = true;
+                        } else if (line_shot && p.finished && t > p.telemetry.finish_time_sec + 1.0f && !skipped) {
+                            // The time slip comes at once, without waiting for the other car
+                            in.confirm = skipped = true;
                         }
                         break;
                     }

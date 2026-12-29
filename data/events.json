@@ -247,6 +247,406 @@
    "counter": "garage_cars",
    "at_least": 10,
    "prize": 3000
+  },
+  {
+    "id": "h18",
+    "name": "Meia milha a fundo",
+    "text": "Faz 1/2 milha em menos de 18 s",
+    "counter": "best_half_ms",
+    "at_most": 18000,
+    "prize": 1500
+  },
+  {
+    "id": "h13",
+    "name": "Sem respirar",
+    "text": "Faz 1/2 milha em menos de 13 s",
+    "counter": "best_half_ms",
+    "at_most": 13000,
+    "prize": 8000
+  },
+  {
+    "id": "m30",
+    "name": "A reta não acaba",
+    "text": "Faz 1 milha em menos de 30 s",
+    "counter": "best_mile_ms",
+    "at_most": 30000,
+    "prize": 2000
+  },
+  {
+    "id": "m20",
+    "name": "Já se vê o mar",
+    "text": "Faz 1 milha em menos de 20 s",
+    "counter": "best_mile_ms",
+    "at_most": 20000,
+    "prize": 12000
+  },
+  {
+    "id": "ft20",
+    "name": "Colado ao chão",
+    "text": "Faz os 60 pés em menos de 2.000 s",
+    "counter": "best_60ft_ms",
+    "at_most": 2000,
+    "prize": 1000
+  },
+  {
+    "id": "ft16",
+    "name": "Fisga",
+    "text": "Faz os 60 pés em menos de 1.600 s",
+    "counter": "best_60ft_ms",
+    "at_most": 1600,
+    "prize": 6000
+  },
+  {
+    "id": "g15",
+    "name": "Puxão no pescoço",
+    "text": "Chega a 1.50 G numa corrida",
+    "counter": "peak_g",
+    "at_least": 150,
+    "prize": 4000
+  },
+  {
+    "id": "hp1000",
+    "name": "Quatro dígitos",
+    "text": "Corre com um carro de 1000 CV",
+    "counter": "top_hp",
+    "at_least": 1000,
+    "prize": 5000
+  },
+  {
+    "id": "hp2000",
+    "name": "Isto é legal?",
+    "text": "Corre com um carro de 2000 CV",
+    "counter": "top_hp",
+    "at_least": 2000,
+    "prize": 15000
+  },
+  {
+    "id": "x999",
+    "name": "Não há mais acima",
+    "text": "Corre com um carro da classe X",
+    "counter": "top_index",
+    "at_least": 999,
+    "prize": 12000
+  },
+  {
+    "id": "win50",
+    "name": "Meia centena",
+    "text": "Ganha 50 corridas",
+    "counter": "wins",
+    "at_least": 50,
+    "prize": 4000
+  },
+  {
+    "id": "win250",
+    "name": "Já perdi a conta",
+    "text": "Ganha 250 corridas",
+    "counter": "wins",
+    "at_least": 250,
+    "prize": 25000
+  },
+  {
+    "id": "win500",
+    "name": "Dono da pista",
+    "text": "Ganha 500 corridas",
+    "counter": "wins",
+    "at_least": 500,
+    "prize": 60000
+  },
+  {
+    "id": "loss10",
+    "name": "Quem perde aprende",
+    "text": "Perde 10 corridas",
+    "counter": "losses",
+    "at_least": 10,
+    "prize": 500
+  },
+  {
+    "id": "giant1",
+    "name": "David e Golias",
+    "text": "Vence um carro com mais 40 pontos de índice do que o teu",
+    "counter": "giant_wins",
+    "at_least": 1,
+    "prize": 1500
+  },
+  {
+    "id": "giant10",
+    "name": "Caça-gigantes",
+    "text": "Vence 10 carros com mais 40 pontos de índice",
+    "counter": "giant_wins",
+    "at_least": 10,
+    "prize": 9000
+  },
+  {
+    "id": "rain5",
+    "name": "Galochas calçadas",
+    "text": "Ganha 5 corridas à chuva",
+    "counter": "rain_wins",
+    "at_least": 5,
+    "prize": 1200
+  },
+  {
+    "id": "rain25",
+    "name": "Capitão dos charcos",
+    "text": "Ganha 25 corridas à chuva",
+    "counter": "rain_wins",
+    "at_least": 25,
+    "prize": 6000
+  },
+  {
+    "id": "fog3",
+    "name": "Às cegas",
+    "text": "Ganha 3 corridas com nevoeiro",
+    "counter": "fog_wins",
+    "at_least": 3,
+    "prize": 1200
+  },
+  {
+    "id": "sand3",
+    "name": "Areia nos dentes",
+    "text": "Ganha 3 corridas com areia no ar",
+    "counter": "sand_wins",
+    "at_least": 3,
+    "prize": 1500
+  },
+  {
+    "id": "night25",
+    "name": "Coruja",
+    "text": "Ganha 25 corridas de noite",
+    "counter": "night_wins",
+    "at_least": 25,
+    "prize": 4000
+  },
+  {
+    "id": "high3",
+    "name": "Ar rarefeito",
+    "text": "Ganha 3 corridas acima dos 1000 m de altitude",
+    "counter": "high_wins",
+    "at_least": 3,
+    "prize": 1500
+  },
+  {
+    "id": "tracks6",
+    "name": "Passaporte carimbado",
+    "text": "Ganha em 6 pistas diferentes",
+    "counter": "tracks_won",
+    "at_least": 6,
+    "prize": 2000
+  },
+  {
+    "id": "tracks12",
+    "name": "Volta ao mundo",
+    "text": "Ganha nas 12 pistas",
+    "counter": "tracks_won",
+    "at_least": 12,
+    "prize": 10000
+  },
+  {
+    "id": "fwd20",
+    "name": "Tudo à frente",
+    "text": "Ganha 20 corridas com tração à frente",
+    "counter": "fwd_wins",
+    "at_least": 20,
+    "prize": 3000
+  },
+  {
+    "id": "rwd20",
+    "name": "Cauda solta",
+    "text": "Ganha 20 corridas com tração atrás",
+    "counter": "rwd_wins",
+    "at_least": 20,
+    "prize": 3000
+  },
+  {
+    "id": "awd20",
+    "name": "Às quatro",
+    "text": "Ganha 20 corridas com tração total",
+    "counter": "awd_wins",
+    "at_least": 20,
+    "prize": 3000
+  },
+  {
+    "id": "diesel1",
+    "name": "Cheiro a gasóleo",
+    "text": "Ganha uma corrida com um Diesel",
+    "counter": "diesel_wins",
+    "at_least": 1,
+    "prize": 600
+  },
+  {
+    "id": "diesel25",
+    "name": "Fumo preto",
+    "text": "Ganha 25 corridas com um Diesel",
+    "counter": "diesel_wins",
+    "at_least": 25,
+    "prize": 6000
+  },
+  {
+    "id": "classic10",
+    "name": "A idade é um posto",
+    "text": "Ganha 10 corridas com carros de antes de 1980",
+    "counter": "classic_wins",
+    "at_least": 10,
+    "prize": 3000
+  },
+  {
+    "id": "tiny5",
+    "name": "Pequeno mas mau",
+    "text": "Ganha 5 corridas com menos de 120 CV",
+    "counter": "tiny_wins",
+    "at_least": 5,
+    "prize": 1500
+  },
+  {
+    "id": "cars25",
+    "name": "Parque de estacionamento",
+    "text": "Tem 25 carros na garagem",
+    "counter": "garage_cars",
+    "at_least": 25,
+    "prize": 15000
+  },
+  {
+    "id": "winners10",
+    "name": "Todos têm a sua vez",
+    "text": "Tem 10 carros que já ganharam corridas",
+    "counter": "winning_cars",
+    "at_least": 10,
+    "prize": 6000
+  },
+  {
+    "id": "swap1",
+    "name": "Transplante",
+    "text": "Ganha com um motor que não é o de origem",
+    "counter": "swap_wins",
+    "at_least": 1,
+    "prize": 1200
+  },
+  {
+    "id": "drive1",
+    "name": "Mudança de ideias",
+    "text": "Ganha com um carro convertido para outra tração",
+    "counter": "converted_wins",
+    "at_least": 1,
+    "prize": 2000
+  },
+  {
+    "id": "setup3",
+    "name": "Receitas da avó",
+    "text": "Guarda 3 setups",
+    "counter": "setups",
+    "at_least": 3,
+    "prize": 600
+  },
+  {
+    "id": "vinyl50",
+    "name": "Sem espaço em branco",
+    "text": "Põe 50 vinis num só carro",
+    "counter": "max_vinyls",
+    "at_least": 50,
+    "prize": 2000
+  },
+  {
+    "id": "own5",
+    "name": "Estilista",
+    "text": "Guarda 5 pinturas feitas por ti",
+    "counter": "own_liveries",
+    "at_least": 5,
+    "prize": 2000
+  },
+  {
+    "id": "shifts10",
+    "name": "Relojoeiro",
+    "text": "Faz 10 corridas com todas as mudanças no ponto certo",
+    "counter": "perfect_runs",
+    "at_least": 10,
+    "prize": 5000
+  },
+  {
+    "id": "red1",
+    "name": "Com pressa",
+    "text": "Faz uma falsa partida",
+    "counter": "red_lights",
+    "at_least": 1,
+    "prize": 100
+  },
+  {
+    "id": "boom1",
+    "name": "Biela pela janela",
+    "text": "Rebenta um motor",
+    "counter": "blown_engines",
+    "at_least": 1,
+    "prize": 300
+  },
+  {
+    "id": "late1",
+    "name": "Dormir na forma",
+    "text": "Ganha depois de reagires em mais de 0.500 s",
+    "counter": "late_wins",
+    "at_least": 1,
+    "prize": 1000
+  },
+  {
+    "id": "koth3",
+    "name": "Noite longa",
+    "text": "Ganha 3 rondas seguidas no Rei da Noite",
+    "counter": "koth_best",
+    "at_least": 3,
+    "prize": 2000
+  },
+  {
+    "id": "koth10",
+    "name": "Até de madrugada",
+    "text": "Ganha 10 rondas seguidas no Rei da Noite",
+    "counter": "koth_best",
+    "at_least": 10,
+    "prize": 20000
+  },
+  {
+    "id": "nemesis1",
+    "name": "Contas acertadas",
+    "text": "Vence o teu Nemesis",
+    "counter": "nemesis_wins",
+    "at_least": 1,
+    "prize": 1500
+  },
+  {
+    "id": "rivals50",
+    "name": "Lista riscada",
+    "text": "Vence 50 rivais diferentes nas carreiras",
+    "counter": "rivals",
+    "at_least": 50,
+    "prize": 6000
+  },
+  {
+    "id": "rivals300",
+    "name": "Ninguém se esquece de ti",
+    "text": "Vence 300 rivais diferentes nas carreiras",
+    "counter": "rivals",
+    "at_least": 300,
+    "prize": 40000
+  },
+  {
+    "id": "legend1",
+    "name": "Lenda viva",
+    "text": "Leva um carro à Maestria Lenda",
+    "counter": "legends",
+    "at_least": 1,
+    "prize": 5000
+  },
+  {
+    "id": "online1",
+    "name": "Aperto de mão",
+    "text": "Ganha uma corrida online",
+    "counter": "online_wins",
+    "at_least": 1,
+    "prize": 1000
+  },
+  {
+    "id": "respect5",
+    "name": "Boa build!",
+    "text": "Recebe 5 Respeitos no online",
+    "counter": "respect",
+    "at_least": 5,
+    "prize": 2000
   }
  ],
  "street": [

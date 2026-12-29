@@ -42,6 +42,43 @@ void ParticleSystem::EmitMist(float world_x_m, float screen_y_px, float car_spee
 void ParticleSystem::EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps) { EmitMist(world_x_m, screen_y_px, car_speed_mps, Color{206, 218, 236, 205}); }
 void ParticleSystem::EmitDust(float world_x_m, float screen_y_px, float car_speed_mps) { EmitMist(world_x_m, screen_y_px, car_speed_mps, Color{214, 178, 128, 190}); }
 
+// A wheel that spins on a wet strip does not burn rubber: it throws a fan of drops behind it, with a low mist around them
+void ParticleSystem::EmitWheelWater(float world_x_m, float screen_y_px, float intensity, float car_speed_mps) {
+    const float k = std::clamp(0.35f + intensity * 0.55f, 0.35f, 1.0f);
+    const int drops = 3 + static_cast<int>(k * 6.0f);
+    for (int i = 0; i < drops; ++i) {
+        if (particles_.size() > 850) break;
+        Particle p;
+        p.kind = ParticleKind::WATER;
+        p.pos = Vector2{world_x_m + RandRange(-0.18f, 0.02f), screen_y_px + RandRange(-4.0f, 2.0f)};
+        const float out = RandRange(0.25f, 1.0f);   // the ones that go further back leave lower
+        p.vel = Vector2{car_speed_mps * 0.55f - (0.6f + 4.6f * out) * k, -(70.0f + 330.0f * RandRange(0.15f, 1.0f) * (1.2f - 0.6f * out)) * k};
+        p.radius = RandRange(1.2f, 2.6f);
+        p.growth = 0.0f;
+        p.max_life = RandRange(0.40f, 0.85f);
+        p.life = p.max_life;
+        p.color = i % 3 == 0 ? Color{240, 247, 255, 210} : Color{178, 200, 228, 150};
+        p.origin_y = screen_y_px;
+        particles_.push_back(p);
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (particles_.size() > 700) break;
+        Particle p;
+        p.kind = ParticleKind::TIRE_SMOKE;
+        p.pos = Vector2{world_x_m + RandRange(-0.45f, 0.0f), screen_y_px + RandRange(-6.0f, 3.0f)};
+        p.vel = Vector2{car_speed_mps * 0.45f - RandRange(2.0f, 7.0f) * k, RandRange(-64.0f, -18.0f) * k};
+        p.radius = RandRange(7.0f, 13.0f);
+        p.growth = RandRange(56.0f, 100.0f) * k;
+        p.max_life = RandRange(0.35f, 0.70f);
+        p.life = p.max_life;
+        p.color = Color{188, 204, 226, static_cast<unsigned char>(110.0f + 90.0f * k)};
+        p.origin_y = screen_y_px;
+        p.angle = RandRange(0.0f, 360.0f);
+        p.spin = RandRange(-60.0f, 60.0f);
+        particles_.push_back(p);
+    }
+}
+
 // Black smoke of a Diesel: it rolls along in the wake of the car for a moment, opens up, rises and stays behind
 void ParticleSystem::EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, float amount, float car_speed_mps) {
     const int count = amount > 0.55f ? 3 : (amount > 0.20f ? 2 : 1);
@@ -177,7 +214,7 @@ void ParticleSystem::Update(float dt) {
         p.pos.x += p.vel.x * dt;
         p.pos.y += p.vel.y * dt;
         p.angle += p.spin * dt;
-        p.radius = std::max(1.5f, p.radius + p.growth * dt);
+        p.radius = std::max(1.2f, p.radius + p.growth * dt);
 
         if (p.kind == ParticleKind::TIRE_SMOKE || p.kind == ParticleKind::ENGINE_BLOW_SMOKE) {
             p.vel.x *= (1.0f - std::min(0.9f, dt * 1.6f));
@@ -188,6 +225,9 @@ void ParticleSystem::Update(float dt) {
             p.vel.y *= 1.0f - std::min(0.9f, dt * 0.8f);
         } else if (p.kind == ParticleKind::SPARK) {
             p.vel.y += 280.0f * dt; // Gravity on sparks
+        } else if (p.kind == ParticleKind::WATER) {
+            p.vel.y += 640.0f * dt;
+            if (p.vel.y > 0.0f && p.pos.y > p.origin_y + 3.0f) p.life = 0.0f;   // back on the asphalt
         }
     }
 
@@ -196,7 +236,7 @@ void ParticleSystem::Update(float dt) {
         particles_.end());
 }
 
-void ParticleSystem::Draw(float camera_world_x, float px_per_meter, float screen_origin_x, float min_y, float max_y) const {
+void ParticleSystem::Draw(float camera_world_x, float px_per_meter, float screen_origin_x, float camera_mps, float min_y, float max_y) const {
     const Texture2D& smoke = SmokeTexture();
     const Rectangle src{0.0f, 0.0f, static_cast<float>(smoke.width), static_cast<float>(smoke.height)};
     const auto is_smoke = [](const Particle& p) { return p.kind == ParticleKind::TIRE_SMOKE || p.kind == ParticleKind::ENGINE_BLOW_SMOKE || p.kind == ParticleKind::SOOT; };
@@ -217,9 +257,19 @@ void ParticleSystem::Draw(float camera_world_x, float px_per_meter, float screen
         DrawTexturePro(smoke, src, Rectangle{sx, p.pos.y - p.radius * 0.5f, d, d * 0.86f}, Vector2{d * 0.5f, d * 0.43f}, p.angle, c);
     }
 
+    for (const auto& p : particles_) {
+        float sx = 0.0f;
+        if (p.kind != ParticleKind::WATER || !visible(p, sx)) continue;
+        const float t = std::clamp(p.life / std::max(0.01f, p.max_life) * 2.5f, 0.0f, 1.0f);
+        const Color c{p.color.r, p.color.g, p.color.b, static_cast<unsigned char>(static_cast<float>(p.color.a) * t)};
+        // Stretched along the way it flies, as seen from the car
+        constexpr float kStreakSec = 0.011f;
+        DrawLineEx(Vector2{sx, p.pos.y}, Vector2{sx - (p.vel.x - camera_mps) * px_per_meter * kStreakSec, p.pos.y - p.vel.y * kStreakSec}, p.radius, c);
+    }
+
     BeginBlendMode(BLEND_ADDITIVE);
     for (const auto& p : particles_) {
-        if (is_smoke(p)) continue;
+        if (is_smoke(p) || p.kind == ParticleKind::WATER) continue;
         float sx = 0.0f;
         if (!visible(p, sx)) continue;
         const float t = std::clamp(p.life / std::max(0.01f, p.max_life), 0.0f, 1.0f);

@@ -187,12 +187,14 @@ def main():
     known = {s["id"] for s in json.load(open(os.path.join(ROOT, "data/vinyls.json"), encoding="utf-8"))["shapes"]}
     for d in OUT:
         assert len(d["layers"]) <= 40 and all(x[0] in known for x in d["layers"]), d["id"]
+    # As dos separadores Rua e Neon foram desenhadas no editor: ficam como estao
+    packs = [d for d in json.load(open(path, encoding="utf-8"))["liveries"] if d.get("pack")]
     rows = []
-    for d in OUT:
+    for d in OUT + packs:
         head = json.dumps({k: v for k, v in d.items() if k != "layers"}, ensure_ascii=False)[:-1]
         rows.append("  " + head + ', "layers": [\n    ' + ",\n    ".join(json.dumps(x, ensure_ascii=False) for x in d["layers"]) + "]}")
     open(path, "w", encoding="utf-8").write('{"liveries": [\n' + ",\n".join(rows) + "\n]}\n")
-    print(len(OUT), "pinturas,", os.path.getsize(path) // 1024, "KB")
+    print(len(OUT) + len(packs), "pinturas,", os.path.getsize(path) // 1024, "KB")
 
 
 if __name__ == "__main__":

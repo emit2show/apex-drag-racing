@@ -16,6 +16,10 @@
 
 namespace drag {
 
+namespace {
+constexpr float kSkipAfterSec = 0.7f;   // from the finish line until the rest of the other car's run can be skipped
+}  // namespace
+
 void UiScreens::Initialize(const GameDatabase& /*db*/, PlayerSaveData& save) {
     if (save.choosing_starter) {
         screen_ = AppScreen::STARTER_SELECT;
@@ -1204,6 +1208,7 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
         if (nemesis_active_) {
             prize_money *= 2;
             save.nemesis_rival_id.clear();
+            ++save.counters["nemesis_wins"];
         }
 
         int opened_tier = 0;
@@ -1479,6 +1484,20 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         new_run_ = false;
     }
     if (race_session.CoolingDown() && (in.confirm || in.cancel)) race_session.EndCoolDown();
+    // Nobody has to watch the other car arrive. Not right away: the finger may still be on the button of the last gear
+    const bool can_skip = !race_paused_ && race_session.WaitingForRival();
+    waited_sec_ = can_skip ? waited_sec_ + dt : 0.0f;
+    if (waited_sec_ > kSkipAfterSec && (in.confirm || in.cancel || skip_tapped_)) {
+        constexpr int kStepsPerPicture = 4;
+        bool more = true;
+        while (more) {
+            for (int i = 0; i < kStepsPerPicture && more; ++i) more = race_session.HurryRival(db);
+            recorder_.Add(race_session, DragRaceSession::kFixedDt * static_cast<float>(kStepsPerPicture));   // the replay shows it whole
+        }
+        race_session.ClearEvents();
+        waited_sec_ = 0.0f;
+    }
+    skip_tapped_ = false;
     if (race_session.Phase() == RacePhase::RACING && race_session.Player().gear > heard_gear_ && race_session.Player().shift_grade != 0) {
         ++run_changes_;
         if (race_session.Player().shift_grade >= 2) ++run_good_changes_;
@@ -1515,6 +1534,10 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     if (in.using_touch && !race_paused_ && race_session.Phase() != RacePhase::FINISHED) DrawRacePads(save, in, race_session.Phase() == RacePhase::BURNOUT);
+    if (waited_sec_ > kSkipAfterSec) {
+        const char* const label = in.using_gamepad ? "[A] Ver a folha de tempos" : in.using_touch ? "Ver a folha de tempos" : "Ver a folha de tempos (Enter)";
+        skip_tapped_ = DrawInteractiveButton(Rectangle{static_cast<float>(sw) * 0.5f - 160.0f, 76.0f, 320.0f, 44.0f}, label, true, Color{38, 155, 85, 255});
+    }
 
     // Pause Modal
     if (race_paused_ && race_session.Phase() != RacePhase::FINISHED) {

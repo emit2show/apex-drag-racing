@@ -11,7 +11,8 @@ enum class ParticleKind : int {
     NITRO_FLAME = 2,
     ENGINE_BLOW_SMOKE = 3,
     SPARK = 4,
-    SOOT = 5
+    SOOT = 5,
+    WATER = 6
 };
 
 struct Particle {
@@ -32,11 +33,12 @@ class ParticleSystem {
 public:
     void Clear();
     void Update(float dt);
-    void Draw(float camera_world_x, float px_per_meter, float screen_origin_x, float min_y = -1.0e6f, float max_y = 1.0e6f) const;
+    void Draw(float camera_world_x, float px_per_meter, float screen_origin_x, float camera_mps, float min_y = -1.0e6f, float max_y = 1.0e6f) const;
 
     // Coordinates in world meters (X along track, Y in screen pixels)
     void EmitTireSmoke(float world_x_m, float screen_y_px, float intensity, float car_speed_mps);
     void EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps);  // water thrown up by the tyres
+    void EmitWheelWater(float world_x_m, float screen_y_px, float intensity, float car_speed_mps);  // thrown back by a wheel that spins in the rain
     void EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, float amount, float car_speed_mps);
     void EmitDust(float world_x_m, float screen_y_px, float car_speed_mps);
     void EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps);

@@ -1241,6 +1241,18 @@ void DragRaceSession::StepVersus(const GameDatabase& db, const VehicleControlInp
     player_won_ = mine != theirs ? mine > theirs : player_state_.telemetry.finish_time_sec <= opponent_state_.telemetry.finish_time_sec;
 }
 
+bool DragRaceSession::WaitingForRival() const {
+    if (phase_ != RacePhase::RACING || rules_.versus || !has_opponent_ || CoolingDown()) return false;
+    return player_state_.finished || (player_state_.engine_blown && player_state_.speed_mps < 0.8f);
+}
+
+bool DragRaceSession::HurryRival(const GameDatabase& db) {
+    if (WaitingForRival()) StepFixed(db, VehicleControlInput{});
+    if (WaitingForRival()) return true;
+    if (CoolingDown()) post_finish_timer_ = 100.0f;
+    return false;
+}
+
 bool DragRaceSession::DecideWinner() const {
     const TelemetryData& me = player_state_.telemetry;
     if (!player_state_.finished || me.false_start_red_light) return false;

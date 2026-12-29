@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace drag {
 
@@ -42,7 +43,11 @@ std::string Progress(const TrophyDef& t, const std::map<std::string, int>& count
         return TextFormat("Melhor: %.3f s", static_cast<double>(it->second) / 1000.0);
     }
     const int now = it == counters.end() ? 0 : it->second;
-    return t.counter == "top_kmh" ? TextFormat("Melhor: %d km/h", now) : TextFormat("%d de %d", std::min(now, t.value), t.value);
+    if (t.counter == "top_kmh") return TextFormat("Melhor: %d km/h", now);
+    if (t.counter == "top_hp") return TextFormat("Melhor: %d CV", now);
+    if (t.counter == "top_index") return TextFormat("Melhor: índice %d", now);
+    if (t.counter == "peak_g") return TextFormat("Melhor: %.2f G", static_cast<double>(now) / 100.0);
+    return TextFormat("%d de %d", std::min(now, t.value), t.value);
 }
 
 }  // namespace
@@ -59,13 +64,24 @@ void UiScreens::CountRun(const GameDatabase& db, PlayerSaveData& save, const Dra
     const bool clean = p.finished && !t.false_start_red_light;
     const bool borrowed = active_race_is_challenge_;
     const bool roll = race_event_ == RaceEvent::ROLL;
+    const CarDef* const mine = db.FindCar(race_car_.car_id);
+    if (t.false_start_red_light) ++c["red_lights"];
+    if (p.engine_blown) ++c["blown_engines"];
+    if (!borrowed) {
+        Most(c, "top_hp", static_cast<int>(std::lround(session.PlayerStats().peak_hp)));
+        Most(c, "top_index", IndexOf(db, race_car_));
+        Most(c, "peak_g", static_cast<int>(std::lround(t.peak_accel_g * 100.0f)));
+    }
     if (clean) {
         if (!roll && t.reaction_time_sec > 0.0f) Least(c, "best_rt_ms", static_cast<int>(t.reaction_time_sec * 1000.0f));
         Most(c, "top_kmh", static_cast<int>(t.finish_speed_kmh));
         if (run_changes_ >= 3 && run_good_changes_ == run_changes_) ++c["perfect_runs"];
     }
     if (clean && !roll && !borrowed) {
-        if (t.time_quarter_sec > 0.0f) Least(c, "best_quarter_ms", static_cast<int>(t.time_quarter_sec * 1000.0f));
+        const std::pair<const char*, float> times[4] = {{"best_60ft_ms", t.time_60ft_sec}, {"best_quarter_ms", t.time_quarter_sec}, {"best_half_ms", t.time_half_sec}, {"best_mile_ms", t.time_mile_sec}};
+        for (const auto& [name, sec] : times) {
+            if (sec > 0.0f) Least(c, name, static_cast<int>(sec * 1000.0f));
+        }
         for (int d = 0; d < 3; ++d) {
             if (std::abs(kDistances[d].meters - session.TargetDistanceM()) > 1.0f) continue;
             ClassRecord& r = save.records[RecordKey(static_cast<int>(ClassOf(IndexOf(db, race_car_))), d)];
@@ -76,8 +92,26 @@ void UiScreens::CountRun(const GameDatabase& db, PlayerSaveData& save, const Dra
         }
     }
     if (reward_summary_.player_won && session.HasOpponent()) {
-        const CarDef* def = db.FindCar(race_car_.car_id);
-        if (session.Rules().conditions.weather == Weather::RAIN && def != nullptr && race_car_.Drive(*def) == "RWD") ++c["rain_rwd_wins"];
+        const RaceConditions& day = session.Rules().conditions;
+        const bool rain = day.weather == Weather::RAIN;
+        if (rain) ++c["rain_wins"];
+        if (day.weather == Weather::FOG) ++c["fog_wins"];
+        if (day.weather == Weather::SAND) ++c["sand_wins"];
+        if (day.hour == Hour::NIGHT) ++c["night_wins"];
+        if (day.altitude_m >= 1000.0f) ++c["high_wins"];
+        if (!day.scene.empty()) c["track_" + day.scene] = 1;
+        if (session.PlayerStats().diesel) ++c["diesel_wins"];
+        if (session.PlayerStats().peak_hp < 120.0f) ++c["tiny_wins"];
+        if (!roll && t.reaction_time_sec > 0.5f) ++c["late_wins"];
+        if (!session.Rules().Handicap() && IndexOf(db, active_rival_car_) >= IndexOf(db, race_car_) + 40) ++c["giant_wins"];
+        if (mine != nullptr) {
+            const std::string& drive = race_car_.Drive(*mine);
+            if (rain && drive == "RWD") ++c["rain_rwd_wins"];
+            ++c[drive == "FWD" ? "fwd_wins" : drive == "RWD" ? "rwd_wins" : "awd_wins"];
+            if (mine->year < 1980) ++c["classic_wins"];
+            if (!borrowed && race_car_.engine_id != mine->stock_engine_id) ++c["swap_wins"];
+            if (!borrowed && drive != mine->drivetrain) ++c["converted_wins"];
+        }
         const TelemetryData& o = session.Opponent().telemetry;
         if (!session.Rules().Handicap() && session.Opponent().finished && !o.false_start_red_light && o.finish_time_sec > t.finish_time_sec) Least(c, "best_margin_ms", static_cast<int>((o.finish_time_sec - t.finish_time_sec) * 1000.0f));
     }
@@ -88,6 +122,22 @@ void UiScreens::CheckTrophies(const GameDatabase& db, PlayerSaveData& save, Save
     save.counters["wins"] = save.total_wins;
     save.counters["pinkslips"] = save.pinkslips_won;
     save.counters["garage_cars"] = static_cast<int>(save.garage.size());
+    save.counters["losses"] = save.total_losses;
+    save.counters["koth_best"] = save.koth_best_streak;
+    save.counters["rivals"] = static_cast<int>(save.defeated_rivals.size());
+    save.counters["respect"] = save.online_respect;
+    save.counters["setups"] = static_cast<int>(save.setups.size());
+    save.counters["own_liveries"] = static_cast<int>(save.own_liveries.size());
+    int legends = 0, winners = 0, vinyls = 0;
+    for (const OwnedCar& car : save.garage) {
+        legends += car.IsLegend() ? 1 : 0;
+        winners += car.wins > 0 ? 1 : 0;
+        vinyls = std::max(vinyls, static_cast<int>(car.vinyls.size()));
+    }
+    save.counters["legends"] = legends;
+    save.counters["winning_cars"] = winners;
+    save.counters["max_vinyls"] = vinyls;
+    save.counters["tracks_won"] = static_cast<int>(std::count_if(save.counters.begin(), save.counters.end(), [](const auto& c) { return c.first.rfind("track_", 0) == 0; }));
     bool changed = false;
     for (const TrophyDef& t : db.Trophies()) {
         if (save.trophies.count(t.id) > 0 || !Reached(t, save.counters)) continue;

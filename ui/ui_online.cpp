@@ -128,6 +128,8 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
     if (net_.Now() == NetRace::Phase::IDLE) return;
     const bool alone_before = net_.Now() == NetRace::Phase::FAILED;
     const bool talking = net_.Now() == NetRace::Phase::LOBBY;
+    // His first car may come together with the greeting, and it has to be seen as a new one
+    const int cars_before = net_.OtherCarNumber(), races_before = net_.RaceNumber();
     net_.Update();
     const bool racing = screen_ == AppScreen::RACE_ACTIVE && online_racing_;
     if (net_.Now() == NetRace::Phase::FAILED) {
@@ -150,8 +152,8 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
         // Somebody has just arrived
         online_score_ = {};
         online_series_ = {};
-        online_seen_car_ = net_.OtherCarNumber();
-        online_seen_race_ = net_.RaceNumber();
+        online_seen_car_ = cars_before;
+        online_seen_race_ = races_before;
         online_theirs_ok_ = false;
         online_known_ = -1;
         online_respected_car_ = -1;
@@ -732,7 +734,11 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
             if (online_series_[0] >= 2 || online_series_[1] >= 2) online_series_ = {};
             ++online_series_[winner];
         }
-        if (winner == 0 && !nobody) audio.TriggerCheer(1.0f);
+        if (winner == 0 && !nobody) {
+            audio.TriggerCheer(1.0f);
+            ++save.counters["online_wins"];
+            save_mgr.Save(save);
+        }
     }
     online_shown_ += dt;
     const bool awake = online_shown_ > 1.4f;    // whoever was still on the throttle does not close it without seeing it
