@@ -525,11 +525,11 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float stall_w = stats.stall_rpm * 0.104719755f;
     const float pump_k = stats.peak_torque_nm / (stall_w * stall_w);
 
-    // How well the throttle is trimmed when the tyres let go: electronics, the help for the player or the hands of a rival
-    float trim = stats.traction_control;
-    if (st.kid) trim = std::max(trim, kKidTrim);
-    else if (st.luck == 0) trim = std::max(trim, rules_.rival_trim >= 0.0f ? rules_.rival_trim : (ai_skill_ - 0.50f) * 1.15f);
-    else if (rules_.traction_help) trim = std::max(trim, 0.45f);
+    // How well the throttle is trimmed when the tyres let go. For the player there is one switch, in the settings: off, not even the electronics of the car help
+    float trim = 0.0f;
+    if (st.kid) trim = std::max(stats.traction_control, kKidTrim);
+    else if (st.luck != 0) trim = rules_.traction_help ? PlayerTrim(stats) : 0.0f;
+    else trim = rules_.rival_trim >= 0.0f ? rules_.rival_trim : std::max(stats.traction_control, (ai_skill_ - 0.50f) * 1.15f);
     const float trim_from = 1.40f - 0.35f * trim;
     const float trim_width = std::max(0.35f, 3.2f - 3.4f * trim);
     const float trim_hold = 0.62f + 0.22f * trim;

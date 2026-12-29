@@ -45,10 +45,6 @@ const Tip kTipMixture{"Mistura (lambda)",
                       "Número mais baixo = mais gasolina, motor mais fresco. O melhor anda por 0.82 com turbo e 0.88 sem turbo. Acima de 0.92 aquece muito e pode partir."};
 const Tip kTipAntilag{"Anti-lag",
                       "Mantém o turbo cheio na linha, com estouros no escape. Suave chega para quase tudo. Forte arranca com mais pressão, mas aquece muito o motor."};
-const Tip kTipHelp{"Ajuda de tração",
-                   "Ligada, alivia o acelerador por ti quando os pneus largam. Desligada é como na realidade: só a eletrónica do carro ajuda, se ele a tiver ligada, e o resto é contigo."};
-const Tip kTipElectronics{"Controlo de tração do carro",
-                          "É do próprio carro ou da ECU que montaste, e trabalha mesmo com a ajuda do jogo desligada. Desliga-o se queres as rodas só nas tuas mãos."};
 const Tip kTipStiff{"Dureza das molas",
                     "Tração atrás: macia (0.30 a 0.45), para o peso ir para as rodas de trás. Tração à frente: dura (0.80 ou mais), para o peso não fugir da frente. Tração total: a meio."};
 const Tip kTipHeight{"Altura",
@@ -115,7 +111,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     // The time this setup should make, worked out again a moment after the last change
     float stamp = tune.final_drive * 7.0f + tune.launch_control_rpm * 0.013f + tune.stall_rpm * 0.017f + tune.boost_target_bar * 11.0f + tune.ignition_deg * 1.3f + tune.lambda * 97.0f +
                   tune.damper_front * 3.1f + tune.damper_rear * 5.3f + tune.diff_lock * 7.7f + tune.wheelie_bar * 1.9f + tune.suspension_stiffness * 13.0f + tune.ride_height_offset_mm * 0.37f +
-                  tune.tire_pressure_psi * 0.71f + static_cast<float>(tune.antilag) * 23.0f + stats.vtec_rpm * 0.041f + db.FuelOf(*car).octane * 0.9f + db.FuelOf(*car).power * 53.0f + (save.traction_help ? 501.0f : 0.0f) + stats.traction_control * 83.0f +
+                  tune.tire_pressure_psi * 0.71f + static_cast<float>(tune.antilag) * 23.0f + stats.vtec_rpm * 0.041f + db.FuelOf(*car).octane * 0.9f + db.FuelOf(*car).power * 53.0f + (save.traction_help ? 501.0f : 0.0f) +
                   static_cast<float>(free_run_dist_idx_) * 1009.0f + static_cast<float>(car->uid) * 211.0f;
     for (size_t g = 0; g < tune.gear_ratios.size(); ++g) stamp += tune.gear_ratios[g] * (31.0f + static_cast<float>(g) * 3.0f);
     if (stamp != tune_stamp_) {
@@ -313,11 +309,6 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         } else {
             float none = 0.0f;
             slider("Anti-lag", none, 0.0f, 1.0f, 1.0f, "", GRAY, kTipAntilag, stats.diesel ? "um Diesel não precisa" : "precisa de turbo e de uma ECU programável");
-        }
-        if (choice(save.traction_help ? "Ajuda de tração: LIGADA" : "Ajuda de tração: DESLIGADA (real)", save.traction_help, Color{58, 112, 190, 255}, kTipHelp) != 0) save.traction_help = !save.traction_help;
-        if (stats.traction_fitted > 0.0f) {
-            const std::string own = TextFormat("Controlo de tração do carro: %s", tune.electronics ? "LIGADO" : "DESLIGADO");
-            if (choice(own.c_str(), tune.electronics, Color{58, 112, 190, 255}, kTipElectronics) != 0) tune.electronics = !tune.electronics;
         }
     } else if (tune_tab_ == 2) {
         const char* const fixed = lim.dampers ? nullptr : "precisa de coilovers ou amortecedores de drag";

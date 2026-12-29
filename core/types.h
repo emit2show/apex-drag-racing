@@ -484,7 +484,6 @@ struct CarTuning {
     float ignition_deg = 0.0f;            // advance over the safe factory map
     float lambda = 0.84f;                 // mixture at full load: below 0.8 rich and cool, above 0.9 lean and hot
     int antilag = 0;                      // 0 off, 1 soft, 2 hard
-    bool electronics = true;              // the traction control of the car itself, for the cars and ECUs that have one
     float vtec_rpm = 0.0f;                // where the hot cam comes in, 0 = the factory point
 
     // Chassis
@@ -997,7 +996,6 @@ struct ComputedCarStats {
     float clutch_capacity_nm = 400.0f;
     float engine_inertia = 0.16f;       // kg*m2 at the crankshaft, flywheel included
     float traction_control = 0.0f;      // 0..1 share of wheelspin the ECU trims away
-    float traction_fitted = 0.0f;       // the same if the driver leaves it on
     float tire_slip_peak = 0.10f;       // slip ratio with the most grip
     float tire_slide_ratio = 0.78f;     // grip left once the tyre is fully spinning
     float tire_width_mm = 205.0f;
