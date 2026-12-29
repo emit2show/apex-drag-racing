@@ -126,7 +126,12 @@ constexpr const char* kScript[] = {
     "@FREE_RUN", ".", "07b_treino.png",
     // The guided race, then a ghost to run against
     "+", "w12", "28a_guiada_pneus.png", "^", "%", "28b_guiada_verde.png", "^", "%", "28c_guiada_mudar.png", "~", ".", "A", ".", "@FREE_RUN", "A", "~", ".", "26a_fantasma_novo.png", "X", "w110", "26b_fantasma.png", "~", ".", "26c_fantasma_fim.png",
-    "Y", "%", "26d_repeticao.png", "B", ".", "A", ".", "@HANDICAP", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".", "B",
+    "Y", "%", "26d_repeticao.png", "B", ".", "A", ".", "@UPGRADES", "@TUNING", "R", "R", "D", "R", "B", "B", "@FREE_RUN", ".", "26e_treino_fantasma.png", "-", ".", "26f_carro_do_fantasma.png", "R", "A", ".", "26g_montado.png", "B", ".",
+    // The strip without an end, and a build that costs nothing
+    "@FREE_RUN", "U", ".", "26h_sem_fim.png", "A", "w190", "26i_sem_fim_pista.png", "w150", "-", "~", ".", "26j_velocidades.png", "A", ".",
+    "w2", "@DEALER", "w70", "41a_concessionario.png", "+", "w70", "41b_simulador.png", "A", ".", "A", "R", "R", "A", "R", "R", "R", ".", "41c_simulador_loja.png", "A", ".", "41d_simulador_peca.png", "B", "B", "B", "w70", "41e_simulador.png", "D", "D", "A", "w70", "41f_simulador_afinar.png", "B", ".",
+    "U", "U", "D", "D", "D", "D", "A", "w70", "41g_simulador_pista.png", "B", ".", "B", "w70", "41h_volta.png", "B", ".",
+    "@HANDICAP", "R", "R", ".", "07c_handicap.png", "A", ".", ".", ".", ".", "07d_handicap_pista.png", "P", ".", "D", "D", "D", "A", ".", "B",
     // Help
     "@ADVICE", ".", "07e_ajuda_carro.png", "r", ".", "07f_ajuda.png", "r", "r", ".", "07g_ajuda.png", "l", "l", "r", "r", "r", "r", ".", "07h_ajuda.png", "B",
     // A round of a tournament, with the graph of the run

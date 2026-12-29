@@ -14,6 +14,7 @@ ShiftLights ShiftLights::Automatic(float best_shift_rpm, const ComputedCarStats&
 }
 
 float VehicleSetup::TirePressureRef(const std::string& tires_id) {
+    if (tires_id == "tires_s5") return 17.0f;
     if (tires_id == "tires_s4") return 18.0f;
     if (tires_id == "tires_s3") return 22.0f;
     if (tires_id == "tires_s2") return 26.0f;

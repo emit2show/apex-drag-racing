@@ -167,7 +167,7 @@ void AutoTune(const GameDatabase& db, OwnedCar& car, const RaceConditions& condi
     }
     const float drive_now = t.final_drive;
     values.clear();
-    for (float k : {0.72f, 0.80f, 0.88f, 0.94f, 1.07f, 1.15f, 1.25f}) values.push_back(std::clamp(drive_now * k, 2.0f, 6.5f));
+    for (float k : {0.72f, 0.80f, 0.88f, 0.94f, 1.07f, 1.15f, 1.25f}) values.push_back(std::clamp(drive_now * k, kLongestFinal, 6.5f));
     Search(db, car, &CarTuning::final_drive, values, conditions, distance_m, traction_help);
 }
 
@@ -239,6 +239,9 @@ std::string AdviseRun(const DragRaceSession& session) {
     if (st.knock_seconds > 0.5f) return Format("O motor detonou durante %.1f s: perdeste cavalos e podia ter partido. Precisas de mais octanas ou menos ignição.", st.knock_seconds);
     if (st.spin_seconds > 1.2f && session.Rules().conditions.weather == Weather::RAIN && session.PlayerStats().wet_grip < 0.75f) {
         return Format("Patinaste durante %.1f s: chovia e os teus pneus não são para água. Monta os Pneus de Chuva.", st.spin_seconds);
+    }
+    if (st.spin_seconds > 1.2f && !session.Rules().traction_help && session.PlayerStats().traction_control < 0.30f) {
+        return Format("Patinaste durante %.1f s com o controlo de tração desligado. Liga-o nas Definições ou na pausa, ou alivia o acelerador.", st.spin_seconds);
     }
     if (st.spin_seconds > 1.2f) return Format("Patinaste durante %.1f s. Baixa a rotação do launch control ou a pressão dos pneus, ou alivia o acelerador.", st.spin_seconds);
     if (st.limiter_seconds > 0.35f) return Format("Bateste no corte durante %.1f s. Passa mais cedo, quando acende a luz verde.", st.limiter_seconds);

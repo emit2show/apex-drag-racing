@@ -81,11 +81,15 @@ struct RaceDistance {
     const char* label;
     float meters;
 };
-inline constexpr RaceDistance kDistances[3] = {
+inline constexpr RaceDistance kDistances[5] = {
     {"1/4 de milha  -  402 metros", kQuarterMileM},
     {"1/2 milha  -  804 metros", kHalfMileM},
     {"1 milha  -  1609 metros", kMileM},
+    {"2 milhas  -  3219 metros", kTwoMileM},
+    {"Pista sem fim", kEndlessM},      // only for training
 };
+inline constexpr int kRaceDistances = 3;       // the ones there are races of
+inline constexpr int kTimedDistances = 4;
 
 // Races with rules of their own, apart from the career
 enum class RaceEvent : int { NONE = 0, CUP, STREET, ROLL, KING_NIGHT };
@@ -200,8 +204,10 @@ private:
 
     void LoadGhosts(const GameDatabase& db, const SaveManager& save_mgr);
     const GhostRun* FindGhost(int car_uid, float distance_m) const;
-    bool GhostRace(const DragRaceSession& session) const { return !session.HasOpponent() && !test_drive_ && !session.Rules().coached; }
+    bool GhostRace(const DragRaceSession& session) const { return !session.HasOpponent() && !test_drive_ && !session.Rules().coached && !session.Rules().endless; }
     void ResetTrace();
+    void DrawSpeedPage(Rectangle box, const DragRaceSession& session) const;
+    void DrawSpeedBoard(const DragRaceSession& session) const;
     void TraceRun(const DragRaceSession& session);
     void SettleGhost(const PlayerSaveData& save, const SaveManager& save_mgr, const DragRaceSession& session);
     GhostView GhostNow(const DragRaceSession& session) const;
@@ -365,7 +371,15 @@ private:
                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                             DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
 
-    void HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const InputState& in,
+    void ShowScreen(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& input, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, ParticleSystem& particles,
+                    HudRenderer& hud_renderer, DragRaceSession& race_session, DynoSimulator& dyno_sim, float dt, int screen_w, int screen_h, bool& out_quit_requested);
+    void OpenSimulator(const PlayerSaveData& save, SaveManager& save_mgr, const OwnedCar& car);
+    void CloseSimulator(PlayerSaveData& save, SaveManager& save_mgr);
+    void FitForFree(const GameDatabase& db, OwnedCar& car);
+    void HandleSimulator(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                         DynoSimulator& dyno_sim, float dt, int sw, int sh);
+    void DrawGhostCar(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, OwnedCar& car, const GhostRun& ghost, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
+    void HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                             DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
 
@@ -648,7 +662,8 @@ private:
     bool career_pink_slips_ = false;
     int free_run_dist_idx_ = 0;  // index in kDistances
     bool free_bracket_ = false;  // the free run page shows the handicap races
-    uint32_t free_day_ = 0;
+    uint32_t free_day_ = 0;      // track and weather of the training chosen by hand, 0 = the one of the ghost or the usual one
+    bool show_ghost_car_ = false;
     struct BracketSetup {
         uint32_t day = 0;        // what it was prepared for
         int distance = -1;
@@ -692,6 +707,9 @@ private:
     bool show_setups_ = false;
     int setup_cursor_ = 0;       // 0 = "save this car", then the saved ones
     int setup_apply_ = -1;       // saved setup waiting for the player to accept its price
+    bool sim_on_ = false;           // trying a build: the screens work with sim_save_ and nothing is written
+    PlayerSaveData sim_save_;
+    std::vector<GhostRun> sim_ghosts_;   // the real ones, meanwhile
     bool show_test_modal_ = false;
     bool show_hud_picker_ = false;
 
@@ -706,6 +724,7 @@ private:
     // V1.0 features: Inspect mode, X-Ray cutaway, Face-Off, Rei da Noite, Nemesis & Online 2.0
     bool inspect_mode_ = false;
     float waited_sec_ = 0.0f;       // since only the other car is still racing
+    bool end_tapped_ = false;       // the button that ends a run on the strip without an end
     bool skip_tapped_ = false;      // the button that goes straight to the time slip
     bool show_xray_ = false;
     float faceoff_sec_ = 0.0f;

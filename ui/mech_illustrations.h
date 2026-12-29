@@ -272,6 +272,7 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
             break;
     }
 
+    DrawRectangleRounded(Rectangle{car_zone.x + 6.0f, car_zone.y + 4.0f, MeasureText(zone_label, 13) + 12.0f, 20.0f}, 0.3f, 6, Color{8, 12, 20, 205});
     DrawText(zone_label, static_cast<int>(car_zone.x + 12), static_cast<int>(car_zone.y + 8), 13, Color{105, 235, 255, 255});
 
     float pulse = 0.5f + 0.5f * std::sin(anim_t * 6.0f);
@@ -298,6 +299,8 @@ inline void DrawCarPartLocationOverlay(Rectangle car_zone,
 
 // Tier color for shop part cards and X-Ray nodes: 0 = Origem, 1 = Street, 2 = Sport, 3+ = Pro/Max
 inline Color PartTierColor(int stage) {
+    if (stage >= 7) return Color{255, 74, 110, 255};   // Dragster / Red
+    if (stage >= 4) return Color{255, 132, 48, 255};   // Race / Orange
     if (stage >= 3) return Color{255, 202, 74, 255};   // Pro / Gold
     if (stage == 2) return Color{186, 108, 255, 255};  // Sport / Violet
     if (stage == 1) return Color{72, 208, 255, 255};   // Street / Ice Blue
@@ -308,6 +311,8 @@ inline int StageOfPart(const GameDatabase& db, const std::string& id) {
     if (const MechPartDef* mp = db.FindMechPart(id); mp != nullptr) return mp->stage;
     if (const ForcedInductionDef* fi = db.FindForcedInduction(id); fi != nullptr) {
         if (fi->type == "STOCK") return 0;
+        if (id.find("dragster") != std::string::npos) return 7;
+        if (id.find("mega") != std::string::npos || id.find("giant") != std::string::npos) return 4;
         if (id.find("pro") != std::string::npos || id.find("s3") != std::string::npos) return 3;
         if (id.find("s2") != std::string::npos || fi->type == "TWIN_TURBO") return 2;
         return 1;

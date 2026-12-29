@@ -701,7 +701,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     st.wheel_slip_ratio = std::clamp((slide_v - std::max(0.9f, stats.tire_slip_peak * 1.35f * v)) / 9.0f, 0.0f, 2.5f);
 
     // Tread heats with the energy lost to sliding and cools into the air
-    const float tread_heat_cap = 2900.0f * (stats.tire_width_mm / 225.0f) * (setup.drive == VehicleSetup::Drive::AWD ? 1.55f : 1.0f);
+    const float tread_heat_cap = 2900.0f * stats.tire_tread_mult * (stats.tire_width_mm / 225.0f) * (setup.drive == VehicleSetup::Drive::AWD ? 1.55f : 1.0f);
     st.tire_temp_c += (heat_w / static_cast<float>(kSub)) * (burnout_lock ? 0.95f : 0.38f) / tread_heat_cap * dt;
     // A soft tyre bends its sidewalls at every turn, and that heat grows with speed
     const float flex = burnout_lock ? 0.0f : v * 0.15f * std::pow(under_psi, 1.35f);
@@ -715,7 +715,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     if (!st.tire_blown) {
         const float over = st.tire_core_c - (stats.optimal_tire_temp_c + 34.0f);
         if (over > 0.0f) st.tire_risk = std::min(4.0f, 0.02f * (std::exp(over / 13.0f) - 0.8f) * (1.0f + 1.5f * under_psi) * (0.6f + v / 60.0f));
-        if (FailsNow(st, st.tire_risk, dt)) {
+        if (!rules_.endless && FailsNow(st, st.tire_risk, dt)) {
             st.tire_blown = true;
             st.just_blew_tire = true;
         }
@@ -803,7 +803,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         if (st.luck != 0) {
             if (too_high) st.limiter_seconds += dt;
         }
-        if ((st.overload_timer >= 1.35f && !st.kid) || FailsNow(st, st.engine_risk, dt)) {
+        if (!rules_.endless && ((st.overload_timer >= 1.35f && !st.kid) || FailsNow(st, st.engine_risk, dt))) {
             st.engine_blown = true;
             st.just_blew_engine = true;
             st.nitro_firing = false;
@@ -860,7 +860,10 @@ void DragRaceSession::CoolDown(VehicleSimState& st, bool chute, VehicleControlIn
 void DragRaceSession::TimeLane(VehicleSimState& st, float lane_clock) const {
     float kmh = st.speed_mps * 3.6f;
     float g = st.accel_mps2 / 9.81f;
-    st.telemetry.peak_speed_kmh = std::max(st.telemetry.peak_speed_kmh, kmh);
+    if (kmh > st.telemetry.peak_speed_kmh) {
+        st.telemetry.peak_speed_kmh = kmh;
+        st.telemetry.peak_at_m = st.position_m;
+    }
     st.telemetry.peak_accel_g = std::max(st.telemetry.peak_accel_g, g);
 
     if (!st.telemetry.reaction_recorded && st.position_m > 0.12f) {
@@ -869,6 +872,9 @@ void DragRaceSession::TimeLane(VehicleSimState& st, float lane_clock) const {
     }
     // Elapsed Time (ET) on a real drag strip starts once the car leaves the staging beam!
     const float et = std::max(0.01f, st.telemetry.reaction_recorded ? lane_clock - st.telemetry.reaction_time_sec : lane_clock);
+    for (size_t i = 0; i < kSpeedMarksKmh.size() && !st.finished; ++i) {
+        if (st.telemetry.mark_sec[i] <= 0.0f && kmh >= kSpeedMarksKmh[i]) st.telemetry.mark_sec[i] = et;
+    }
 
     if (st.telemetry.time_60ft_sec <= 0.0f && st.position_m >= 18.288f) {
         st.telemetry.time_60ft_sec = et;

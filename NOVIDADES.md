@@ -1,3 +1,15 @@
+**Novo na V1.1**
+
+- Qualquer carro pode chegar à classe X, com o motor que quiseres, até um Carocha com o motor de origem. A cilindrada passa a ter 10 níveis e cada tipo de turbo e o compressor 6 tamanhos, e há mais níveis de cabeça, internos, peso e embraiagem. Sobe aos poucos, nível a nível. Os motores mais fracos são os que mais ganham com as peças novas
+- Só para a classe X: uma embraiagem de dragster e uns slicks extralargos
+- Simulador de builds no Concessionário: escolhe um carro e carrega em Simular build. Montas peças, pintas, afinas, vais ao banco de potência e à pista sem gastar nada, vês quanto custava tudo e, se gostares, guardas ou compras logo assim
+- Pista de 2 milhas e pista sem fim, na Pista Livre. A sem fim só acaba quando quiseres e marca o tempo aos 50, 100, 200, 300, 400, 500 e 600 km/h e a velocidade máxima
+- O treino é sempre na mesma pista e com o mesmo tempo, para as corridas se poderem comparar. Contra o fantasma, é na pista em que ele fez o tempo. Antes mudava a cada corrida e a aderência ia de -23% a +8%
+- Ver o carro do fantasma: compara as peças e a afinação dele com as tuas e monta o carro como estava. Os fantasmas antigos também dão, mas como não têm a pista guardada correm na de treino
+- As caixas com conversor já têm launch control até à rotação máxima do motor, em vez de pararem nas 4000 RPM
+- O diferencial final já desce até 1.00, para os motores que rodam devagar também chegarem a velocidades altas
+- A folha de tempos avisa quando o carro perdeu tempo a patinar e diz o que mudar
+
 **Novo na V1.0.3**
 
 - Corrigido no online: quem entrava na corrida de um amigo ficava muitas vezes parado em "À espera do carro", e a corrida nunca começava. Têm os dois de ter esta versão

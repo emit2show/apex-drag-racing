@@ -12,6 +12,7 @@ namespace {
 constexpr uint32_t kFirstParts = 1;   // only the parts there were at first
 constexpr uint32_t kSecondParts = 2;
 constexpr uint32_t kAllParts = 3;
+constexpr uint32_t kWideParts = 4;    // the same places with room for more parts in each
 
 // Writes numbers bit by bit, or reads them back in the same order: one function describes the code both ways
 class Bits {
@@ -71,8 +72,25 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
     for (size_t i = kFirstMechSlots; i < std::size(kMechSlots); ++i) {
         if (db.PartStage(car.*kMechSlots[i].car) > 0) version = i < kSecondMechSlots ? kSecondParts : kAllParts;
     }
+    // The first eight of each kind fit in the short fields
+    const auto far = [](const auto& list, const std::string& id, size_t first) {
+        for (size_t i = first; i < list.size(); ++i) {
+            if (list[i] == id) return true;
+        }
+        return false;
+    };
+    std::vector<std::string> ids;
+    for (const ForcedInductionDef& fi : db.ForcedInductions()) ids.push_back(fi.id);
+    bool wide = far(ids, car.fi_id, 16);
+    for (const MechSlot& slot : kMechSlots) {
+        ids.clear();
+        for (const MechPartDef* p : db.GetMechPartsByCategory(slot.category)) ids.push_back(p->id);
+        wide = wide || far(ids, car.*slot.car, 8);
+    }
+    if (wide || (!car.tuning.gear_ratios.empty() && car.tuning.final_drive < 1.895f)) version = kWideParts;
     bits.Field(version, 3);
-    if (version < kFirstParts || version > kAllParts) return false;
+    if (version < kFirstParts || version > kWideParts) return false;
+    const int part_bits = version == kWideParts ? 4 : 3, fi_bits = version == kWideParts ? 5 : 4;
 
     const auto own_id = [](const auto& x) { return x.id; };
     // Versions of a car are counted from the end, so that new cars never move them
@@ -94,8 +112,8 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
     }
     Choice(bits, car.engine_id, db.Engines(), 8, ok, own_id);
     const size_t slots = version == kFirstParts ? kFirstMechSlots : version == kSecondParts ? kSecondMechSlots : std::size(kMechSlots);
-    for (size_t i = 0; i < slots; ++i) Choice(bits, car.*kMechSlots[i].car, db.GetMechPartsByCategory(kMechSlots[i].category), 3, ok, [](const MechPartDef* p) { return p->id; });
-    Choice(bits, car.fi_id, db.ForcedInductions(), 4, ok, own_id);
+    for (size_t i = 0; i < slots; ++i) Choice(bits, car.*kMechSlots[i].car, db.GetMechPartsByCategory(kMechSlots[i].category), part_bits, ok, [](const MechPartDef* p) { return p->id; });
+    Choice(bits, car.fi_id, db.ForcedInductions(), fi_bits, ok, own_id);
     Choice(bits, car.nos_id, db.NitrousKits(), 3, ok, own_id);
     uint32_t bottles = static_cast<uint32_t>(std::clamp(car.nos_bottles, 1, GameDatabase::kMaxBottles) - 1);
     bits.Field(bottles, 2);
@@ -122,7 +140,8 @@ bool Pass(const GameDatabase& db, Bits& bits, OwnedCar& car) {
         for (float& r : car.tuning.gear_ratios) bits.Number(r, 0.40f, 5.51f, 9);
     }
     CarTuning& t = car.tuning;
-    bits.Number(t.final_drive, 1.90f, 7.01f, 9);
+    if (version == kWideParts) bits.Number(t.final_drive, kLongestFinal, 11.23f, 10);
+    else bits.Number(t.final_drive, 1.90f, 7.01f, 9);
     bits.Number(t.tire_pressure_psi, 12.0f, 43.5f, 6);
     bits.Number(t.boost_target_bar, 0.0f, 5.1f, 8);
     bits.Number(t.launch_control_rpm, 1000.0f, 13700.0f, 7);

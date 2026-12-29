@@ -96,6 +96,7 @@ set(DRAG_SOURCES
     ui/ui_records.cpp
     ui/ui_photo.cpp
     ui/ui_settings.cpp
+    ui/ui_simulator.cpp
     ui/ui_tiles.cpp
     ui/hud_art.cpp
     ui/hud_gauges.cpp

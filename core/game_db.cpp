@@ -224,6 +224,8 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 e.vtec_step = je.value("vtec_step", 0.0f);
                 e.diesel = je.value("fuel", "") == "diesel";
                 e.smoke = je.value("smoke", 0.0f);
+                constexpr float kStrongHp = 430.0f;   // what a strong one makes without a turbo
+                e.shortfall = std::log(std::max(1.0f, kStrongHp * (1.0f + 0.58f * e.stock_boost_bar) / std::max(20.0f, e.peak_hp)));
 
                 for (const auto& pt : je.at("torque_curve")) {
                     e.torque_curve.emplace_back(pt[0].get<float>(), pt[1].get<float>());
@@ -346,7 +348,10 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.name = jm.at("name").get<std::string>();
                 m.stage = jm.at("stage").get<int>();
                 m.price = jm.at("price").get<int>();
+                m.min_class = jm.value("min_class", std::string());
                 m.torque_mult = jm.value("torque_mult", 1.0f);
+                m.catch_up = jm.value("catch_up", 0.0f);
+                m.light_share = jm.value("light_share", 0.0f);
                 m.weight_delta_kg = jm.value("weight_delta_kg", 0.0f);
                 m.weight_mult = jm.value("weight_mult", 1.0f);
                 m.rpm_bonus = jm.value("rpm_bonus", 0.0f);
@@ -357,11 +362,13 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 m.opt_temp_c = jm.value("opt_temp_c", 70.0f);
                 m.brake_force_mult = jm.value("brake_force_mult", 1.0f);
                 m.clutch_capacity_mult = jm.value("clutch_capacity_mult", 1.0f);
+                m.clutch_min_nm = jm.value("clutch_min_nm", 0.0f);
                 m.flywheel_mult = jm.value("flywheel_mult", 1.0f);
                 m.traction_control = jm.value("traction_control", 0.0f);
                 m.slip_peak = jm.value("slip_peak", 0.10f);
                 m.slide_ratio = jm.value("slide_ratio", 0.78f);
                 m.width_mult = jm.value("width_mult", 1.0f);
+                m.tread_mult = jm.value("tread_mult", 1.0f);
                 m.boost_heat_mult = jm.value("boost_heat_mult", 1.0f);
                 m.boost_torque = jm.value("boost_torque", 0.0f);
                 m.airflow_mult = jm.value("airflow_mult", 1.0f);
@@ -1003,10 +1010,12 @@ const FuelDef& GameDatabase::FuelOf(const OwnedCar& owned) const {
 }
 
 float GameDatabase::PartTorque(const EngineDef& eng, const MechPartDef& part) {
-    if (!eng.diesel) return part.torque_mult;
+    // The big blocks and heads are made to measure: the weaker the engine was, the more there is to win
+    const float made_up = part.catch_up > 0.0f ? std::exp(part.catch_up * eng.shortfall) : 1.0f;
+    if (!eng.diesel) return part.torque_mult * made_up;
     // A Diesel has no spark plugs and gets little from a hotter cam, but a lot from the map that decides how much is injected
     const float share = part.category == "ignition" ? 0.0f : (part.category == "camshaft" ? 0.4f : (part.category == "ecu" ? 1.9f : 1.0f));
-    return 1.0f + (part.torque_mult - 1.0f) * share;
+    return (1.0f + (part.torque_mult - 1.0f) * share) * made_up;
 }
 
 float GameDatabase::InterpolateRawTorque(const EngineDef& eng, float rpm) const {
@@ -1050,6 +1059,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     float slide_bonus = 0.0f;
     float driveline_mult = 1.0f;
     float power_cut_mult = 1.0f;
+    float light_share = 0.0f;
 
     for (const MechSlot& slot : kMechSlots) {
         const MechPartDef* mp = FindMechPart(owned.*slot.car);
@@ -1066,6 +1076,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
             st.tire_slide_ratio = mp->slide_ratio;
             st.tire_width_mm = car->chassis.tire_width_mm * mp->width_mult;
             st.wet_grip = mp->wet_grip;
+            st.tire_tread_mult = mp->tread_mult;
         }
         st.boost_heat_mult *= mp->boost_heat_mult;
         st.airflow_mult *= mp->airflow_mult;
@@ -1085,6 +1096,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
             st.crackle += static_cast<float>(mp->stage) * 0.16f;
             st.hard_cut = mp->stage >= 1;
         }
+        light_share = std::max(light_share, mp->light_share);
         if (mp->category == "clutch") clutch_mult = mp->clutch_capacity_mult;
         brake_mult *= mp->brake_force_mult;
         exhaust_bass += mp->exhaust_bass;
@@ -1125,7 +1137,11 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     if (drive == "FWD") st.diff_gain = 0.065f * std::max(0.0f, 1.0f - (diff_lock - 0.5f) * (diff_lock - 0.5f) * 4.0f);
     else st.diff_gain = (drive == "AWD" ? 0.050f : 0.075f) * diff_lock;
 
-    st.total_weight_kg = std::max(520.0f, weight * weight_mult);
+    // With the engine it carries, what a car of tubes and a skin of carbon would weigh
+    const float bare = 430.0f + eng->weight_kg;
+    weight *= weight_mult;
+    if (weight > bare) weight -= (weight - bare) * light_share;
+    st.total_weight_kg = std::max(520.0f, weight);
     st.idle_rpm = eng->idle_rpm;
     st.redline_rpm = eng->redline_rpm + rpm_bonus;
     st.max_rpm = eng->max_rpm + rpm_bonus;
@@ -1138,7 +1154,8 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
 
     // A factory clutch carries the factory engine with a safety margin; big power needs a stronger one
     const float stock_tq = stock_eng ? stock_eng->peak_torque_nm : eng->peak_torque_nm;
-    st.clutch_capacity_nm = std::max(140.0f, stock_tq) * 1.70f * clutch_mult;
+    const MechPartDef* clutch = FindMechPart(owned.clutch_id);
+    st.clutch_capacity_nm = std::max(std::max(140.0f, stock_tq) * 1.70f * clutch_mult, clutch != nullptr ? clutch->clutch_min_nm : 0.0f);
     st.engine_inertia = (0.055f + 0.046f * eng->displacement_l) * flywheel_mult;
     st.optimal_tire_temp_c = opt_temp;
     st.brake_force_n = 13500.0f * brake_mult;
@@ -1187,7 +1204,7 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
 
     // Road cars creep off the line with a tight converter; the ones made for the strip let the engine rev first
     const GearboxDef* fitted = FindGearbox(owned.gearbox_id);
-    if (fitted != nullptr && fitted->stall_max > 0.0f) st.stall_rpm = std::clamp(owned.tuning.stall_rpm, 1800.0f, fitted->stall_max);
+    if (fitted != nullptr && fitted->stall_max > 0.0f) st.stall_rpm = std::clamp(owned.tuning.stall_rpm, 1800.0f, std::max(fitted->stall_max, st.LimiterRpm()));
     else st.stall_rpm = std::clamp(st.idle_rpm + (st.peak_torque_rpm - st.idle_rpm) * 0.75f, 2200.0f, 3200.0f);
     return st;
 }
@@ -1273,7 +1290,8 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
 
     // A compressor can only move so much air: power flattens out as it nears its limit
     float hp_limit = 0.0f;
-    if (fi != nullptr && fi->type != "STOCK") hp_limit = std::max(fi->max_hp, eng->peak_hp * mech_torque_mult);
+    constexpr float kMostHp = 3300.0f;   // no fuel system feeds more than this
+    if (fi != nullptr && fi->type != "STOCK") hp_limit = std::min(kMostHp, std::max(fi->max_hp, eng->peak_hp * mech_torque_mult));
     else if (eng->stock_boost_bar > 0.01f) hp_limit = eng->peak_hp * 1.55f;
     if (hp_limit > 1.0f) {
         const float ratio = (final_tq * rpm / 7127.0f) / hp_limit;

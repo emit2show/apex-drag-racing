@@ -25,8 +25,8 @@ const Tip kTipFinal{"Diferencial final",
                     "Encurta ou estica todas as mudanças de uma vez. Sobe se chegas à meta sem usar a última mudança; desce se bates no corte antes da meta. Quanto maior a distância, mais baixo."};
 const Tip kTipLaunch{"Launch control",
                      "Rotação a que o motor espera na linha. Sobe se o carro sai mole ou o turbo está vazio; desce se patina no arranque. Vai até ao corte, mas perto dele o motor aquece mais na linha."};
-const Tip kTipStall{"Rotação do conversor",
-                    "Até onde o motor sobe antes de o carro andar. Turbos grandes pedem um valor alto para encherem na linha. Alto demais, perdes força a escorregar em cada passagem."};
+const Tip kTipStall{"Launch control (conversor)",
+                    "Até onde o motor sobe antes de o carro andar. Vai até ao corte. Sem trava de transmissão, os travões só o seguram a 80%. Alto demais, perdes força a escorregar em cada passagem."};
 const Tip kTipFuel{"Combustível",
                    "As octanas dizem quanta pressão e ignição o motor aguenta sem detonar. Usa o mais barato que deixe a barra da detonação no verde. O preço é por corrida."};
 const Tip kTipDieselFuel{"Gasóleo",
@@ -92,10 +92,12 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     car_renderer.DrawCarShowroom(db, *car, pose);
 
     // ---- Left: buttons, prediction and the drawing that goes with the tab ------------------------------------------
+    // On the strip without an end what counts is the top speed, as in the longest one
+    if (free_run_dist_idx_ >= kTimedDistances) free_run_dist_idx_ = kTimedDistances - 1;
     const RaceDistance& distance = kDistances[free_run_dist_idx_];
-    const char* const short_name[3] = {"1/4 de milha", "1/2 milha", "1 milha"};
+    const char* const short_name[kTimedDistances] = {"1/4 de milha", "1/2 milha", "1 milha", "2 milhas"};
     if (DrawInteractiveButton(Rectangle{24.0f, 66.0f, 292.0f, 38.0f}, TextFormat("%sAfinar para: %s", pad ? "[X] " : "", short_name[free_run_dist_idx_]), false, Color{58, 92, 165, 255}) || in.x_pressed) {
-        free_run_dist_idx_ = (free_run_dist_idx_ + 1) % 3;
+        free_run_dist_idx_ = (free_run_dist_idx_ + 1) % kTimedDistances;
         tune_time_sec_ = 0.0f;
         tune_before_sec_ = 0.0f;
         audio.TriggerUiClick();
@@ -251,9 +253,13 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
             float& ratio = tune.gear_ratios[static_cast<size_t>(g)];
             slider(TextFormat("%dª mudança", g + 1), ratio, 0.38f, 5.60f, 0.02f, TextFormat("%.2f", ratio), SKYBLUE, kTipGear);
         }
-        slider("Diferencial final", tune.final_drive, 2.00f, 6.50f, 0.02f, TextFormat("%.2f", tune.final_drive), GOLD, kTipFinal);
+        slider("Diferencial final", tune.final_drive, kLongestFinal, 6.50f, 0.02f, TextFormat("%.2f", tune.final_drive), GOLD, kTipFinal);
         if (stall) {
-            slider("Rotação do conversor", tune.stall_rpm, 1800.0f, lim.stall_max, 50.0f, TextFormat("%.0f RPM", tune.stall_rpm), Color{235, 95, 255, 255}, kTipStall);
+            const float top = std::floor(std::max(lim.stall_max, stats.LimiterRpm()) / 50.0f) * 50.0f;
+            slider("Launch control (conversor)", tune.stall_rpm, 1800.0f, top, 50.0f,
+                   stats.transbrake ? TextFormat("%.0f RPM", tune.stall_rpm) : TextFormat("%.0f RPM (%.0f na linha)", tune.stall_rpm, tune.stall_rpm * 0.8f), Color{235, 95, 255, 255}, kTipStall);
+            // Here the converter decides, and nothing left from another gearbox may hold it back
+            tune.launch_control_rpm = std::max(tune.launch_control_rpm, tune.stall_rpm);
         } else {
             slider("Launch control", tune.launch_control_rpm, std::ceil((stats.idle_rpm + 600.0f) / 50.0f) * 50.0f, std::floor(stats.LimiterRpm() / 50.0f) * 50.0f, 50.0f,
                    TextFormat("%.0f RPM", tune.launch_control_rpm), Color{235, 95, 255, 255}, kTipLaunch,

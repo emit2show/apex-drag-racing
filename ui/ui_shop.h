@@ -11,7 +11,7 @@
 namespace drag {
 
 // Bill of the parts and paint that are only being tried: the bar at the foot of the page and the list to remove items
-void RenderDraftCheckoutUi(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, OwnedCar& saved_car, OwnedCar& draft_car, bool& show_cart_modal, bool& exit_to_garage,
+void RenderDraftCheckoutUi(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, OwnedCar& saved_car, OwnedCar& draft_car, bool& show_cart_modal, bool pretend, bool& exit_to_garage,
                            EngineAudioSynth& audio, std::string& out_toast, Color& out_toast_col, const InputState& in, int sw, int sh);
 
 // The six numbers of a car (speed, grip off the line, shifts...) in one line of text

@@ -103,6 +103,7 @@ void UiScreens::SettleGhost(const PlayerSaveData& save, const SaveManager& save_
     trace_.car = race_car_;
     trace_.distance_m = session.TargetDistanceM();
     trace_.et_sec = et;
+    trace_.conditions = session.Rules().conditions;
     // One for each car and distance, and none of cars that are gone
     ghosts_.erase(std::remove_if(ghosts_.begin(), ghosts_.end(),
                                  [&](const GhostRun& g) {

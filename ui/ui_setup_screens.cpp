@@ -32,6 +32,7 @@ OwnedCar WithSetup(const OwnedCar& car, const OwnedCar& setup, bool looks_too) {
     out.best_quarter_sec = car.best_quarter_sec;
     out.best_half_sec = car.best_half_sec;
     out.best_mile_sec = car.best_mile_sec;
+    out.best_two_mile_sec = car.best_two_mile_sec;
     out.best_trap_kmh = car.best_trap_kmh;
 
     out.engine_id = setup.engine_id;
@@ -97,7 +98,7 @@ void UiScreens::DrawConditions(const RaceConditions& c, Rectangle box) {
     DrawRectangleRec(Rectangle{split, box.y + 9.0f, 1.4f, box.height - 18.0f}, look::kEdge);
     const look::Sign sign = c.weather == Weather::RAIN ? look::Sign::RAIN : c.weather == Weather::FOG ? look::Sign::FOG : c.weather == Weather::SAND ? look::Sign::SAND : c.weather == Weather::CLOUDY ? look::Sign::CLOUD : c.hour == Hour::NIGHT ? look::Sign::NIGHT : look::Sign::SUN;
     look::DrawSign(sign, Vector2{split + 36.0f, box.y + box.height * 0.5f}, 36.0f, c.weather == Weather::CLEAR && c.hour != Hour::NIGHT ? look::kGold : Color{196, 212, 236, 255});
-    const float tx = split + 68.0f, room = box.x + box.width - tx - 48.0f;
+    const float tx = split + 68.0f, room = box.x + box.width - tx - (grip < -5.0f ? 48.0f : 12.0f);
     DrawTextFit(std::string(WeatherName(c.weather)) + ", " + HourName(c.hour), tx, box.y + 7.0f, 17, room, sky);
     DrawTextFit(TextFormat("Aderência %+.0f%%", grip), tx, box.y + 29.0f, 15, room, grip < -5.0f ? look::kWarn : look::kGood);
     if (grip < -5.0f) look::DrawSign(look::Sign::SLIPPERY, Vector2{box.x + box.width - 28.0f, box.y + box.height * 0.5f}, 34.0f, look::kWarn);
@@ -191,6 +192,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     reward_summary_ = RaceRewardSummary{};
     race_paused_ = false;
     ResetTrace();
+    end_tapped_ = false;
     particles.Clear();
     const float skill = rival != nullptr ? std::min(0.99f, rival->ai_skill + (nemesis_active_ ? 0.04f : 0.0f)) : 0.8f;
     race_session.Initialize(db, race_car_, rival != nullptr ? &active_rival_car_ : nullptr, skill, distance_m, rules);
@@ -209,12 +211,13 @@ void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRac
         race_car_.best_quarter_sec = now->best_quarter_sec;
         race_car_.best_half_sec = now->best_half_sec;
         race_car_.best_mile_sec = now->best_mile_sec;
+        race_car_.best_two_mile_sec = now->best_two_mile_sec;
     }
     if (!test_drive_) save.money = std::max<int64_t>(0, save.money - db.FuelOf(race_car_).run_price);
     RaceRules rules = race_session.Rules();
     rules.traction_help = save.traction_help;
     rules.manual_staging = save.settings.manual_staging && !rules.coached;
-    race_session.Initialize(db, race_car_, nullptr, 0.8f, race_session.TargetDistanceM(), rules);
+    race_session.Initialize(db, race_car_, nullptr, 0.8f, rules.endless ? kEndlessM : race_session.TargetDistanceM(), rules);
 }
 
 // Two cars standing on the strip where they will race. The second one may not be there yet
@@ -546,17 +549,131 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
     }
 }
 
-void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const InputState& in,
+namespace {
+
+struct Difference {
+    std::string what;
+    std::string then;
+    std::string now;
+};
+
+// What the car of the ghost had that this one does not, the parts first and then how it was set up
+std::vector<Difference> Compare(const GameDatabase& db, const OwnedCar& then, const OwnedCar& now) {
+    std::vector<Difference> out;
+    const CarDef* def = db.FindCar(now.car_id);
+    if (def == nullptr) return out;
+    const auto part = [&](const char* what, const std::string& a, const std::string& b) {
+        if (a != b) out.push_back({what, a, b});
+    };
+    const auto named = [](const auto* p) { return p != nullptr ? p->name : std::string("-"); };
+    part("Motor", named(db.FindEngine(then.engine_id)), named(db.FindEngine(now.engine_id)));
+    part("Tração", then.Drive(*def), now.Drive(*def));
+    part("Caixa", named(db.FindGearbox(then.gearbox_id)), named(db.FindGearbox(now.gearbox_id)));
+    part("Turbo", named(db.FindForcedInduction(then.fi_id)), named(db.FindForcedInduction(now.fi_id)));
+    part("Nitro", named(db.FindNitrous(then.nos_id)), named(db.FindNitrous(now.nos_id)));
+    for (const MechSlot& slot : kMechSlots) part(slot.label, named(db.FindMechPart(then.*slot.car)), named(db.FindMechPart(now.*slot.car)));
+
+    const CarTuning& a = then.tuning;
+    const CarTuning& b = now.tuning;
+    const auto number = [&](const char* what, float x, float y, const char* fmt) { part(what, TextFormat(fmt, x), TextFormat(fmt, y)); };
+    const TuningLimits lim = TuningLimits::Of(db, now);
+    if (lim.stall_max > 0.0f) number("Launch control (conversor)", a.stall_rpm, b.stall_rpm, "%.0f RPM");
+    else number("Launch control", a.launch_control_rpm, b.launch_control_rpm, "%.0f RPM");
+    number("Diferencial final", a.final_drive, b.final_drive, "%.2f");
+    const auto gears = [](const CarTuning& t) {
+        std::string s;
+        for (float r : t.gear_ratios) s += (s.empty() ? "" : " ") + std::string(TextFormat("%.2f", r));
+        return s;
+    };
+    part("Relações da caixa", gears(a), gears(b));
+    number("Pressão do turbo", a.boost_target_bar, b.boost_target_bar, "%.2f bar");
+    part("Combustível", db.FuelOf(then).name, db.FuelOf(now).name);
+    number("Avanço da ignição", a.ignition_deg, b.ignition_deg, "%+.1f graus");
+    number("Mistura (lambda)", a.lambda, b.lambda, "%.2f");
+    number("Anti-lag", static_cast<float>(a.antilag), static_cast<float>(b.antilag), "%.0f");
+    number("Ponto do VTEC", a.vtec_rpm, b.vtec_rpm, "%.0f RPM");
+    number("Pressão dos pneus", a.tire_pressure_psi, b.tire_pressure_psi, "%.1f PSI");
+    number("Dureza das molas", a.suspension_stiffness, b.suspension_stiffness, "%.2f");
+    number("Altura", a.ride_height_offset_mm, b.ride_height_offset_mm, "%+.0f mm");
+    number("Amortecedores da frente", a.damper_front, b.damper_front, "%.2f");
+    number("Amortecedores de trás", a.damper_rear, b.damper_rear, "%.2f");
+    number("Aperto do diferencial", a.diff_lock, b.diff_lock, "%.2f");
+    return out;
+}
+
+}  // namespace
+
+void UiScreens::DrawGhostCar(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, OwnedCar& car, const GhostRun& ghost, const InputState& in, EngineAudioSynth& audio, int sw, int sh) {
+    const std::vector<Difference> all = Compare(db, ghost.car, car);
+    const OwnedCar same = WithSetup(car, ghost.car, false);
+    const auto missing = CollectCartItems(db, car, same);
+    int price = 0;
+    for (const auto& it : missing) price += it.price;
+
+    g_pad_menu.Begin(in, 1, 0);
+    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 195});
+    const Rectangle md{sw * 0.5f - 450.0f, 56.0f, 900.0f, 608.0f};
+    look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
+    DrawTextCentered(TextFormat("O FANTASMA DE %.3f s", ghost.et_sec), md.x + 450.0f, md.y + 18.0f, 24, 840.0f, Color{250, 210, 60, 255});
+    DrawTextCentered(all.empty() ? "O teu carro está exatamente como estava nessa corrida." : "O que mudou no carro desde essa corrida:", md.x + 450.0f, md.y + 52.0f, 18, 840.0f, Color{190, 204, 228, 255});
+    if (!all.empty()) {
+        DrawText("Fantasma", static_cast<int>(md.x + 300.0f), static_cast<int>(md.y + 84.0f), 16, Color{160, 210, 255, 255});
+        DrawText("Agora", static_cast<int>(md.x + 600.0f), static_cast<int>(md.y + 84.0f), 16, Color{160, 176, 206, 255});
+    }
+    constexpr int kRows = 14;
+    const int count = static_cast<int>(all.size());
+    for (int i = 0; i < std::min(count, kRows); ++i) {
+        const Difference& d = all[static_cast<size_t>(i)];
+        const Rectangle r{md.x + 24.0f, md.y + 106.0f + static_cast<float>(i) * 29.0f, md.width - 48.0f, 27.0f};
+        DrawRectangleRec(r, i % 2 == 0 ? Color{24, 31, 46, 240} : Color{19, 25, 38, 240});
+        DrawTextFit(d.what, r.x + 12.0f, r.y + 6.0f, 16, 252.0f, RAYWHITE);
+        DrawTextFit(d.then, md.x + 300.0f, r.y + 6.0f, 16, 288.0f, Color{160, 210, 255, 255});
+        DrawTextFit(d.now, md.x + 600.0f, r.y + 6.0f, 16, 268.0f, Color{198, 210, 232, 255});
+    }
+    if (count > kRows) DrawText(TextFormat("... e mais %d", count - kRows), static_cast<int>(md.x + 36.0f), static_cast<int>(md.y + 516.0f), 16, Color{170, 184, 210, 255});
+
+    const float by = md.y + md.height - 66.0f;
+    const bool back = DrawInteractiveButton(Rectangle{md.x + 24.0f, by, 260.0f, 48.0f}, in.using_gamepad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
+    const std::string label = price > 0 ? "Montar como o fantasma: " + FormatMoney(price) : std::string("Montar como o fantasma");
+    const bool fit = !all.empty() && DrawInteractiveButton(Rectangle{md.x + 300.0f, by, 576.0f, 48.0f}, label.c_str(), true, save.money >= price ? Color{38, 155, 85, 255} : Color{110, 50, 50, 255});
+    g_pad_menu.End();
+    if (back || in.cancel) {
+        show_ghost_car_ = false;
+        audio.TriggerUiClick();
+    } else if (fit && save.money < price) {
+        ShowToast("Faltam " + FormatMoney(price - save.money) + " para as peças que já não tens.", Color{255, 80, 80, 255});
+    } else if (fit) {
+        OwnedCar done = same;
+        for (const auto& it : missing) {
+            if (!it.unlock_key.empty()) done.unlocked_items.insert(it.unlock_key);
+        }
+        save.money -= price;
+        car = done;
+        draft_car_uid_ = -1;
+        save_mgr.Save(save);
+        show_ghost_car_ = false;
+        audio.TriggerBackfire(0.8f);
+        ShowToast("O carro ficou como estava na corrida do fantasma.");
+    }
+}
+
+void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& real_in,
                                    EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                    DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
     OwnedCar* player_car = GetActiveCar(save);
     if (player_car == nullptr) return;
+    const GhostRun* const ghost = FindGhost(player_car->uid, kDistances[free_run_dist_idx_].meters);
+    if (free_bracket_ || ghost == nullptr) show_ghost_car_ = false;
+    const bool window = show_ghost_car_;
+    const InputState in = window ? real_in.WithoutMenu() : real_in;
+    g_pointer_blocked = window;
 
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
     DrawTopHeader(db, save, "PISTA LIVRE", in.using_gamepad, sw);
 
-    if (in.cancel || header_back_clicked_) {
+    if (!window && (in.cancel || header_back_clicked_)) {
         header_back_clicked_ = false;
+        free_day_ = 0;
         screen_ = AppScreen::GARAGE_HUB;
         audio.TriggerUiClick();
         return;
@@ -590,45 +707,72 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const
         audio.TriggerUiClick();
     }
 
-    if (in.nav_up) { free_run_dist_idx_ = (free_run_dist_idx_ + 2) % 3; audio.TriggerUiClick(); }
-    if (in.nav_down) { free_run_dist_idx_ = (free_run_dist_idx_ + 1) % 3; audio.TriggerUiClick(); }
-    const float records[3] = {player_car->best_quarter_sec, player_car->best_half_sec, player_car->best_mile_sec};
-    for (int i = 0; i < 3; ++i) {
-        const Rectangle b{panel.x + 20.0f, panel.y + 72.0f + static_cast<float>(i) * 50.0f, 350.0f, 44.0f};
-        if (DrawInteractiveButton(b, kDistances[i].label, free_run_dist_idx_ == i, Color{38, 138, 235, 255})) {
+    // The long ones are only for training, so there they go two by two
+    const int lengths = free_bracket_ ? kRaceDistances : static_cast<int>(std::size(kDistances));
+    if (free_run_dist_idx_ >= lengths) free_run_dist_idx_ = 0;
+    if (in.nav_up) { free_run_dist_idx_ = (free_run_dist_idx_ + lengths - 1) % lengths; audio.TriggerUiClick(); }
+    if (in.nav_down) { free_run_dist_idx_ = (free_run_dist_idx_ + 1) % lengths; audio.TriggerUiClick(); }
+    const float records[kTimedDistances] = {player_car->best_quarter_sec, player_car->best_half_sec, player_car->best_mile_sec, player_car->best_two_mile_sec};
+    const auto record = [&](int i) { return std::string(i >= kTimedDistances ? "até quereres sair" : records[i] > 0.0f ? TextFormat("recorde %.3f s", records[i]) : "sem recorde"); };
+    for (int i = 0; i < lengths; ++i) {
+        const bool last = i == kTimedDistances;
+        const Rectangle b = free_bracket_ ? Rectangle{panel.x + 20.0f, panel.y + 72.0f + static_cast<float>(i) * 50.0f, 350.0f, 44.0f}
+                                          : Rectangle{panel.x + 20.0f + (i % 2) * 270.0f, panel.y + 72.0f + static_cast<float>(i / 2) * 51.0f, last ? 530.0f : 260.0f, 46.0f};
+        if (DrawInteractiveButton(b, free_bracket_ ? kDistances[i].label : "", free_run_dist_idx_ == i, Color{38, 138, 235, 255})) {
             free_run_dist_idx_ = i;
             audio.TriggerUiClick();
         }
-        DrawTextFit(records[i] > 0.0f ? TextFormat("recorde %.3f s", records[i]) : "sem recorde", b.x + b.width + 16.0f, b.y + 14.0f, 16, 170.0f, Color{185, 200, 225, 255});
+        if (free_bracket_) {
+            DrawTextFit(record(i), b.x + b.width + 16.0f, b.y + 14.0f, 16, 170.0f, Color{185, 200, 225, 255});
+        } else {
+            DrawTextCentered(last ? std::string(kDistances[i].label) + ", " + record(i) : std::string(kDistances[i].label), b.x + b.width * 0.5f, b.y + (last ? 15.0f : 7.0f), 16, b.width - 16.0f, RAYWHITE);
+            if (!last) DrawTextCentered(record(i), b.x + b.width * 0.5f, b.y + 27.0f, 14, b.width - 16.0f, Color{198, 212, 236, 255});
+        }
     }
 
-    if (free_day_ == 0) free_day_ = DayOf(save, "treino");
-    const RaceConditions conditions = free_bracket_ ? bracket_.conditions : db.RollConditions(free_day_);
+    // Training is always on the same good strip, or on the one of the ghost, so that only the car makes the difference
+    constexpr uint32_t kTrainingDay = 59;
+    const bool ghost_strip = ghost != nullptr && use_ghost_ && !ghost->conditions.place.empty();
+    const RaceConditions conditions = free_bracket_ ? bracket_.conditions : free_day_ != 0 ? db.RollConditions(free_day_) : ghost_strip ? ghost->conditions : db.RollConditions(kTrainingDay);
     DrawConditions(conditions, Rectangle{panel.x + 20.0f, panel.y + 230.0f, 530.0f, 54.0f});
 
     RaceRules rules;
     rules.conditions = conditions;
     rules.traction_help = save.traction_help;
+    rules.endless = !free_bracket_ && free_run_dist_idx_ >= kTimedDistances;
     const FuelDef& fuel = db.FuelOf(*player_car);
     const std::string fuel_line = TextFormat("%s: %s por corrida", fuel.name.c_str(), FormatMoney(fuel.run_price).c_str());
     const Rectangle go_box{panel.x + 20.0f, panel.y + panel.height - 74.0f, 530.0f, 58.0f};
 
     if (!free_bracket_) {
         if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 296.0f, 530.0f, 40.0f}, in.using_gamepad ? "[Y] Outra pista e outro dia" : "Outra pista e outro dia", false, Color{58, 92, 165, 255}) || in.y_pressed) {
-            free_day_ = free_day_ * 1664525u + 1013904223u;
+            free_day_ = (free_day_ != 0 ? free_day_ : DayOf(save, "treino")) * 1664525u + 1013904223u;
             if (free_day_ == 0) free_day_ = 1;
             audio.TriggerUiClick();
         }
-        DrawTextWrapped("Sem rival nem apostas. No fim tens a folha de tempos e uma dica sobre o que mais te atrasou.\nO teu melhor tempo fica guardado como fantasma: corre contra ele e vê se a afinação ajudou.",
-                        Rectangle{panel.x + 24.0f, panel.y + 356.0f, 520.0f, 110.0f}, 17, Color{198, 212, 236, 255});
+        if (rules.endless) DrawTextWrapped("Para veres até onde o carro vai: marca o tempo aos 50, 100, 200, 300, 400, 500 e 600 km/h, e a velocidade máxima. Aqui nada parte. Quando quiseres, carregas em Terminar.",
+                        Rectangle{panel.x + 24.0f, panel.y + 346.0f, 520.0f, 90.0f}, 17, Color{198, 212, 236, 255});
+        else DrawTextWrapped("Sem rival nem apostas. O teu melhor tempo fica guardado como fantasma: corre contra ele na mesma pista e vê se a afinação ajudou.",
+                        Rectangle{panel.x + 24.0f, panel.y + 346.0f, 520.0f, 66.0f}, 17, Color{198, 212, 236, 255});
         DrawTextFit(fuel_line, panel.x + 24.0f, panel.y + 530.0f, 16, 520.0f, Color{250, 208, 84, 255});
-        const GhostRun* ghost = FindGhost(player_car->uid, kDistances[free_run_dist_idx_].meters);
-        const std::string ghost_line = ghost == nullptr ? std::string("Fantasma: ainda não há") : use_ghost_ ? std::string(TextFormat("Fantasma: %.3f s", ghost->et_sec)) : std::string("Fantasma: desligado");
-        if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 470.0f, 260.0f, 42.0f}, (std::string(in.using_gamepad ? "[X] " : "") + ghost_line).c_str(), ghost != nullptr && use_ghost_, Color{58, 116, 190, 255}) || in.x_pressed) {
-            use_ghost_ = !use_ghost_;
-            audio.TriggerUiClick();
+        if (!rules.endless) {
+            const std::string ghost_line = ghost == nullptr ? std::string("Fantasma: ainda não há") : use_ghost_ ? std::string(TextFormat("Fantasma: %.3f s", ghost->et_sec)) : std::string("Fantasma: desligado");
+            if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 414.0f, 260.0f, 40.0f}, (std::string(in.using_gamepad ? "[X] " : "") + ghost_line).c_str(), ghost != nullptr && use_ghost_, Color{58, 116, 190, 255}) || in.x_pressed) {
+                use_ghost_ = !use_ghost_;
+                audio.TriggerUiClick();
+            }
+            const bool compare = DrawInteractiveButton(Rectangle{panel.x + 290.0f, panel.y + 414.0f, 260.0f, 40.0f}, in.using_gamepad ? "[-] Ver o carro dele" : "Ver o carro dele", false, ghost != nullptr ? Color{58, 116, 190, 255} : Color{60, 64, 74, 255});
+            if (ghost != nullptr) {
+                const RaceConditions& at = ghost->conditions;
+                const float grip = (at.SurfaceGrip() * at.WeatherGrip(0.86f) - 1.0f) * 100.0f;
+                DrawTextFit(at.place.empty() ? std::string("Feito numa versão antiga, não se sabe em que pista") : "Feito em " + at.place + TextFormat(", aderência %+.0f%%", grip), panel.x + 24.0f, panel.y + 461.0f, 16, 520.0f, Color{160, 210, 255, 255});
+                if (compare || in.minus_pressed) {
+                    show_ghost_car_ = true;
+                    audio.TriggerUiClick();
+                }
+            }
         }
-        if (DrawInteractiveButton(Rectangle{panel.x + 290.0f, panel.y + 470.0f, 260.0f, 42.0f}, in.using_gamepad ? "[+] Corrida guiada" : "Corrida guiada", false, Color{58, 92, 165, 255}) || in.plus_pressed) {
+        if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 484.0f, 530.0f, 38.0f}, in.using_gamepad ? "[+] Corrida guiada" : "Corrida guiada", false, Color{58, 92, 165, 255}) || in.plus_pressed) {
             StartGuidedRun(db, save, race_session, particles);
             return;
         }
@@ -637,6 +781,9 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, const
             race_ghost_on_ = ghost != nullptr && use_ghost_;
             if (race_ghost_on_) race_ghost_ = *ghost;
             StartRun(db, save, race_session, particles, *player_car, nullptr, kDistances[free_run_dist_idx_].meters, false, rules);
+        } else if (window) {
+            g_pointer_blocked = false;
+            DrawGhostCar(db, save, save_mgr, *player_car, *ghost, real_in, audio, sw, sh);
         }
         return;
     }

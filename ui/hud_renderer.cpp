@@ -27,7 +27,8 @@ void DrawShade(float cx, float y, float text_w, float text_h, float strength) {
 }
 
 float BestOf(const OwnedCar& car, float distance_m) {
-    return distance_m > kHalfMileM + 50.0f ? car.best_mile_sec : distance_m > kQuarterMileM + 50.0f ? car.best_half_sec : car.best_quarter_sec;
+    if (distance_m > kTwoMileM + 50.0f) return 0.0f;
+    return distance_m > kMileM + 50.0f ? car.best_two_mile_sec : distance_m > kHalfMileM + 50.0f ? car.best_mile_sec : distance_m > kQuarterMileM + 50.0f ? car.best_half_sec : car.best_quarter_sec;
 }
 
 void At(Vector2 centre, float scale, float half_w, float half_h) {
@@ -107,18 +108,20 @@ void HudRenderer::DrawSharedOverlays(const DragRaceSession& session,
     const float clock_end = prog.x + 18.0f + static_cast<float>(MeasureText(clock, 28));
     DrawText(clock, static_cast<int>(prog.x + 18), static_cast<int>(prog.y + 11), 28, ink);
     float bar_from = 118.0f;
-    if (const float best = BestOf(player_car, session.TargetDistanceM()); stopped && best > 0.0f && session.Rules().roll_mps <= 0.0f) {
+    const bool endless = session.Rules().endless;
+    if (const float best = endless ? 0.0f : BestOf(player_car, session.TargetDistanceM()); stopped && best > 0.0f && session.Rules().roll_mps <= 0.0f) {
         const bool beaten = !red && et < best;
         const int x = static_cast<int>(clock_end + 12.0f);
         DrawText(beaten ? "RECORDE!" : "O TEU MELHOR", x, static_cast<int>(prog.y + 12), 11, beaten ? Color{255, 206, 84, 255} : Color{160, 174, 202, 255});
         DrawText(beaten ? TextFormat("antes %.3f", best) : TextFormat("%.3f", best), x, static_cast<int>(prog.y + 26), 14, Color{222, 230, 246, 255});
         bar_from = clock_end + 12.0f + 98.0f - prog.x;
     }
-    DrawText(session.TargetDistanceM() > kHalfMileM + 50.0f ? "1 milha" : (session.TargetDistanceM() > kQuarterMileM + 50.0f ? "1/2 milha" : "1/4 milha"), static_cast<int>(prog.x + prog.width - 88), static_cast<int>(prog.y + 17), 16, Color{160, 174, 202, 255});
+    DrawText(endless ? TextFormat("%.2f km", std::max(0.0f, st.position_m) * 0.001f) : session.TargetDistanceM() > kMileM + 50.0f ? "2 milhas" : session.TargetDistanceM() > kHalfMileM + 50.0f ? "1 milha" : (session.TargetDistanceM() > kQuarterMileM + 50.0f ? "1/2 milha" : "1/4 milha"), static_cast<int>(prog.x + prog.width - 88), static_cast<int>(prog.y + 17), 16, Color{160, 174, 202, 255});
     const float bx = prog.x + bar_from;
     const float bw = prog.width - 104.0f - bar_from;
     DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw, prog.y + 25.0f}, 4.0f, Color{44, 52, 70, 255});
-    const float p_t = std::clamp(st.position_m / session.TargetDistanceM(), 0.0f, 1.0f);
+    // Without a line to get to, the bar goes round once for each kilometre
+    const float p_t = endless ? std::fmod(std::max(0.0f, st.position_m), 1000.0f) * 0.001f : std::clamp(st.position_m / session.TargetDistanceM(), 0.0f, 1.0f);
     DrawLineEx(Vector2{bx, prog.y + 25.0f}, Vector2{bx + bw * p_t, prog.y + 25.0f}, 4.0f, Color{54, 226, 116, 255});
     auto marker = [&](float t, float dy, Color col) {
         const Vector2 m{bx + bw * t, prog.y + 25.0f + dy};
