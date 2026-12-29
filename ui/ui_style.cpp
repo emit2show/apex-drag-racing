@@ -310,4 +310,11 @@ void TouchPad(Rectangle r, const char* name, Color c, bool held) {
     DrawTextCentered(name, r.x + r.width * 0.5f, r.y + (r.height - static_cast<float>(size)) * 0.5f, size, r.width - 8.0f, RAYWHITE);
 }
 
+void SlideHints(Rectangle r, bool shifting, bool nitro) {
+    const Color gear = shifting ? RAYWHITE : Color{150, 240, 176, 200}, gas = nitro ? RAYWHITE : Color{120, 220, 255, 200};
+    const float x = r.x + 7.0f, mid_y = r.y + r.height * 0.5f, y = r.y + 7.0f, mid_x = r.x + r.width * 0.5f;
+    DrawTriangle(Vector2{x, mid_y}, Vector2{x + 9.0f, mid_y + 9.0f}, Vector2{x + 9.0f, mid_y - 9.0f}, gear);
+    DrawTriangle(Vector2{mid_x, y}, Vector2{mid_x - 9.0f, y + 9.0f}, Vector2{mid_x + 9.0f, y + 9.0f}, gas);
+}
+
 }  // namespace drag::look

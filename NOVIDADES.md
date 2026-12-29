@@ -1,3 +1,8 @@
+**Novo na V1.2.3**
+
+- Telemóvel e ecrã tátil: já não precisas de largar o acelerador para mudar de caixa ou abrir o nitro. Desliza o polegar para a esquerda e sobe a mudança, desliza-o para cima e abre o nitro. O acelerador fica a fundo até levantares o dedo, com os botões em qualquer sítio
+- Vale também no online e a dois no mesmo ecrã. Os botões CAIXA + e NITRO continuam a funcionar como antes
+
 **Novo na V1.2.2**
 
 - Falsa partida: se arrancares antes do verde, a corrida para um segundo depois, diz quanto te adiantaste e escolhes entre Repetir e Desistir. Podes repetir 3 vezes; à quarta falsa partida és desqualificado

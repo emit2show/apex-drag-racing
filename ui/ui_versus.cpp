@@ -438,6 +438,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
         for (int i = 0; i < VersusTouchLayout::COUNT; ++i) {
             const Rectangle r = VersusTouchLayout::Of(static_cast<int>(player), i);
             look::TouchPad(r, kNames[i], kInks[i], held[i]);
+            if (i == VersusTouchLayout::THROTTLE) look::SlideHints(r, d.shift_up, d.nitro);
         }
     } else if (!kid) {
         // Only what can go wrong
