@@ -381,7 +381,7 @@ void UiScreens::DrawGearChart(const GameDatabase& db, const OwnedCar& car, const
     v_top *= 1.04f;
     for (int k = 0; k <= 4; ++k) {
         const float y = plot.y + plot.height * (1.0f - static_cast<float>(k) / 4.0f);
-        DrawLine(static_cast<int>(plot.x), static_cast<int>(y), static_cast<int>(plot.x + plot.width), static_cast<int>(y), Color{44, 54, 76, 255});
+        DrawRectangle(static_cast<int>(plot.x), static_cast<int>(y), static_cast<int>(plot.width), 1, Color{44, 54, 76, 255});
         DrawText(TextFormat("%.1f", stats.redline_rpm * static_cast<float>(k) / 4000.0f), static_cast<int>(card.x + 16), static_cast<int>(y - 7), 13, Color{140, 154, 182, 255});
     }
     for (size_t g = 0; g < gears; ++g) {

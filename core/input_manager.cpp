@@ -39,7 +39,7 @@ void InputManager::Poll(float dt) {
     s.tab_next = IsKeyPressed(KEY_E) || IsKeyPressed(KEY_PAGE_DOWN);
     s.subtab_prev = IsKeyPressed(KEY_Z) || IsKeyPressed(KEY_ONE);
     s.subtab_next = IsKeyPressed(KEY_C) || IsKeyPressed(KEY_THREE);
-    s.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
+    s.confirm = EnterPressed() || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
     s.cancel = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_BACK);
     s.special_action = IsKeyPressed(KEY_F) || IsKeyPressed(KEY_X);
     s.x_pressed = IsKeyPressed(KEY_X);
@@ -229,8 +229,8 @@ void InputManager::Poll(float dt) {
             if (on(RaceTouchLayout::SHIFT_UP)) t_up = true;
             if (on(RaceTouchLayout::SHIFT_DOWN)) t_down = true;
             if (on(RaceTouchLayout::STAGE)) t_stage = true;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kHud)) t_hud = true;
-            if (CheckCollisionPointRec(tp, RaceTouchLayout::kPause)) t_pause = true;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::Hud())) t_hud = true;
+            if (CheckCollisionPointRec(tp, RaceTouchLayout::Pause())) t_pause = true;
         }
     }
     if (t_up && !prev_touch_shift_up_) s.shift_up_pressed = true;

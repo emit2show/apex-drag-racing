@@ -1,5 +1,6 @@
 // The gauge of the races: which one, in what colours, and where it goes on the screen with its lights
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "ui_widgets.h"
@@ -17,10 +18,10 @@ constexpr const char* kShownNames[3] = {"Automático", "Sempre", "Nunca"};
 
 // A road at dusk, to judge the gauge against something like the race
 void Backdrop(int sw, int sh) {
-    DrawRectangleGradientV(0, 0, sw, static_cast<int>(sh * 0.62f), Color{30, 38, 62, 255}, Color{120, 88, 96, 255});
-    DrawRectangleGradientV(0, static_cast<int>(sh * 0.62f), sw, static_cast<int>(sh * 0.38f) + 1, Color{62, 63, 70, 255}, Color{38, 39, 45, 255});
-    DrawRectangle(0, static_cast<int>(sh * 0.62f), sw, 4, Color{150, 154, 166, 255});
-    for (int x = 40; x < sw; x += 200) DrawRectangle(x, static_cast<int>(sh * 0.80f), 110, 5, Color{214, 188, 90, 150});
+    DrawRectangleGradientV(static_cast<int>(Video::Left()), 0, static_cast<int>(Video::Width()), static_cast<int>(sh * 0.62f), Color{30, 38, 62, 255}, Color{120, 88, 96, 255});
+    DrawRectangleGradientV(static_cast<int>(Video::Left()), static_cast<int>(sh * 0.62f), static_cast<int>(Video::Width()), static_cast<int>(sh * 0.38f) + 1, Color{62, 63, 70, 255}, Color{38, 39, 45, 255});
+    DrawRectangleRec(Video::Across(std::floor(sh * 0.62f), 4.0f), Color{150, 154, 166, 255});
+    for (int x = 40 - 200 * 4; x < sw + 200 * 4; x += 200) DrawRectangle(x, static_cast<int>(sh * 0.80f), 110, 5, Color{214, 188, 90, 150});
 }
 
 // A row of colours to pick from. Returns the one that was touched, or -1
@@ -50,7 +51,7 @@ void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, Playe
     const ComputedCarStats stats = db.ComputeCarStats(car);
     const bool pad = in.using_gamepad;
     Backdrop(sw, sh);
-    const float after_title = DrawPageTitle("ESCOLHE O VELOCÍMETRO", sw) + 18.0f;
+    const float after_title = DrawPageTitle("ESCOLHE O VELOCÍMETRO") + 18.0f;
     DrawTextFit(pad ? "[L] [R] mudam de velocímetro, as setas escolhem as cores" : "Escolhe um à esquerda e pinta-o em baixo", after_title, 19.0f, 18, static_cast<float>(sw) - after_title - 24.0f, RAYWHITE);
 
     const int before = static_cast<int>(save.hud_style);
@@ -113,6 +114,9 @@ void UiScreens::DrawHudPicker(const GameDatabase& db, const OwnedCar& car, Playe
 
 void UiScreens::DrawHudEditor(const GameDatabase& db, const OwnedCar& car, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                               EngineAudioSynth& audio, const HudRenderer& hud_renderer, float dt, int sw, int sh) {
+    const PageFrame whole(true);    // as it will be in the race
+    sw = static_cast<int>(Video::Width());
+    const float across = static_cast<float>(sw);
     HudSettings& h = save.settings.hud;
     const bool pad = in.using_gamepad;
     const bool touch = in.using_touch && !pad;
@@ -134,7 +138,7 @@ void UiScreens::DrawHudEditor(const GameDatabase& db, const OwnedCar& car, Playe
         for (const float y : {12.0f, (static_cast<float>(sh) - 220.0f) * 0.5f, static_cast<float>(sh) - 232.0f}) {
             float hidden = 0.0f;
             for (int i = 0; i < 3; ++i) {
-                const Rectangle over = GetCollisionRec(Rectangle{150.0f, y, 980.0f, 220.0f}, boxes[i]);
+                const Rectangle over = GetCollisionRec(Rectangle{across * 0.5f - 490.0f, y, 980.0f, 220.0f}, boxes[i]);
                 // The one in hand counts more, and the small ones as much as the big one
                 hidden += over.width * over.height / std::max(1.0f, boxes[i].width * boxes[i].height) * (i == hud_piece_ ? 4.0f : (i == 0 || l.lights_on ? 1.5f : 0.5f));
             }
@@ -144,7 +148,7 @@ void UiScreens::DrawHudEditor(const GameDatabase& db, const OwnedCar& car, Playe
             }
         }
     }
-    const Rectangle panel{150.0f, hud_panel_y_, 980.0f, 220.0f};
+    const Rectangle panel{across * 0.5f - 490.0f, hud_panel_y_, 980.0f, 220.0f};
 
     // ---- Moving ------------------------------------------------------------------------------------------------------------
     const Vector2 mouse = GetMousePosition();
@@ -169,8 +173,8 @@ void UiScreens::DrawHudEditor(const GameDatabase& db, const OwnedCar& car, Playe
     HudSpot& spot = *spots[hud_piece_];
     if (d.x != 0.0f || d.y != 0.0f) {
         const Rectangle& b = boxes[hud_piece_];
-        if (!spot.moved) spot = HudSpot{true, b.x + b.width * 0.5f, b.y + b.height * 0.5f, spot.scale};
-        spot.x = std::clamp(spot.x + d.x, 0.0f, static_cast<float>(sw));
+        if (!spot.moved) spot = HudSpot{true, Gather(b.x + b.width * 0.5f, across), b.y + b.height * 0.5f, spot.scale};
+        spot.x = Gather(std::clamp(Spread(spot.x, across) + d.x, 0.0f, across), across);
         spot.y = std::clamp(spot.y + d.y, 0.0f, static_cast<float>(sh));
     }
 

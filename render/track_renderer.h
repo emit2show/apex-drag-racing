@@ -14,6 +14,7 @@ struct GhostView {
     const OwnedCar* car = nullptr;   // nullptr = nobody
     float position_m = 0.0f;
     float pitch_deg = 0.0f;
+    float speed_mps = 0.0f;
 };
 
 // Where a race is seen from
@@ -36,6 +37,12 @@ public:
     void SetGhost(const GhostView& ghost) { ghost_ = ghost; }
     // A clean strip and a rested camera, before a run or its replay
     void NewRun();
+    // Time that has passed since the last step of the simulation. The cars are drawn where they are by now, so that they
+    // glide whatever the number of pictures per second
+    void SetSinceStep(float sec) { since_step_ = sec; }
+    float SinceStep() const { return since_step_; }
+    // How much of the smoke, the sparks and the mirrors on the asphalt is drawn, 0..1
+    static void SetEffects(float amount) { effects_ = amount; }
     void SetView(CamView view) { view_ = view; }
     // Framing of the photo mode, and how many pixels of the picture there are for each one of the screen
     void SetPhoto(float zoom, Vector2 shift, float scale) {
@@ -122,6 +129,10 @@ private:
     Look look_;
     GhostView ghost_;
     RenderTexture2D ghost_picture_{};
+    float ghost_scale_ = 1.0f;      // pixels of that picture for each point of the screen
+    float since_step_ = 0.0f;
+    float puffs_due_ = 0.0f;        // smoke comes out sixty times a second, however many pictures there are
+    static float effects_;
     bool held_ = false;
     float held_m_ = 0.0f;
     float zoom_ = 1.0f;

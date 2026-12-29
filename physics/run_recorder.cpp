@@ -7,6 +7,15 @@ namespace drag {
 namespace {
 
 constexpr size_t kMaxFrames = 7200;   // two minutes, for a car that hardly moves
+constexpr float kStep = 1.0f / 61.0f; // sixty pictures a second are enough, also when the screen shows more
+
+// What lasts one picture alone
+void KeepBangs(VehicleSimState& to, const VehicleSimState& from) {
+    to.just_backfired = to.just_backfired || from.just_backfired;
+    to.just_blew_engine = to.just_blew_engine || from.just_blew_engine;
+    to.just_blew_tire = to.just_blew_tire || from.just_blew_tire;
+    to.bov_event_strength = std::max(to.bov_event_strength, from.bov_event_strength);
+}
 
 float Mix(float a, float b, float k) { return a + (b - a) * k; }
 
@@ -26,15 +35,28 @@ void MixCar(VehicleSimState& out, const VehicleSimState& next, float k) {
 
 void RunRecorder::Clear() {
     frames_.clear();
-    time_ = 0.0f;
+    time_ = waited_ = 0.0f;
+    bangs_ = {};
     launch_ = finish_ = rival_finish_ = -1.0f;
 }
 
 void RunRecorder::Add(const DragRaceSession& session, float dt) {
     if ((session.Phase() != RacePhase::TREE_COUNTDOWN && session.Phase() != RacePhase::RACING) || frames_.size() >= kMaxFrames) return;
-    if (frames_.empty()) frames_.reserve(1800);
-    else time_ += dt;
+    waited_ += dt;
+    if (frames_.empty()) {
+        frames_.reserve(1800);
+    } else if (waited_ < kStep) {
+        KeepBangs(bangs_[0], session.Player());
+        KeepBangs(bangs_[1], session.Opponent());
+        return;
+    } else {
+        time_ += waited_;
+    }
+    waited_ = 0.0f;
     frames_.push_back({time_, session.Frame()});
+    KeepBangs(frames_.back().frame.player, bangs_[0]);
+    KeepBangs(frames_.back().frame.opponent, bangs_[1]);
+    bangs_ = {};
     const VehicleSimState& p = session.Player();
     if (launch_ < 0.0f && p.telemetry.reaction_recorded) launch_ = time_;
     if (finish_ < 0.0f && p.finished) finish_ = time_;

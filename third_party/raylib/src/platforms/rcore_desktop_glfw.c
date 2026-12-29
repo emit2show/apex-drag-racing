@@ -194,6 +194,86 @@ void ToggleFullscreen(void)
     if (CORE.Window.flags & FLAG_VSYNC_HINT) glfwSwapInterval(1);
 }
 
+// The monitor where most of the window is
+static GLFWmonitor *ApexMonitor(void)
+{
+    int count = 0;
+    GLFWmonitor **monitors = glfwGetMonitors(&count);
+    const int at = GetCurrentMonitor();
+    return ((at >= 0) && (at < count))? monitors[at] : glfwGetPrimaryMonitor();
+}
+
+// Apex Drag Racing: window, borderless or full screen, without the window that stays over all the others
+void PlaceWindow(int mode, int width, int height)
+{
+    GLFWmonitor *monitor = ApexMonitor();
+    const GLFWvidmode *now = (monitor != NULL)? glfwGetVideoMode(monitor) : NULL;
+    if (now == NULL) return;
+    const int hz = now->refreshRate;
+    int mx = 0, my = 0;
+
+    if (CORE.Window.fullscreen)
+    {
+        // Out of it first: only then does the monitor tell its own size
+        CORE.Window.fullscreen = false;
+        CORE.Window.flags &= ~FLAG_FULLSCREEN_MODE;
+        glfwGetMonitorPos(monitor, &mx, &my);
+        glfwSetWindowMonitor(platform.handle, NULL, mx + 60, my + 60, 1280, 720, GLFW_DONT_CARE);
+        now = glfwGetVideoMode(monitor);
+        if (now == NULL) return;
+    }
+    glfwGetMonitorPos(monitor, &mx, &my);
+    const int mw = now->width, mh = now->height;
+
+    if (mode == 2)
+    {
+        CORE.Window.fullscreen = true;
+        CORE.Window.flags |= FLAG_FULLSCREEN_MODE;
+        glfwSetWindowMonitor(platform.handle, monitor, 0, 0, width, height, hz);
+    }
+    else if (mode == 1)
+    {
+        glfwSetWindowAttrib(platform.handle, GLFW_DECORATED, GLFW_FALSE);
+        glfwSetWindowMonitor(platform.handle, NULL, mx, my, mw, mh, GLFW_DONT_CARE);
+    }
+    else
+    {
+        glfwSetWindowAttrib(platform.handle, GLFW_DECORATED, GLFW_TRUE);
+        const int w = (width < mw)? width : mw*9/10, h = (width < mw)? height : mw*9/10*height/width;
+        glfwSetWindowMonitor(platform.handle, NULL, mx + (mw - w)/2, my + ((mh - h > 80)? (mh - h)/2 : 40), w, h, GLFW_DONT_CARE);
+    }
+
+    int fw = 0, fh = 0;
+    glfwGetFramebufferSize(platform.handle, &fw, &fh);
+    CORE.Window.screen.width = CORE.Window.currentFbo.width = fw;
+    CORE.Window.screen.height = CORE.Window.currentFbo.height = fh;
+    SetupViewport(fw, fh);
+    glfwFocusWindow(platform.handle);
+    glfwSwapInterval((CORE.Window.flags & FLAG_VSYNC_HINT)? 1 : 0);
+}
+
+void SetSwapWait(bool on)
+{
+    // Not with SetWindowState(): that one takes the window out of full screen on the way
+    if (on) CORE.Window.flags |= FLAG_VSYNC_HINT;
+    else CORE.Window.flags &= ~FLAG_VSYNC_HINT;
+    glfwSwapInterval(on? 1 : 0);
+}
+
+int GetMonitorSizes(Vector2 *sizes, int most)
+{
+    int count = 0, n = 0;
+    GLFWmonitor *monitor = ApexMonitor();
+    const GLFWvidmode *modes = (monitor != NULL)? glfwGetVideoModes(monitor, &count) : NULL;
+    for (int i = count - 1; (i >= 0) && (n < most); i--)
+    {
+        bool known = false;
+        for (int k = 0; k < n; k++) known = known || (((int)sizes[k].x == modes[i].width) && ((int)sizes[k].y == modes[i].height));
+        if (!known && (modes[i].height >= 600)) sizes[n++] = (Vector2){ (float)modes[i].width, (float)modes[i].height };
+    }
+    return n;
+}
+
 // Toggle borderless windowed mode
 void ToggleBorderlessWindowed(void)
 {
@@ -1368,7 +1448,7 @@ int InitPlatform(void)
     {
         // NOTE: MSAA is only enabled for main framebuffer, not user-created FBOs
         TRACELOG(LOG_INFO, "DISPLAY: Trying to enable MSAA x4");
-        glfwWindowHint(GLFW_SAMPLES, 4);   // Tries to enable multisampling x4 (MSAA), default is 0
+        glfwWindowHint(GLFW_SAMPLES, apexSamples);   // Tries to enable multisampling x4 (MSAA), default is 0
     }
 
     // NOTE: When asking for an OpenGL context version, most drivers provide the highest supported version

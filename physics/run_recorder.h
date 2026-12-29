@@ -1,6 +1,7 @@
 #pragma once
 
 #include "drag_physics.h"
+#include <array>
 #include <vector>
 
 namespace drag {
@@ -28,6 +29,8 @@ private:
     };
     std::vector<Stamped> frames_;
     float time_ = 0.0f;
+    float waited_ = 0.0f;       // since the last picture that was kept
+    std::array<VehicleSimState, 2> bangs_{};   // what happened in the ones that were not
     float launch_ = -1.0f;
     float finish_ = -1.0f;
     float rival_finish_ = -1.0f;

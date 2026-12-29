@@ -1,6 +1,7 @@
 #include "app.h"
 #include "ota_updater.h"
 #include "share_code.h"
+#include "video.h"
 #include "../physics/auto_tune.h"
 #include "../physics/car_class.h"
 
@@ -16,23 +17,12 @@ extern "C" void SetCustomUiFont(Font font, float sizeScale);
 
 namespace drag {
 
-bool DragRacingApp::Initialize() {
-#if defined(__ANDROID__) || defined(__SWITCH__)
-    // The Switch driver has no multisampled modes: asking for one makes the window fail to open
-    SetConfigFlags(FLAG_VSYNC_HINT);
-#else
-    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
-#endif
-    InitWindow(kScreenWidth, kScreenHeight, "APEX DRAG RACING 2.5D - Switch & PC Edition");
-    if (!IsWindowReady()) {
-        TraceLog(LOG_FATAL, "Não foi possível abrir a janela do jogo.");
-        return false;
-    }
-    OtaUpdater::Instance().LoadConfig();
-    SetTargetFPS(60);
-    SetExitKey(KEY_NULL);  // ESC is handled cleanly by our in-game navigation & pause menu
-
-    // Load crisp anti-aliased TTF UI font (Latin-1 + arrows/symbols) across all screens & platforms
+// Crisp anti-aliased TTF UI font (Latin-1 + arrows/symbols) across all screens & platforms
+void DragRacingApp::LoadUiFont() {
+    // Letters are drawn from 11 to some 60 points high: a larger alphabet for the screens with more pixels for each one
+    const float scale = Video::Scale();
+    const int size = scale < 1.75f ? 52 : scale < 2.5f ? 80 : 112;
+    if (size == ui_font_size_) return;
     const char* font_paths[] = {
         "data/assets/fonts/ui_font.ttf",
         "assets/fonts/ui_font.ttf",
@@ -43,23 +33,49 @@ bool DragRacingApp::Initialize() {
     for (const char* fp : font_paths) {
         int data_sz = 0;
         unsigned char* fdata = LoadFileData(fp, &data_sz);
-        if (fdata != nullptr && data_sz > 1024) {
-            std::vector<int> cps;
-            cps.reserve(240);
-            for (int cp = 32; cp <= 255; ++cp) cps.push_back(cp);
-            const int extra_cps[] = {0x25B2, 0x25BC, 0x25B6, 0x25C0, 0x2191, 0x2193, 0x2192, 0x2022, 0x2013, 0x2014, 0x20AC};
-            for (int cp : extra_cps) cps.push_back(cp);
-            ui_font_ = LoadFontFromMemory(".ttf", fdata, data_sz, 52, cps.data(), static_cast<int>(cps.size()));
-            UnloadFileData(fdata);
-            if (ui_font_.texture.id != 0) {
-                SetTextureFilter(ui_font_.texture, TEXTURE_FILTER_BILINEAR);
-                SetCustomUiFont(ui_font_, 1.0f);
-                break;
-            }
-        } else if (fdata != nullptr) {
-            UnloadFileData(fdata);
-        }
+        if (fdata == nullptr) continue;
+        std::vector<int> cps;
+        cps.reserve(240);
+        for (int cp = 32; cp <= 255; ++cp) cps.push_back(cp);
+        for (int cp : {0x25B2, 0x25BC, 0x25B6, 0x25C0, 0x2191, 0x2193, 0x2192, 0x2022, 0x2013, 0x2014, 0x20AC}) cps.push_back(cp);
+        const Font font = LoadFontFromMemory(".ttf", fdata, data_sz, size, cps.data(), static_cast<int>(cps.size()));
+        UnloadFileData(fdata);
+        if (font.texture.id == 0) continue;
+        SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
+        SetCustomUiFont(font, 1.0f);
+        if (ui_font_.texture.id != 0) UnloadFont(ui_font_);
+        ui_font_ = font;
+        ui_font_size_ = size;
+        return;
     }
+}
+
+void DragRacingApp::DrawFrameRate(float dt) {
+    rate_sec_ += dt;
+    ++rate_count_;
+    if (rate_sec_ >= 0.5f) {
+        rate_shown_ = static_cast<float>(rate_count_) / rate_sec_;
+        rate_sec_ = 0.0f;
+        rate_count_ = 0;
+    }
+    if (!Video::Instance().settings.show_fps || rate_shown_ <= 0.0f) return;
+    const char* const text = TextFormat("%.0f FPS  %.1f ms", static_cast<double>(rate_shown_), static_cast<double>(1000.0f / rate_shown_));
+    const PageFrame whole(true);
+    DrawRectangle(0, 0, MeasureText(text, 13) + 12, 15, Color{0, 0, 0, 190});
+    DrawText(text, 6, 1, 13, rate_shown_ >= 55.0f ? Color{104, 240, 140, 255} : rate_shown_ >= 28.0f ? Color{250, 210, 84, 255} : Color{255, 110, 95, 255});
+}
+
+bool DragRacingApp::Initialize(bool fixed_window) {
+    Video& video = Video::Instance();
+    if (fixed_window) video.Fixed();
+    video.Load();
+    if (!video.Open("Apex Drag Racing")) {
+        TraceLog(LOG_FATAL, "Não foi possível abrir a janela do jogo.");
+        return false;
+    }
+    OtaUpdater::Instance().LoadConfig();
+    SetExitKey(KEY_NULL);  // ESC is handled cleanly by our in-game navigation & pause menu
+    LoadUiFont();
 
     std::string err;
     if (!db_.LoadAll(err)) {
@@ -92,14 +108,25 @@ bool DragRacingApp::Initialize() {
 void DragRacingApp::Run() {
     if (!initialized_) return;
 
-#if defined(__SWITCH__) || defined(__ANDROID__)
+#if defined(__SWITCH__) || defined(__ANDROID__) || defined(_WIN32)
     OtaUpdater::Instance().StartCheck(true);
 #endif
 
     bool quit_requested = false;
     while (!WindowShouldClose() && !quit_requested) {
-        float frame_dt = std::clamp(GetFrameTime(), 0.0001f, 0.10f);
+        const float frame_dt = std::clamp(GetFrameTime(), 0.0001f, 0.10f);
 
+        Video& video = Video::Instance();
+        const bool alt = IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT);
+        if ((alt && IsKeyPressed(KEY_ENTER)) || IsKeyPressed(KEY_F11)) video.ToggleWindow();
+        if (IsKeyPressed(KEY_F3)) {
+            video.settings.show_fps = !video.settings.show_fps;
+            video.Save();
+        }
+        LoadUiFont();
+        TrackRenderer::SetEffects(video.settings.effects == EffectLevel::ALL ? 1.0f : video.settings.effects == EffectLevel::SOME ? 0.6f : 0.3f);
+
+        const int width = video.Fit(ui_.SideToSide());
         input_mgr_.SetRaceTouchActive(ui_.CurrentScreen() == AppScreen::RACE_ACTIVE &&
                                       !ui_.IsRacePaused() && !ui_.MenuOverRace() && !ui_.ShowsReplay() &&
                                       race_session_.Phase() != RacePhase::FINISHED);
@@ -119,7 +146,7 @@ void DragRacingApp::Run() {
             pending_versus_[i][1] = pending_versus_[i][1] || in.driver[i].shift_down;
         }
 
-        // Fixed-timestep physics accumulator (120 Hz deterministic simulation, 60 FPS rendering)
+        // Fixed-timestep physics accumulator (120 Hz deterministic simulation, any number of pictures per second)
         physics_accumulator_ += static_cast<double>(frame_dt * ui_.RaceSpeed());
         int safety_steps = 0;
         while (physics_accumulator_ >= static_cast<double>(DragRaceSession::kFixedDt) && safety_steps < 12) {
@@ -158,6 +185,10 @@ void DragRacingApp::Run() {
             ++safety_steps;
         }
 
+        // The cars go on moving between two steps
+        const bool driving = ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused() && !ui_.ShowsReplay() && race_session_.Phase() != RacePhase::FINISHED;
+        track_renderer_.SetSinceStep(driving ? static_cast<float>(std::clamp(physics_accumulator_, 0.0, static_cast<double>(DragRaceSession::kFixedDt))) : 0.0f);
+
         // Real-time procedural engine audio stream refill
         audio_.UpdateStream();
 
@@ -168,7 +199,8 @@ void DragRacingApp::Run() {
         ui_.UpdateAndDraw(db_, save_, save_mgr_, in, audio_,
                           car_renderer_, track_renderer_, particles_, hud_renderer_,
                           race_session_, dyno_sim_, frame_dt,
-                          kScreenWidth, kScreenHeight, quit_requested);
+                          width, kScreenHeight, quit_requested);
+        DrawFrameRate(frame_dt);
 
         EndDrawing();
     }

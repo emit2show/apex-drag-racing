@@ -1,5 +1,6 @@
 // Random challenges: two borrowed cars of the class the player asks for, and the one of the day
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "../physics/auto_tune.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
@@ -94,7 +95,7 @@ void UiScreens::RollChallenge(const GameDatabase& db) {
 void UiScreens::HandleChallenge(GameDatabase& db, PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
                                 DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawRectangle(0, 54, sw, sh - 54, Color{7, 9, 14, 172});
+    DrawRectangleRec(Video::Across(54.0f, static_cast<float>(sh - 54)), Color{7, 9, 14, 172});
     DrawTopHeader(db, save, challenge_.daily ? "DESAFIO DO DIA" : "DESAFIO ALEATÓRIO", in.using_gamepad, sw);
     if (screen_ != AppScreen::CHALLENGE_SETUP) return;
     if (in.cancel) {

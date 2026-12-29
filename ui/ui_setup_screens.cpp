@@ -1,5 +1,6 @@
 // Screens that lead to the strip: careers, free run and the choice of gauges
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "mech_illustrations.h"
@@ -611,7 +612,7 @@ void UiScreens::DrawGhostCar(const GameDatabase& db, PlayerSaveData& save, SaveM
     for (const auto& it : missing) price += it.price;
 
     g_pad_menu.Begin(in, 1, 0);
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 195});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 195});
     const Rectangle md{sw * 0.5f - 450.0f, 56.0f, 900.0f, 608.0f};
     look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
     DrawTextCentered(TextFormat("O FANTASMA DE %.3f s", ghost.et_sec), md.x + 450.0f, md.y + 18.0f, 24, 840.0f, Color{250, 210, 60, 255});
@@ -868,7 +869,7 @@ void UiScreens::DrawSellWindow(const GameDatabase& db, PlayerSaveData& save, Sav
     int base = 0, parts = 0;
     const int total = ComputeCarResaleValue(db, car, base, parts);
 
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 185});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 185});
     const Rectangle md{sw * 0.5f - 290.0f, sh * 0.5f - 145.0f, 580.0f, 290.0f};
     look::Box(md, Color{15, 20, 30, 252}, Color{235, 165, 55, 245}, 2.0f);
     DrawText("VENDER ESTE CARRO?", static_cast<int>(md.x + 26), static_cast<int>(md.y + 18), 21, Color{250, 205, 55, 255});
@@ -976,7 +977,7 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
     const InputState in = selling ? raw_in.WithoutMenu() : raw_in;
     g_pointer_blocked = selling;
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawRectangle(0, 54, sw, sh - 54, Color{6, 9, 15, 120});
+    DrawRectangleRec(Video::Across(54.0f, static_cast<float>(sh - 54)), Color{6, 9, 15, 120});
     DrawTopHeader(db, save, garage_class_.empty() ? "GARAGEM" : TextFormat("GARAGEM: CLASSE %s", garage_class_.c_str()), in.using_gamepad, sw);
     const bool to_career = !garage_class_.empty();
     if (in.cancel || header_back_clicked_) {
@@ -1112,8 +1113,8 @@ void UiScreens::DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveMan
     setup_cursor_ = std::clamp(setup_cursor_, 0, rows - 1);
     g_pointer_blocked = asking;
 
-    DrawRectangle(0, 0, sw, sh, Color{6, 9, 15, 150});
-    const float after_title = DrawPageTitle("SETUPS GUARDADOS", sw) + 18.0f;
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{6, 9, 15, 150});
+    const float after_title = DrawPageTitle("SETUPS GUARDADOS") + 18.0f;
     DrawTextFit("Carro atual: " + car_name, after_title, 18.0f, 19, static_cast<float>(sw) - after_title - 24.0f, Color{190, 204, 228, 255});
 
     if (!asking) {
@@ -1195,7 +1196,7 @@ void UiScreens::DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveMan
 
         g_pointer_blocked = false;
         g_pad_menu.Begin(in, 7, 0);
-        DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 195});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 195});
         const Rectangle md{sw * 0.5f - 390.0f, 70.0f, 780.0f, 590.0f};
         look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
         DrawTextCentered("APLICAR: " + s.name, md.x + 390.0f, md.y + 20.0f, 24, 500.0f, Color{250, 210, 60, 255});
@@ -1292,8 +1293,8 @@ void UiScreens::DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveMana
     const bool pad = in.using_gamepad;
     const bool asking = slot_delete_ >= 0;
     g_pointer_blocked = asking;
-    DrawRectangle(0, 0, sw, sh, Color{6, 9, 15, 150});
-    const float after_title = DrawPageTitle("JOGOS GUARDADOS", sw) + 18.0f;
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{6, 9, 15, 150});
+    const float after_title = DrawPageTitle("JOGOS GUARDADOS") + 18.0f;
     DrawTextFit("Cada um tem os seus carros, dinheiro e carreiras. O jogo grava sozinho.", after_title, 19.0f, 17, static_cast<float>(sw) - after_title - 24.0f, Color{190, 204, 228, 255});
 
     if (!asking) {
@@ -1374,7 +1375,7 @@ void UiScreens::DrawSaves(const GameDatabase& db, PlayerSaveData& save, SaveMana
     if (asking) {
         g_pointer_blocked = false;
         g_pad_menu.Begin(in, 6, 0);
-        DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 190});
         const Rectangle md{sw * 0.5f - 310.0f, sh * 0.5f - 115.0f, 620.0f, 230.0f};
         look::Box(md, Color{15, 20, 30, 252}, Color{235, 72, 72, 245}, 2.0f);
         DrawTextCentered(TextFormat("APAGAR O JOGO %d?", slot_delete_ + 1), md.x + 310.0f, md.y + 26.0f, 26, 580.0f, RAYWHITE);

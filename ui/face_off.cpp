@@ -1,5 +1,6 @@
 #include "face_off.h"
 #include "../render/fx_textures.h"
+#include "../core/video.h"
 
 #include <rlgl.h>
 #include <algorithm>
@@ -64,7 +65,7 @@ void FaceOff::Unload() {
 
 void FaceOff::Paint(const GameDatabase& db, CarRenderer& cars, const OwnedCar& car, float ppm, RenderTexture2D& on) const {
     if (on.id == 0) {
-        on = LoadRenderTexture(kPicW, kPicH);
+        on = LoadRenderTexture(static_cast<int>(kPicW * scale_), static_cast<int>(kPicH * scale_));
         SetTextureFilter(on.texture, TEXTURE_FILTER_BILINEAR);
     }
     const CarDef* const def = db.FindCar(car.car_id);
@@ -76,7 +77,11 @@ void FaceOff::Paint(const GameDatabase& db, CarRenderer& cars, const OwnedCar& c
     pose.beam = false;
     BeginTextureMode(on);
     ClearBackground(BLANK);
+    Camera2D larger{};
+    larger.zoom = scale_;
+    BeginMode2D(larger);
     cars.DrawCar(db, car, pose);
+    EndMode2D();
     EndTextureMode();
 }
 
@@ -100,6 +105,13 @@ void FaceOff::Draw(const GameDatabase& db, CarRenderer& cars, const OwnedCar& mi
         return def != nullptr ? def->visual.length_m : 4.4f;
     };
     const float ppm = (static_cast<float>(kPicW) - 2.0f * kPicMargin) / std::max(4.5f, std::max(length(mine), theirs != nullptr ? length(*theirs) : 0.0f));
+    if (const float scale = std::clamp(Video::Scale(), 1.0f, 3.0f); scale != scale_) {
+        scale_ = scale;
+        for (RenderTexture2D& p : pictures_) {
+            if (p.id != 0) UnloadRenderTexture(p);
+            p = RenderTexture2D{};
+        }
+    }
     Paint(db, cars, mine, ppm, pictures_[0]);
     if (theirs != nullptr) Paint(db, cars, *theirs, ppm, pictures_[1]);
 
@@ -156,14 +168,14 @@ void FaceOff::Draw(const GameDatabase& db, CarRenderer& cars, const OwnedCar& mi
         const float x = turned ? nose - kPicMargin * kCarOnRoom * s : nose + kPicMargin * kCarOnRoom * s - w;
         const float ground = at(0.0f, kGround).y;
         const float y = ground - kPicGround * kCarOnRoom * s;
-        const Rectangle all{0.0f, 0.0f, turned ? -static_cast<float>(kPicW) : static_cast<float>(kPicW), -static_cast<float>(kPicH)};
+        const Rectangle all{0.0f, 0.0f, static_cast<float>(turned ? -t.width : t.width), static_cast<float>(-t.height)};
         // On the polished floor
         const float room_below = std::min(kPicGround * kCarOnRoom * s, foot - ground);
         if (room_below > 2.0f) {
             const float part = room_below / (kCarOnRoom * s);
             const float shade = 0.30f + 0.70f * light;
             const unsigned char c = static_cast<unsigned char>(255.0f * light);
-            DrawTexturePro(t, Rectangle{0.0f, static_cast<float>(kPicH) - kPicGround, all.width, part}, Rectangle{x, ground, w, room_below}, Vector2{0.0f, 0.0f}, 0.0f, Color{c, c, c, static_cast<unsigned char>(120.0f * (1.25f - shade))});
+            DrawTexturePro(t, Rectangle{0.0f, static_cast<float>(t.height) - kPicGround * scale_, all.width, part * scale_}, Rectangle{x, ground, w, room_below}, Vector2{0.0f, 0.0f}, 0.0f, Color{c, c, c, static_cast<unsigned char>(120.0f * (1.25f - shade))});
         }
         if (light < 1.0f) {
             // The light catches the edges of the bodywork

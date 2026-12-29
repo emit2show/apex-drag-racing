@@ -18,6 +18,7 @@ public:
 
 private:
     void Paint(const GameDatabase& db, CarRenderer& cars, const OwnedCar& car, float ppm, RenderTexture2D& on) const;
+    float scale_ = 1.0f;     // pixels of those pictures for each point of the screen
     bool tried_ = false;
     Texture2D open_{}, closed_{};
     Shader shape_{};

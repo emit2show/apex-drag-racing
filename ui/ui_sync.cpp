@@ -1,6 +1,7 @@
 // The game goes from one device to another over the Wi-Fi of the house: a code on one screen, typed on the other, and
 // both games side by side to choose which one stays
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "ui_widgets.h"
@@ -116,8 +117,8 @@ void UiScreens::DrawSync(const GameDatabase& db, PlayerSaveData& save, SaveManag
         career_tier_idx_ = 0;
     }
 
-    DrawRectangle(0, 0, sw, sh, Color{6, 9, 15, 170});
-    const float after_title = DrawPageTitle("PASSAR O JOGO", sw) + 18.0f;
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{6, 9, 15, 170});
+    const float after_title = DrawPageTitle("PASSAR O JOGO") + 18.0f;
     DrawTextFit("Entre a Switch, o telemóvel e o PC, pela rede de casa", after_title, 19.0f, 17, static_cast<float>(sw) - after_title - 24.0f, kSoft);
 
     const auto leave = [&]() {
@@ -271,7 +272,7 @@ void UiScreens::DrawSync(const GameDatabase& db, PlayerSaveData& save, SaveManag
         return;
     }
 
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 196});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 196});
     const Rectangle md{mid - 350.0f, 226.0f, 700.0f, 250.0f};
     look::Box(md, Color{15, 20, 30, 252}, Color{245, 205, 45, 245}, 2.0f);
     const std::string loser = sync_keep_ == 1 ? "do outro aparelho (" + sync_.OtherDevice() + ")" : std::string("deste aparelho (") + kThisDevice + ")";

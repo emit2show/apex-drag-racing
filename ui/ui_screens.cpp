@@ -7,6 +7,7 @@
 #include "mech_illustrations.h"
 #include "../audio/engine_state.h"
 #include "../core/ota_updater.h"
+#include "../core/video.h"
 #include "../render/wheel_art.h"
 
 #include <algorithm>
@@ -44,7 +45,7 @@ void UiScreens::ShowToast(const std::string& msg, Color col) {
 }
 
 void UiScreens::DrawTopHeader(const GameDatabase& db, const PlayerSaveData& save, const char* title, bool using_gamepad, int sw) {
-    int info_x = std::max(335, static_cast<int>(DrawPageTitle(title, sw)) + 18);
+    int info_x = std::max(335, static_cast<int>(DrawPageTitle(title)) + 18);
 
     const std::string money_txt = sim_on_ ? std::string("SIMULAÇÃO") : FormatMoney(save.money);
     // Active car summary in center (only drawn when enough horizontal space remains)
@@ -146,7 +147,7 @@ void UiScreens::DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, i
         return;
     }
 
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 200});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 200});
     const Rectangle md{sw * 0.5f - 340.0f, sh * 0.5f - 200.0f, 680.0f, 400.0f};
     const float x = md.x + 30.0f;
     const float inner = md.width - 60.0f;
@@ -295,7 +296,7 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
     starter_idx_ = std::clamp(starter_idx_, 0, n - 1);
 
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    const float after_title = DrawPageTitle("ESCOLHE O TEU PRIMEIRO CARRO", sw) + 18.0f;
+    const float after_title = DrawPageTitle("ESCOLHE O TEU PRIMEIRO CARRO") + 18.0f;
     DrawTextFit("Todos andam perto dos 120 CV. Ganha corridas, melhora-o e sobe na carreira.", after_title, 19.0f, 17, static_cast<float>(sw) - after_title - 24.0f, Color{190, 204, 228, 255});
 
     const StarterDef& pick = starters[static_cast<size_t>(starter_idx_)];
@@ -580,7 +581,7 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (choosing_test) {
         g_pointer_blocked = false;
         g_pad_menu.Begin(raw_in, 5, 0);
-        DrawRectangle(0, 0, sw, sh, Color{4, 8, 14, 190});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 14, 190});
         const Rectangle md{sw * 0.5f - 300.0f, 150.0f, 600.0f, 420.0f};
         look::Box(md, Color{15, 20, 30, 252}, Color{80, 155, 245, 245}, 2.0f);
         DrawTextCentered("TESTAR ANTES DE COMPRAR", md.x + 300.0f, md.y + 22.0f, 24, 560.0f, Color{250, 210, 60, 255});
@@ -1028,16 +1029,12 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     // Grid lines
     for (int gy = 0; gy <= 5; ++gy) {
         float py = plot.y + plot.height - (gy / 5.0f) * plot.height;
-        DrawLine(static_cast<int>(plot.x), static_cast<int>(py),
-                 static_cast<int>(plot.x + plot.width), static_cast<int>(py),
-                 Color{32, 38, 52, 255});
+        DrawRectangle(static_cast<int>(plot.x), static_cast<int>(py), static_cast<int>(plot.width), 1, Color{32, 38, 52, 255});
         DrawText(TextFormat("%.0f", (gy / 5.0f) * y_max), static_cast<int>(plot.x - 46), static_cast<int>(py - 7), 12, GRAY);
     }
     for (int gx = 0; gx <= 6; ++gx) {
         float px = plot.x + (gx / 6.0f) * plot.width;
-        DrawLine(static_cast<int>(px), static_cast<int>(plot.y),
-                 static_cast<int>(px), static_cast<int>(plot.y + plot.height),
-                 Color{32, 38, 52, 255});
+        DrawRectangle(static_cast<int>(px), static_cast<int>(plot.y), 1, static_cast<int>(plot.height), Color{32, 38, 52, 255});
         float r_lbl = min_rpm + (gx / 6.0f) * (max_rpm - min_rpm);
         DrawText(TextFormat("%.0f", r_lbl), static_cast<int>(px - 16), static_cast<int>(plot.y + plot.height + 8), 12, GRAY);
     }
@@ -1380,8 +1377,8 @@ void UiScreens::DrawRacePads(const PlayerSaveData& save, const InputState& in, b
     draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::SHIFT_UP, save.settings.touch), "CAIXA +", in.shift_up_pressed, Color{95, 215, 130, 255});
     draw_touch_pad(RaceTouchLayout::Of(RaceTouchLayout::THROTTLE, save.settings.touch), "ACELERADOR", in.throttle > 0.2f, Color{65, 235, 110, 255});
 
-    draw_touch_pad(RaceTouchLayout::kHud, "HUD", false, Color{135, 150, 180, 255});
-    draw_touch_pad(RaceTouchLayout::kPause, "PAUSA", false, Color{205, 135, 75, 255});
+    draw_touch_pad(RaceTouchLayout::Hud(), "HUD", false, Color{135, 150, 180, 255});
+    draw_touch_pad(RaceTouchLayout::Pause(), "PAUSA", false, Color{205, 135, 75, 255});
 }
 
 void UiScreens::DrawPreRaceFaceOff(const GameDatabase& db, const PlayerSaveData& save, const DragRaceSession& session, float dt, int sw, int sh) {
@@ -1482,7 +1479,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     // Allow instant staging skip during Burnout via Enter / touch ALINHAR
-    if (race_session.Phase() == RacePhase::BURNOUT && (IsKeyPressed(KEY_ENTER) || in.stage_pressed)) {
+    if (race_session.Phase() == RacePhase::BURNOUT && (EnterPressed() || in.stage_pressed)) {
         race_session.ForceStagePlayer();
     }
 
@@ -1559,7 +1556,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     // Pause Modal
     if (race_paused_ && race_session.Phase() != RacePhase::FINISHED) {
-        DrawRectangle(0, 0, sw, sh, Color{0, 0, 0, 150});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{0, 0, 0, 150});
         Rectangle pm{sw * 0.5f - 210.0f, sh * 0.5f - 178.0f, 420.0f, 356.0f};
         look::Box(pm, Color{12, 16, 26, 244}, look::kGold, 1.8f, 10.0f);
         look::CornerBrackets(pm, look::kGold, 12.0f, 2.2f);
@@ -1628,7 +1625,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
             CountRun(db, save, race_session);
         }
 
-        DrawRectangle(0, 0, sw, sh, Color{4, 8, 16, 175});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 16, 175});
         Rectangle slip{sw * 0.5f - 340.0f, 44.0f, 680.0f, 636.0f};
         Color border_c = reward_summary_.player_won ? look::kGood : look::kBad;
         look::Box(slip, Color{11, 15, 24, 244}, border_c, 2.2f, 10.0f);
@@ -1664,7 +1661,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
 
         auto slip_row = [&](const char* metric, const std::string& p_val, const std::string& o_val) {
             if (!times) return;
-            DrawLine(static_cast<int>(slip.x + 26), ty - 6, static_cast<int>(slip.x + slip.width - 26), ty - 6, Color{36, 44, 60, 255});
+            DrawRectangle(static_cast<int>(slip.x + 26), ty - 6, static_cast<int>(slip.width - 52), 1, Color{36, 44, 60, 255});
             DrawText(metric, static_cast<int>(slip.x + 28), ty, 16, Color{205, 216, 235, 255});
             DrawText(p_val.c_str(), static_cast<int>(slip.x + 310), ty, 16, RAYWHITE);
             if (race_session.HasOpponent()) {

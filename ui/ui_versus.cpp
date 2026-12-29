@@ -1,6 +1,7 @@
 // Races for two on the same screen: each player chooses a car and has half of the picture. In the mode for children the
 // throttle is all there is: the car leaves on the green, changes gear by itself and never breaks
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "hud_art.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
@@ -11,10 +12,6 @@
 #include <rlgl.h>
 #include <algorithm>
 #include <cmath>
-
-#ifdef __ANDROID__
-#include <GLES2/gl2.h>
-#endif
 
 namespace drag {
 
@@ -54,15 +51,18 @@ std::string HowToDrive(Seat seat, bool kid) {
     return "";
 }
 
-// Only the rows of one half are painted. The window of a phone may be larger than the picture, and the picture is in its middle
+// Only the rows of one half are painted. The window may be larger than the picture, and the picture is in its middle
 void CutTo(float y, float height) {
     rlDrawRenderBatchActive();
     rlEnableScissorTest();
-    int picture[4] = {0, 0, GetRenderWidth(), GetRenderHeight()};
-#ifdef __ANDROID__
-    glGetIntegerv(GL_VIEWPORT, picture);
+#ifdef __SWITCH__
+    const Rectangle picture{0.0f, 0.0f, static_cast<float>(GetRenderWidth()), static_cast<float>(GetRenderHeight())};
+#else
+    const Rectangle picture = GetCanvasInWindow();
 #endif
-    rlScissor(picture[0], picture[1] + picture[3] - static_cast<int>(y + height), picture[2], static_cast<int>(height));
+    const float k = picture.height / 720.0f;
+    const int top = static_cast<int>(picture.y + y * k), bottom = static_cast<int>(picture.y + (y + height) * k);
+    rlScissor(static_cast<int>(picture.x), GetRenderHeight() - bottom, static_cast<int>(picture.width), bottom - top);
 }
 
 void CutNothing() {
@@ -321,6 +321,7 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
     track_renderer.SetSplit(kSceneScale, kSceneTop, 0.0f);
     track_renderer.DrawDragStripScene(db, race_session, race_car_, &active_rival_car_, car_renderer, particles, step, sw, sh);
     CutTo(kHalf, kHalf);
+    versus_track_.SetSinceStep(track_renderer.SinceStep());
     versus_track_.SetSplit(kSceneScale, kSceneTop, kHalf);
     versus_track_.DrawDragStripScene(db, versus_view_, active_rival_car_, &race_car_, car_renderer, versus_smoke_, step, sw, sh);
     CutNothing();
@@ -337,7 +338,7 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
     }
 
     if (race_paused_ && !over) {
-        DrawRectangle(0, 0, sw, sh, Color{0, 0, 0, 160});
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{0, 0, 0, 160});
         const Rectangle pm{static_cast<float>(sw) * 0.5f - 210.0f, static_cast<float>(sh) * 0.5f - 150.0f, 420.0f, 300.0f};
         DrawRectangleRec(pm, Color{16, 20, 30, 250});
         DrawTextCentered("CORRIDA EM PAUSA", pm.x + pm.width * 0.5f, pm.y + 20.0f, 23, pm.width - 40.0f, RAYWHITE);
@@ -360,7 +361,10 @@ void UiScreens::HandleVersusRace(const GameDatabase& db, const PlayerSaveData& s
         }
         return;
     }
-    if (over) DrawVersusResult(db, save, in, audio, race_session, particles, dt, sw, sh);
+    if (over) {
+        const PageFrame middle(false);
+        DrawVersusResult(db, save, in, audio, race_session, particles, dt, Video::kPointsW, sh);
+    }
 }
 
 void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, const HudRenderer& hud_renderer, const DragRaceSession& view, size_t player) const {
@@ -372,7 +376,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
     const bool kid = versus_kid_[player];
     const Seat seat = in.seat[player];
     const bool fingers = seat == Seat::TOUCH && !kid;
-    const float mid = 640.0f;
+    const float across = Video::Width(), mid = across * 0.5f;
     const RacePhase phase = view.Phase();
 
     // Who is here
@@ -390,7 +394,7 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
     HudLayout l;
     l.gauge_scale = std::min(300.0f / b.width, 158.0f / b.height);
     const float gw = b.width * l.gauge_scale, gh = b.height * l.gauge_scale;
-    const Vector2 c{(fingers ? 954.0f : 1270.0f) - gw * 0.5f, top + kHalf - 8.0f - gh * 0.5f - (player == 0 ? 20.0f : 0.0f)};
+    const Vector2 c{across - (fingers ? 326.0f : 10.0f) - gw * 0.5f, top + kHalf - 8.0f - gh * 0.5f - (player == 0 ? 20.0f : 0.0f)};
     l.gauge = Rectangle{c.x - gw * 0.5f, c.y - gh * 0.5f, gw, gh};
     l.canvas = Vector2{c.x + (hud::kWidth * 0.5f - b.x - b.width * 0.5f) * l.gauge_scale, c.y + (hud::kHeight * 0.5f - b.y - b.height * 0.5f) * l.gauge_scale};
     l.lights_on = !GaugeHasLights(style);
@@ -456,13 +460,14 @@ void UiScreens::DrawVersusHud(const GameDatabase& db, const PlayerSaveData& save
 }
 
 void UiScreens::DrawVersusMiddle(const DragRaceSession& session, int sw) const {
-    DrawRectangle(0, static_cast<int>(kHalf) - 3, sw, 6, Color{10, 13, 20, 255});
-    const Rectangle bar{280.0f, kHalf - 20.0f, 720.0f, 40.0f};
+    DrawRectangleRec(Video::Across(kHalf - 3.0f, 6.0f), Color{10, 13, 20, 255});
+    const float mid = static_cast<float>(sw) * 0.5f;
+    const Rectangle bar{mid - 360.0f, kHalf - 20.0f, 720.0f, 40.0f};
     const bool tree = session.Phase() == RacePhase::TREE_COUNTDOWN || (session.Phase() == RacePhase::RACING && session.RaceClockSec() < 1.2f);
     if (tree) {
         // The same lights for both, large enough for small eyes
         const int lit = session.SharedLights();
-        const Rectangle box{470.0f, kHalf - 36.0f, 340.0f, 72.0f};
+        const Rectangle box{mid - 170.0f, kHalf - 36.0f, 340.0f, 72.0f};
         DrawRectangleRounded(box, 0.5f, 8, Color{10, 13, 20, 250});
         DrawRectangleRoundedLinesEx(box, 0.5f, 8, 2.0f, Color{84, 96, 122, 255});
         for (int i = 0; i < 4; ++i) {
@@ -491,13 +496,13 @@ void UiScreens::DrawVersusMiddle(const DragRaceSession& session, int sw) const {
 void UiScreens::DrawDuelResult(const GameDatabase& db, const DragRaceSession& race_session, const std::array<std::string, 2>& names, const std::array<int, 2>& score, const std::string& title, int sw, int sh) const {
     const bool nobody = race_session.NobodyWon();
     const size_t winner = race_session.PlayerWon() ? 0 : 1;
-    DrawRectangle(0, 0, sw, sh, Color{4, 8, 16, 150});
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 8, 16, 150});
     if (!nobody) {
         const float t = static_cast<float>(GetTime());
         for (int i = 0; i < 90; ++i) {
             const float seed = static_cast<float>(i);
             const float fall = std::fmod(seed * 0.137f + t * (0.22f + 0.02f * std::fmod(seed, 7.0f)), 1.0f);
-            const float x = std::fmod(seed * 97.3f, 1.0f * static_cast<float>(sw)) + 18.0f * std::sin(t * 2.0f + seed);
+            const float x = Video::Left() + std::fmod(seed * 97.3f, Video::Width()) + 18.0f * std::sin(t * 2.0f + seed);
             const Color c = ColorFromHSV(std::fmod(seed * 47.0f, 360.0f), 0.75f, 1.0f);
             DrawRectanglePro(Rectangle{x, fall * (static_cast<float>(sh) + 40.0f) - 20.0f, 9.0f, 15.0f}, Vector2{4.5f, 7.5f}, t * 160.0f + seed * 40.0f, c);
         }
@@ -535,7 +540,7 @@ void UiScreens::DrawDuelResult(const GameDatabase& db, const DragRaceSession& ra
                                                             {"Força máxima", TextFormat("%.2f G", t.peak_accel_g)}};
         for (int r = 0; r < 5; ++r) {
             const float y = col.y + 78.0f + 33.0f * static_cast<float>(r);
-            DrawLine(static_cast<int>(col.x + 14.0f), static_cast<int>(y) - 7, static_cast<int>(col.x + col.width - 14.0f), static_cast<int>(y) - 7, Color{44, 54, 74, 255});
+            DrawRectangle(static_cast<int>(col.x + 14.0f), static_cast<int>(y) - 7, static_cast<int>(col.width - 28.0f), 1, Color{44, 54, 74, 255});
             DrawText(rows[r].first, static_cast<int>(col.x + 16.0f), static_cast<int>(y), 17, kSoft);
             DrawText(rows[r].second.c_str(), static_cast<int>(col.x + col.width - 16.0f) - MeasureText(rows[r].second.c_str(), 19), static_cast<int>(y) - 1, 19, RAYWHITE);
         }

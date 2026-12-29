@@ -2,6 +2,7 @@
 
 #include "player_pads.h"
 #include "types.h"
+#include "video.h"
 #include <raylib.h>
 #include <array>
 
@@ -91,7 +92,12 @@ struct RaceTouchLayout {
     static constexpr Rectangle kThrottle{1118.0f, 344.0f, 144.0f, 108.0f};
 
     // Where a button is for this player: moved, made larger or smaller, and never off the screen
-    static Rectangle Of(int button, const std::array<TouchSpot, kTouchButtons>& spots) {
+    static Rectangle Of(int button, const std::array<TouchSpot, kTouchButtons>& spots) { return Spread(Kept(button, spots), Video::Width()); }
+    static Rectangle Hud() { return Spread(Rectangle{1052.0f, 58.0f, 98.0f, 34.0f}, Video::Width()); }
+    static Rectangle Pause() { return Spread(Rectangle{1160.0f, 58.0f, 102.0f, 34.0f}, Video::Width()); }
+
+    // The same on a screen of 1280 points, which is how it is saved
+    static Rectangle Kept(int button, const std::array<TouchSpot, kTouchButtons>& spots) {
         static constexpr Rectangle kPlaces[kTouchButtons] = {kShiftDown, kStage, kBrake, kClutch, kNitro, kShiftUp, kThrottle};
         const Rectangle& b = kPlaces[button];
         const TouchSpot& s = spots[static_cast<size_t>(button)];
@@ -101,9 +107,6 @@ struct RaceTouchLayout {
         const float y = b.y + (b.height - h) * 0.5f + s.dy;
         return Rectangle{x < 4.0f ? 4.0f : (x > 1276.0f - w ? 1276.0f - w : x), y < 60.0f ? 60.0f : (y > 716.0f - h ? 716.0f - h : y), w, h};
     }
-
-    static constexpr Rectangle kHud{1052.0f, 58.0f, 98.0f, 34.0f};
-    static constexpr Rectangle kPause{1160.0f, 58.0f, 102.0f, 34.0f};
 };
 
 // The same for two people on one screen: each one has half of it, and a child has all of his half to press
@@ -115,10 +118,10 @@ struct VersusTouchLayout {
                                                      {158.0f, 268.0f, 130.0f, 74.0f}, {966.0f, 214.0f, 142.0f, 128.0f}, {1118.0f, 214.0f, 144.0f, 128.0f}};
         Rectangle r = kPlaces[button];
         if (player == 1) r.y += kHalf;
-        return r;
+        return Spread(r, Video::Width());
     }
     // In the corner of whoever is not a child, away from the pedals
-    static Rectangle Pause(const std::array<bool, 2>& kid) { return Rectangle{1150.0f, kid[0] && !kid[1] ? 388.0f : 10.0f, 112.0f, 40.0f}; }
+    static Rectangle Pause(const std::array<bool, 2>& kid) { return Spread(Rectangle{1150.0f, kid[0] && !kid[1] ? 388.0f : 10.0f, 112.0f, 40.0f}, Video::Width()); }
 };
 
 // How the input is shared between two players

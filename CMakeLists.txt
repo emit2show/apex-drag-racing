@@ -59,6 +59,9 @@ set(DRAG_SOURCES
     core/save_sync.cpp
     core/player_pads.cpp
     core/ota_updater.cpp
+    core/video.cpp
+    core/unzip.cpp
+    core/windows_update.cpp
     core/input_manager.cpp
     core/haptics.cpp
     core/share_code.cpp

@@ -1,5 +1,6 @@
 // The main menu and the workshop, made of tiles
 #include "ui_screens.h"
+#include "../core/video.h"
 #include "mech_illustrations.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
@@ -256,7 +257,7 @@ void UiScreens::DoAction(MenuAction action, GameDatabase& db, PlayerSaveData& sa
         case MenuAction::VERSUS: OpenVersus(db, save); break;
         case MenuAction::ONLINE: OpenOnline(save); break;
         case MenuAction::SETTINGS:
-            edit_touch_ = show_audio_ = false;
+            edit_touch_ = show_audio_ = show_video_ = false;
             screen_ = AppScreen::SETTINGS;
             break;
         case MenuAction::QUIT:
@@ -293,8 +294,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     // ---- Garage Inspect mode: full showroom zoom with live engine rev & torque chassis vibration ----
     if (inspect_mode_) {
         RevEngine(db, *active, stats, in, audio, dt, Rectangle{static_cast<float>(sw) - 340.0f, 74.0f, 310.0f, 54.0f});
-        DrawRectangleGradientV(0, 54, sw, 110, Color{6, 8, 13, 140}, Color{6, 8, 13, 0});
-        DrawRectangleGradientV(0, sh - 210, sw, 210, Color{6, 8, 13, 0}, Color{6, 8, 13, 210});
+        DrawRectangleGradientV(static_cast<int>(Video::Left()), 54, static_cast<int>(Video::Width()), 110, Color{6, 8, 13, 140}, Color{6, 8, 13, 0});
+        DrawRectangleGradientV(static_cast<int>(Video::Left()), sh - 210, static_cast<int>(Video::Width()), 210, Color{6, 8, 13, 0}, Color{6, 8, 13, 210});
         DrawTopHeader(db, save, "INSPECIONAR CARRO", in.using_gamepad, sw);
 
         if (cdef != nullptr) {
@@ -350,7 +351,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         return;
     }
 
-    DrawRectangleGradientV(0, 54, sw, sh - 54, Color{7, 10, 16, 112}, Color{6, 8, 14, 164});
+    DrawRectangleGradientV(static_cast<int>(Video::Left()), 54, static_cast<int>(Video::Width()), sh - 54, Color{7, 10, 16, 112}, Color{6, 8, 14, 164});
     DrawTopHeader(db, save, "APEX DRAG RACING", in.using_gamepad, sw);
 
     RevEngine(db, *active, stats, in, audio, dt, show_ota_modal_ || offer_guided_ || home_tab_ != 1 ? Rectangle{} : kStagePads);
@@ -457,7 +458,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         const std::vector<Rectangle> rows = RightColumn({1.9f, 1, 1, 1});
         add(rows[0], news ? "NOVA\nVERSÃO!" : "ATUALIZAÇÕES", news ? "A versão " + OtaUpdater::Instance().Status().latest + " está pronta" : std::string("Tens a versão ") + OtaUpdater::kAppVersion, TileIcon::ARROW_DOWN, news ? tile::kGreen : tile::kCoal, MenuAction::UPDATES);
         add(rows[1], "PASSAR O JOGO", "Entre a Switch, o telemóvel e o PC, pelo Wi-Fi", TileIcon::DISK, tile::kSteel, MenuAction::SYNC);
-        add(rows[2], "DEFINIÇÕES", "Áudio, vibração, ajudas e botões do ecrã", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);
+        add(rows[2], "DEFINIÇÕES", "Imagem, áudio, vibração, ajudas e botões", TileIcon::COG, tile::kCoal, MenuAction::SETTINGS);
         add(rows[3], "SAIR", "Grava e fecha o jogo", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
     }
 
@@ -533,7 +534,7 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
         return;
     }
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
-    DrawRectangleGradientV(0, 54, sw, sh - 54, Color{7, 10, 16, 112}, Color{6, 8, 14, 164});
+    DrawRectangleGradientV(static_cast<int>(Video::Left()), 54, static_cast<int>(Video::Width()), sh - 54, Color{7, 10, 16, 112}, Color{6, 8, 14, 164});
     DrawTopHeader(db, save, "MELHORIAS E AFINAÇÃO", in.using_gamepad, sw);
     if (screen_ != AppScreen::UPGRADES_HUB) return;
     if (in.cancel && !show_auto_build_) {

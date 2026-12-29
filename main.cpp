@@ -62,7 +62,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (app.Initialize()) {
+    if (app.Initialize(screenshots_dir != nullptr || scenery_dir != nullptr)) {
         if (screenshots_dir != nullptr) {
             int rc = app.RunScreenshotTour(screenshots_dir, screenshots_from);
             app.Shutdown();

@@ -1,5 +1,6 @@
 #include "app.h"
 #include "ota_updater.h"
+#include "video.h"
 #include "../physics/car_news.h"
 
 #include <algorithm>
@@ -145,7 +146,7 @@ constexpr const char* kScript[] = {
     "@PHOTO", "w9", "35a_foto_parado.png", "D", "D", "D", "R", "w9", "35b_foto_burnout.png", "R", "w9", "35c_foto_arranque.png", "R", "R", "w9", "35d_foto_nitro.png", "Y", ".", "35e_foto_sem_menus.png", "Y", ".", "A", ".", ".", "35f_foto_guardada.png", "B", ".", ".",
     // The options, the buttons of the touch screen, and into the beams by hand
     "@HUD", "w6", "37a_velocimetro.png", "l", "l", "l", ".", "R", "R", "D", "R", "R", "R", "D", "R", "R", ".", "37b_cores.png", "X", ".", "37c_posicao.png", "r", ".", "37d_luzes.png", "R", "R", "U", "U", "U", "U", "U", "U", "Z", "z", ".", "37e_luzes.png", "r", ".", "37f_vtec.png", "-", "l", "-", "A", ".", "D", "L", "L", "U", "L", "L", "L", "U", "L", "L", "r", "r", "r", "A", ".",
-    "@SETTINGS", "w6", "36a_definicoes.png", "A", ".", "36a2_audio.png", "D", "D", "R", "R", "X", "w60", "36a3_audio.png", "B", ".", "D", "D", "D", "A", "D", "D", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
+    "@SETTINGS", "w6", "36a_definicoes.png", "A", ".", "36v_video.png", "B", ".", "D", "A", ".", "36a2_audio.png", "D", "D", "R", "R", "X", "w60", "36a3_audio.png", "B", ".", "D", "D", "D", "D", "A", "D", "D", "L", "L", "A", ".", "36b_botoes.png", "-", ".", "36b_botoes_polegares.png", "-", ".", "36b_botoes_cima.png", "-", "A", ".", "B", ".", ".", "@FREE_RUN", "X", "A", "w5", "36c_alinhar.png", "~", ".", "36d_folha.png", "A", ".", ".",
     // Saved games, and out through the menu
     // Two players: another car for each one, a child in the second lane, and a race to the end
     "@VERSUS", "w9", "39a_dois.png", "A", "D", "R", "A", "U", "U", "A", ".", "39b_dois_kid.png", "+", "w20", "39c_dois_aquecer.png", "w46", "39d_dois_luzes.png", "w30", "39e_dois_corrida.png", "P", ".", "39f_dois_pausa.png", "A", "~", "w30",
@@ -325,6 +326,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         save_mgr_.ResetToNewGame(fresh);
         UiScreens intro;
         intro.Initialize(db_, fresh);
+        Video::Instance().Fit(false);
         bool quit = false;
         for (int f = 0; f < 6; ++f) {
             InputState idle;
@@ -395,7 +397,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         const char* shot_name = nullptr;
         // Two clocks have to agree in an online race: that one runs at its real speed
         frame_dt = race_session_.Rules().remote_rival ? std::clamp(GetFrameTime(), 0.0001f, 0.10f) : 1.0f / 60.0f;
-        far_friend.Update(db_, save_.garage.back(), ui_.Online().Ready());
+        if (!save_.garage.empty()) far_friend.Update(db_, save_.garage.back(), ui_.Online().Ready());
 
         switch (stage) {
             case TourStage::GARAGE:
@@ -632,13 +634,14 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
 
         audio_.UpdateStream();
 
+        const int width = Video::Instance().Fit(ui_.SideToSide());
         car_renderer_.BeginFrame();
         BeginDrawing();
         ClearBackground(Color{10, 13, 20, 255});
         ui_.UpdateAndDraw(db_, save_, save_mgr_, in, audio_,
                           car_renderer_, track_renderer_, particles_, hud_renderer_,
                           race_session_, dyno_sim_, frame_dt,
-                          kScreenWidth, kScreenHeight, quit_requested);
+                          width, kScreenHeight, quit_requested);
         EndDrawing();
 
         if (shot_name != nullptr) ExportFrame(out_dir, shot_name);
@@ -648,6 +651,7 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
     }
 
     if (!from.empty()) return 0;
+    Video::Instance().Fit(false);
     if (save_.garage.size() != 3) {
         TraceLog(LOG_ERROR, "FAILED: a venda na garagem nao funcionou");
         return 1;
