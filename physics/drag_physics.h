@@ -4,6 +4,7 @@
 #include "../core/exhaust_pops.h"
 #include "../core/types.h"
 #include "vehicle_setup.h"
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -147,10 +148,13 @@ struct RaceFrame {
     float clock_sec = 0.0f;
 };
 
+// Share of the wheelspin taken away with the traction control on: what every car gets, or its own electronics if they are better
+inline float PlayerTrim(const ComputedCarStats& stats) { return std::max(stats.traction_control, 0.45f); }
+
 // Rules of a race besides the distance
 struct RaceRules {
     RaceConditions conditions;
-    bool traction_help = false;     // eases off the throttle for the player when the tyres let go
+    bool traction_help = false;     // traction control for the player: eases off the throttle when the tyres let go
     bool prize_race = false;        // there is a prize and no stake: only changes what the screen says
     bool challenge = false;         // the player drives a borrowed car: there is a prize, but nothing to lose
     bool coached = false;           // the guided race waits for the player before each step
@@ -226,6 +230,8 @@ public:
     RacePhase Phase() const { return phase_; }
     float TargetDistanceM() const { return target_distance_m_; }
     float RaceClockSec() const { return race_clock_sec_; }
+    float PlayerEt() const;              // his own clock: from leaving the last beam to the finish line, where it stops
+    bool PlayerCrossedFirst() const;     // before the other car, whatever the lights say
     float BurnoutTimerSec() const { return burnout_timer_sec_; }
 
     // Christmas tree lights: 0=PreStage, 1=Stage, 2=Amber1, 3=Amber2, 4=Amber3, 5=Green, 6=RedLight

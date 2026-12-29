@@ -83,6 +83,7 @@ void UiScreens::OpenOnline(const PlayerSaveData& save) {
     online_page_ = save.settings.pilot.empty() ? OnlinePage::NAME : OnlinePage::HOME;
     online_typed_.clear();
     online_score_ = {};
+    online_series_ = {};
     online_racing_ = online_menu_ = false;
     online_away_ = false;
     FindOnlineCar(save);
@@ -148,6 +149,7 @@ void UiScreens::UpdateOnline(const GameDatabase& db, const PlayerSaveData& save,
     if (!talking) {
         // Somebody has just arrived
         online_score_ = {};
+        online_series_ = {};
         online_seen_car_ = net_.OtherCarNumber();
         online_seen_race_ = net_.RaceNumber();
         online_theirs_ok_ = false;
@@ -442,7 +444,7 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
         if (forecast_.wait <= 0.0f) {
             const float meters = kDistances[chosen.distance].meters;
             forecast_.mine = SimulateRun(db, mine, day, meters, save.traction_help).et_sec;
-            forecast_.theirs = SimulateRun(db, online_theirs_, day, meters, false).et_sec;
+            forecast_.theirs = SimulateRun(db, online_theirs_, day, meters, save.traction_help).et_sec;
             if (forecast_.theirs <= 0.0f) forecast_.theirs = 999.0f;
         }
     }
@@ -485,9 +487,9 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
             const bool hov = CheckCollisionPointRec(GetMousePosition(), resp_btn);
             look::Box(resp_btn, given ? Color{56, 44, 16, 236} : (hov ? Color{40, 48, 68, 236} : Color{16, 20, 32, 220}),
                       given ? look::kGold : look::kEdge, 1.3f, 6.0f);
-            DrawTextCentered(given ? "* RESPEITO!" : "* Respeito", resp_btn.x + resp_btn.width * 0.5f, resp_btn.y + 6.0f, 14, resp_btn.width - 8.0f,
+            DrawTextCentered(given ? "* RESPEITO!" : in.using_gamepad ? "[ZL] * Respeito" : "* Respeito", resp_btn.x + resp_btn.width * 0.5f, resp_btn.y + 6.0f, 14, resp_btn.width - 8.0f,
                              given ? look::kGold : look::kSoft);
-            if (!given && hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            if (!given && ((hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || (in.using_gamepad && in.subtab_prev))) {
                 online_respected_car_ = online_seen_car_;
                 net_.SendRespect();
                 audio.TriggerUiClick();
@@ -496,19 +498,17 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
         }
     }
 
-    // ---- Online 2.0: Melhor de 3 (Bo3) center score badge ----
+    // ---- Best of three, in the middle: the next race after a finished series starts another one ----
     {
-        const int s0 = online_score_[0] % 3;
-        const int s1 = online_score_[1] % 3;
-        const bool bo3_done = (online_score_[0] >= 2 && online_score_[0] > online_score_[1]) || (online_score_[1] >= 2 && online_score_[1] > online_score_[0]);
-        const Rectangle bo3{mid - 110.0f, view.y + 8.0f, 220.0f, 34.0f};
-        look::Box(bo3, Color{10, 14, 24, 236}, bo3_done ? look::kGold : look::kEdge, 1.3f, 7.0f);
-        DrawTextCentered(bo3_done ? "SÉRIE BO3" : "MELHOR DE 3", mid, bo3.y + 4.0f, 11, 180.0f, look::kSoft);
+        const bool done = online_series_[0] >= 2 || online_series_[1] >= 2;
+        const Rectangle box{mid - 110.0f, view.y + 8.0f, 220.0f, 34.0f};
+        look::Box(box, Color{10, 14, 24, 236}, done ? look::kGold : look::kEdge, 1.3f, 7.0f);
+        DrawTextCentered(!done ? "MELHOR DE 3" : online_series_[0] >= 2 ? "SÉRIE GANHA!" : "SÉRIE PERDIDA", mid, box.y + 4.0f, 11, 180.0f, done ? look::kGold : look::kSoft);
         for (int p = 0; p < 2; ++p) {
-            DrawCircleV(Vector2{mid - 42.0f + p * 16.0f, bo3.y + 23.0f}, 5.0f, p < (s0 == 0 && online_score_[0] >= 2 ? 2 : s0) ? kMine : Color{54, 62, 82, 255});
-            DrawCircleV(Vector2{mid + 26.0f + p * 16.0f, bo3.y + 23.0f}, 5.0f, p < (s1 == 0 && online_score_[1] >= 2 ? 2 : s1) ? kTheirs : Color{54, 62, 82, 255});
+            DrawCircleV(Vector2{mid - 26.0f - static_cast<float>(p) * 16.0f, box.y + 23.0f}, 5.0f, p < online_series_[0] ? kMine : Color{54, 62, 82, 255});
+            DrawCircleV(Vector2{mid + 26.0f + static_cast<float>(p) * 16.0f, box.y + 23.0f}, 5.0f, p < online_series_[1] ? kTheirs : Color{54, 62, 82, 255});
         }
-        DrawTextCentered(TextFormat("%d-%d", online_score_[0], online_score_[1]), mid, bo3.y + 16.0f, 14, 48.0f, look::kGold);
+        DrawTextCentered(TextFormat("%d-%d", online_series_[0], online_series_[1]), mid, box.y + 16.0f, 14, 48.0f, look::kGold);
     }
 
     // ---- Online 2.0: Quick Reaction speech bubbles over the cars ----
@@ -530,12 +530,23 @@ void UiScreens::DrawOnlineLobby(const GameDatabase& db, const PlayerSaveData& sa
         const float pill_w = 136.0f;
         const float start_x = mid - (pill_w * 6.0f + 5.0f * 6.0f) * 0.5f;
         const float py = view.y + view.height - 32.0f;
+        // With the controller, L and R choose one and ZR says it
+        const bool pad_talk = in.using_gamepad;
+        if (in.tab_next || in.tab_prev) {
+            online_react_cursor_ = (online_react_cursor_ + (in.tab_next ? 1 : 5)) % 6;
+            audio.TriggerUiClick();
+        }
+        if (pad_talk) {
+            const char* const keys = "[L] [R] escolher   [ZR] dizer";
+            look::Text(keys, mid - look::TextWidth(keys, 14) * 0.5f, py - 20.0f, 14, Color{222, 230, 246, 255});
+        }
         for (int r = 0; r < 6; ++r) {
             const Rectangle pr{start_x + static_cast<float>(r) * (pill_w + 6.0f), py, pill_w, 24.0f};
-            const bool hov = CheckCollisionPointRec(GetMousePosition(), pr);
+            const bool over = CheckCollisionPointRec(GetMousePosition(), pr);
+            const bool hov = over || (pad_talk && online_react_cursor_ == r);
             look::Box(pr, hov ? Color{44, 58, 86, 232} : Color{10, 14, 22, 196}, hov ? look::kGold : Color{72, 86, 114, 180}, 1.1f, 6.0f);
             DrawTextCentered(kReacts[r], pr.x + pr.width * 0.5f, pr.y + 5.0f, 12, pr.width - 8.0f, hov ? look::kGold : Color{210, 220, 240, 255});
-            if ((hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_ONE + r)) {
+            if ((over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_ONE + r) || (pad_talk && in.subtab_next && online_react_cursor_ == r)) {
                 online_my_react_ = r;
                 online_my_react_sec_ = 3.2f;
                 net_.SendReaction(r);
@@ -715,7 +726,11 @@ void UiScreens::HandleOnlineRace(const GameDatabase& db, PlayerSaveData& save, S
     const size_t winner = race_session.PlayerWon() ? 0 : 1;
     if (!online_counted_) {
         online_counted_ = true;
-        if (!nobody) ++online_score_[winner];
+        if (!nobody) {
+            ++online_score_[winner];
+            if (online_series_[0] >= 2 || online_series_[1] >= 2) online_series_ = {};
+            ++online_series_[winner];
+        }
         if (winner == 0 && !nobody) audio.TriggerCheer(1.0f);
     }
     online_shown_ += dt;

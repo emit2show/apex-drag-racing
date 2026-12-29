@@ -1,3 +1,12 @@
+**Novo na V1.0.1**
+
+- O cronómetro para quando cortas a meta: a verde se chegaste primeiro, com o teu melhor tempo ao lado, em pequeno. Se o bateres, diz RECORDE!. Agora conta desde que o carro sai da linha, tal como a folha de tempos, e o pórtico da meta mostra esse mesmo tempo
+- À chuva, patinar passou a custar tempo a sério. Antes arrancar a fundo com as rodas a patinar era quase tão rápido como dosear, como se houvesse sempre controlo de tração
+- Controlo de tração com um só botão, em Definições (e no menu de pausa). Desligado, é mesmo desligado: antes a eletrónica de alguns carros e das ECU de competição continuava a ajudar às escondidas
+- Com o comando já dá para Inspecionar o carro na garagem [-], ligar o RAIO-X na mecânica [X] e, no lobby online, escolher uma reação [L] [R], dizê-la [ZR] e dar Respeito [ZL]
+- Corrigido o marcador Melhor de 3 do online: acaba às duas vitórias e a corrida seguinte começa outra série
+- Capa nova na Switch e ícone novo no Android
+
 **Novo na V1.0**
 
 - Nova identidade visual AAA em vidro escuro fosco, bordas metálicas, cantos táticos luminosos nos elementos focados e novos cenários fotorrealistas para a Garagem e o Banco de Potência (Dyno)

@@ -282,6 +282,7 @@ private:
     int online_seen_car_ = 0;
     int online_seen_race_ = 0;
     std::array<int, 2> online_score_{};
+    std::array<int, 2> online_series_{};   // the best of three that is going on
     bool online_racing_ = false;    // the race on the screen is one of these
     bool online_menu_ = false;      // over a race that does not stop
     bool online_counted_ = false;
@@ -724,6 +725,7 @@ private:
     int online_other_react_ = -1;
     float online_other_react_sec_ = 0.0f;
     int online_respected_car_ = -1;
+    int online_react_cursor_ = 0;
 
     std::string toast_text_;
     Color toast_color_{80, 235, 130, 255};

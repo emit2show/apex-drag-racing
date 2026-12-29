@@ -13,7 +13,7 @@
         },
         {
           "title": "Os comandos",
-          "text": "ZR acelera e ZL trava. L é a embraiagem.\nA (ou R) sobe a mudança e B reduz. X abre uma garrafa de nitro.\nO manípulo esquerdo, empurrado para cima, também acelera, mas aos poucos: serve para dosear a força quando os pneus patinam.\n+ faz pausa. No menu de pausa podes mudar o velocímetro e a ajuda de tração."
+          "text": "ZR acelera e ZL trava. L é a embraiagem.\nA (ou R) sobe a mudança e B reduz. X abre uma garrafa de nitro.\nO manípulo esquerdo, empurrado para cima, também acelera, mas aos poucos: serve para dosear a força quando os pneus patinam.\n+ faz pausa. No menu de pausa podes mudar o velocímetro e ligar ou desligar o controlo de tração."
         },
         {
           "title": "Por onde começar a gastar",
@@ -29,7 +29,7 @@
         },
         {
           "title": "Definições e vibração",
-          "text": "Em Opções, Definições: música, vibração, ajuda de tração, paraquedas e alinhar à mão.\nNo telemóvel, em Botões do ecrã tátil, arrasta cada botão para onde te dá jeito e muda-lhe o tamanho."
+          "text": "Em Opções, Definições: música, vibração, controlo de tração, paraquedas e alinhar à mão.\nNo telemóvel, em Botões do ecrã tátil, arrasta cada botão para onde te dá jeito e muda-lhe o tamanho."
         },
         {
           "title": "Som",
@@ -205,7 +205,7 @@
         },
         {
           "title": "Chuva, nevoeiro e areia",
-          "text": "À chuva, quanto mais macio é o pneu, pior ele agarra: os slicks perdem mais de metade da aderência e os de origem quase nada.\nOs Pneus de Chuva estão na Mecânica, em Pneus e Jantes. Depois de comprados, trocas de graça sempre que chover.\nSem eles, baixa a rotação de arranque e a pressão do turbo, e carrega no acelerador aos poucos.\nA areia também tira aderência a todos; o nevoeiro quase não conta."
+          "text": "À chuva, quanto mais macio é o pneu, pior ele agarra: os slicks perdem mais de metade da aderência e os de origem quase nada.\nOs Pneus de Chuva estão na Mecânica, em Pneus e Jantes. Depois de comprados, trocas de graça sempre que chover.\nSem eles, baixa a rotação de arranque e a pressão do turbo, e carrega no acelerador aos poucos: com a roda a patinar na água perdes muito mais do que no seco.\nO controlo de tração liga-se e desliga-se em Opções, Definições.\nA areia também tira aderência a todos; o nevoeiro quase não conta."
         }
       ]
     },

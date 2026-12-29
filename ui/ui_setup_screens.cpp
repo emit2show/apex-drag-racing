@@ -75,7 +75,7 @@ uint32_t UiScreens::DayOf(const PlayerSaveData& save, const std::string& rival_i
 float UiScreens::CarStamp(const OwnedCar& car, const ComputedCarStats& stats) {
     const CarTuning& t = car.tuning;
     float s = stats.peak_hp * 1.7f + stats.total_weight_kg * 0.13f + stats.base_tire_grip * 31.0f + stats.wet_grip * 17.0f + stats.shift_duration_sec * 101.0f + stats.diff_gain * 211.0f + t.final_drive * 7.0f +
-              t.launch_control_rpm * 0.011f + t.stall_rpm * 0.013f + t.tire_pressure_psi * 0.7f + t.suspension_stiffness * 9.0f + t.damper_front * 5.0f + t.damper_rear * 3.0f + static_cast<float>(car.uid) * 3.3f + stats.vtec_rpm * 0.019f;
+              t.launch_control_rpm * 0.011f + t.stall_rpm * 0.013f + t.tire_pressure_psi * 0.7f + t.suspension_stiffness * 9.0f + t.damper_front * 5.0f + t.damper_rear * 3.0f + static_cast<float>(car.uid) * 3.3f + stats.vtec_rpm * 0.019f + stats.traction_control * 37.0f;
     for (float g : t.gear_ratios) s += g * 2.3f;
     return s;
 }
@@ -205,6 +205,11 @@ void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRac
         race_ghost_on_ = true;
     }
     reward_summary_ = RaceRewardSummary{};
+    if (const OwnedCar* now = GetActiveCar(save); !test_drive_ && now != nullptr && now->uid == race_car_.uid) {
+        race_car_.best_quarter_sec = now->best_quarter_sec;
+        race_car_.best_half_sec = now->best_half_sec;
+        race_car_.best_mile_sec = now->best_mile_sec;
+    }
     if (!test_drive_) save.money = std::max<int64_t>(0, save.money - db.FuelOf(race_car_).run_price);
     RaceRules rules = race_session.Rules();
     rules.traction_help = save.traction_help;

@@ -821,9 +821,9 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         const bool xray_hov = !window && CheckCollisionPointRec(GetMousePosition(), xray_btn);
         look::Box(xray_btn, show_xray_ ? Color{22, 68, 92, 236} : (xray_hov ? Color{34, 46, 68, 232} : Color{14, 19, 30, 214}),
                   show_xray_ ? look::kIce : look::kEdge, show_xray_ ? 1.8f : 1.2f, 6.0f);
-        DrawTextCentered(show_xray_ ? "RAIO-X: ON" : "RAIO-X", xray_btn.x + xray_btn.width * 0.5f, xray_btn.y + 6.0f, 14, xray_btn.width - 10.0f,
+        DrawTextCentered(std::string(in.using_gamepad ? "[X] " : "") + (show_xray_ ? "RAIO-X: ON" : "RAIO-X"), xray_btn.x + xray_btn.width * 0.5f, xray_btn.y + 6.0f, 14, xray_btn.width - 10.0f,
                          show_xray_ ? look::kIce : look::kSoft);
-        if (!window && ((xray_hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_X))) {
+        if (!window && ((xray_hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || in.x_pressed)) {
             show_xray_ = !show_xray_;
             audio.TriggerUiClick();
         }

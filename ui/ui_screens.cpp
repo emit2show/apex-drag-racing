@@ -1134,7 +1134,8 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
                 rival_post_quote_ = active_rival_.name + ": \"Boa puxada... mas não fiques confortável.\"";
             }
         } else {
-            if (save.rival_losses[active_rival_.id] >= 2) {
+            const auto lost = save.rival_losses.find(active_rival_.id);
+            if (lost != save.rival_losses.end() && lost->second >= 2) {
                 rival_post_quote_ = active_rival_.name + ": \"Já vão duas seguidas! Agora sou o teu Nemesis.\"";
             } else if (margin >= 0.0f && margin < 0.05f) {
                 rival_post_quote_ = active_rival_.name + ": \"Quase! Faltou-te uma ponta de nariz na meta.\"";
@@ -1539,7 +1540,7 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         }
         const bool pick_hud = DrawInteractiveButton(Rectangle{bx, by, bw, 46.0f}, "Mudar o velocímetro", false, Color{58, 92, 165, 255});
         by += 55.0f;
-        if (DrawInteractiveButton(Rectangle{bx, by, bw, 46.0f}, save.traction_help ? "Ajuda de tração: ligada" : "Ajuda de tração: desligada", save.traction_help, Color{58, 92, 165, 255})) {
+        if (DrawInteractiveButton(Rectangle{bx, by, bw, 46.0f}, save.traction_help ? "Controlo de tração: ligado" : "Controlo de tração: desligado", save.traction_help, Color{58, 92, 165, 255})) {
             save.traction_help = !save.traction_help;
             race_session.SetTractionHelp(save.traction_help);
             save_mgr.Save(save);

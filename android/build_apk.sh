@@ -86,7 +86,8 @@ finish_jobs
 "$TOOLCHAIN/llvm-strip$EXE" --strip-unneeded "$WORK_DIR/lib/arm64-v8a/libmain.so"
 
 echo "[3/5] Dados e ícone..."
-cp "$ROOT_DIR/icon.jpg" "$WORK_DIR/res/drawable/icon.jpg"
+rm -rf "$WORK_DIR/res"
+cp -r "$ROOT_DIR/android/res" "$WORK_DIR/res"
 rm -rf "$WORK_DIR/assets/data"
 if [ -n "$EXE" ]; then
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$ROOT_DIR/tools/vinis_customizados.ps1" || echo "AVISO: os vinis customizados não foram preparados"

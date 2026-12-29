@@ -32,7 +32,7 @@ struct Advice {
     std::string text;
 };
 
-// One run with the throttle always open and every change at its point. The electronics and the help for the driver count
+// One run with the throttle always open and every change at its point. With the traction control of the player on or off
 SimResult SimulateRun(const GameDatabase& db, const OwnedCar& car, const RaceConditions& conditions, float distance_m, bool traction_help);
 
 // Time of a rival on a day without mistakes, driven with his own skill
