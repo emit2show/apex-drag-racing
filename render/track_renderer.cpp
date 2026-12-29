@@ -590,7 +590,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     v.cam_m = now_at(p_st);
     v.speed = p_st.speed_mps;
     v.ppm = 106.0f * zoom_;
-    const float from = 190.0f + static_cast<float>(screen_w - 1280) * 0.25f;    // with more room ahead, also a little more behind
+    const float from = 190.0f + static_cast<float>(screen_w - 1280) * 0.35f;    // with more room ahead, also some more behind: clear of the buttons of a phone
     v.anchor_x = from + lead_;
     if (held_) {
         v.cam_m = held_m_;

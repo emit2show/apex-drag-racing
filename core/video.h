@@ -56,10 +56,12 @@ private:
     Video() = default;
     static float left_, width_;
     int samples_open_ = 0;
+#if !defined(__SWITCH__) && !defined(__ANDROID__)
     WindowMode last_full_ = WindowMode::BORDERLESS;
     int window_open_ = -1;            // what PlaceWindow() was last asked for
     int width_open_ = 0;
     int height_open_ = 0;
+#endif
 };
 
 // Places are kept as if the screen had 1280 points: the ones at the sides stay by the side, the rest is spread between them

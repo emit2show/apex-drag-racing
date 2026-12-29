@@ -87,17 +87,17 @@ adb shell am force-stop $APP; sleep 1
 open_game; sleep 10
 tap 755 83; sleep 2
 # Online: a name, the page with the open races, and a code given by the real server
-page 1050 239 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; tap 1148 105; sleep 4; shot online
+page 1050 287 online_nome; tap 493 304; sleep 1; tap 781 304; sleep 1; tap 877 304; sleep 1; tap 640 539; sleep 8; tap 1148 105; sleep 4; shot online
 tap 310 288; sleep 8; shot online_codigo; alive online; key_back; key_back
-page 1050 319 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
+page 1050 354 dois_jogadores; tap 934 413; sleep 1; shot modo_kid
 tap 954 620; sleep 4; shot dois_aquecimento
 # The child only keeps a finger on his half
 hold 420 600 34000 & sleep 14; shot dois_corrida; sleep 9; shot dois_corrida_2; wait $!
 alive "dois jogadores"
 tap 1366 30; sleep 1; shot dois_pausa; tap 640 460; sleep 2; tap 755 83; sleep 2
-page 1050 394 torneio; back
-page 1050 469 clandestinas; back
-page 1050 544 arranque_lancado
+page 1050 423 torneio; back
+page 1050 490 clandestinas; back
+page 1050 555 arranque_lancado
 tap 1012 621; sleep 6; shot buzinas
 hold 1350 398 9000 & sleep 6; shot lancado; wait $!
 alive "arranque lançado"
@@ -118,8 +118,8 @@ tap 991 83; sleep 2; shot opcoes
 alive menus
 page 1050 375 passar_o_jogo; tap 400 375; sleep 3; shot codigo; alive codigo; key_back; key_back
 page 1050 487 definicoes
-page 303 576 botoes_do_ecra; tap 800 154; sleep 2
-page 977 576 luzes; tap 240 283; sleep 2; shot posicao; key_back
+page 303 629 botoes_do_ecra; tap 800 154; sleep 2
+page 977 629 luzes; tap 240 283; sleep 2; shot posicao; key_back
 shot velocimetro; key_back
 alive velocimetro
 page 1050 250 atualizacoes; alive atualizacoes

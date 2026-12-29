@@ -1,6 +1,7 @@
 // Photo mode: the car of the player on any strip, at any hour and under any weather it can have there
 #include "ui_screens.h"
 #include "../core/photo_store.h"
+#include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "ui_widgets.h"
@@ -28,14 +29,16 @@ std::vector<int> WeatherOf(const TrackPlace& p) {
 }  // namespace
 
 void UiScreens::SavePhotoOf(const std::function<void(int, int)>& draw, PlayerSaveData& save, SaveManager& save_mgr) {
-    RenderTexture2D target = LoadRenderTexture(1280 * kPhotoScale, 720 * kPhotoScale);
+    // With the shape of the screen, to keep what was seen
+    const int width = static_cast<int>(Video::Width());
+    RenderTexture2D target = LoadRenderTexture(width * kPhotoScale, Video::kPointsH * kPhotoScale);
     if (target.id == 0) {
         ShowToast("Não há memória para a fotografia.", Color{255, 80, 80, 255});
         return;
     }
     BeginTextureMode(target);
     ClearBackground(BLACK);
-    draw(1280, 720);
+    draw(width, Video::kPointsH);
     EndTextureMode();
     Image image = LoadImageFromTexture(target.texture);
     ImageFlipVertical(&image);
@@ -101,9 +104,14 @@ void UiScreens::HandlePhoto(GameDatabase& db, PlayerSaveData& save, SaveManager&
     photo_session_.ShowFrame(frame);
     particles.Update(dt);
     // On the strip the car stands to the left; here it is in the middle
-    const Vector2 shift{ph.shift.x - 110.0f, ph.shift.y + 60.0f};
+    const int wide = static_cast<int>(Video::Width());
+    const float aside = 110.0f + static_cast<float>(wide - sw) * 0.15f;
+    const Vector2 shift{ph.shift.x - aside, ph.shift.y + 60.0f};
     track_renderer.SetPhoto(ph.zoom, shift, 1.0f);
-    track_renderer.DrawDragStripScene(db, photo_session_, *car, nullptr, car_renderer, particles, dt, sw, sh);
+    {
+        const PageFrame whole(true);
+        track_renderer.DrawDragStripScene(db, photo_session_, *car, nullptr, car_renderer, particles, dt, wide, sh);
+    }
     track_renderer.SetView(CamView::SIDE);
 
     // ---- Framing -----------------------------------------------------------------------------------------------------------
@@ -122,9 +130,9 @@ void UiScreens::HandlePhoto(GameDatabase& db, PlayerSaveData& save, SaveManager&
         ph.shift.x -= d.x / ph.zoom;
         ph.shift.y -= d.y / ph.zoom;
     }
-    const float edge_x = sw * 0.5f * (1.0f - 1.0f / ph.zoom);
+    const float edge_x = static_cast<float>(wide) * 0.5f * (1.0f - 1.0f / ph.zoom);
     const float edge_y = sh * 0.5f * (1.0f - 1.0f / ph.zoom);
-    ph.shift.x = std::clamp(ph.shift.x, 110.0f - edge_x, 110.0f + edge_x);
+    ph.shift.x = std::clamp(ph.shift.x, aside - edge_x, aside + edge_x);
     ph.shift.y = std::clamp(ph.shift.y, -60.0f - edge_y, -60.0f + edge_y);
 
     const bool pad = in.using_gamepad;
