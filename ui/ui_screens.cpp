@@ -1656,10 +1656,11 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         if (slip_page_ == 2) DrawSpeedPage(Rectangle{slip.x + 26.0f, slip.y + 108.0f, slip.width - 52.0f, 400.0f}, race_session);
         if (slip_page_ == 1) DrawRunGraph(Rectangle{slip.x + 26.0f, slip.y + 104.0f, slip.width - 52.0f, 420.0f}, race_session);
         if (times && race_session.HasOpponent()) {
+            ty += 30;   // below the tabs
             DrawText("TU", static_cast<int>(slip.x + 315), ty, 17, Color{95, 245, 135, 255});
             DrawText("RIVAL", static_cast<int>(slip.x + 495), ty, 17, Color{255, 105, 105, 255});
         }
-        ty += 34;
+        ty += race_session.HasOpponent() ? 30 : 34;
 
         auto slip_row = [&](const char* metric, const std::string& p_val, const std::string& o_val) {
             if (!times) return;
