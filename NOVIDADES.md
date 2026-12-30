@@ -1,3 +1,7 @@
+**Novo na V1.4.5**
+
+- **Para-Brisas Frontal da Ibiza 6K Reconstruído (Base + Body Kits 1–4)**: corrigido o degrau/corte no topo do pilar A e reconstruído o vidro do para-brisas da frente de ponta a ponta (do tejadilho até às escovas) com borracha e brilho natural na Ibiza 6K Cupra e nos seus 4 body kits
+
 **Novo na V1.4.4**
 
 - **Vidros Originais 100% Limpos em Todos os Carros & Body Kits**: desativado o recorte de vidros no shader `trim`, removida a película/transparência de vidros fumados e limpas as rebarbas de pintura nos para-brisas da frente e de trás em 595 sprites — todos os 132 carros e body kits exibem agora os vidros, pilares e borrachas originais sem falhas nem bordas serrilhadas, mantendo a pintura e os vinis 100% fora dos vidros
