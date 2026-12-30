@@ -1,3 +1,10 @@
+**Novo na V1.4.7**
+
+- **66 dos 132 carros redesenhados de raiz, em alta definição**: os japoneses e os americanos quase todos, os carros pequenos (Saxo, 106, Punto GT, Clio, Golf Mk2, Corsa, Ibiza e companhia) e os M3 E30, E46 e E92. São mais parecidos com os modelos reais, com linhas limpas e vidros, faróis e arcos das rodas certos. Os outros 66 vêm a seguir
+- Cada um destes carros traz três kits desenhados para ele: Street Tuner, Time Attack e Pro Drag
+- Se tinhas num destes carros um dos kits antigos (Widebody, Lenda do Cinema ou Lenda dos Jogos), ficas com o Time Attack no lugar dele, sem pagar nada
+- Ao montar um aileron num destes carros, a asa de origem sai do sítio, como nos outros
+
 **Novo na V1.4.6**
 
 - **Para-Brisas Frontais Reconstruídos em Toda a Frota (256 Sprites — 50 Carros Base + 206 Body Kits)**: aplicada a reconstrução contínua do para-brisas da frente (alinhada ao pilar A e no tom exato dos vidros laterais de cada modelo) a todos os carros e body kits que tinham o vidro frontal cortado ou ausente (R34, R35, Supra, Civic, Evo VI/IX, S15, M3 E30/E46/E92, Golf Mk1, Leon, Corsa, Starlet, 911, F40, Countach, Syclone e mais)

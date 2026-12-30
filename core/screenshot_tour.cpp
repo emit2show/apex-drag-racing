@@ -424,6 +424,8 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         while (script_step < std::size(kScript) && from != kScript[script_step]) ++script_step;
         next_stage(TourStage::SCRIPT);
     }
+    const bool only_sheets = from == "folhas";  // the sheets with every car, without the pages
+    if (only_sheets) next_stage(TourStage::DONE);
 
     while (!WindowShouldClose() && !quit_requested && stage != TourStage::DONE && frame < 60 * 600) {
         InputState in;
@@ -687,13 +689,13 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         ++stage_frames;
     }
 
-    if (!from.empty()) return 0;
+    if (!from.empty() && !only_sheets) return 0;
     Video::Instance().Fit(false);
-    if (save_.garage.size() != 3) {
+    if (!only_sheets && save_.garage.size() != 3) {
         TraceLog(LOG_ERROR, "FAILED: a venda na garagem nao funcionou");
         return 1;
     }
-    if (save_.garage.empty() || !CheckEngineSwap(save_.garage.front())) return 1;
+    if (!only_sheets && (save_.garage.empty() || !CheckEngineSwap(save_.garage.front()))) return 1;
 
     // Catalog sheets: every car in cars.json drawn by the procedural layered renderer (stock spec)
     const auto& cars = db_.Cars();

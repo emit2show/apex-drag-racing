@@ -248,7 +248,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     if (db.FindDrivetrain(oc.drive) == nullptr) oc.drive.clear();
     if (db.FindGearbox(oc.gearbox_id) == nullptr) oc.gearbox_id = "gearbox_stock";
 
-    oc.bodykit_preset = std::max(0, jc.value("bodykit_preset", 0));
+    oc.bodykit_preset = db.BodyKitOn(*cdef, jc.value("bodykit_preset", 0));
     oc.front_bumper_style = jc.value("front_bumper_style", 0);
     oc.front_dx = std::clamp(jc.value("front_dx", 0.0f), -2.00f, 2.00f);
     oc.front_dy = std::clamp(jc.value("front_dy", 0.0f), -0.90f, 0.90f);
@@ -291,6 +291,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     if (jc.contains("looks") && jc["looks"].is_array()) {
         for (size_t li = 0; li < std::min(oc.looks.size(), jc["looks"].size()); ++li) {
             oc.looks[li] = JsonToLook(jc["looks"][li], cdef->chassis);
+            oc.looks[li].bodykit_preset = db.BodyKitOn(*cdef, oc.looks[li].bodykit_preset);
         }
     }
     oc.interior_style = jc.value("interior_style", 0);
@@ -358,6 +359,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
                                      (mp != nullptr && (mp->category == "intake" || mp->category == "exhaust" || mp->category == "camshaft" ||
                                                         mp->category == "internals" || mp->category == "ecu"));
             if (engine_part) key = OwnedCar::EnginePartKey(oc.engine_id, key);
+            if (key.rfind("bodykit_", 0) == 0) key = "bodykit_" + std::to_string(db.BodyKitOn(*cdef, std::atoi(key.c_str() + 8)));
             oc.unlocked_items.insert(key);
         }
     }
