@@ -1,3 +1,7 @@
+**Novo na V1.4.6**
+
+- **Para-Brisas Frontais Reconstruídos em Toda a Frota (256 Sprites — 50 Carros Base + 206 Body Kits)**: aplicada a reconstrução contínua do para-brisas da frente (alinhada ao pilar A e no tom exato dos vidros laterais de cada modelo) a todos os carros e body kits que tinham o vidro frontal cortado ou ausente (R34, R35, Supra, Civic, Evo VI/IX, S15, M3 E30/E46/E92, Golf Mk1, Leon, Corsa, Starlet, 911, F40, Countach, Syclone e mais)
+
 **Novo na V1.4.5**
 
 - **Para-Brisas Frontal da Ibiza 6K Reconstruído (Base + Body Kits 1–4)**: corrigido o degrau/corte no topo do pilar A e reconstruído o vidro do para-brisas da frente de ponta a ponta (do tejadilho até às escovas) com borracha e brilho natural na Ibiza 6K Cupra e nos seus 4 body kits
