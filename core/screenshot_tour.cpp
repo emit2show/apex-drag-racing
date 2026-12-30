@@ -116,7 +116,7 @@ constexpr const char* kScript[] = {
     "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "l", ".", "04p3_pack_neon.png", "l", ".", "04p2_pack_rua.png", "r", "r", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png",
-    "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "-", "X", "X", "X", ".", "A", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "B", ".",
+    "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "-", "X", "X", "X", ".", "A", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "r", ".", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", ".", "04n2_rebaixar.png", "B", ".",
     // Keep the setup of this car and look at its price again
     "@SETUPS", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
     // Tuning: every tab, then the automatic one
@@ -736,6 +736,97 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         }
         EndDrawing();
         ExportFrame(out_dir, TextFormat("%02d_catalogo_%d.png", 17 + s, s + 1));
+    }
+
+    // 24. Rubbers with their corners out of place, that must leave no trace of their edges on the layers they cut
+    {
+        BeginDrawing();
+        ClearBackground(Color{52, 57, 70, 255});
+        car_renderer_.BeginFrame();
+        const CarDef* def = db_.FindCar("car_073_ibiza_6k_cupra");
+        for (int i = 0; def != nullptr && i < 4; ++i) {
+            OwnedCar car = db_.CreateStockOwnedCar(*def, 2100 + i);
+            car.paint_color = RGBAColor{240, 236, 220, 255};
+            VinylLayer under;
+            under.shape = "rounded";
+            under.scale_x = 1.1f;
+            under.scale_y = 1.4f;
+            under.color = RGBAColor{20, 40, 110, 255};
+            under.group = 1;
+            VinylLayer rub = under;
+            rub.group = 0;
+            rub.erase = true;
+            rub.erase_group = 1;
+            rub.scale_x = 0.28f;
+            rub.scale_y = 1.05f;
+            rub.pos_x = 0.34f;
+            rub.rotation_deg = 30.0f - 25.0f * static_cast<float>(i);
+            rub.corners.dx = {0.10f * static_cast<float>(i), -0.30f, 0.0f, 0.12f};
+            rub.corners.dy = {-0.10f, 0.22f * static_cast<float>(i % 3), -0.18f, 0.0f};
+            VinylLayer other = rub;
+            other.pos_x = 0.72f;
+            other.corners.dx = {0.0f, 0.0f, 0.0f, 0.0f};
+            other.corners.dy = {0.0f, 0.5f, -0.5f, 0.0f};  // a triangle
+            car.vinyls = {under, rub, other};
+            CarRenderPose pose;
+            pose.px_per_meter = 148.0f;
+            pose.rear_bumper_screen_x = static_cast<float>(i % 2) * 640.0f + 320.0f - def->visual.length_m * 74.0f;
+            pose.ground_screen_y = static_cast<float>(i / 2) * 340.0f + 300.0f;
+            pose.headlights_on = false;
+            car_renderer_.DrawCar(db_, car, pose);
+        }
+        EndDrawing();
+        ExportFrame(out_dir, "24_borracha.png");
+    }
+
+    // 24. The darkest paints: black has to be black in every finish, and the bodywork still has to be read
+    {
+        struct Dark { RGBAColor paint; PaintFinish finish; };
+        const Dark darks[8] = {{{0, 0, 0, 255}, PaintFinish::SOLID}, {{0, 0, 0, 255}, PaintFinish::METALLIC}, {{0, 0, 0, 255}, PaintFinish::MATTE},
+                               {{16, 17, 20, 255}, PaintFinish::METALLIC}, {{16, 17, 20, 255}, PaintFinish::MATTE}, {{44, 48, 54, 255}, PaintFinish::MATTE},
+                               {{12, 20, 52, 255}, PaintFinish::METALLIC}, {{70, 6, 10, 255}, PaintFinish::METALLIC}};
+        BeginDrawing();
+        ClearBackground(Color{52, 57, 70, 255});
+        car_renderer_.BeginFrame();
+        const CarDef* def = db_.FindCar("car_073_ibiza_6k_cupra");
+        for (int i = 0; def != nullptr && i < 8; ++i) {
+            OwnedCar car = db_.CreateStockOwnedCar(*def, 2200 + i);
+            car.paint_color = car.pearl_color = darks[i].paint;
+            car.paint_finish = darks[i].finish;
+            CarRenderPose pose;
+            pose.px_per_meter = 98.0f;
+            pose.rear_bumper_screen_x = static_cast<float>(i % 3) * 420.0f + 220.0f - def->visual.length_m * 49.0f;
+            pose.ground_screen_y = static_cast<float>(i / 3) * 230.0f + 200.0f;
+            pose.headlights_on = false;
+            car_renderer_.DrawCar(db_, car, pose);
+        }
+        EndDrawing();
+        ExportFrame(out_dir, "24_pretos.png");
+    }
+
+    // 24. Lowered to the ground, next to cars at their factory height
+    {
+        const char* const ids[9] = {"car_073_ibiza_6k_cupra", "car_001_r34", "car_004_supra_mk4", "car_037_m3_e46", "car_087_beetle_67", "car_066_golf_gti_mk2", "car_019_350z_z33", "car_021_charger_69", "car_052_f40"};
+        BeginDrawing();
+        ClearBackground(Color{92, 98, 112, 255});
+        car_renderer_.BeginFrame();
+        for (int i = 0; i < 9; ++i) {
+            const CarDef* def = db_.FindCar(ids[i]);
+            if (def == nullptr) continue;
+            OwnedCar car = db_.CreateStockOwnedCar(*def, 2300 + i);
+            car.rim_size_inch = std::min(def->chassis.MaxRim(), car.rim_size_inch + 2);
+            car.tire_profile = def->chassis.MinProfile(car.rim_size_inch);
+            car.drop_mm = i % 3 == 0 ? 0.0f : 250.0f;
+            car.exhaust_visual_style = 40 + i;
+            CarRenderPose pose;
+            pose.px_per_meter = 88.0f;
+            pose.rear_bumper_screen_x = static_cast<float>(i % 3) * 420.0f + 220.0f - def->visual.length_m * 44.0f;
+            pose.ground_screen_y = static_cast<float>(i / 3) * 230.0f + 200.0f;
+            pose.headlights_on = false;
+            car_renderer_.DrawCar(db_, car, pose);
+        }
+        EndDrawing();
+        ExportFrame(out_dir, "24_postura.png");
     }
 
     // 25. Every gauge, four to a sheet, then all of them in other colours

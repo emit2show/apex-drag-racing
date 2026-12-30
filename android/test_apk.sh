@@ -76,8 +76,8 @@ key_back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 page() { tap "$1" "$2"; sleep 4; shot "$3"; }
 # Tab GARAGEM: OS MEUS CARROS (792, 610)
 page 792 610 garagem; back
-# Tab GARAGEM: DESIGN & VINIS (356, 610) -> Vinis tab (792, 80)
-page 356 610 pintura; page 792 80 vinis; tap 1118 175; sleep 3; shot pinturas_completas; key_back; tap 856 175; sleep 3; shot catalogo; tap 829 610; sleep 3; shot colocar; tap 896 683; sleep 2; key_back; back
+# Tab GARAGEM: DESIGN & VINIS (356, 610) -> Vinis tab (639, 80)
+page 356 610 pintura; page 639 80 vinis; tap 1118 175; sleep 3; shot pinturas_completas; key_back; tap 856 175; sleep 3; shot catalogo; tap 829 610; sleep 3; shot colocar; tap 896 683; sleep 2; key_back; back
 # Tab GARAGEM: DYNO (574, 610), FOTOGRAFIA (793, 546), TROFÉUS (1098, 546)
 page 574 610 dyno; back
 page 793 546 fotografia

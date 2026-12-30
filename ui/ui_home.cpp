@@ -153,7 +153,7 @@ int UiScreens::RunTiles(const std::vector<Tile>& tiles, int page, const InputSta
     int pressed = -1;
     if (!blocked) {
         const bool same = tile_page_ == page;
-        tile_nav_.Begin(in, page, 0);
+        tile_nav_.Begin(in, page, 0, true);
         for (const Tile& t : tiles) tile_nav_.Add(t.rect);
         tile_nav_.End();
         if (same && tile_nav_.Focus() != before) audio.TriggerUiClick();
@@ -494,8 +494,15 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     look::DisplayCentered("APEX", brand.x + brand.width * 0.5f, brand.y + 2.0f, 19, brand.width - 20.0f, RAYWHITE, false);
     DrawTextCentered("DRAG RACING", brand.x + brand.width * 0.5f - 2.0f, brand.y + 21.0f, 10, brand.width - 20.0f, look::kVolt);
 
+    // Way out in the corner: consoles and phones close games on their own
+#if defined(__SWITCH__) || defined(__ANDROID__)
+    const Rectangle way_out{static_cast<float>(sw) - 32.0f, 20.0f, 0.0f, 0.0f};
+#else
+    const Rectangle way_out{static_cast<float>(sw) - 32.0f - 92.0f, 20.0f, 92.0f, 40.0f};
+#endif
+
     // Top-right skewed stark-white money blade
-    DrawMoneyBlade(sim_on_ ? std::string("SIMULAÇÃO") : FormatMoney(save.money), static_cast<float>(sw) - 32.0f, 20.0f, sim_on_);
+    DrawMoneyBlade(sim_on_ ? std::string("SIMULAÇÃO") : FormatMoney(save.money), way_out.x - (way_out.width > 0.0f ? 8.0f : 0.0f), 20.0f, sim_on_);
 
     if (want != home_tab_) {
         home_tab_ = want;
@@ -569,6 +576,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         add(sub[1], "AJUDA & GUIA", "", TileIcon::QUESTION, look::kCrimson, MenuAction::HELP);
         add(sub[2], "SAIR DO JOGO", "", TileIcon::POWER, tile::kCoal, MenuAction::QUIT);
     }
+
+    if (way_out.width > 0.0f) add(way_out, "SAIR", "", TileIcon::NONE, look::kCrimson, MenuAction::QUIT);
 
     const Rectangle inspect_pill{kStagePads.x + kStagePads.width - 156.0f, kStagePads.y + kStagePads.height + 10.0f, 156.0f, 32.0f};
     const Rectangle theme_pill{inspect_pill.x - 178.0f, inspect_pill.y, 170.0f, 32.0f};

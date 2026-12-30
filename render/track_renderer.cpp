@@ -14,6 +14,7 @@ namespace {
 // Vertical layout of the race scene (1280x720 virtual screen)
 constexpr float kHorizonY = 326.0f;
 constexpr float kAsphaltTop = 364.0f;
+constexpr float kPxPerM = 106.0f;    // at the line, before the camera pulls back
 constexpr float kOppGround = kAsphaltTop + 72.0f;
 constexpr float kDividerY = kAsphaltTop + 92.0f;
 constexpr float kPlayerGround = kAsphaltTop + 206.0f;
@@ -248,7 +249,7 @@ void TrackRenderer::DrawLayers(const SceneView& v, size_t from, size_t to) {
     for (size_t i = from; i < to; ++i) {
         const SceneLayer& l = d.layers[i];
         const Rectangle area{-14.0f, l.y, wide, l.h};
-        const float scroll = v.cam_m * l.px_per_m + 300.0f;
+        const float scroll = (v.cam_m - lead_ / v.ppm) * l.px_per_m + 300.0f;
         // From some 15 m/s on the eye does not follow it any more
         const float fast = l.fast_y >= 0.0f ? std::clamp((v.speed * l.px_per_m - 900.0f) / 1500.0f, 0.0f, 1.0f) : 0.0f;
         if (fast > 0.0f) DrawScrollingStrip(*v.scene, area, scroll, d.tile_px, l.fast_y, l.src_h, look_.tint);
@@ -360,7 +361,7 @@ void TrackRenderer::DrawAsphaltDetail(const SceneView& v) {
     groove(kOppGround - 3.0f, 17.0f);
     groove(kPlayerGround - 6.0f, 34.0f);
 
-    // Stones close to standstill cross-fade into motion streaks at speed; nearer bands are bigger and scroll faster
+    // Stones close to standstill cross-fade into motion streaks at speed. Only the streaks run faster the nearer they are
     if (asphalt_.id != 0) {
         const float fast = std::clamp((v.speed - 5.0f) / 20.0f, 0.0f, 1.0f);
         const int bands = 12;
@@ -370,15 +371,20 @@ void TrackRenderer::DrawAsphaltDetail(const SceneView& v) {
             const float t = static_cast<float>(b) / static_cast<float>(bands);
             return kAsphaltTop + road * t * (0.52f + 0.48f * t);
         };
+        const float size_by_car = 0.80f + 0.70f * (kPlayerGround - kAsphaltTop) / road;
         for (int b = 0; b < bands; ++b) {
             const float y = std::floor(edge(b));
             const Rectangle area{0.0f, y, static_cast<float>(v.w), std::floor(edge(b + 1)) - y};
-            const float scale = 0.80f + 0.70f * (y - kAsphaltTop) / road;
-            const float scroll = v.cam_m * v.ppm * scale + 173.0f * static_cast<float>(b);
+            const float size = 0.80f + 0.70f * (y - kAsphaltTop) / road;
             const float top = strip * static_cast<float>(b);
             const auto coat = [&](float k) { return Color{255, 255, 255, static_cast<unsigned char>(255.0f * k)}; };
-            if (fast < 0.99f) DrawScrollingStrip(asphalt_, area, scroll, 1024.0f * scale, top, strip, coat(1.0f - fast));
-            if (fast > 0.01f) DrawScrollingStrip(asphalt_, area, scroll, 1500.0f * scale, static_cast<float>(asphalt_.height) * 0.5f + top, strip, coat(fast));
+            // Stuck to the ground like the paint and the cars, and grown with them when the camera comes closer
+            const auto lay = [&](float tile_m, float rate, float src_y, Color tint) {
+                const float shift_m = v.cam_m * rate + 1.6f * static_cast<float>(b);
+                DrawScrollingStrip(asphalt_, area, Wrap(shift_m, tile_m) * v.ppm - v.anchor_x, tile_m * v.ppm, src_y, strip, tint);
+            };
+            if (fast < 0.99f) lay(1024.0f / kPxPerM * size, 1.0f, top, coat(1.0f - fast));
+            if (fast > 0.01f) lay(1500.0f / kPxPerM * size, size / size_by_car, static_cast<float>(asphalt_.height) * 0.5f + top, coat(fast));
         }
     }
 
@@ -483,13 +489,13 @@ void TrackRenderer::DrawWeather(const SceneView& v, Weather weather, bool in_fro
             const int seed = (frame + i * 7) / 6;
             const float y = kAsphaltTop + 10.0f + Hash01(seed + i * 31, 5) * (kPlayerGround + 60.0f - kAsphaltTop);
             const float near_k = 0.5f + 0.9f * (y - kAsphaltTop) / 260.0f;
-            const float x = Wrap(Hash01(seed + i * 17, 9) * (static_cast<float>(v.w) + 320.0f) - v.cam_m * v.ppm * 0.2f, static_cast<float>(v.w) + 80.0f) - 40.0f;
+            const float x = Wrap(Hash01(seed + i * 17, 9) * (static_cast<float>(v.w) + 320.0f) - v.cam_m * kPxPerM * 0.2f, static_cast<float>(v.w) + 80.0f) - 40.0f;
             const float r = (2.0f + static_cast<float>(life) * 1.9f) * near_k;
             DrawEllipseLines(static_cast<int>(x), static_cast<int>(y), r, r * 0.36f, Color{206, 220, 240, static_cast<unsigned char>(120 - life * 19)});
         }
         BeginBlendMode(BLEND_ADDITIVE);
         for (int i = 0; i < 7; ++i) {
-            const float x = Wrap(static_cast<float>(i) * 263.0f - v.cam_m * v.ppm, static_cast<float>(v.w) + 640.0f) - 320.0f;
+            const float x = Wrap(static_cast<float>(i) * 263.0f - v.cam_m * kPxPerM, static_cast<float>(v.w) + 640.0f) - 320.0f;
             DrawGlow(Vector2{x, kPlayerGround + 18.0f - Hash01(i, 4) * 120.0f}, 240.0f, 11.0f, look_.sheen);
         }
         EndBlendMode();
@@ -521,7 +527,7 @@ void TrackRenderer::DrawWeather(const SceneView& v, Weather weather, bool in_fro
         if (weather == Weather::FOG) {
             // Banks of fog drifting over the strip
             for (int i = 0; i < 9; ++i) {
-                const float x = Wrap(static_cast<float>(i) * 331.0f - v.cam_m * v.ppm * 0.8f - t * 12.0f, static_cast<float>(v.w) + 1100.0f) - 550.0f;
+                const float x = Wrap(static_cast<float>(i) * 331.0f - v.cam_m * kPxPerM * 0.8f - t * 12.0f, static_cast<float>(v.w) + 1100.0f) - 550.0f;
                 DrawGlow(Vector2{x, kHorizonY + 20.0f + Hash01(i, 5) * 260.0f}, 430.0f, 62.0f, Alpha(look_.haze, 0.26f));
             }
         }
@@ -597,7 +603,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     const auto now_at = [this](const VehicleSimState& st) { return st.position_m + st.speed_mps * since_step_; };
     v.cam_m = now_at(p_st);
     v.speed = p_st.speed_mps;
-    v.ppm = 106.0f * zoom_;
+    v.ppm = kPxPerM * zoom_;
     const float from = 190.0f + static_cast<float>(screen_w - 1280) * 0.35f;    // with more room ahead, also some more behind: clear of the buttons of a phone
     v.anchor_x = from + lead_;
     if (held_) {
@@ -703,7 +709,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     if (day.weather == Weather::CLEAR && day.air_c >= 30.0f) {
         const float heat_k = std::clamp((day.air_c - 28.0f) / 14.0f, 0.25f, 1.0f);
         for (int i = 0; i < 14; ++i) {
-            const float wx = Wrap(Hash01(i, 81) * static_cast<float>(screen_w) - v.cam_m * v.ppm * 0.18f + std::sin(now_anim * 3.8f + i) * 18.0f, static_cast<float>(screen_w) + 180.0f) - 90.0f;
+            const float wx = Wrap(Hash01(i, 81) * static_cast<float>(screen_w) - v.cam_m * kPxPerM * 0.18f + std::sin(now_anim * 3.8f + i) * 18.0f, static_cast<float>(screen_w) + 180.0f) - 90.0f;
             const float wy = kAsphaltTop - 4.0f + Hash01(i, 82) * 34.0f + std::sin(now_anim * 6.5f + i * 1.9f) * 3.0f;
             const float w = 70.0f + Hash01(i, 83) * 90.0f;
             DrawRectangleRounded(Rectangle{wx, wy, w, 4.0f}, 0.8f, 3, Color{255, 232, 184, static_cast<unsigned char>(24.0f * heat_k)});
@@ -874,7 +880,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     if (rush > 0.01f) {
         for (int s = 0; s < 26; ++s) {
             float lane = Hash01(s, 77);
-            float sx = screen_w + 300.0f - Wrap(v.cam_m * v.ppm * (1.3f + lane) + s * 173.0f, screen_w + 700.0f);
+            float sx = screen_w + 300.0f - Wrap(v.cam_m * kPxPerM * (1.3f + lane) + s * 173.0f, screen_w + 700.0f);
             float sy = 70.0f + Hash01(s, 91) * (screen_h - 150.0f);
             float l = 110.0f + 240.0f * rush;
             DrawRectangleGradientH(static_cast<int>(sx), static_cast<int>(sy), static_cast<int>(l), (s % 3 == 0) ? 2 : 1,

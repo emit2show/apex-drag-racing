@@ -59,6 +59,8 @@ public:
 
     // Radius of the rim as a share of the whole wheel
     static float RimRatio(const ChassisDef& chassis, const OwnedCar& owned);
+    // How far the body can come down before it touches the ground, in millimetres, with the wheels and the kit the car has
+    static float DropRoomMm(const CarDef& def, const OwnedCar& owned);
     static void DrawHotDisc(Vector2 center, float rotor_r, float heat);
     static void DrawWheelShowcase(Vector2 center,
                                   float tire_r,

@@ -1,3 +1,15 @@
+**Novo na V1.4.8**
+
+- **Já são 113 dos 132 carros redesenhados em alta definição**: juntam-se mais 47, entre eles os Golf Mk1 e R32, o RS6, o Cosworth, o Delta, o 205 GTI, o Renault 5 Turbo, os 911, o F40, o 458, o Countach, o McLaren F1, o Jesko, os Datsun, o Celica e o Carocha. Faltam 19
+- **O kit Widebody está de volta**: cada carro volta a ter quatro kits. Nos carros redesenhados o Widebody ainda é o desenho antigo, até chegar o novo
+- **Rebaixar**: novo separador na Oficina Visual para baixar o carro até ao chão. É só para a vista, não muda os tempos nem a aderência
+- **Escapes laterais na saia**: saem à frente da roda de trás e podem ser levados de uma ponta à outra do carro. Antes ficavam presos ao guarda-lamas da frente
+- **O preto agora é mesmo preto**, também no acabamento mate
+- **Vinis**: `Endireitar` já não tira o vinil do sítio, e os que são cortados pela borracha deixaram de ficar com linhas brancas na ponta
+- **Asfalto**: a estrada anda ao ritmo do carro também a baixa velocidade, e já não continua a mexer-se depois de travares até parar
+- **Botão `Sair` no canto do menu principal**, no Windows
+- No menu principal, com o comando, andar para o lado já não salta para a fila de cima
+
 **Novo na V1.4.7**
 
 - **66 dos 132 carros redesenhados de raiz, em alta definição**: os japoneses e os americanos quase todos, os carros pequenos (Saxo, 106, Punto GT, Clio, Golf Mk2, Corsa, Ibiza e companhia) e os M3 E30, E46 e E92. São mais parecidos com os modelos reais, com linhas limpas e vidros, faróis e arcos das rodas certos. Os outros 66 vêm a seguir
