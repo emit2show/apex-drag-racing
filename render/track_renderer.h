@@ -43,6 +43,8 @@ public:
     float SinceStep() const { return since_step_; }
     // How much of the smoke, the sparks and the mirrors on the asphalt is drawn, 0..1
     static void SetEffects(float amount) { effects_ = amount; }
+    static void SetGarageTheme(int theme) { garage_theme_ = theme < 0 ? 0 : (theme > 3 ? 3 : theme); }
+    static int GarageTheme() { return garage_theme_; }
     void SetView(CamView view) { view_ = view; }
     // Framing of the photo mode, and how many pixels of the picture there are for each one of the screen
     void SetPhoto(float zoom, Vector2 shift, float scale) {
@@ -122,9 +124,11 @@ private:
     void DrawForeground(const SceneView& v);
     void DrawChristmasTreeOnTrack(float screen_x, float ground_y, int tree_step, bool red_light, bool deep);
 
-    std::array<Texture2D, 2> rooms_{};     // the workshop and the one with the rollers
+    std::array<Texture2D, 5> rooms_{};     // 0=concrete, 1=dyno, 2=jdm, 3=hangar, 4=studio
+    std::array<bool, 5> rooms_tried_{};
     Texture2D asphalt_{};
     bool asphalt_tried_ = false;
+    static int garage_theme_;
 
     Look look_;
     GhostView ghost_;

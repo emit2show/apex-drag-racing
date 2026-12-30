@@ -8,6 +8,7 @@
 #include "../audio/engine_state.h"
 #include "../core/ota_updater.h"
 #include "../core/video.h"
+#include "../render/fx_textures.h"
 #include "../render/icon_art.h"
 #include "../render/vinyl_art.h"
 #include "../render/wheel_art.h"
@@ -294,21 +295,29 @@ void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const O
         car.spoiler_paint = std::clamp(car.spoiler_paint, 0, 7);
         int mcnt = 0;
         for (const AeroMaskLayer& m : car.aero_masks) if (m.target == 3) ++mcnt;
-        const float cw_btn = 142.0f;
-        const float mw = 166.0f;
+        const bool behind = (car.aero_behind_mask & (1 << 3)) != 0;
+        const float cw_btn = 114.0f;
+        const float dw_btn = 98.0f;
+        const float mw = 132.0f;
         if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, cw_btn, 38.0f},
-                                  TextFormat("COR: %s", kAeroPaintShort[car.spoiler_paint]), car.spoiler_paint > 0, Color{102, 74, 168, 255})) {
+                                  TextFormat("COR:%s", kAeroPaintShort[car.spoiler_paint]), car.spoiler_paint > 0, Color{102, 74, 168, 255})) {
             car.spoiler_paint = (car.spoiler_paint + 1) % 8;
             audio.TriggerUiClick();
         }
-        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSCARA (%d)", mcnt)) : std::string("MÁSCARA");
-        if (DrawInteractiveButton(Rectangle{px + cw_btn + 8.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
+        if (DrawInteractiveButton(Rectangle{px + cw_btn + 6.0f, panel.y + panel.height - 46.0f, dw_btn, 38.0f},
+                                  behind ? "ATRÁS" : "FRENTE", behind, Color{206, 118, 28, 255})) {
+            car.aero_behind_mask ^= (1 << 3);
+            audio.TriggerUiClick();
+        }
+        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSC.(%d)", mcnt)) : std::string("MÁSCARA");
+        if (DrawInteractiveButton(Rectangle{px + cw_btn + dw_btn + 12.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
             aero_mask_mode_ = true;
             aero_mask_idx_ = 0;
             aero_mask_row_ = 0;
             audio.TriggerUiClick();
         }
-        if (DrawInteractiveButton(Rectangle{px + cw_btn + mw + 16.0f, panel.y + panel.height - 46.0f, pw - cw_btn - mw - 16.0f, 38.0f}, in.using_gamepad ? "CONCLUIR [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
+        const float ok_x = px + cw_btn + dw_btn + mw + 18.0f;
+        if (DrawInteractiveButton(Rectangle{ok_x, panel.y + panel.height - 46.0f, px + pw - ok_x, 38.0f}, in.using_gamepad ? "OK [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
             show_spoiler_picker_ = false;
             spoiler_fit_row_ = -1;
             aero_mask_mode_ = false;
@@ -698,21 +707,29 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
         *paint_f = std::clamp(*paint_f, 0, 7);
         int mcnt = 0;
         for (const AeroMaskLayer& m : car.aero_masks) if (m.target == mask_target) ++mcnt;
-        const float cw_btn = 142.0f;
-        const float mw = 166.0f;
+        const bool behind = (car.aero_behind_mask & (1 << mask_target)) != 0;
+        const float cw_btn = 114.0f;
+        const float dw_btn = 98.0f;
+        const float mw = 132.0f;
         if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, cw_btn, 38.0f},
-                                  TextFormat("COR: %s", kAeroPaintShort[*paint_f]), *paint_f > 0, Color{102, 74, 168, 255})) {
+                                  TextFormat("COR:%s", kAeroPaintShort[*paint_f]), *paint_f > 0, Color{102, 74, 168, 255})) {
             *paint_f = (*paint_f + 1) % 8;
             audio.TriggerUiClick();
         }
-        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSCARA (%d)", mcnt)) : std::string("MÁSCARA");
-        if (DrawInteractiveButton(Rectangle{px + cw_btn + 8.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
+        if (DrawInteractiveButton(Rectangle{px + cw_btn + 6.0f, panel.y + panel.height - 46.0f, dw_btn, 38.0f},
+                                  behind ? "ATRÁS" : "FRENTE", behind, Color{206, 118, 28, 255})) {
+            car.aero_behind_mask ^= (1 << mask_target);
+            audio.TriggerUiClick();
+        }
+        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSC.(%d)", mcnt)) : std::string("MÁSCARA");
+        if (DrawInteractiveButton(Rectangle{px + cw_btn + dw_btn + 12.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
             aero_mask_mode_ = true;
             aero_mask_idx_ = 0;
             aero_mask_row_ = 0;
             audio.TriggerUiClick();
         }
-        if (DrawInteractiveButton(Rectangle{px + cw_btn + mw + 16.0f, panel.y + panel.height - 46.0f, pw - cw_btn - mw - 16.0f, 38.0f}, in.using_gamepad ? "CONCLUIR [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
+        const float ok_x = px + cw_btn + dw_btn + mw + 18.0f;
+        if (DrawInteractiveButton(Rectangle{ok_x, panel.y + panel.height - 46.0f, px + pw - ok_x, 38.0f}, in.using_gamepad ? "OK [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
             aero_picker_kind_ = 0;
             aero_fit_row_ = -1;
             aero_mask_mode_ = false;
@@ -859,6 +876,122 @@ void UiScreens::RevEngine(const GameDatabase& db, const OwnedCar& car, const Com
     audio.SetParams(sp);
     const StartFeel feel = showroom_.Feel();
     Haptics::Instance().Feel(feel.low, feel.low_hz, feel.high, feel.high_hz);
+}
+
+void UiScreens::UpdateAndDrawShowroomExhaust(const OwnedCar& car, const ComputedCarStats& stats, const CarRenderAnchors& anchors, float rpm, float throttle, bool force_burst, float dt) {
+    // Update active particles
+    for (ShowroomFx& p : showroom_fx_) {
+        p.life -= dt;
+        p.pos.x += p.vel.x * dt;
+        p.pos.y += p.vel.y * dt;
+        p.radius = std::max(1.5f, p.radius + p.growth * dt);
+        if (p.smoke) {
+            p.vel.x *= 1.0f - std::min(0.85f, dt * 1.4f);
+            p.vel.y -= 28.0f * dt;  // buoyant rise
+        } else {
+            p.vel.x *= 1.0f - std::min(0.85f, dt * 2.5f);
+            p.vel.y *= 1.0f - std::min(0.85f, dt * 2.5f);
+        }
+    }
+    showroom_fx_.erase(std::remove_if(showroom_fx_.begin(), showroom_fx_.end(), [](const ShowroomFx& p) { return p.life <= 0.0f; }), showroom_fx_.end());
+
+    showroom_fx_cd_ = std::max(0.0f, showroom_fx_cd_ - dt);
+    const bool has_pipe = (anchors.exhaust_screen_pos.x > 1.0f || anchors.exhaust_screen_pos.y > 1.0f);
+    if (has_pipe && showroom_fx_cd_ <= 0.0f) {
+        const Vector2 pipe = anchors.exhaust_screen_pos;
+        const Vector2 dir = (anchors.exhaust_dir.x == 0.0f && anchors.exhaust_dir.y == 0.0f) ? Vector2{-1.0f, 0.0f} : anchors.exhaust_dir;
+        const float redline = std::max(3000.0f, stats.redline_rpm);
+        const bool diesel_puff = (stats.diesel || car.flame_style == 4) && throttle > 0.25f && rpm > stats.idle_rpm * 1.25f;
+        const bool at_limiter = rpm >= redline * 0.92f && throttle > 0.45f;
+        const bool lift_pop = showroom_prev_thr_ > 0.35f && throttle < 0.16f && showroom_prev_rpm_ > redline * 0.56f;
+        const bool want_flame = (!stats.diesel && (force_burst || at_limiter || lift_pop)) || (stats.diesel && force_burst);
+
+        auto rnd = [](float lo, float hi) -> float {
+            return lo + (hi - lo) * (static_cast<float>(GetRandomValue(0, 1000)) / 1000.0f);
+        };
+
+        if (diesel_puff && showroom_fx_.size() < 160) {
+            const float load = std::clamp((rpm - stats.idle_rpm) / std::max(1000.0f, redline - stats.idle_rpm), 0.2f, 1.0f);
+            const int cnt = (car.flame_style == 4) ? 3 : 2;
+            for (int i = 0; i < cnt; ++i) {
+                ShowroomFx p;
+                p.smoke = true;
+                p.pos = Vector2{pipe.x + rnd(-4.0f, 4.0f), pipe.y + rnd(-4.0f, 4.0f)};
+                const float spd = rnd(65.0f, 155.0f) * (0.6f + 0.6f * load);
+                p.vel = Vector2{dir.x * spd + rnd(-18.0f, 18.0f), dir.y * spd - rnd(12.0f, 48.0f)};
+                p.radius = rnd(8.0f, 14.0f) * (car.flame_style == 4 ? 1.25f : 1.0f);
+                p.growth = rnd(38.0f, 78.0f);
+                p.max_life = rnd(0.45f, 0.95f);
+                p.life = p.max_life;
+                const unsigned char tone = static_cast<unsigned char>(rnd(12.0f, car.flame_style == 4 ? 26.0f : 44.0f));
+                p.color = Color{tone, tone, static_cast<unsigned char>(tone + 3), static_cast<unsigned char>(car.flame_style == 4 ? 235 : 195)};
+                showroom_fx_.push_back(p);
+            }
+            showroom_fx_cd_ = 0.032f;
+        }
+        if (want_flame && showroom_fx_.size() < 180) {
+            const int fs = std::clamp(car.flame_style, 0, 4);
+            if (fs == 4) {
+                // Extra-dense diesel burst + embers
+                for (int i = 0; i < 4; ++i) {
+                    ShowroomFx p;
+                    p.smoke = (i < 3);
+                    p.pos = Vector2{pipe.x + rnd(-3.0f, 3.0f), pipe.y + rnd(-3.0f, 3.0f)};
+                    const float spd = rnd(90.0f, 220.0f);
+                    p.vel = Vector2{dir.x * spd + rnd(-22.0f, 22.0f), dir.y * spd + rnd(-30.0f, 22.0f)};
+                    p.radius = p.smoke ? rnd(10.0f, 18.0f) : rnd(4.0f, 7.0f);
+                    p.growth = p.smoke ? rnd(55.0f, 95.0f) : -6.0f;
+                    p.max_life = p.smoke ? rnd(0.50f, 0.90f) : rnd(0.14f, 0.24f);
+                    p.life = p.max_life;
+                    p.color = p.smoke ? Color{16, 16, 20, 235} : Color{255, 130, 32, 245};
+                    showroom_fx_.push_back(p);
+                }
+            } else {
+                for (int i = 0; i < 6; ++i) {
+                    ShowroomFx p;
+                    p.smoke = false;
+                    p.pos = Vector2{pipe.x + rnd(-3.0f, 3.0f), pipe.y + rnd(-3.0f, 3.0f)};
+                    const float spd = rnd(110.0f, 270.0f);
+                    p.vel = Vector2{dir.x * spd + rnd(-16.0f, 16.0f), dir.y * spd + rnd(-20.0f, 20.0f)};
+                    p.radius = (i == 0) ? rnd(6.0f, 10.0f) : rnd(8.0f, 15.0f);
+                    p.growth = rnd(14.0f, 36.0f);
+                    p.max_life = rnd(0.09f, 0.19f);
+                    p.life = p.max_life;
+                    if (fs == 1) p.color = (i == 0) ? Color{230, 250, 255, 250} : ((i % 2 == 0) ? Color{48, 222, 255, 245} : Color{32, 112, 255, 230});
+                    else if (fs == 2) p.color = (i == 0) ? Color{248, 228, 255, 250} : ((i % 2 == 0) ? Color{218, 72, 255, 245} : Color{122, 42, 255, 230});
+                    else if (fs == 3) p.color = (i == 0) ? Color{240, 255, 210, 250} : ((i % 2 == 0) ? Color{212, 255, 0, 245} : Color{36, 235, 110, 230});
+                    else p.color = (i == 0) ? Color{195, 232, 255, 250} : ((i % 2 == 0) ? Color{255, 206, 62, 245} : Color{255, 82, 18, 235});
+                    showroom_fx_.push_back(p);
+                }
+            }
+            showroom_fx_cd_ = 0.055f;
+        }
+    }
+    showroom_prev_rpm_ = rpm;
+    showroom_prev_thr_ = throttle;
+
+    if (showroom_fx_.empty()) return;
+    const Texture2D& smoke = SmokeTexture();
+    const Rectangle src{0.0f, 0.0f, static_cast<float>(smoke.width), static_cast<float>(smoke.height)};
+    for (const ShowroomFx& p : showroom_fx_) {
+        if (!p.smoke) continue;
+        const float t = std::clamp(p.life / std::max(0.01f, p.max_life), 0.0f, 1.0f);
+        const float fade_in = std::clamp((1.0f - t) * 7.0f, 0.0f, 1.0f);
+        Color c = p.color;
+        c.a = static_cast<unsigned char>(static_cast<float>(p.color.a) * t * fade_in * 0.85f);
+        const float d = p.radius * 3.2f;
+        DrawTexturePro(smoke, src, Rectangle{p.pos.x, p.pos.y, d, d * 0.86f}, Vector2{d * 0.5f, d * 0.43f}, t * 40.0f, c);
+    }
+    BeginBlendMode(BLEND_ADDITIVE);
+    for (const ShowroomFx& p : showroom_fx_) {
+        if (p.smoke) continue;
+        const float t = std::clamp(p.life / std::max(0.01f, p.max_life), 0.0f, 1.0f);
+        Color c = p.color;
+        c.a = static_cast<unsigned char>(static_cast<float>(p.color.a) * t);
+        DrawGlow(p.pos, p.radius * 2.8f, p.radius * 1.6f, c);
+        DrawGlow(p.pos, p.radius * 1.1f, p.radius * 0.7f, Color{255, 250, 236, c.a});
+    }
+    EndBlendMode();
 }
 
 void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
@@ -1808,8 +1941,38 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             }
         }
 
+        // 3 Visual Looks bar at the top of Tab 1 (switch or save complete visual builds in 1 tap!)
+        vis_look_slot_ = std::clamp(vis_look_slot_, 0, 2);
+        const float lx0 = panel.x + 14.0f;
+        const float ly0 = panel.y + 8.0f;
+        DrawText("PERFIS:", static_cast<int>(lx0), static_cast<int>(ly0 + 8.0f), 14, look::kSoft);
+        for (int ls = 0; ls < 3; ++ls) {
+            const bool has_lk = car->looks[static_cast<size_t>(ls)].saved;
+            const std::string llbl = has_lk ? std::string(TextFormat("LOOK %d *", ls + 1)) : std::string(TextFormat("LOOK %d", ls + 1));
+            if (DrawInteractiveButton(Rectangle{lx0 + 68.0f + ls * 104.0f, ly0, 98.0f, 30.0f}, llbl.c_str(), vis_look_slot_ == ls,
+                                      has_lk ? look::kIce : Color{54, 60, 74, 255})) {
+                vis_look_slot_ = ls;
+                if (has_lk) {
+                    car->ApplyLook(car->looks[static_cast<size_t>(ls)]);
+                    ShowToast(TextFormat("LOOK %d carregado! Confirma em baixo se houver peças por comprar.", ls + 1), look::kIce);
+                } else {
+                    ShowToast(TextFormat("LOOK %d vazio — carrega em GUARDAR para gravar o visual atual.", ls + 1), Color{250, 208, 84, 255});
+                }
+                audio.TriggerUiClick();
+            }
+        }
+        if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 144.0f, ly0, 130.0f, 30.0f},
+                                  TextFormat("GUARDAR L%d", vis_look_slot_ + 1), false, Color{42, 165, 92, 255})) {
+            const VisualLook snap = car->CaptureLook();
+            car->looks[static_cast<size_t>(vis_look_slot_)] = snap;
+            saved_car->looks[static_cast<size_t>(vis_look_slot_)] = snap;
+            if (!sim_on_) save_mgr.Save(save);
+            ShowToast(TextFormat("Visual guardado no LOOK %d!", vis_look_slot_ + 1), look::kVolt);
+            audio.TriggerUiClick();
+        }
+
         for (int i = 0; i < kVisRows; ++i) {
-            Rectangle row{panel.x + 14.0f, panel.y + 10.0f + i * 52.0f, panel.width - 28.0f, 46.0f};
+            Rectangle row{panel.x + 14.0f, panel.y + 44.0f + i * 48.0f, panel.width - 28.0f, 43.0f};
             Color bg = (i == 0)
                 ? ((vis_row_idx_ == 0) ? Color{54, 42, 86, 248} : Color{32, 26, 52, 238})
                 : ((vis_row_idx_ == i) ? Color{36, 52, 78, 245} : Color{22, 26, 36, 230});
@@ -1820,17 +1983,17 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
                 const BodyKitDef* kit = kit_at > 0 ? db.FindBodyKit(car->bodykit_preset) : nullptr;
                 const bool owned = kit == nullptr || kit->style == saved_car->bodykit_preset ||
                                    saved_car->unlocked_items.count("bodykit_" + std::to_string(kit->style)) > 0;
-                DrawText("BODY KIT COMPLETO", static_cast<int>(row.x + 12), static_cast<int>(row.y + 15), 15, Color{255, 215, 75, 255});
+                DrawText("BODY KIT COMPLETO", static_cast<int>(row.x + 12), static_cast<int>(row.y + 13), 15, Color{255, 215, 75, 255});
                 const char* kit_name = kit != nullptr ? kit->name.c_str() : "Carroçaria de origem";
                 const std::string k_txt = owned ? TextFormat("[%d/%d] %s", kit_at, kit_count, kit_name)
                                                 : TextFormat("[%d/%d] %s (+$%d)", kit_at, kit_count, kit_name, kit->price);
-                DrawTextFit(k_txt, row.x + 178.0f, row.y + 14.0f, 16, row.width - 270.0f, Color{100, 240, 165, 255});
+                DrawTextFit(k_txt, row.x + 178.0f, row.y + 12.0f, 16, row.width - 270.0f, Color{100, 240, 165, 255});
             } else {
                 int ci = i - 1;
                 int st_v = *cats[ci].field;
                 std::string key = std::string(cats[ci].json_cat) + "_" + std::to_string(st_v);
                 bool owned = (st_v == 0 || saved_car->unlocked_items.count(key) > 0);
-                DrawText(cats[ci].label, static_cast<int>(row.x + 12), static_cast<int>(row.y + 15), 15, RAYWHITE);
+                DrawText(cats[ci].label, static_cast<int>(row.x + 12), static_cast<int>(row.y + 13), 15, RAYWHITE);
                 std::string p_name;
                 if (i == kSpoilerRow && st_v >= 2 && cur_cdef != nullptr && HasSpoilerArt()) {
                     if (const SpoilerItem* sp = db.FindSpoilerFor(*cur_cdef, st_v)) {
@@ -1849,7 +2012,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
                                         : std::string(TextFormat("%s (+$%d)", vp->name.c_str(), vp->price))));
                 }
                 if (in_kit(i)) p_name = "Incluído no kit";
-                DrawTextFit(p_name, row.x + 178.0f, row.y + 14.0f, 16, row.width - 270.0f, in_kit(i) ? Color{128, 140, 164, 255} : Color{250, 210, 60, 255});
+                DrawTextFit(p_name, row.x + 178.0f, row.y + 12.0f, 16, row.width - 270.0f, in_kit(i) ? Color{128, 140, 164, 255} : Color{250, 210, 60, 255});
                 const Rectangle name_area{row.x, row.y, row.width - 90.0f, row.height};
                 if (!show_cart_modal_ && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), name_area)) {
                     vis_row_idx_ = i;
@@ -1859,11 +2022,11 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
                 }
             }
 
-            if (DrawInteractiveButton(Rectangle{row.x + row.width - 82.0f, row.y + 6.0f, 34.0f, 34.0f}, "<", false)) {
+            if (DrawInteractiveButton(Rectangle{row.x + row.width - 82.0f, row.y + 5.0f, 34.0f, 33.0f}, "<", false)) {
                 vis_row_idx_ = i;
                 cycle_part(i, -1);
             }
-            if (DrawInteractiveButton(Rectangle{row.x + row.width - 42.0f, row.y + 6.0f, 34.0f, 34.0f}, ">", false)) {
+            if (DrawInteractiveButton(Rectangle{row.x + row.width - 42.0f, row.y + 5.0f, 34.0f, 33.0f}, ">", false)) {
                 vis_row_idx_ = i;
                 cycle_part(i, +1);
             }
@@ -1929,7 +2092,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         vinyl_editor_.DrawPanel(db, *car, save.liveries, save.own_liveries, in, audio, car_renderer, panel);
         if (vinyl_editor_.TakeChanged()) save_mgr.Save(save);
     } else {
-        constexpr int kRows = 10;
+        constexpr int kRows = 11;
         if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + kRows - 1) % kRows; audio.TriggerUiClick(); }
         if (in.nav_down) { vis_row_idx_ = (vis_row_idx_ + 1) % kRows; audio.TriggerUiClick(); }
         const float x = panel.x + 16.0f;
@@ -1940,18 +2103,18 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
 
         auto cycle_row = [&](int row_idx, float ry, const char* label, const char* val_text, int& field, int count, Color val_col) {
             field = std::clamp(field, 0, count - 1);
-            const Rectangle r{x, ry, w, 38.0f};
+            const Rectangle r{x, ry, w, 36.0f};
             DrawRectangleRec(r, vis_row_idx_ == row_idx ? Color{22, 24, 32, 246} : Color{11, 12, 16, 236});
             DrawRectangleLinesEx(r, vis_row_idx_ == row_idx ? 1.8f : 1.0f, vis_row_idx_ == row_idx ? look::kVolt : Color{62, 66, 78, 220});
             if (vis_row_idx_ == row_idx) DrawRectangleRec(Rectangle{r.x, r.y, 4.0f, r.height}, look::kVolt);
-            DrawText(label, static_cast<int>(r.x + 12.0f), static_cast<int>(r.y + 11.0f), 15, RAYWHITE);
-            DrawTextFit(val_text, r.x + 152.0f, r.y + 10.0f, 15, r.width - 242.0f, val_col);
+            DrawText(label, static_cast<int>(r.x + 12.0f), static_cast<int>(r.y + 10.0f), 15, RAYWHITE);
+            DrawTextFit(val_text, r.x + 152.0f, r.y + 9.0f, 15, r.width - 242.0f, val_col);
             int dir = (vis_row_idx_ == row_idx) ? ((in.nav_right || in.confirm ? 1 : 0) - (in.nav_left ? 1 : 0)) : 0;
-            if (DrawInteractiveButton(Rectangle{r.x + r.width - 82.0f, r.y + 3.5f, 34.0f, 31.0f}, "<", false)) {
+            if (DrawInteractiveButton(Rectangle{r.x + r.width - 82.0f, r.y + 3.0f, 34.0f, 30.0f}, "<", false)) {
                 vis_row_idx_ = row_idx;
                 dir = -1;
             }
-            if (DrawInteractiveButton(Rectangle{r.x + r.width - 42.0f, r.y + 3.5f, 34.0f, 31.0f}, ">", false)) {
+            if (DrawInteractiveButton(Rectangle{r.x + r.width - 42.0f, r.y + 3.0f, 34.0f, 30.0f}, ">", false)) {
                 vis_row_idx_ = row_idx;
                 dir = +1;
             }
@@ -1967,7 +2130,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         const int rim_before = car->rim_size_inch;
         float rim_norm = (car->rim_size_inch - 10.0f) / (max_rim - 10.0f);
         if (vis_row_idx_ == 0 && step != 0.0f) rim_norm = std::clamp(rim_norm + (step > 0.0f ? 1.0f : -1.0f) / (max_rim - 10.0f), 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 12.0f, w, 38.0f}, "Tamanho da jante", TextFormat("%d\"", car->rim_size_inch), rim_norm, vis_row_idx_ == 0, out_n)) rim_norm = out_n;
+        if (DrawSliderRow(Rectangle{x, panel.y + 10.0f, w, 36.0f}, "Tamanho da jante", TextFormat("%d\"", car->rim_size_inch), rim_norm, vis_row_idx_ == 0, out_n)) rim_norm = out_n;
         car->rim_size_inch = static_cast<int>(std::round(10.0f + rim_norm * (max_rim - 10.0f)));
 
         // The profile adds or takes rubber around the rim, as far as the wheel arches allow
@@ -1979,7 +2142,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         car->tire_profile = std::clamp(car->tire_profile, prof_lo, prof_hi);
         float prof_norm = (car->tire_profile - prof_lo) / (prof_hi - prof_lo);
         if (vis_row_idx_ == 1 && step != 0.0f) prof_norm = std::clamp(prof_norm + step, 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 56.0f, w, 38.0f}, "Perfil do pneu",
+        if (DrawSliderRow(Rectangle{x, panel.y + 52.0f, w, 36.0f}, "Perfil do pneu",
                           TextFormat("%.0f / %.0f R%d", ch.tire_width_mm, car->tire_profile * 100.0f, car->rim_size_inch), prof_norm, vis_row_idx_ == 1, out_n)) prof_norm = out_n;
         car->tire_profile = prof_lo + prof_norm * (prof_hi - prof_lo);
 
@@ -1988,16 +2151,16 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             "Letras Amarelas Drag Pro", "Letras Lima Ácido", "Letras Vermelhas Sport",
             "Faixa Branca (Whitewall)", "Faixa Vermelha (Redline)", "Faixa Lima (Voltline)"
         };
-        cycle_row(2, panel.y + 100.0f, "Estilo de pneu", kTireStyleNames[std::clamp(car->tire_style, 0, 8)], car->tire_style, 9, look::kVolt);
+        cycle_row(2, panel.y + 94.0f, "Estilo de pneu", kTireStyleNames[std::clamp(car->tire_style, 0, 8)], car->tire_style, 9, look::kVolt);
 
         // Rim color + quick reset to factory finish
-        if (DrawColorRow(Rectangle{x, panel.y + 144.0f, w - 104.0f, 40.0f}, "Cor das jantes", car->rim_painted ? ColorName(db, car->rim_color) : std::string("Original"),
+        if (DrawColorRow(Rectangle{x, panel.y + 136.0f, w - 104.0f, 38.0f}, "Cor das jantes", car->rim_painted ? ColorName(db, car->rim_color) : std::string("Original"),
                          car->rim_color, vis_row_idx_ == 3) || (vis_row_idx_ == 3 && in.confirm)) {
             vis_row_idx_ = 3;
             car->rim_painted = true;
             open_color(ColorTarget::RIMS);
         }
-        if (DrawInteractiveButton(Rectangle{x + w - 98.0f, panel.y + 144.0f, 98.0f, 40.0f}, "ORIG.", !car->rim_painted, Color{96, 72, 150, 255})) {
+        if (DrawInteractiveButton(Rectangle{x + w - 98.0f, panel.y + 136.0f, 98.0f, 38.0f}, "ORIG.", !car->rim_painted, Color{96, 72, 150, 255})) {
             car->rim_painted = !car->rim_painted;
             audio.TriggerUiClick();
         }
@@ -2006,26 +2169,26 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             "Automático (Travões)", "Vermelho Brembo", "Amarelo Cerâmica", "Lima Ácido",
             "Azul Motorsport", "Dourado Anodizado", "Roxo Racing", "Branco Pista"
         };
-        cycle_row(4, panel.y + 190.0f, "Pinças de travão", kCaliperNames[std::clamp(car->caliper_style, 0, 7)], car->caliper_style, 8, look::kIce);
+        cycle_row(4, panel.y + 180.0f, "Pinças de travão", kCaliperNames[std::clamp(car->caliper_style, 0, 7)], car->caliper_style, 8, look::kIce);
 
         float tint_n = (car->window_tint - 0.10f) / 0.82f;
         if (vis_row_idx_ == 5 && step != 0.0f) tint_n = std::clamp(tint_n + step, 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 236.0f, w, 38.0f}, "Vidros fumados", TextFormat("%.0f%%", car->window_tint * 100.0f), tint_n, vis_row_idx_ == 5, out_n, GRAY)) tint_n = out_n;
+        if (DrawSliderRow(Rectangle{x, panel.y + 222.0f, w, 36.0f}, "Vidros fumados", TextFormat("%.0f%%", car->window_tint * 100.0f), tint_n, vis_row_idx_ == 5, out_n, GRAY)) tint_n = out_n;
         car->window_tint = 0.10f + tint_n * 0.82f;
 
         static constexpr const char* kHeadlightNames[7] = {
             "Automático (Ótica)", "Branco Xenon LED", "Amarelo JDM / Le Mans",
             "Azul Gelo", "Vermelho Demon", "Lima Ácido", "Roxo UV"
         };
-        cycle_row(6, panel.y + 282.0f, "Cor dos faróis", kHeadlightNames[std::clamp(car->headlight_color, 0, 6)], car->headlight_color, 7, look::kVolt);
+        cycle_row(6, panel.y + 264.0f, "Cor dos faróis", kHeadlightNames[std::clamp(car->headlight_color, 0, 6)], car->headlight_color, 7, look::kVolt);
 
-        if (vis_row_idx_ == 7) DrawFocusRow(Rectangle{x, panel.y + 330.0f, w, 38.0f});
-        if (DrawInteractiveButton(Rectangle{x, panel.y + 330.0f, w, 38.0f}, car->neon_enabled ? "Néon por baixo: LIGADO" : "Néon por baixo: DESLIGADO",
+        if (vis_row_idx_ == 7) DrawFocusRow(Rectangle{x, panel.y + 306.0f, w, 36.0f});
+        if (DrawInteractiveButton(Rectangle{x, panel.y + 306.0f, w, 36.0f}, car->neon_enabled ? "Néon por baixo: LIGADO" : "Néon por baixo: DESLIGADO",
                                   car->neon_enabled, Color{0, 175, 225, 255}) || (vis_row_idx_ == 7 && toggle)) {
             car->neon_enabled = !car->neon_enabled;
             audio.TriggerUiClick();
         }
-        if (DrawColorRow(Rectangle{x, panel.y + 374.0f, w, 40.0f}, "Cor do néon", ColorName(db, car->neon_color), car->neon_color, vis_row_idx_ == 8) ||
+        if (DrawColorRow(Rectangle{x, panel.y + 348.0f, w, 38.0f}, "Cor do néon", ColorName(db, car->neon_color), car->neon_color, vis_row_idx_ == 8) ||
             (vis_row_idx_ == 8 && in.confirm)) {
             vis_row_idx_ = 8;
             car->neon_enabled = true;
@@ -2034,7 +2197,17 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         static constexpr const char* kNeonModeNames[4] = {
             "Fixo (Contínuo)", "Respiração Suave", "Reativo às RPM", "Estrobo Street"
         };
-        cycle_row(9, panel.y + 420.0f, "Modo do néon", kNeonModeNames[std::clamp(car->neon_mode, 0, 3)], car->neon_mode, 4, look::kIce);
+        cycle_row(9, panel.y + 392.0f, "Modo do néon", kNeonModeNames[std::clamp(car->neon_mode, 0, 3)], car->neon_mode, 4, look::kIce);
+
+        static constexpr const char* kFlameNames[5] = {
+            "Realista (Laranja / Azul)", "Metanol Azul Puro", "Titânio Violeta",
+            "Verde Tóxico Ácido", "Diesel Fumo Extra-Denso"
+        };
+        static constexpr Color kFlameColors[5] = {
+            Color{255, 175, 62, 255}, Color{62, 215, 255, 255}, Color{218, 92, 255, 255},
+            Color{212, 255, 0, 255}, Color{176, 184, 198, 255}
+        };
+        cycle_row(10, panel.y + 434.0f, "Estilo de chamas", kFlameNames[std::clamp(car->flame_style, 0, 4)], car->flame_style, 5, kFlameColors[std::clamp(car->flame_style, 0, 4)]);
         car->neon_color.a = car->neon_enabled ? 225 : 0;
     }
 
@@ -2054,9 +2227,9 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (exit_garage) screen_ = parent_;
 }
 
-void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const InputState& in,
+void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                                EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
-                               DynoSimulator& dyno_sim, int sw, int sh) {
+                               DynoSimulator& dyno_sim, float dt, int sw, int sh) {
     OwnedCar* car = GetActiveCar(save);
     if (car == nullptr) return;
 
@@ -2083,20 +2256,23 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     pose.ground_screen_y = sh * 0.66f;
     pose.wheel_rotation_rad = dyno_sim.WheelRotationRad();
     pose.chassis_pitch_deg = dyno_sim.IsRunning() ? 1.2f : 0.0f;
+    pose.rpm_norm = std::clamp((dyno_sim.CurrentRpm() - dyno_sim.Stats().idle_rpm) / std::max(1000.0f, dyno_sim.Stats().redline_rpm - dyno_sim.Stats().idle_rpm), 0.0f, 1.0f);
     CarRenderAnchors anc = car_renderer.DrawCarShowroom(db, *car, pose);
-    if (dyno_sim.JustBackfired() || (dyno_sim.IsRunning() && dyno_sim.NitroEnabled())) {
-        Color fc = dyno_sim.NitroEnabled() ? Color{60, 215, 255, 230} : Color{255, 165, 35, 235};
-        DrawCircleV(anc.exhaust_screen_pos, 16.0f, fc);
-    }
+    UpdateAndDrawShowroomExhaust(*car, dyno_sim.Stats(), anc, dyno_sim.CurrentRpm(), dyno_sim.IsRunning() ? 1.0f : 0.0f,
+                                 dyno_sim.JustBackfired() || (dyno_sim.IsRunning() && dyno_sim.NitroEnabled()), dt);
 
-    // Controls bottom-left
-    if (DrawInteractiveButton(Rectangle{55.0f, sh * 0.74f, 255.0f, 50.0f}, in.using_gamepad ? "[A] INICIAR TESTE" : "INICIAR TESTE", true, Color{225, 95, 28, 255}) || in.confirm) {
+    // Controls bottom-left: Start Pull + Nitro + Live Quick Boost - / +
+    const bool has_boost = dyno_sim.Stats().max_boost_bar > 0.05f;
+    const float btn_y = sh * 0.74f;
+    const float start_w = has_boost ? 182.0f : 265.0f;
+    const float nos_w = has_boost ? 156.0f : 275.0f;
+    if (DrawInteractiveButton(Rectangle{55.0f, btn_y, start_w, 48.0f}, in.using_gamepad ? "[A] TESTAR" : "INICIAR TESTE", true, Color{225, 95, 28, 255}) || in.confirm) {
         dyno_sim.Configure(db, *car, dyno_sim.NitroEnabled());
         dyno_sim.StartPull();
     }
     bool has_nos = (car->nos_id != "nos_none");
-    if (DrawInteractiveButton(Rectangle{328.0f, sh * 0.74f, 275.0f, 50.0f},
-                              (std::string(in.using_gamepad ? "[X] " : "") + (dyno_sim.NitroEnabled() ? "NITRO: LIGADO" : "NITRO: DESLIGADO")).c_str(),
+    if (DrawInteractiveButton(Rectangle{55.0f + start_w + 8.0f, btn_y, nos_w, 48.0f},
+                              (std::string(in.using_gamepad ? "[X] " : "") + (dyno_sim.NitroEnabled() ? "NITRO: ON" : "NITRO: OFF")).c_str(),
                               dyno_sim.NitroEnabled(),
                               has_nos ? Color{32, 165, 235, 255} : Color{65, 70, 80, 255}) || in.special_action) {
         if (has_nos) {
@@ -2105,6 +2281,29 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
             dyno_sim.StartPull();
         } else {
             ShowToast("Este carro não tem kit de Nitro instalado!", Color{255, 180, 50, 255});
+        }
+    }
+    if (has_boost) {
+        const float bx = 55.0f + start_w + nos_w + 16.0f;
+        const float bw = 603.0f - bx;
+        const Rectangle bstrip{bx, btn_y, bw, 48.0f};
+        look::Box(bstrip, Color{10, 12, 18, 240}, look::kIce, 1.3f);
+        bool bchg = false;
+        if (DrawInteractiveButton(Rectangle{bx + 4.0f, btn_y + 5.0f, 38.0f, 38.0f}, "-", false, Color{58, 92, 165, 255}) || in.nav_left) {
+            car->tuning.boost_target_bar = std::clamp(car->tuning.boost_target_bar - 0.10f, 0.0f, dyno_sim.Stats().max_boost_bar);
+            bchg = true;
+        }
+        if (DrawInteractiveButton(Rectangle{bx + bw - 42.0f, btn_y + 5.0f, 38.0f, 38.0f}, "+", false, Color{58, 92, 165, 255}) || in.nav_right) {
+            car->tuning.boost_target_bar = std::clamp(car->tuning.boost_target_bar + 0.10f, 0.0f, dyno_sim.Stats().max_boost_bar);
+            bchg = true;
+        }
+        DrawTextCentered("BOOST", bx + bw * 0.5f, btn_y + 6.0f, 11, bw - 88.0f, look::kSoft);
+        DrawTextCentered(TextFormat("%.2f bar", car->tuning.boost_target_bar), bx + bw * 0.5f, btn_y + 21.0f, 17, bw - 88.0f, look::kIce);
+        if (bchg) {
+            if (!sim_on_) save_mgr.Save(save);
+            dyno_sim.Configure(db, *car, dyno_sim.NitroEnabled());
+            dyno_sim.StartPull();
+            audio.TriggerUiClick();
         }
     }
 
@@ -2123,17 +2322,82 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     dyno_card(237.0f, 178.0f, "PICO POTÊNCIA", TextFormat("%.1f CV", dyno_sim.PeakHp()), TextFormat("@ %.0f RPM", dyno_sim.PeakHpRpm()), look::kVolt);
     dyno_card(423.0f, 180.0f, "PICO BINÁRIO", TextFormat("%.1f NM", dyno_sim.PeakTorqueNm()), TextFormat("@ %.0f RPM", dyno_sim.PeakTorqueRpm()), look::kCrimson);
 
-    // Real-Time Concept B Dyno Graph Panel on Right (Acid Volt Lime HP + Electric Magenta Torque)
+    // Optional 2nd Garage Car Comparator
+    std::vector<const OwnedCar*> others;
+    const OwnedCar* cmp_car = nullptr;
+    for (const OwnedCar& g : save.garage) {
+        if (g.uid == car->uid) continue;
+        others.push_back(&g);
+        if (g.uid == dyno_compare_uid_) cmp_car = &g;
+    }
+    if (cmp_car == nullptr) dyno_compare_uid_ = 0;
+
+    // Real-Time Concept B Dyno Graph Panel on Right (Acid Volt Lime HP + Electric Magenta Torque + Optional 2nd Car Overlay)
     Rectangle gbox{636.0f, 74.0f, 618.0f, 622.0f};
     look::Box(gbox, Color{9, 10, 13, 244}, Color{255, 255, 255, 125}, 1.5f);
 
-    look::DisplayText("CURVAS DE POTÊNCIA & BINÁRIO", gbox.x + 22.0f, gbox.y + 14.0f, 24, RAYWHITE, true);
-    look::SkewBlade(Rectangle{gbox.x + 412.0f, gbox.y + 20.0f, 16.0f, 10.0f}, 4.0f, look::kVolt);
-    look::DisplayText("CV (HP)", gbox.x + 434.0f, gbox.y + 16.0f, 16, look::kVolt, false);
-    look::SkewBlade(Rectangle{gbox.x + 510.0f, gbox.y + 20.0f, 16.0f, 10.0f}, 4.0f, look::kCrimson);
-    look::DisplayText("NM", gbox.x + 532.0f, gbox.y + 16.0f, 16, look::kCrimson, false);
+    look::DisplayText("CURVAS DE POTÊNCIA", gbox.x + 18.0f, gbox.y + 12.0f, 22, RAYWHITE, true);
+    if (!others.empty()) {
+        std::string cmp_lbl = "COMPARAR: OFF";
+        if (cmp_car != nullptr) {
+            const CarDef* cd = db.FindCar(cmp_car->car_id);
+            cmp_lbl = "VS: " + (!cmp_car->nickname.empty() ? cmp_car->nickname : (cd != nullptr ? cd->name : std::string("Carro")));
+        }
+        if (DrawInteractiveButton(Rectangle{gbox.x + 286.0f, gbox.y + 10.0f, 314.0f, 28.0f}, cmp_lbl.c_str(), cmp_car != nullptr, look::kIce) || in.y_pressed) {
+            if (dyno_compare_uid_ == 0) {
+                dyno_compare_uid_ = others.front()->uid;
+            } else {
+                size_t idx = 0;
+                for (; idx < others.size(); ++idx) if (others[idx]->uid == dyno_compare_uid_) break;
+                dyno_compare_uid_ = (idx + 1 < others.size()) ? others[idx + 1]->uid : 0;
+            }
+            cmp_car = nullptr;
+            for (const OwnedCar* o : others) if (o->uid == dyno_compare_uid_) cmp_car = o;
+            audio.TriggerUiClick();
+        }
+    }
 
-    Rectangle plot{gbox.x + 58.0f, gbox.y + 56.0f, gbox.width - 84.0f, gbox.height - 106.0f};
+    // Legend row
+    look::SkewBlade(Rectangle{gbox.x + 20.0f, gbox.y + 44.0f, 14.0f, 9.0f}, 4.0f, look::kVolt);
+    DrawText("CV ATUAL", static_cast<int>(gbox.x + 38.0f), static_cast<int>(gbox.y + 42.0f), 12, look::kVolt);
+    look::SkewBlade(Rectangle{gbox.x + 116.0f, gbox.y + 44.0f, 14.0f, 9.0f}, 4.0f, look::kCrimson);
+    DrawText("NM ATUAL", static_cast<int>(gbox.x + 134.0f), static_cast<int>(gbox.y + 42.0f), 12, look::kCrimson);
+    if (cmp_car != nullptr) {
+        look::SkewBlade(Rectangle{gbox.x + 224.0f, gbox.y + 44.0f, 14.0f, 9.0f}, 4.0f, look::kIce);
+        DrawText("CV COMPARADO", static_cast<int>(gbox.x + 242.0f), static_cast<int>(gbox.y + 42.0f), 12, look::kIce);
+        look::SkewBlade(Rectangle{gbox.x + 356.0f, gbox.y + 44.0f, 14.0f, 9.0f}, 4.0f, Color{255, 204, 72, 255});
+        DrawText("NM COMPARADO", static_cast<int>(gbox.x + 374.0f), static_cast<int>(gbox.y + 42.0f), 12, Color{255, 204, 72, 255});
+    }
+
+    // Sample comparison car curve if selected
+    struct CmpPt { float rpm, hp, tq; };
+    std::vector<CmpPt> cmp_pts;
+    ComputedCarStats cmp_stats{};
+    if (cmp_car != nullptr) {
+        cmp_stats = db.ComputeCarStats(*cmp_car);
+        const ForcedInductionDef* cfi = db.FindForcedInduction(cmp_car->fi_id);
+        const float target_b = std::clamp(cmp_car->tuning.boost_target_bar, 0.0f, cmp_stats.max_boost_bar);
+        constexpr int kSteps = 48;
+        cmp_pts.reserve(kSteps + 1);
+        for (int i = 0; i <= kSteps; ++i) {
+            const float f = static_cast<float>(i) / static_cast<float>(kSteps);
+            const float r = cmp_stats.idle_rpm + f * (cmp_stats.redline_rpm - cmp_stats.idle_rpm);
+            float b = 0.0f;
+            if (target_b > 0.01f) {
+                float min_r = (cfi != nullptr && cfi->type != "STOCK") ? cfi->min_spool_rpm_ratio : 0.26f;
+                min_r *= cmp_stats.spool_lag;
+                const float sp_start = cmp_stats.idle_rpm + (cmp_stats.redline_rpm - cmp_stats.idle_rpm) * min_r;
+                float n = std::clamp((r - sp_start) / std::max(700.0f, cmp_stats.redline_rpm * 0.35f), 0.0f, 1.0f);
+                if (cmp_stats.has_supercharger) n = 0.3f + 0.7f * f;
+                b = target_b * n;
+            }
+            const float tq = db.SampleEngineTorqueNm(*cmp_car, r, b, false);
+            const float hp = (tq * r) / 7127.0f;
+            cmp_pts.push_back(CmpPt{r, hp, tq});
+        }
+    }
+
+    Rectangle plot{gbox.x + 58.0f, gbox.y + 64.0f, gbox.width - 84.0f, gbox.height - 114.0f};
     DrawRectangleRec(plot, Color{6, 7, 10, 255});
     DrawRectangleLinesEx(plot, 1.0f, Color{58, 62, 74, 220});
 
@@ -2141,6 +2405,11 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     float max_rpm = std::max(min_rpm + 1000.0f, dyno_sim.Stats().redline_rpm);
     float y_max = std::max({300.0f, dyno_sim.Stats().peak_hp * 1.38f, dyno_sim.Stats().peak_torque_nm * 1.35f,
                             dyno_sim.PeakHp() * 1.15f, dyno_sim.PeakTorqueNm() * 1.15f});
+    if (cmp_car != nullptr) {
+        min_rpm = std::min(min_rpm, cmp_stats.idle_rpm);
+        max_rpm = std::max(max_rpm, cmp_stats.redline_rpm);
+        y_max = std::max({y_max, cmp_stats.peak_hp * 1.25f, cmp_stats.peak_torque_nm * 1.25f});
+    }
     y_max = std::ceil(y_max / 100.0f) * 100.0f;
 
     for (int gy = 0; gy <= 5; ++gy) {
@@ -2163,8 +2432,21 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
         for (float py = plot.y + 26.0f; py < plot.y + plot.height; py += 12.0f) DrawLineEx(Vector2{px, py}, Vector2{px, std::min(py + 6.0f, plot.y + plot.height)}, 1.6f, c);
         DrawTextCentered(TextFormat("VTEC %.0f", vtec), px, plot.y + 6.0f, 15, 130.0f, c);
     }
-    const auto& pts = dyno_sim.Samples();
+
     const float base_y = plot.y + plot.height;
+    // Draw comparison car curves behind active car
+    for (size_t i = 1; i < cmp_pts.size(); ++i) {
+        const float x0 = plot.x + ((cmp_pts[i - 1].rpm - min_rpm) / (max_rpm - min_rpm)) * plot.width;
+        const float x1 = plot.x + ((cmp_pts[i].rpm - min_rpm) / (max_rpm - min_rpm)) * plot.width;
+        const float hp0 = base_y - (cmp_pts[i - 1].hp / y_max) * plot.height;
+        const float hp1 = base_y - (cmp_pts[i].hp / y_max) * plot.height;
+        const float tq0 = base_y - (cmp_pts[i - 1].tq / y_max) * plot.height;
+        const float tq1 = base_y - (cmp_pts[i].tq / y_max) * plot.height;
+        if (i % 2 == 1) DrawLineEx(Vector2{x0, tq0}, Vector2{x1, tq1}, 2.0f, Color{255, 204, 72, 185});
+        DrawLineEx(Vector2{x0, hp0}, Vector2{x1, hp1}, 2.4f, Color{64, 212, 255, 215});
+    }
+
+    const auto& pts = dyno_sim.Samples();
     Vector2 peak_hp_pt{}, peak_tq_pt{};
     float best_hp = -1.0f, best_tq = -1.0f;
     for (size_t i = 1; i < pts.size(); ++i) {
@@ -2194,6 +2476,18 @@ void UiScreens::HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const Inp
     if (best_hp > 0.0f) {
         DrawCircleV(peak_hp_pt, 8.0f, look::Faint(look::kVolt, 0.32f));
         DrawCircleV(peak_hp_pt, 4.2f, look::kVolt);
+    }
+    if (cmp_car != nullptr) {
+        const float my_hp = dyno_sim.PeakHp() > 1.0f ? dyno_sim.PeakHp() : dyno_sim.Stats().peak_hp;
+        const float my_tq = dyno_sim.PeakTorqueNm() > 1.0f ? dyno_sim.PeakTorqueNm() : dyno_sim.Stats().peak_torque_nm;
+        const float dhp = my_hp - cmp_stats.peak_hp;
+        const float dtq = my_tq - cmp_stats.peak_torque_nm;
+        const Rectangle dbox{plot.x + plot.width - 252.0f, plot.y + 8.0f, 244.0f, 44.0f};
+        DrawRectangleRec(dbox, Color{10, 12, 18, 226});
+        DrawRectangleLinesEx(dbox, 1.2f, look::kIce);
+        DrawTextFit(TextFormat("DIFERENÇA: %+.0f CV  //  %+.0f NM", dhp, dtq), dbox.x + 8.0f, dbox.y + 6.0f, 13, dbox.width - 16.0f, dhp >= 0.0f ? look::kVolt : look::kCrimson);
+        DrawTextFit(TextFormat("Outro: %.0f CV / %.0f NM / %.0f kg", cmp_stats.peak_hp, cmp_stats.peak_torque_nm, cmp_stats.total_weight_kg),
+                    dbox.x + 8.0f, dbox.y + 24.0f, 12, dbox.width - 16.0f, look::kSoft);
     }
 }
 
@@ -2334,9 +2628,17 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
     }
 
     if (!active_race_is_career_) {
-        reward_summary_.headline = race_session.Player().engine_blown
-                                       ? "O MOTOR ESTOUROU!"
-                                       : (tel.false_start_red_light ? "FALSA PARTIDA (RED LIGHT)!" : race_session.Player().tire_blown ? "PNEU REBENTADO!" : "PISTA LIVRE CONCLUÍDA");
+        if (race_session.HasOpponent()) {
+            reward_summary_.headline = race_session.Player().engine_blown
+                                           ? "O MOTOR ESTOUROU!"
+                                           : (tel.false_start_red_light ? "FALSA PARTIDA (RED LIGHT)!"
+                                              : (race_session.Player().tire_blown ? "PNEU REBENTADO!"
+                                                 : (reward_summary_.player_won ? "VITÓRIA NO DUELO DA GARAGEM!" : "O TEU OUTRO CARRO GANHOU!")));
+        } else {
+            reward_summary_.headline = race_session.Player().engine_blown
+                                           ? "O MOTOR ESTOUROU!"
+                                           : (tel.false_start_red_light ? "FALSA PARTIDA (RED LIGHT)!" : race_session.Player().tire_blown ? "PNEU REBENTADO!" : "PISTA LIVRE CONCLUÍDA");
+        }
         eval_mastery(player_car);
         save_mgr.Save(save);
         return;
@@ -2944,7 +3246,8 @@ void UiScreens::HandleActiveRace(GameDatabase& db, PlayerSaveData& save, SaveMan
         if (times) DrawTextWrapped("Dica: " + AdviseRun(race_session), Rectangle{tip.x + 14.0f, tip.y + 8.0f, tip.width - 28.0f, tip.height - 12.0f}, 16, Color{255, 220, 120, 255});
 
         const float by = slip.y + slip.height - 64.0f;
-        if (!race_session.HasOpponent()) {
+        const bool garage_duel = race_session.HasOpponent() && !active_race_is_career_ && !active_race_is_bracket_ && !active_race_is_challenge_ && race_event_ == RaceEvent::NONE;
+        if (!race_session.HasOpponent() || garage_duel) {
             if (DrawInteractiveButton(Rectangle{slip.x + 30.0f, by, 300.0f, 48.0f}, in.using_gamepad ? "[X] Repetir" : "Repetir", false, Color{38, 138, 225, 255}) ||
                 in.x_pressed || IsKeyPressed(KEY_R)) {
                 RestartRun(db, save, race_session, particles);
@@ -3006,7 +3309,7 @@ void UiScreens::ShowScreen(GameDatabase& db, PlayerSaveData& save, SaveManager& 
             HandleTuningMenu(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
             break;
         case AppScreen::DYNO_ROOM:
-            HandleDynoRoom(db, save, input, audio, car_renderer, track_renderer, dyno_sim, screen_w, screen_h);
+            HandleDynoRoom(db, save, save_mgr, input, audio, car_renderer, track_renderer, dyno_sim, dt, screen_w, screen_h);
             break;
         case AppScreen::CAREER_SELECT:
             HandleCareerSelect(db, save, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
@@ -3071,6 +3374,7 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
     g_pad_menu.NewFrame();
     g_pointer_blocked = false;
     rev_pads_ = Rectangle{};
+    TrackRenderer::SetGarageTheme(sim_on_ ? sim_save_.garage_theme : save.garage_theme);
     if (toast_timer_ > 0.0f) {
         toast_timer_ = std::max(0.0f, toast_timer_ - dt);
     }

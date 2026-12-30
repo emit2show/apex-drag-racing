@@ -370,9 +370,9 @@ private:
     void DrawEngineMapCard(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, Rectangle card) const;
     void DrawChassisCard(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, Rectangle card) const;
 
-    void HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, const InputState& in,
+    void HandleDynoRoom(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                         EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
-                        DynoSimulator& dyno_sim, int sw, int sh);
+                        DynoSimulator& dyno_sim, float dt, int sw, int sh);
 
     void HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const InputState& in,
                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
@@ -398,7 +398,7 @@ private:
     // Free run, career race (with a rival) or test drive of a car that is still for sale
     // Test drives are free; the others pay for the fuel they burn
     void StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
-                  float distance_m, bool test, const RaceRules& rules);
+                  float distance_m, bool test, const RaceRules& rules, const OwnedCar* custom_opp = nullptr);
     // The day a rival races on: it changes after every race
     static uint32_t DayOf(const PlayerSaveData& save, const std::string& rival_id);
     static float CarStamp(const OwnedCar& car, const ComputedCarStats& stats);  // changes when the car does
@@ -440,6 +440,7 @@ private:
     // `pads`: where two buttons for the thumbs fit, throttle and key, when there is no controller in the hands
     void RevEngine(const GameDatabase& db, const OwnedCar& car, const ComputedCarStats& stats, const InputState& in, EngineAudioSynth& audio, float dt, const Rectangle& pads);
     void DrawRevPads() const;
+    void UpdateAndDrawShowroomExhaust(const OwnedCar& car, const ComputedCarStats& stats, const CarRenderAnchors& anchors, float rpm, float throttle, bool force_burst, float dt);
 
     // Setups: the parts, tuning and looks of a car, to repeat on another one of the same model
     void DrawSetups(const GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, CarRenderer& car_renderer, int sw, int sh);
@@ -636,6 +637,20 @@ private:
     float showroom_brake_ = 0.0f;    // seconds of holding the brake
     float showroom_pedal_ = 0.0f;    // the throttle under the thumb
     Rectangle rev_pads_{};           // on this frame, empty = none
+    struct ShowroomFx {
+        Vector2 pos{0.0f, 0.0f};
+        Vector2 vel{0.0f, 0.0f};
+        float radius = 8.0f;
+        float growth = 24.0f;
+        float life = 0.0f;
+        float max_life = 0.3f;
+        Color color{255, 160, 40, 240};
+        bool smoke = false;
+    };
+    std::vector<ShowroomFx> showroom_fx_;
+    float showroom_prev_rpm_ = 0.0f;
+    float showroom_prev_thr_ = 0.0f;
+    float showroom_fx_cd_ = 0.0f;
 
     // Dealership state
     int dealer_cat_idx_ = 0;     // 0 = Marcas (grid), 1 = Todos, 2..8 = categorias
@@ -660,6 +675,7 @@ private:
     // Visual shop state
     int vis_tab_idx_ = 0;
     int vis_row_idx_ = 0;
+    int vis_look_slot_ = 0;
     bool show_rim_picker_ = false;
     int rim_cursor_ = 0;
     bool show_spoiler_picker_ = false;
@@ -696,6 +712,8 @@ private:
     bool career_pink_slips_ = false;
     int free_run_dist_idx_ = 0;  // index in kDistances
     bool free_bracket_ = false;  // the free run page shows the handicap races
+    int free_garage_rival_uid_ = 0;  // 0 = solo/ghost, >0 = race against your own garage car on Lane 2
+    int dyno_compare_uid_ = 0;       // 0 = none, >0 = overlay another garage car's HP/Torque curve on Dyno
     uint32_t free_day_ = 0;      // track and weather of the training chosen by hand, 0 = the one of the ghost or the usual one
     bool show_ghost_car_ = false;
     struct BracketSetup {

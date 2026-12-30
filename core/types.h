@@ -643,6 +643,60 @@ struct EngineKit {
     std::string water_id = "water_meth_stock";
 };
 
+struct VisualLook {
+    bool saved = false;
+    int bodykit_preset = 0;
+    int front_bumper_style = 0;
+    float front_dx = 0.0f;
+    float front_dy = 0.0f;
+    float front_scale = 1.0f;
+    int rear_bumper_style = 0;
+    float rear_dx = 0.0f;
+    float rear_dy = 0.0f;
+    float rear_scale = 1.0f;
+    int side_skirt_style = 0;
+    float skirt_dx = 0.0f;
+    float skirt_dy = 0.0f;
+    float skirt_scale = 1.0f;
+    int hood_style = 0;
+    int spoiler_style = 0;
+    float spoiler_dx = 0.0f;
+    float spoiler_dy = 0.0f;
+    float spoiler_scale = 1.0f;
+    float spoiler_rot = 0.0f;
+    int headlights_style = 0;
+    int taillights_style = 0;
+    int rims_style = 0;
+    int exhaust_visual_style = 0;
+    float exhaust_dx = 0.0f;
+    float exhaust_dy = 0.0f;
+    float exhaust_scale = 1.0f;
+    float exhaust_rot = 0.0f;
+    int spoiler_paint = 0;
+    int front_paint = 0;
+    int rear_paint = 0;
+    int skirt_paint = 0;
+    int exhaust_paint = 0;
+    int aero_behind_mask = 0;
+    int headlight_color = 0;
+    int caliper_style = 0;
+    int neon_mode = 0;
+    int flame_style = 0;
+    int rim_size_inch = 17;
+    float tire_profile = 0.45f;
+    int tire_style = 0;
+    bool rim_painted = false;
+    RGBAColor rim_color{210, 214, 220, 255};
+    RGBAColor paint_color{180, 185, 190, 255};
+    RGBAColor pearl_color{235, 240, 255, 255};
+    PaintFinish paint_finish = PaintFinish::METALLIC;
+    float window_tint = 0.72f;
+    bool neon_enabled = false;
+    RGBAColor neon_color{0, 225, 255, 220};
+    std::vector<VinylLayer> vinyls;
+    std::vector<AeroMaskLayer> aero_masks;
+};
+
 struct OwnedCar {
     int uid = 1;
     std::string nickname;         // one-off cars have a name of their own
@@ -721,9 +775,11 @@ struct OwnedCar {
     int rear_paint = 0;
     int skirt_paint = 0;
     int exhaust_paint = 0;
+    int aero_behind_mask = 0;     // bits 0..4: front, rear, skirt, spoiler, exhaust drawn behind bodywork
     int headlight_color = 0;      // 0=Auto, 1=Xenon, 2=JDM Yellow, 3=Ice Blue, 4=Demon Red, 5=Acid Volt, 6=UV Purple
     int caliper_style = 0;        // 0=Auto, 1=Brembo Red, 2=Ceramic Yellow, 3=Acid Volt, 4=Blue, 5=Gold, 6=Purple, 7=White
     int neon_mode = 0;            // 0=Fixed, 1=Breathing, 2=RPM Reactive, 3=Strobe
+    int flame_style = 0;          // 0=Realista, 1=Metanol Azul, 2=Titânio Violeta, 3=Verde Tóxico, 4=Diesel Fumo Extra
     int interior_style = 0;
 
     // Wheel, paint, tint, neon & vinyl customization
@@ -743,7 +799,70 @@ struct OwnedCar {
 
     std::vector<VinylLayer> vinyls;
     std::vector<AeroMaskLayer> aero_masks;
+    std::array<VisualLook, 3> looks{};
     CarTuning tuning;
+
+    VisualLook CaptureLook() const {
+        VisualLook lk;
+        lk.saved = true;
+        lk.bodykit_preset = bodykit_preset;
+        lk.front_bumper_style = front_bumper_style;
+        lk.front_dx = front_dx; lk.front_dy = front_dy; lk.front_scale = front_scale;
+        lk.rear_bumper_style = rear_bumper_style;
+        lk.rear_dx = rear_dx; lk.rear_dy = rear_dy; lk.rear_scale = rear_scale;
+        lk.side_skirt_style = side_skirt_style;
+        lk.skirt_dx = skirt_dx; lk.skirt_dy = skirt_dy; lk.skirt_scale = skirt_scale;
+        lk.hood_style = hood_style;
+        lk.spoiler_style = spoiler_style;
+        lk.spoiler_dx = spoiler_dx; lk.spoiler_dy = spoiler_dy; lk.spoiler_scale = spoiler_scale; lk.spoiler_rot = spoiler_rot;
+        lk.headlights_style = headlights_style;
+        lk.taillights_style = taillights_style;
+        lk.rims_style = rims_style;
+        lk.exhaust_visual_style = exhaust_visual_style;
+        lk.exhaust_dx = exhaust_dx; lk.exhaust_dy = exhaust_dy; lk.exhaust_scale = exhaust_scale; lk.exhaust_rot = exhaust_rot;
+        lk.spoiler_paint = spoiler_paint; lk.front_paint = front_paint; lk.rear_paint = rear_paint;
+        lk.skirt_paint = skirt_paint; lk.exhaust_paint = exhaust_paint;
+        lk.aero_behind_mask = aero_behind_mask;
+        lk.headlight_color = headlight_color; lk.caliper_style = caliper_style;
+        lk.neon_mode = neon_mode; lk.flame_style = flame_style;
+        lk.rim_size_inch = rim_size_inch; lk.tire_profile = tire_profile; lk.tire_style = tire_style;
+        lk.rim_painted = rim_painted; lk.rim_color = rim_color;
+        lk.paint_color = paint_color; lk.pearl_color = pearl_color; lk.paint_finish = paint_finish;
+        lk.window_tint = window_tint; lk.neon_enabled = neon_enabled; lk.neon_color = neon_color;
+        lk.vinyls = vinyls;
+        lk.aero_masks = aero_masks;
+        return lk;
+    }
+
+    void ApplyLook(const VisualLook& lk) {
+        if (!lk.saved) return;
+        bodykit_preset = lk.bodykit_preset;
+        front_bumper_style = lk.front_bumper_style;
+        front_dx = lk.front_dx; front_dy = lk.front_dy; front_scale = lk.front_scale;
+        rear_bumper_style = lk.rear_bumper_style;
+        rear_dx = lk.rear_dx; rear_dy = lk.rear_dy; rear_scale = lk.rear_scale;
+        side_skirt_style = lk.side_skirt_style;
+        skirt_dx = lk.skirt_dx; skirt_dy = lk.skirt_dy; skirt_scale = lk.skirt_scale;
+        hood_style = lk.hood_style;
+        spoiler_style = lk.spoiler_style;
+        spoiler_dx = lk.spoiler_dx; spoiler_dy = lk.spoiler_dy; spoiler_scale = lk.spoiler_scale; spoiler_rot = lk.spoiler_rot;
+        headlights_style = lk.headlights_style;
+        taillights_style = lk.taillights_style;
+        rims_style = lk.rims_style;
+        exhaust_visual_style = lk.exhaust_visual_style;
+        exhaust_dx = lk.exhaust_dx; exhaust_dy = lk.exhaust_dy; exhaust_scale = lk.exhaust_scale; exhaust_rot = lk.exhaust_rot;
+        spoiler_paint = lk.spoiler_paint; front_paint = lk.front_paint; rear_paint = lk.rear_paint;
+        skirt_paint = lk.skirt_paint; exhaust_paint = lk.exhaust_paint;
+        aero_behind_mask = lk.aero_behind_mask;
+        headlight_color = lk.headlight_color; caliper_style = lk.caliper_style;
+        neon_mode = lk.neon_mode; flame_style = lk.flame_style;
+        rim_size_inch = lk.rim_size_inch; tire_profile = lk.tire_profile; tire_style = lk.tire_style;
+        rim_painted = lk.rim_painted; rim_color = lk.rim_color;
+        paint_color = lk.paint_color; pearl_color = lk.pearl_color; paint_finish = lk.paint_finish;
+        window_tint = lk.window_tint; neon_enabled = lk.neon_enabled; neon_color = lk.neon_color;
+        vinyls = lk.vinyls;
+        aero_masks = lk.aero_masks;
+    }
 
     // Per-car owned upgrades unlocked for free re-equip. Engine parts are stored per engine, see EnginePartKey()
     std::set<std::string> unlocked_items;
@@ -1027,6 +1146,7 @@ struct PlayerSaveData {
     int pinkslips_won = 0;
     int pinkslips_lost = 0;
     HudStyle hud_style = HudStyle::PRO_DRAG;
+    int garage_theme = 0;           // 0=Betão, 1=Oficina JDM Néon, 2=Hangar Pôr-do-Sol, 3=Estúdio Escuro
     bool traction_help = false;     // the driver aid that eases off the throttle when the tyres let go
     GameSettings settings;
     std::map<std::string, int> counters;        // what the trophies look at

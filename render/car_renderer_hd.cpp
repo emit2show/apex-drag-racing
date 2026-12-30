@@ -567,6 +567,167 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         DrawRectangleRounded(Rectangle{pack.x + pack.width * 0.12f, pack.y + pack.height * 0.40f, pack.width * 0.76f, pack.height * 0.16f}, 0.4f, 4, Color{205, 38, 38, 255});
     }
 
+    // Helper: draws modular PNG components with optional masks, repaint, and front/behind-bodywork depth
+    auto resolve_aero_paint = [&](int pmode) -> Color {
+        switch (pmode) {
+            case 1: return owned.paint_color.ToRaylib();
+            case 2: return Color{38, 40, 46, 255};
+            case 3: return Color{236, 240, 246, 255};
+            case 4: return Color{224, 180, 74, 255};
+            case 5: return Color{224, 38, 48, 255};
+            case 6: return Color{212, 255, 0, 255};
+            case 7: return Color{64, 212, 255, 255};
+            default: return WHITE;
+        }
+    };
+    auto draw_masked = [&](int target, int paint_mode, auto&& draw_fn) {
+        std::array<Vector4, AeroMaskLayer::kMaxMasks> where{}, size{}, cell{};
+        size_t n = 0;
+        float start_vis = 1.0f;
+        if (!owned.aero_masks.empty() && HasVinylAtlas()) {
+            for (const AeroMaskLayer& m : owned.aero_masks) {
+                if (m.target != target) continue;
+                if (n == 0) start_vis = m.positive ? 0.0f : 1.0f;
+                if (n >= where.size()) break;
+                const VinylCell c = FindVinylCell(m.shape);
+                const Vector2 at = P(m.pos_x, m.pos_y);
+                const float turn = (m.rotation_deg - pose.chassis_pitch_deg) * DEG2RAD;
+                where[n] = Vector4{at.x, at.y, std::cos(turn), std::sin(turn)};
+                size[n] = Vector4{1.0f / std::max(1.0f, m.scale_x * len * c.grow),
+                                  1.0f / std::max(1.0f, m.scale_y * hgt * c.grow),
+                                  m.positive ? 1.0f : 0.0f, 0.0f};
+                cell[n] = Vector4{c.uv.x, c.uv.y, c.uv.width, c.uv.height};
+                ++n;
+            }
+        }
+        if (n == 0 && paint_mode <= 0) {
+            draw_fn();
+            return;
+        }
+        const int count = static_cast<int>(n);
+        SetF(aero_mask_sh_, "uMirrorY", pose.reflection ? gy : 0.0f);
+        SetF(aero_mask_sh_, "uMasks", static_cast<float>(count));
+        SetF(aero_mask_sh_, "uStartVis", count > 0 ? start_vis : 1.0f);
+        SetF(aero_mask_sh_, "uPaintMode", paint_mode > 0 ? 1.0f : 0.0f);
+        SetCol(aero_mask_sh_, "uPaintCol", resolve_aero_paint(paint_mode), 1.0f);
+        if (count > 0) {
+            SetShaderValueV(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "uMaskAt"), where.data(), SHADER_UNIFORM_VEC4, count);
+            SetShaderValueV(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "uMaskSize"), size.data(), SHADER_UNIFORM_VEC4, count);
+            SetShaderValueV(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "uMaskCell"), cell.data(), SHADER_UNIFORM_VEC4, count);
+        }
+        BeginShaderMode(aero_mask_sh_);
+        if (HasVinylAtlas()) SetShaderValueTexture(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "vinylTex"), GetVinylAtlasTexture());
+        draw_fn();
+        EndShaderMode();
+    };
+    auto draw_modular = [&](bool behind_pass) {
+        auto want_target = [&](int bit) -> bool {
+            const bool is_behind = (owned.aero_behind_mask & (1 << bit)) != 0;
+            return is_behind == behind_pass;
+        };
+        const unsigned char amb = static_cast<unsigned char>(std::clamp(pose.ambient, 0.25f, 1.0f) * 255.0f);
+        const Color atint{amb, amb, amb, 255};
+        if (sps >= 2 && HasSpoilerArt() && want_target(3)) {
+            const std::string sgroup = SpoilerGroupFor(vis.archetype);
+            const bool is_hatch = (sgroup == "hatch");
+            const float base_x = is_hatch
+                ? ((vis.archetype == "boxy_hatch" || vis.archetype == "wagon_sleeper") ? 0.135f : 0.165f)
+                : 0.055f;
+            const float sx = std::clamp(base_x + owned.spoiler_dx * mx, -0.50f, 1.30f);
+            const float base_y = an.TopAt(std::clamp(sx, 0.015f, 0.95f)) - (is_hatch ? 0.012f : 0.018f) * mv;
+            const float sy = base_y + owned.spoiler_dy * mv;
+            const Vector2 anchor_pt = P(sx, sy);
+            const float base_w_m = is_hatch ? 0.68f : 0.80f;
+            const float width_px = base_w_m * std::clamp(owned.spoiler_scale, 0.35f, 2.40f) * ppm;
+            const float rot_deg = owned.spoiler_rot - pose.chassis_pitch_deg;
+            draw_masked(3, owned.spoiler_paint, [&]() {
+                DrawSpoilerArt(sgroup, sps, anchor_pt, width_px, rot_deg, atint, false);
+            });
+        }
+        if (owned.front_bumper_style >= 10 && HasAeroArt("front") && want_target(0)) {
+            const float fx = 0.945f + owned.front_dx * mx;
+            const float fy = an.front_bottom + 0.04f * mv + owned.front_dy * mv;
+            const float fw = 0.78f * std::clamp(owned.front_scale, 0.35f, 2.40f) * ppm;
+            draw_masked(0, owned.front_paint, [&]() {
+                DrawAeroArt("front", owned.front_bumper_style, P(fx, fy), fw, -pose.chassis_pitch_deg, atint, false);
+            });
+        }
+        if (owned.rear_bumper_style >= 10 && HasAeroArt("rear") && want_target(1)) {
+            const float rx = 0.045f + owned.rear_dx * mx;
+            const float ry = an.rear_bottom + 0.04f * mv + owned.rear_dy * mv;
+            const float rw = 0.78f * std::clamp(owned.rear_scale, 0.35f, 2.40f) * ppm;
+            draw_masked(1, owned.rear_paint, [&]() {
+                DrawAeroArt("rear", owned.rear_bumper_style, P(rx, ry), rw, -pose.chassis_pitch_deg, atint, false);
+            });
+        }
+        if (owned.side_skirt_style >= 10 && HasAeroArt("skirt") && want_target(2)) {
+            const float sx = (vis.rear_axle_x + vis.front_axle_x) * 0.5f + owned.skirt_dx * mx;
+            const float sy = an.sill + 0.01f * mv + owned.skirt_dy * mv;
+            const float sw_m = std::max(1.25f, (vis.front_axle_x - vis.rear_axle_x) * vis.length_m - vis.wheel_radius_m * 2.15f);
+            const float sw_px = sw_m * std::clamp(owned.skirt_scale, 0.35f, 2.40f) * ppm;
+            draw_masked(2, owned.skirt_paint, [&]() {
+                DrawAeroArt("skirt", owned.side_skirt_style, P(sx, sy), sw_px, -pose.chassis_pitch_deg, atint, false);
+            });
+        }
+        if (owned.exhaust_visual_style >= 10 && HasAeroArt("exhaust") && want_target(4)) {
+            const int st_ex = owned.exhaust_visual_style;
+            float base_x = 0.025f;
+            float base_y = an.rear_bottom + 0.02f * mv;
+            float base_w = 0.56f;
+            float tip_ox = -0.42f;
+            float tip_oy = 0.0f;
+            float base_dir_deg = 0.0f;  // 0 = shoots straight left/back
+            if (st_ex == 25) {
+                base_x = 0.02f;
+                base_y = an.rear_bottom + 0.22f * mv;
+                base_w = 0.68f;
+                tip_ox = -0.25f;
+                tip_oy = -0.35f;
+                base_dir_deg = 65.0f;
+            } else if (st_ex == 27) {
+                base_x = an.hood_x0 + (0.94f - an.hood_x0) * 0.45f;
+                base_y = an.TopAt(base_x) + 0.06f * mv;
+                base_w = 0.44f;
+                tip_ox = -0.20f;
+                tip_oy = -0.28f;
+                base_dir_deg = 62.0f;
+            } else if (st_ex == 28 || st_ex == 29) {
+                base_x = vis.front_axle_x - 0.09f;
+                base_y = an.sill + 0.22f * mv;
+                base_w = (st_ex == 29) ? 0.56f : 0.46f;
+                tip_ox = -0.26f;
+                tip_oy = -0.18f;
+                base_dir_deg = 32.0f;
+            } else if (st_ex >= 30 && st_ex <= 39) {
+                const bool short_side = (st_ex == 34 || st_ex == 37);
+                base_x = short_side ? (vis.rear_axle_x + 0.14f) : ((vis.rear_axle_x + vis.front_axle_x) * 0.5f);
+                base_y = an.sill + 0.04f * mv;
+                base_w = short_side ? 0.58f : std::max(0.92f, (vis.front_axle_x - vis.rear_axle_x) * vis.length_m * 0.58f);
+                tip_ox = -0.44f;
+            } else if (st_ex >= 40 && st_ex <= 49) {
+                base_x = vis.front_axle_x + 0.115f;
+                base_y = an.front_bottom + 0.18f * mv;
+                base_w = 0.28f;
+                tip_ox = -0.18f;
+                base_dir_deg = 12.0f;
+            }
+            const float ex = base_x + owned.exhaust_dx * mx;
+            const float ey = base_y + owned.exhaust_dy * mv;
+            const float ew = base_w * std::clamp(owned.exhaust_scale, 0.35f, 2.40f) * ppm;
+            const Vector2 epos = P(ex, ey);
+            const float rot_deg = owned.exhaust_rot - pose.chassis_pitch_deg;
+            draw_masked(4, owned.exhaust_paint, [&]() {
+                DrawAeroArt("exhaust", st_ex, epos, ew, rot_deg, atint, false);
+            });
+            const float er = (owned.exhaust_rot + base_dir_deg) * kDeg;
+            const float rr = rot_deg * kDeg;
+            out.exhaust_screen_pos = Vector2{epos.x + ew * (tip_ox * std::cos(rr) - tip_oy * std::sin(rr)),
+                                             epos.y + ew * (tip_ox * std::sin(rr) + tip_oy * std::cos(rr))};
+            out.exhaust_dir = Vector2{-std::cos(er), -std::sin(er)};
+        }
+    };
+    if (owned.aero_behind_mask != 0) draw_modular(true);
+
     // ---- Wheel wells and wheels: the arch covers the top of the tyre, so lowering the car really tucks it --------------
     const bool slicks = owned.tires_id == "tires_s3" || owned.tires_id == "tires_s4" || owned.tires_id == "tires_s5";
     const float rim_ratio = RimRatio(cdef.chassis, owned);
@@ -719,166 +880,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
 
     glass_pass(1.0f);
 
-    // Helper: draws a modular PNG component with optional negative/positive vinyl-shape masks AND material repaint
-    auto resolve_aero_paint = [&](int pmode) -> Color {
-        switch (pmode) {
-            case 1: return owned.paint_color.ToRaylib();
-            case 2: return Color{38, 40, 46, 255};
-            case 3: return Color{236, 240, 246, 255};
-            case 4: return Color{224, 180, 74, 255};
-            case 5: return Color{224, 38, 48, 255};
-            case 6: return Color{212, 255, 0, 255};
-            case 7: return Color{64, 212, 255, 255};
-            default: return WHITE;
-        }
-    };
-    auto draw_masked = [&](int target, int paint_mode, auto&& draw_fn) {
-        std::array<Vector4, AeroMaskLayer::kMaxMasks> where{}, size{}, cell{};
-        size_t n = 0;
-        float start_vis = 1.0f;
-        if (!owned.aero_masks.empty() && HasVinylAtlas()) {
-            for (const AeroMaskLayer& m : owned.aero_masks) {
-                if (m.target != target) continue;
-                if (n == 0) start_vis = m.positive ? 0.0f : 1.0f;
-                if (n >= where.size()) break;
-                const VinylCell c = FindVinylCell(m.shape);
-                const Vector2 at = P(m.pos_x, m.pos_y);
-                const float turn = (m.rotation_deg - pose.chassis_pitch_deg) * DEG2RAD;
-                where[n] = Vector4{at.x, at.y, std::cos(turn), std::sin(turn)};
-                size[n] = Vector4{1.0f / std::max(1.0f, m.scale_x * len * c.grow),
-                                  1.0f / std::max(1.0f, m.scale_y * hgt * c.grow),
-                                  m.positive ? 1.0f : 0.0f, 0.0f};
-                cell[n] = Vector4{c.uv.x, c.uv.y, c.uv.width, c.uv.height};
-                ++n;
-            }
-        }
-        if (n == 0 && paint_mode <= 0) {
-            draw_fn();
-            return;
-        }
-        const int count = static_cast<int>(n);
-        SetF(aero_mask_sh_, "uMirrorY", pose.reflection ? gy : 0.0f);
-        SetF(aero_mask_sh_, "uMasks", static_cast<float>(count));
-        SetF(aero_mask_sh_, "uStartVis", count > 0 ? start_vis : 1.0f);
-        SetF(aero_mask_sh_, "uPaintMode", paint_mode > 0 ? 1.0f : 0.0f);
-        SetCol(aero_mask_sh_, "uPaintCol", resolve_aero_paint(paint_mode), 1.0f);
-        if (count > 0) {
-            SetShaderValueV(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "uMaskAt"), where.data(), SHADER_UNIFORM_VEC4, count);
-            SetShaderValueV(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "uMaskSize"), size.data(), SHADER_UNIFORM_VEC4, count);
-            SetShaderValueV(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "uMaskCell"), cell.data(), SHADER_UNIFORM_VEC4, count);
-        }
-        BeginShaderMode(aero_mask_sh_);
-        if (HasVinylAtlas()) SetShaderValueTexture(aero_mask_sh_, GetShaderLocation(aero_mask_sh_, "vinylTex"), GetVinylAtlasTexture());
-        draw_fn();
-        EndShaderMode();
-    };
-
-    // ---- Chassis-matched 2.5D PNG Spoiler (works on stock AND bodykits! with player fine-tuning: dx, dy, scale, rot) ----
-    if (sps >= 2 && HasSpoilerArt()) {
-        const std::string sgroup = SpoilerGroupFor(vis.archetype);
-        const bool is_hatch = (sgroup == "hatch");
-        const float base_x = is_hatch
-            ? ((vis.archetype == "boxy_hatch" || vis.archetype == "wagon_sleeper") ? 0.135f : 0.165f)
-            : 0.055f;
-        const float sx = std::clamp(base_x + owned.spoiler_dx * mx, -0.50f, 1.30f);
-        const float base_y = an.TopAt(std::clamp(sx, 0.015f, 0.95f)) - (is_hatch ? 0.012f : 0.018f) * mv;
-        const float sy = base_y + owned.spoiler_dy * mv;
-        const Vector2 anchor_pt = P(sx, sy);
-        const float base_w_m = is_hatch ? 0.68f : 0.80f;
-        const float width_px = base_w_m * std::clamp(owned.spoiler_scale, 0.35f, 2.40f) * ppm;
-        const float rot_deg = owned.spoiler_rot - pose.chassis_pitch_deg;
-        const unsigned char amb = static_cast<unsigned char>(std::clamp(pose.ambient, 0.25f, 1.0f) * 255.0f);
-        draw_masked(3, owned.spoiler_paint, [&]() {
-            DrawSpoilerArt(sgroup, sps, anchor_pt, width_px, rot_deg, Color{amb, amb, amb, 255}, false);
-        });
-    }
-
-    // ---- Modular 2.5D PNG Front Splitters, Rear Diffusers/Parachutes & Custom Exhausts (works on stock AND bodykits!) ----
-    {
-        const unsigned char amb = static_cast<unsigned char>(std::clamp(pose.ambient, 0.25f, 1.0f) * 255.0f);
-        const Color atint{amb, amb, amb, 255};
-        if (owned.front_bumper_style >= 10 && HasAeroArt("front")) {
-            const float fx = 0.945f + owned.front_dx * mx;
-            const float fy = an.front_bottom + 0.04f * mv + owned.front_dy * mv;
-            const float fw = 0.78f * std::clamp(owned.front_scale, 0.35f, 2.40f) * ppm;
-            draw_masked(0, owned.front_paint, [&]() {
-                DrawAeroArt("front", owned.front_bumper_style, P(fx, fy), fw, -pose.chassis_pitch_deg, atint, false);
-            });
-        }
-        if (owned.rear_bumper_style >= 10 && HasAeroArt("rear")) {
-            const float rx = 0.045f + owned.rear_dx * mx;
-            const float ry = an.rear_bottom + 0.04f * mv + owned.rear_dy * mv;
-            const float rw = 0.78f * std::clamp(owned.rear_scale, 0.35f, 2.40f) * ppm;
-            draw_masked(1, owned.rear_paint, [&]() {
-                DrawAeroArt("rear", owned.rear_bumper_style, P(rx, ry), rw, -pose.chassis_pitch_deg, atint, false);
-            });
-        }
-        if (owned.side_skirt_style >= 10 && HasAeroArt("skirt")) {
-            const float sx = (vis.rear_axle_x + vis.front_axle_x) * 0.5f + owned.skirt_dx * mx;
-            const float sy = an.sill + 0.01f * mv + owned.skirt_dy * mv;
-            const float sw_m = std::max(1.25f, (vis.front_axle_x - vis.rear_axle_x) * vis.length_m - vis.wheel_radius_m * 2.15f);
-            const float sw_px = sw_m * std::clamp(owned.skirt_scale, 0.35f, 2.40f) * ppm;
-            draw_masked(2, owned.skirt_paint, [&]() {
-                DrawAeroArt("skirt", owned.side_skirt_style, P(sx, sy), sw_px, -pose.chassis_pitch_deg, atint, false);
-            });
-        }
-        if (owned.exhaust_visual_style >= 10 && HasAeroArt("exhaust")) {
-            const int st_ex = owned.exhaust_visual_style;
-            float base_x = 0.025f;
-            float base_y = an.rear_bottom + 0.02f * mv;
-            float base_w = 0.56f;
-            float tip_ox = -0.42f;
-            float tip_oy = 0.0f;
-            float base_dir_deg = 0.0f;  // 0 = shoots straight left/back
-            if (st_ex == 25) {
-                base_x = 0.02f;
-                base_y = an.rear_bottom + 0.22f * mv;
-                base_w = 0.68f;
-                tip_ox = -0.25f;
-                tip_oy = -0.35f;
-                base_dir_deg = 65.0f;
-            } else if (st_ex == 27) {
-                base_x = an.hood_x0 + (0.94f - an.hood_x0) * 0.45f;
-                base_y = an.TopAt(base_x) + 0.06f * mv;
-                base_w = 0.44f;
-                tip_ox = -0.20f;
-                tip_oy = -0.28f;
-                base_dir_deg = 62.0f;
-            } else if (st_ex == 28 || st_ex == 29) {
-                base_x = vis.front_axle_x - 0.09f;
-                base_y = an.sill + 0.22f * mv;
-                base_w = (st_ex == 29) ? 0.56f : 0.46f;
-                tip_ox = -0.26f;
-                tip_oy = -0.18f;
-                base_dir_deg = 32.0f;
-            } else if (st_ex >= 30 && st_ex <= 39) {
-                const bool short_side = (st_ex == 34 || st_ex == 37);
-                base_x = short_side ? (vis.rear_axle_x + 0.14f) : ((vis.rear_axle_x + vis.front_axle_x) * 0.5f);
-                base_y = an.sill + 0.04f * mv;
-                base_w = short_side ? 0.58f : std::max(0.92f, (vis.front_axle_x - vis.rear_axle_x) * vis.length_m * 0.58f);
-                tip_ox = -0.44f;
-            } else if (st_ex >= 40 && st_ex <= 49) {
-                base_x = vis.front_axle_x + 0.115f;
-                base_y = an.front_bottom + 0.18f * mv;
-                base_w = 0.28f;
-                tip_ox = -0.18f;
-                base_dir_deg = 12.0f;
-            }
-            const float ex = base_x + owned.exhaust_dx * mx;
-            const float ey = base_y + owned.exhaust_dy * mv;
-            const float ew = base_w * std::clamp(owned.exhaust_scale, 0.35f, 2.40f) * ppm;
-            const Vector2 epos = P(ex, ey);
-            const float rot_deg = owned.exhaust_rot - pose.chassis_pitch_deg;
-            draw_masked(4, owned.exhaust_paint, [&]() {
-                DrawAeroArt("exhaust", st_ex, epos, ew, rot_deg, atint, false);
-            });
-            const float er = (owned.exhaust_rot + base_dir_deg) * kDeg;
-            const float rr = rot_deg * kDeg;
-            out.exhaust_screen_pos = Vector2{epos.x + ew * (tip_ox * std::cos(rr) - tip_oy * std::sin(rr)),
-                                             epos.y + ew * (tip_ox * std::sin(rr) + tip_oy * std::cos(rr))};
-            out.exhaust_dir = Vector2{-std::cos(er), -std::sin(er)};
-        }
-    }
+    // ---- Modular 2.5D PNG Aero/Spoilers/Exhausts in front of bodywork ----
+    draw_modular(false);
 
     // ---- Parts mounted on top of the bodywork ---------------------------------------------------------------------
     const float h0 = an.hood_x0;

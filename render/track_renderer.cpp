@@ -54,6 +54,8 @@ void DrawScrollingStrip(const Texture2D& t, Rectangle area, float scroll_px, flo
 
 }  // namespace
 
+int TrackRenderer::garage_theme_ = 0;
+
 TrackRenderer::~TrackRenderer() {
     if (IsWindowReady()) UnloadTextures();
 }
@@ -67,6 +69,7 @@ void TrackRenderer::UnloadTextures() {
         if (room.id != 0) UnloadTexture(room);
         room = Texture2D{};
     }
+    rooms_tried_.fill(false);
     CarRenderer::SetShowroom(nullptr);
     if (asphalt_.id != 0) UnloadTexture(asphalt_);
     asphalt_ = Texture2D{};
@@ -836,9 +839,10 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
             }
             if (day.weather == Weather::RAIN && st.speed_mps > 9.0f) particles.EmitSpray(to_world(tire.x), tire.y, st.speed_mps);
             if (day.weather == Weather::SAND && st.speed_mps > 9.0f) particles.EmitDust(to_world(tire.x), tire.y, st.speed_mps);
-            if (st.soot > 0.035f) particles.EmitSoot(to_world(pipe.x), pipe.y, a.exhaust_dir, st.soot, st.speed_mps);
-            if (st.nitro_firing) particles.EmitExhaustFlame(to_world(pipe.x), pipe.y, a.exhaust_dir, true, st.speed_mps);
-            else if (st.backfire_intensity * st.exhaust_flame > 0.30f) particles.EmitExhaustFlame(to_world(pipe.x), pipe.y, a.exhaust_dir, false, st.speed_mps);
+            const float soot_amt = (this_car.flame_style == 4) ? std::min(1.0f, st.soot * 1.45f) : st.soot;
+            if (soot_amt > 0.035f) particles.EmitSoot(to_world(pipe.x), pipe.y, a.exhaust_dir, soot_amt, st.speed_mps);
+            if (st.nitro_firing) particles.EmitExhaustFlame(to_world(pipe.x), pipe.y, a.exhaust_dir, true, st.speed_mps, this_car.flame_style);
+            else if (st.backfire_intensity * st.exhaust_flame > 0.30f) particles.EmitExhaustFlame(to_world(pipe.x), pipe.y, a.exhaust_dir, false, st.speed_mps, this_car.flame_style);
             if (is_player && st.engine_blown && !st.just_blew_engine) particles.EmitEngineBlow(to_world(a.engine_bay_pos.x), a.engine_bay_pos.y, st.speed_mps, false);
         }
     };
@@ -965,43 +969,132 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
 }
 
 void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_room, float dyno_roller_rot) {
-    Texture2D& room = rooms_[is_dyno_room ? 1 : 0];
-    if (room.id == 0) {
-        const Image img = FindSpriteImage(is_dyno_room ? "assets/scenery/dyno.png" : "assets/scenery/garagem.png");
-        if (img.data != nullptr) {
-            room = LoadTextureFromImage(img);
-            UnloadImage(img);
-            SetTextureFilter(room, TEXTURE_FILTER_BILINEAR);
+    auto ensure_room = [&](int slot, const char* path) -> Texture2D& {
+        Texture2D& r = rooms_[static_cast<size_t>(slot)];
+        if (r.id == 0 && !rooms_tried_[static_cast<size_t>(slot)]) {
+            rooms_tried_[static_cast<size_t>(slot)] = true;
+            const Image img = FindSpriteImage(path);
+            if (img.data != nullptr) {
+                r = LoadTextureFromImage(img);
+                UnloadImage(img);
+                SetTextureFilter(r, TEXTURE_FILTER_BILINEAR);
+            }
+        }
+        return r;
+    };
+    const int theme = is_dyno_room ? 0 : std::clamp(garage_theme_, 0, 3);
+    Texture2D* active_room = nullptr;
+    bool custom_theme_art = false;
+    if (is_dyno_room) {
+        Texture2D& d = ensure_room(1, "assets/scenery/dyno.png");
+        if (d.id != 0) active_room = &d;
+    } else {
+        if (theme == 1) {
+            Texture2D& r = ensure_room(2, "assets/scenery/garagem_jdm.png");
+            if (r.id != 0) { active_room = &r; custom_theme_art = true; }
+        } else if (theme == 2) {
+            Texture2D& r = ensure_room(3, "assets/scenery/garagem_hangar.png");
+            if (r.id != 0) { active_room = &r; custom_theme_art = true; }
+        } else if (theme == 3) {
+            Texture2D& r = ensure_room(4, "assets/scenery/garagem_studio.png");
+            if (r.id != 0) { active_room = &r; custom_theme_art = true; }
+        }
+        if (active_room == nullptr && theme != 3) {
+            Texture2D& base = ensure_room(0, "assets/scenery/garagem.png");
+            if (base.id != 0) active_room = &base;
         }
     }
+
     const float floor_y = static_cast<float>(screen_h) * 0.60f;
-    if (room.id != 0) {
-        DrawTexturePro(room, Rectangle{0.0f, 0.0f, static_cast<float>(room.width), static_cast<float>(room.height)}, Rectangle{0.0f, 0.0f, static_cast<float>(screen_w), static_cast<float>(screen_h)}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-        if (const float side = -Video::Left(); side > 0.0f) {
-            // On a wider screen the room goes on at both sides, as in a mirror and in the dark
+    const float left = Video::Left();
+    const float vw = Video::Width();
+    if (active_room != nullptr && active_room->id != 0) {
+        const Texture2D& room = *active_room;
+        Color room_tint = WHITE;
+        if (!is_dyno_room && !custom_theme_art) {
+            if (theme == 1) room_tint = Color{98, 118, 188, 255};
+            else if (theme == 2) room_tint = Color{236, 174, 128, 255};
+        }
+        DrawTexturePro(room, Rectangle{0.0f, 0.0f, static_cast<float>(room.width), static_cast<float>(room.height)},
+                       Rectangle{0.0f, 0.0f, static_cast<float>(screen_w), static_cast<float>(screen_h)}, Vector2{0.0f, 0.0f}, 0.0f, room_tint);
+        if (const float side = -left; side > 0.0f) {
             const float w = static_cast<float>(screen_w), h = static_cast<float>(screen_h);
             const float src = static_cast<float>(room.width) * side / w;
-            DrawTexturePro(room, Rectangle{0.0f, 0.0f, -src, static_cast<float>(room.height)}, Rectangle{-side, 0.0f, side, h}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-            DrawTexturePro(room, Rectangle{static_cast<float>(room.width) - src, 0.0f, -src, static_cast<float>(room.height)}, Rectangle{w, 0.0f, side, h}, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+            DrawTexturePro(room, Rectangle{0.0f, 0.0f, -src, static_cast<float>(room.height)}, Rectangle{-side, 0.0f, side, h}, Vector2{0.0f, 0.0f}, 0.0f, room_tint);
+            DrawTexturePro(room, Rectangle{static_cast<float>(room.width) - src, 0.0f, -src, static_cast<float>(room.height)}, Rectangle{w, 0.0f, side, h}, Vector2{0.0f, 0.0f}, 0.0f, room_tint);
             DrawRectangleGradientH(static_cast<int>(-side), 0, static_cast<int>(side), screen_h, Color{6, 8, 13, 210}, Color{6, 8, 13, 0});
             DrawRectangleGradientH(screen_w, 0, static_cast<int>(side), screen_h, Color{6, 8, 13, 0}, Color{6, 8, 13, 210});
         }
-        CarRenderer::SetShowroom(&room);
+        CarRenderer::SetShowroom(active_room);
+    } else if (!is_dyno_room && theme == 3) {
+        // Estúdio Escuro Minimalista (photographic obsidian cyclorama + softbox LEDs)
+        DrawRectangleGradientV(static_cast<int>(left), 0, static_cast<int>(vw), static_cast<int>(floor_y), Color{7, 8, 12, 255}, Color{22, 25, 34, 255});
+        DrawRectangleGradientV(static_cast<int>(left), static_cast<int>(floor_y), static_cast<int>(vw), screen_h - static_cast<int>(floor_y), Color{18, 20, 27, 255}, Color{5, 6, 9, 255});
+        DrawLineEx(Vector2{left, floor_y}, Vector2{left + vw, floor_y}, 1.5f, Color{255, 255, 255, 36});
+        BeginBlendMode(BLEND_ADDITIVE);
+        for (float sx : {290.0f, 640.0f, 990.0f}) {
+            DrawRectangleRec(Rectangle{sx - 115.0f, 18.0f, 230.0f, 9.0f}, Color{236, 244, 255, 225});
+            DrawGlow(Vector2{sx, 24.0f}, 260.0f, 52.0f, Color{220, 235, 255, 86});
+            DrawGlow(Vector2{sx, floor_y * 0.58f}, 240.0f, 260.0f, Color{190, 208, 235, 28});
+            DrawGlow(Vector2{sx, floor_y + 72.0f}, 220.0f, 38.0f, Color{190, 210, 240, 26});
+        }
+        EndBlendMode();
+        CarRenderer::SetShowroom(nullptr);
     } else {
         DrawRectangleGradientV(0, 0, screen_w, static_cast<int>(floor_y), Color{17, 19, 28, 255}, Color{38, 42, 58, 255});
         DrawRectangleGradientV(0, static_cast<int>(floor_y), screen_w, screen_h - static_cast<int>(floor_y), Color{44, 48, 62, 255}, Color{17, 18, 25, 255});
         CarRenderer::SetShowroom(nullptr);
     }
 
+    // Procedural atmosphere lighting for JDM Néon & Hangar Pôr-do-Sol themes
+    const float t = static_cast<float>(GetTime());
+    if (!is_dyno_room && !custom_theme_art && theme == 1) {
+        // Oficina JDM Tóquio Néon: deep midnight indigo wash + glowing cyan & magenta LED tubes + wet floor sheen
+        DrawRectangleRec(Rectangle{left, 0.0f, vw, static_cast<float>(screen_h)}, Color{12, 8, 34, 96});
+        const float pulse = 0.88f + 0.12f * std::sin(t * 2.1f);
+        BeginBlendMode(BLEND_ADDITIVE);
+        // Overhead cyan & magenta neon light bars
+        DrawRectangleRec(Rectangle{150.0f, 14.0f, 340.0f, 7.0f}, Color{48, 232, 255, 235});
+        DrawGlow(Vector2{320.0f, 22.0f}, 340.0f, 76.0f, Color{36, 218, 255, static_cast<unsigned char>(115.0f * pulse)});
+        DrawRectangleRec(Rectangle{760.0f, 14.0f, 360.0f, 7.0f}, Color{255, 42, 148, 235});
+        DrawGlow(Vector2{940.0f, 22.0f}, 350.0f, 76.0f, Color{255, 34, 138, static_cast<unsigned char>(110.0f * pulse)});
+        // Vertical neon column tubes on left/right walls
+        DrawRectangleRec(Rectangle{282.0f, 84.0f, 5.0f, 280.0f}, Color{48, 232, 255, 190});
+        DrawGlow(Vector2{284.0f, 224.0f}, 44.0f, 180.0f, Color{36, 218, 255, 62});
+        DrawRectangleRec(Rectangle{1012.0f, 84.0f, 5.0f, 280.0f}, Color{255, 42, 148, 190});
+        DrawGlow(Vector2{1014.0f, 224.0f}, 44.0f, 180.0f, Color{255, 34, 138, 62});
+        // Glossy floor neon reflections
+        DrawGlow(Vector2{390.0f, floor_y + 88.0f}, 360.0f, 58.0f, Color{36, 215, 255, 46});
+        DrawGlow(Vector2{910.0f, floor_y + 88.0f}, 360.0f, 58.0f, Color{255, 34, 138, 44});
+        EndBlendMode();
+    } else if (!is_dyno_room && !custom_theme_art && theme == 2) {
+        // Hangar Drag Pôr-do-Sol: warm amber/crimson sunset sky band + golden light shafts + warm tarmac glow
+        DrawRectangleGradientV(static_cast<int>(left), 0, static_cast<int>(vw), static_cast<int>(floor_y * 0.65f), Color{255, 128, 42, 92}, Color{110, 24, 38, 36});
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawGlow(Vector2{680.0f, 92.0f}, 620.0f, 165.0f, Color{255, 166, 64, 96});
+        DrawGlow(Vector2{980.0f, 150.0f}, 420.0f, 140.0f, Color{255, 92, 48, 72});
+        // Warm overhead sodium hangar lamps
+        for (float lx : {280.0f, 640.0f, 1000.0f}) {
+            DrawRectangleRec(Rectangle{lx - 64.0f, 14.0f, 128.0f, 7.0f}, Color{255, 224, 148, 220});
+            DrawGlow(Vector2{lx, 24.0f}, 170.0f, 58.0f, Color{255, 186, 86, 88});
+        }
+        DrawGlow(Vector2{660.0f, floor_y + 86.0f}, 540.0f, 62.0f, Color{255, 142, 58, 42});
+        EndBlendMode();
+    }
+
     // Dust drifting through the light
     BeginBlendMode(BLEND_ADDITIVE);
-    const float t = static_cast<float>(GetTime());
     for (int i = 0; i < 46; ++i) {
         const float depth = 0.4f + 0.6f * Hash01(i, 21);
         const float x = Wrap(Hash01(i, 22) * 760.0f + t * (3.0f + 6.0f * depth) + std::sin(t * 0.31f + static_cast<float>(i)) * 16.0f, 760.0f);
         const float y = 80.0f + Wrap(Hash01(i, 23) * 420.0f + t * 5.0f * depth + std::sin(t * 0.47f + static_cast<float>(i) * 1.7f) * 9.0f, 420.0f);
         const float blink = 0.55f + 0.45f * std::sin(t * 0.9f + static_cast<float>(i) * 2.3f);
-        DrawGlow(Vector2{x, y}, 2.0f + 2.6f * depth, 2.0f + 2.6f * depth, Color{206, 222, 255, static_cast<unsigned char>(120.0f * depth * blink)});
+        const unsigned char ma = static_cast<unsigned char>(120.0f * depth * blink);
+        Color mc{206, 222, 255, ma};
+        if (theme == 1) mc = (i % 2 == 0) ? Color{72, 235, 255, ma} : Color{255, 84, 178, ma};
+        else if (theme == 2) mc = Color{255, 206, 128, ma};
+        else if (theme == 3) mc = Color{230, 236, 248, static_cast<unsigned char>(ma * 0.75f)};
+        DrawGlow(Vector2{x, y}, 2.0f + 2.6f * depth, 2.0f + 2.6f * depth, mc);
     }
     EndBlendMode();
 

@@ -991,6 +991,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         DrawCarPartLocationOverlay(zone, cdef, cdef != nullptr ? shown.Drive(*cdef) : std::string("RWD"), pose, anchors, pointed, static_cast<float>(GetTime()));
     }
     RevEngine(db, shown, shown_stats, in, audio, dt, window ? Rectangle{} : Rectangle{zone.x + zone.width - 280.0f, zone.y + 6.0f, 272.0f, 36.0f});
+    UpdateAndDrawShowroomExhaust(draft_car_, shown_stats, anchors, showroom_.Rpm(), showroom_.Throttle(), false, dt);
 
     DrawTopHeader(db, save, "LOJA MECÂNICA", raw_in.using_gamepad, sw);
 

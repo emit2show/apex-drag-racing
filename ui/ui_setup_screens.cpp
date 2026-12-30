@@ -146,7 +146,7 @@ void UiScreens::PrepareBracket(const GameDatabase& db, const PlayerSaveData& sav
 }
 
 void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles, const OwnedCar& car, const RivalDef* rival,
-                         float distance_m, bool test, const RaceRules& asked) {
+                         float distance_m, bool test, const RaceRules& asked, const OwnedCar* custom_opp) {
     // What the player chose in the options, and the parachute of the quickest classes
     RaceRules rules = asked;
     const auto carries_chute = [&](const OwnedCar& c) { return save.settings.chutes && ClassOf(IndexOf(db, c)) >= CarClass::S2; };
@@ -160,11 +160,21 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     active_race_is_bracket_ = rules.Handicap();
     active_race_is_career_ = rival != nullptr && !active_race_is_bracket_;
     active_race_is_challenge_ = false;
-    if (rival != nullptr || test) race_ghost_on_ = false;
+    const bool has_custom = (rival == nullptr && custom_opp != nullptr);
+    if (rival != nullptr || has_custom || test) race_ghost_on_ = false;
     if (!test) save.money = std::max<int64_t>(0, save.money - db.FuelOf(car).run_price);
     if (rival != nullptr) {
         active_rival_ = *rival;
         active_rival_car_ = db.BuildRivalOnDay(*rival, rules.conditions);
+        rules.opponent_chute = carries_chute(active_rival_car_);
+    } else if (has_custom) {
+        active_rival_ = RivalDef{};
+        const CarDef* cdef = db.FindCar(custom_opp->car_id);
+        active_rival_.name = !custom_opp->nickname.empty() ? custom_opp->nickname : (cdef != nullptr ? cdef->name : std::string("Carro da Garagem"));
+        active_rival_.title = "TUA GARAGEM";
+        active_rival_.car_id = custom_opp->car_id;
+        active_rival_.ai_skill = 0.90f;
+        active_rival_car_ = *custom_opp;
         rules.opponent_chute = carries_chute(active_rival_car_);
     }
     nemesis_active_ = rival != nullptr && !test && !save.nemesis_rival_id.empty() && save.nemesis_rival_id == rival->id;
@@ -195,17 +205,21 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
     ResetTrace();
     end_tapped_ = false;
     particles.Clear();
-    const float skill = rival != nullptr ? std::min(0.99f, rival->ai_skill + (nemesis_active_ ? 0.04f : 0.0f)) : 0.8f;
-    race_session.Initialize(db, race_car_, rival != nullptr ? &active_rival_car_ : nullptr, skill, distance_m, rules);
+    const float skill = rival != nullptr ? std::min(0.99f, rival->ai_skill + (nemesis_active_ ? 0.04f : 0.0f)) : (has_custom ? 0.90f : 0.8f);
+    const OwnedCar* opp_ptr = (rival != nullptr || has_custom) ? &active_rival_car_ : nullptr;
+    race_session.Initialize(db, race_car_, opp_ptr, skill, distance_m, rules);
     screen_ = AppScreen::RACE_ACTIVE;
 }
 
 void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceSession& race_session, ParticleSystem& particles) {
     particles.Clear();
     ResetTrace();
-    if (const GhostRun* g = use_ghost_ && GhostRace(race_session) ? FindGhost(race_car_.uid, race_session.TargetDistanceM()) : nullptr) {
-        race_ghost_ = *g;
-        race_ghost_on_ = true;
+    const bool keep_opp = race_session.HasOpponent() && !active_race_is_career_ && !active_race_is_bracket_ && !active_race_is_challenge_ && race_event_ == RaceEvent::NONE;
+    if (!keep_opp) {
+        if (const GhostRun* g = use_ghost_ && GhostRace(race_session) ? FindGhost(race_car_.uid, race_session.TargetDistanceM()) : nullptr) {
+            race_ghost_ = *g;
+            race_ghost_on_ = true;
+        }
     }
     reward_summary_ = RaceRewardSummary{};
     if (const OwnedCar* now = GetActiveCar(save); !test_drive_ && now != nullptr && now->uid == race_car_.uid) {
@@ -218,7 +232,7 @@ void UiScreens::RestartRun(const GameDatabase& db, PlayerSaveData& save, DragRac
     RaceRules rules = race_session.Rules();
     rules.traction_help = save.traction_help;
     rules.manual_staging = save.settings.manual_staging && !rules.coached;
-    race_session.Initialize(db, race_car_, nullptr, 0.8f, rules.endless ? kEndlessM : race_session.TargetDistanceM(), rules);
+    race_session.Initialize(db, race_car_, keep_opp ? &active_rival_car_ : nullptr, keep_opp ? 0.90f : 0.8f, rules.endless ? kEndlessM : race_session.TargetDistanceM(), rules);
 }
 
 // Two cars standing on the strip where they will race. The second one may not be there yet
@@ -685,6 +699,16 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, SaveM
     }
 
     if (free_bracket_) PrepareBracket(db, save, *player_car);
+    // Optional 2nd car from player's own garage for head-to-head Free Run Duel!
+    std::vector<const OwnedCar*> garage_rivals;
+    const OwnedCar* garage_opp = nullptr;
+    for (const OwnedCar& g : save.garage) {
+        if (g.uid == player_car->uid) continue;
+        garage_rivals.push_back(&g);
+        if (g.uid == free_garage_rival_uid_) garage_opp = &g;
+    }
+    if (garage_opp == nullptr) free_garage_rival_uid_ = 0;
+
     CarRenderPose pose;
     pose.rear_bumper_screen_x = 80.0f;
     if (free_bracket_ && bracket_.rival_time > 0.0f) {
@@ -695,6 +719,18 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, SaveM
         car_renderer.DrawCarShowroom(db, *player_car, pose);
         DrawTextFit("RIVAL", 40.0f, 84.0f, 20, 200.0f, Color{255, 200, 72, 255});
         DrawTextFit("TU", 40.0f, 396.0f, 20, 200.0f, Color{104, 240, 140, 255});
+    } else if (!free_bracket_ && garage_opp != nullptr && free_run_dist_idx_ < kTimedDistances) {
+        pose.px_per_meter = 98.0f;
+        pose.ground_screen_y = 330.0f;
+        car_renderer.DrawCarShowroom(db, *garage_opp, pose);
+        pose.ground_screen_y = 610.0f;
+        car_renderer.DrawCarShowroom(db, *player_car, pose);
+        const CarDef* od = db.FindCar(garage_opp->car_id);
+        const ComputedCarStats ost = db.ComputeCarStats(*garage_opp);
+        const ComputedCarStats pst = db.ComputeCarStats(*player_car);
+        DrawTextFit("RIVAL (TUA GARAGEM)  //  " + (!garage_opp->nickname.empty() ? garage_opp->nickname : (od ? od->name : std::string())), 40.0f, 84.0f, 18, 610.0f, look::kIce);
+        DrawText(TextFormat("%.0f CV  |  %.0f kg", ost.peak_hp, ost.total_weight_kg), 40, 108, 15, look::kSoft);
+        DrawTextFit(TextFormat("TU  //  %.0f CV  |  %.0f kg", pst.peak_hp, pst.total_weight_kg), 40.0f, 396.0f, 18, 610.0f, look::kVolt);
     } else {
         pose.px_per_meter = 114.0f;
         pose.ground_screen_y = sh * 0.68f;
@@ -755,14 +791,49 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, SaveM
             if (free_day_ == 0) free_day_ = 1;
             audio.TriggerUiClick();
         }
-        if (rules.endless) DrawTextWrapped("Para veres até onde o carro vai: marca o tempo aos 50, 100, 200, 300, 400, 500 e 600 km/h, e a velocidade máxima. Aqui nada parte. Quando quiseres, carregas em Terminar.",
-                        Rectangle{panel.x + 24.0f, panel.y + 346.0f, 520.0f, 90.0f}, 17, Color{198, 212, 236, 255});
-        else DrawTextWrapped("Sem rival nem apostas. O teu melhor tempo fica guardado como fantasma: corre contra ele na mesma pista e vê se a afinação ajudou.",
-                        Rectangle{panel.x + 24.0f, panel.y + 346.0f, 520.0f, 66.0f}, 17, Color{198, 212, 236, 255});
+        if (rules.endless) {
+            DrawTextWrapped("Para veres até onde o carro vai: marca o tempo aos 50, 100, 200, 300, 400, 500 e 600 km/h, e a velocidade máxima. Aqui nada parte. Quando quiseres, carregas em Terminar.",
+                            Rectangle{panel.x + 24.0f, panel.y + 346.0f, 520.0f, 90.0f}, 17, Color{198, 212, 236, 255});
+        } else if (!garage_rivals.empty()) {
+            // Head-to-head Duel against any other car in your own Garage!
+            const Rectangle gbox{panel.x + 20.0f, panel.y + 344.0f, 530.0f, 58.0f};
+            DrawRectangleRec(gbox, garage_opp != nullptr ? Color{18, 34, 48, 248} : Color{20, 24, 34, 240});
+            DrawRectangleLinesEx(gbox, 1.5f, garage_opp != nullptr ? look::kIce : Color{66, 78, 106, 220});
+            DrawText("CORRER CONTRA A TUA GARAGEM (PISTA 2)", static_cast<int>(gbox.x + 12.0f), static_cast<int>(gbox.y + 7.0f), 12, look::kSoft);
+            std::string opp_name = "Nenhum (Treino Solo / Fantasma)";
+            if (garage_opp != nullptr) {
+                const CarDef* od = db.FindCar(garage_opp->car_id);
+                const ComputedCarStats ost = db.ComputeCarStats(*garage_opp);
+                opp_name = (!garage_opp->nickname.empty() ? garage_opp->nickname : (od != nullptr ? od->name : std::string("Carro"))) +
+                           std::string(TextFormat("  (%.0f CV)", ost.peak_hp));
+            }
+            DrawTextFit(opp_name, gbox.x + 12.0f, gbox.y + 27.0f, 17, gbox.width - 110.0f, garage_opp != nullptr ? look::kIce : RAYWHITE);
+            int gstep = (in.nav_right ? 1 : 0) - (in.nav_left ? 1 : 0);
+            if (DrawInteractiveButton(Rectangle{gbox.x + gbox.width - 88.0f, gbox.y + 12.0f, 36.0f, 34.0f}, "<", false)) gstep = -1;
+            if (DrawInteractiveButton(Rectangle{gbox.x + gbox.width - 46.0f, gbox.y + 12.0f, 36.0f, 34.0f}, ">", false)) gstep = +1;
+            if (gstep != 0) {
+                const int total = static_cast<int>(garage_rivals.size()) + 1;  // 0 = none, 1..N = garage cars
+                int idx = 0;
+                if (free_garage_rival_uid_ != 0) {
+                    for (size_t k = 0; k < garage_rivals.size(); ++k) {
+                        if (garage_rivals[k]->uid == free_garage_rival_uid_) { idx = static_cast<int>(k) + 1; break; }
+                    }
+                }
+                idx = (idx + gstep + total) % total;
+                free_garage_rival_uid_ = idx == 0 ? 0 : garage_rivals[static_cast<size_t>(idx - 1)]->uid;
+                garage_opp = idx == 0 ? nullptr : garage_rivals[static_cast<size_t>(idx - 1)];
+                audio.TriggerUiClick();
+            }
+        } else {
+            DrawTextWrapped("Sem rival nem apostas. O teu melhor tempo fica guardado como fantasma: corre contra ele na mesma pista e vê se a afinação ajudou.",
+                            Rectangle{panel.x + 24.0f, panel.y + 346.0f, 520.0f, 66.0f}, 17, Color{198, 212, 236, 255});
+        }
         DrawTextFit(fuel_line, panel.x + 24.0f, panel.y + 530.0f, 16, 520.0f, Color{250, 208, 84, 255});
         if (!rules.endless) {
-            const std::string ghost_line = ghost == nullptr ? std::string("Fantasma: ainda não há") : use_ghost_ ? std::string(TextFormat("Fantasma: %.3f s", ghost->et_sec)) : std::string("Fantasma: desligado");
-            if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 414.0f, 260.0f, 40.0f}, (std::string(in.using_gamepad ? "[X] " : "") + ghost_line).c_str(), ghost != nullptr && use_ghost_, Color{58, 116, 190, 255}) || in.x_pressed) {
+            const std::string ghost_line = garage_opp != nullptr ? std::string("Fantasma: desligado (Duelo)")
+                                         : (ghost == nullptr ? std::string("Fantasma: ainda não há")
+                                                             : (use_ghost_ ? std::string(TextFormat("Fantasma: %.3f s", ghost->et_sec)) : std::string("Fantasma: desligado")));
+            if (DrawInteractiveButton(Rectangle{panel.x + 20.0f, panel.y + 414.0f, 260.0f, 40.0f}, (std::string(in.using_gamepad ? "[X] " : "") + ghost_line).c_str(), garage_opp == nullptr && ghost != nullptr && use_ghost_, Color{58, 116, 190, 255}) || in.x_pressed) {
                 use_ghost_ = !use_ghost_;
                 audio.TriggerUiClick();
             }
@@ -781,11 +852,12 @@ void UiScreens::HandleFreeRunSetup(GameDatabase& db, PlayerSaveData& save, SaveM
             StartGuidedRun(db, save, race_session, particles);
             return;
         }
-        const bool go = DrawInteractiveButton(go_box, in.using_gamepad ? "[A] Ir para a pista" : "Ir para a pista", true, Color{36, 180, 92, 255});
+        const OwnedCar* duel_opp = (!rules.endless) ? garage_opp : nullptr;
+        const bool go = DrawInteractiveButton(go_box, duel_opp != nullptr ? (in.using_gamepad ? "[A] Iniciar Duelo da Garagem" : "Iniciar Duelo da Garagem") : (in.using_gamepad ? "[A] Ir para a pista" : "Ir para a pista"), true, duel_opp != nullptr ? look::kIce : Color{36, 180, 92, 255});
         if (in.confirm || go) {
-            race_ghost_on_ = ghost != nullptr && use_ghost_;
+            race_ghost_on_ = duel_opp == nullptr && ghost != nullptr && use_ghost_;
             if (race_ghost_on_) race_ghost_ = *ghost;
-            StartRun(db, save, race_session, particles, *player_car, nullptr, kDistances[free_run_dist_idx_].meters, false, rules);
+            StartRun(db, save, race_session, particles, *player_car, nullptr, kDistances[free_run_dist_idx_].meters, false, rules, duel_opp);
         } else if (window) {
             g_pointer_blocked = false;
             DrawGhostCar(db, save, save_mgr, *player_car, *ghost, real_in, audio, sw, sh);

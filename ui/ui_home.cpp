@@ -97,9 +97,9 @@ void DrawMoodyUndergroundBackdrop(int /*sw*/, int sh, const std::string& wall_st
     }
 }
 
-void DrawCarOnConcrete(CarRenderer& renderer, const GameDatabase& db, const OwnedCar& car, float light_sweep) {
+CarRenderAnchors DrawCarOnConcrete(CarRenderer& renderer, const GameDatabase& db, const OwnedCar& car, float light_sweep, float rpm_norm = 0.0f) {
     const CarDef* def = db.FindCar(car.car_id);
-    if (def == nullptr) return;
+    if (def == nullptr) return CarRenderAnchors{};
     CarRenderPose pose;
     // Large, unobstructed side-profile centerpiece positioned cleanly between left telemetry & right edge
     pose.px_per_meter = std::min(156.0f, 680.0f / def->visual.length_m);
@@ -108,6 +108,7 @@ void DrawCarOnConcrete(CarRenderer& renderer, const GameDatabase& db, const Owne
     pose.ground_screen_y = 468.0f;
     pose.beam = false;  // Crisp showroom LED lens glow (keeps front bumper & headlight optics sharp)
     pose.light_sweep = light_sweep;
+    pose.rpm_norm = rpm_norm;
 
     if (def->visual.anchors.Valid()) {
         CarRenderPose mirror = pose;
@@ -122,7 +123,7 @@ void DrawCarOnConcrete(CarRenderer& renderer, const GameDatabase& db, const Owne
     // Crisp dark contact occlusion under tires & sills
     DrawEllipse(static_cast<int>(pose.rear_bumper_screen_x + car_w * 0.5f), static_cast<int>(pose.ground_screen_y + 3.0f),
                 car_w * 0.49f, 12.0f, Color{0, 0, 0, 200});
-    renderer.DrawCar(db, car, pose);
+    return renderer.DrawCar(db, car, pose);
 }
 
 // Concept B left-side brutalist telemetry readout (giant italic number + hairline + diagonal /// ticks + grey micro-label)
@@ -395,8 +396,10 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             pose.ground_screen_y = static_cast<float>(sh) * 0.67f + (showroom_.Running() ? std::sin(now * 48.0f) * (0.5f + 1.1f * rev_norm) : 0.0f);
             pose.chassis_pitch_deg = torque_rock;
             pose.beam = true;
+            pose.rpm_norm = rev_norm;
             pose.light_sweep = std::fmod(now * 0.22f, 1.35f) - 0.15f;
-            car_renderer.DrawCarShowroom(db, *active, pose);
+            const CarRenderAnchors anc = car_renderer.DrawCarShowroom(db, *active, pose);
+            UpdateAndDrawShowroomExhaust(*active, stats, anc, showroom_.Rpm(), showroom_.Throttle(), false, dt);
         }
 
         const Rectangle card{34.0f, static_cast<float>(sh) - 160.0f, static_cast<float>(sw) - 68.0f, 132.0f};
@@ -568,11 +571,17 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
     }
 
     const Rectangle inspect_pill{kStagePads.x + kStagePads.width - 156.0f, kStagePads.y + kStagePads.height + 10.0f, 156.0f, 32.0f};
+    const Rectangle theme_pill{inspect_pill.x - 178.0f, inspect_pill.y, 170.0f, 32.0f};
     const bool clicked_inspect = !window && home_tab_ == 1 &&
         ((CheckCollisionPointRec(GetMousePosition(), inspect_pill) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) || IsKeyPressed(KEY_I) || in.minus_pressed);
+    const bool clicked_theme = !window && home_tab_ == 1 &&
+        (CheckCollisionPointRec(GetMousePosition(), theme_pill) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT));
 
+    const float live_rev_norm = showroom_.Running()
+        ? std::clamp((showroom_.Rpm() - stats.idle_rpm) / std::max(1000.0f, stats.redline_rpm - stats.idle_rpm), 0.0f, 1.0f)
+        : 0.0f;
     const float sweep = std::fmod(static_cast<float>(GetTime()) * 0.18f, 1.45f) - 0.15f;
-    const int action = RunTiles(tiles, 100 + home_tab_, in, audio, window || clicked_inspect, [&](const Tile&) {
+    const int action = RunTiles(tiles, 100 + home_tab_, in, audio, window || clicked_inspect || clicked_theme, [&](const Tile&) {
         if (home_tab_ == 0) {
             const OwnedCar shown = db.CreateStockOwnedCar(showcase, 0);
             const ComputedCarStats sst = db.ComputeCarStats(shown);
@@ -583,7 +592,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             DrawBrutalistStat(40.0f, 274.0f, TextFormat("%.0f CV", sst.peak_hp), "POTÊNCIA");
             DrawBrutalistStat(40.0f, 362.0f, shown.Drive(showcase), "TRAÇÃO", look::kIce);
         } else if (home_tab_ == 1) {
-            DrawCarOnConcrete(car_renderer, db, *active, sweep);
+            const CarRenderAnchors anc = DrawCarOnConcrete(car_renderer, db, *active, sweep, live_rev_norm);
+            UpdateAndDrawShowroomExhaust(*active, stats, anc, showroom_.Rpm(), showroom_.Throttle(), false, dt);
             // Left brutalist telemetry stack (exact Concept B!)
             const float bw = DrawClassBadge(IndexOf(db, *active), 40.0f, 104.0f, 32.0f);
             DrawMasteryBadge(*active, 40.0f + bw + 8.0f, 106.0f, 28.0f);
@@ -596,6 +606,11 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             } else {
                 DrawBrutalistStat(40.0f, 362.0f, TextFormat("%.0f KG", stats.total_weight_kg), "PESO");
             }
+            static constexpr const char* kThemeShort[4] = {"BETÃO", "JDM NÉON", "HANGAR", "ESTÚDIO"};
+            const bool th_hov = !window && CheckCollisionPointRec(GetMousePosition(), theme_pill);
+            look::SkewBlade(theme_pill, 10.0f, th_hov ? look::kIce : Color{10, 11, 15, 224}, th_hov ? BLANK : Color{255, 255, 255, 165}, 1.4f);
+            look::DisplayCentered(TextFormat("GARAGEM: %s", kThemeShort[std::clamp(save.garage_theme, 0, 3)]),
+                                  theme_pill.x + theme_pill.width * 0.5f, theme_pill.y + 6.0f, 15, theme_pill.width - 18.0f, th_hov ? look::kInk : look::kIce, !th_hov);
             const bool hov = !window && CheckCollisionPointRec(GetMousePosition(), inspect_pill);
             look::SkewBlade(inspect_pill, 10.0f, hov ? look::kVolt : Color{10, 11, 15, 224}, hov ? BLANK : Color{255, 255, 255, 165}, 1.4f);
             look::DisplayCentered(in.using_gamepad ? "[-] INSPECIONAR" : "INSPECIONAR", inspect_pill.x + inspect_pill.width * 0.5f, inspect_pill.y + 6.0f, 17, inspect_pill.width - 20.0f, hov ? look::kInk : RAYWHITE, !hov);
@@ -616,7 +631,8 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             DrawTextFit(TextFormat("%s  //  TIER %d", career.name.c_str(), tier.tier), 40.0f, 376.0f, 13, 240.0f, look::kSoft);
             DrawSteps(Rectangle{40.0f, 398.0f, 210.0f, 8.0f}, BeatenIn(save, tier), static_cast<int>(tier.rivals.size()), look::kVolt);
         } else {
-            DrawCarOnConcrete(car_renderer, db, *active, sweep);
+            const CarRenderAnchors anc = DrawCarOnConcrete(car_renderer, db, *active, sweep, live_rev_norm);
+            UpdateAndDrawShowroomExhaust(*active, stats, anc, showroom_.Rpm(), showroom_.Throttle(), false, dt);
             look::DisplayText("PERFIL", 40.0f, 102.0f, 30, look::kVolt, true);
             DrawTextFit(TextFormat("GRAVAÇÃO %d DE %d", save_mgr.Slot() + 1, SaveManager::kSlots), 40.0f, 136.0f, 14, 230.0f, look::kSoft);
             DrawBrutalistStat(40.0f, 168.0f, TextFormat("%d V / %d D", save.total_wins, save.total_losses), "VITÓRIAS / DERROTAS");
@@ -625,6 +641,18 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         }
     });
 
+    if (clicked_theme) {
+        static constexpr const char* kThemeFull[4] = {
+            "Garagem: Betão Subterrâneo", "Garagem: Oficina JDM Néon Tóquio",
+            "Garagem: Hangar Drag Pôr-do-Sol", "Garagem: Estúdio Escuro Minimalista"
+        };
+        save.garage_theme = (save.garage_theme + 1) % 4;
+        TrackRenderer::SetGarageTheme(save.garage_theme);
+        if (!sim_on_) save_mgr.Save(save);
+        ShowToast(kThemeFull[save.garage_theme], look::kIce);
+        audio.TriggerUiClick();
+        return;
+    }
     if (clicked_inspect) {
         inspect_mode_ = true;
         audio.TriggerUiClick();
@@ -685,9 +713,13 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
     add(sub[1], "BANCO DE POTÊNCIA", "", TileIcon::GAUGE, look::kGood, MenuAction::DYNO);
     add(sub[2], "SETUPS GUARDADOS", "", TileIcon::FOLDER, tile::kCoal, MenuAction::SETUPS);
 
+    const float upg_rev = showroom_.Running()
+        ? std::clamp((showroom_.Rpm() - stats.idle_rpm) / std::max(1000.0f, stats.redline_rpm - stats.idle_rpm), 0.0f, 1.0f)
+        : 0.0f;
     const float sweep = std::fmod(static_cast<float>(GetTime()) * 0.18f, 1.45f) - 0.15f;
     const int action = RunTiles(tiles, 110, in, audio, show_auto_build_, [&](const Tile&) {
-        DrawCarOnConcrete(car_renderer, db, *active, sweep);
+        const CarRenderAnchors anc = DrawCarOnConcrete(car_renderer, db, *active, sweep, upg_rev);
+        UpdateAndDrawShowroomExhaust(*active, stats, anc, showroom_.Rpm(), showroom_.Throttle(), false, dt);
         DrawClassBadge(IndexOf(db, *active), 40.0f, 104.0f, 32.0f);
         look::DisplayFit(engine != nullptr ? UpperAscii(engine->code) : std::string(), 40.0f, 144.0f, 26, 245.0f, look::kVolt, 14, true);
         if (engine != nullptr) DrawTextFit(EngineSummary(*engine), 40.0f, 174.0f, 13, 245.0f, look::kSoft);

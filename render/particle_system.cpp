@@ -127,7 +127,27 @@ void ParticleSystem::EmitTireSmoke(float world_x_m, float screen_y_px, float int
     }
 }
 
-void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps) {
+void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps, int flame_style) {
+    if (!is_nitro && flame_style == 4) {
+        // Diesel Extra-Dense Soot mode: heavy black smoke blast + glowing carbon embers
+        EmitSoot(world_x_m, screen_y_px, dir, 0.92f, car_speed_mps);
+        for (int i = 0; i < 3; ++i) {
+            if (particles_.size() > 980) break;
+            Particle sp;
+            sp.kind = ParticleKind::SPARK;
+            sp.pos = Vector2{world_x_m, screen_y_px + RandRange(-3.0f, 3.0f)};
+            float jet = RandRange(3.2f, 8.8f);
+            sp.vel = Vector2{car_speed_mps + dir.x * jet, dir.y * jet * 50.0f + RandRange(-38.0f, 22.0f)};
+            sp.radius = RandRange(2.2f, 4.0f);
+            sp.growth = -4.0f;
+            sp.max_life = RandRange(0.14f, 0.30f);
+            sp.life = sp.max_life;
+            sp.color = (i == 0) ? Color{255, 196, 62, 245} : Color{255, 92, 22, 235};
+            sp.origin_y = screen_y_px;
+            particles_.push_back(sp);
+        }
+        return;
+    }
     int count = is_nitro ? 5 : 8;
     for (int i = 0; i < count; ++i) {
         if (particles_.size() > 960) break;
@@ -142,6 +162,21 @@ void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector
         p.life = p.max_life;
         if (is_nitro) {
             p.color = (i == 0) ? Color{220, 248, 255, 250} : ((i % 2 == 0) ? Color{40, 224, 255, 240} : Color{165, 92, 255, 225});
+        } else if (flame_style == 1) {
+            // Pure Methanol Blue
+            p.color = (i == 0) ? Color{230, 250, 255, 250}
+                    : (i % 3 == 1) ? Color{48, 222, 255, 245}
+                                   : Color{32, 108, 255, 232};
+        } else if (flame_style == 2) {
+            // Titanium Violet / Magenta
+            p.color = (i == 0) ? Color{248, 228, 255, 250}
+                    : (i % 3 == 1) ? Color{218, 72, 255, 245}
+                                   : Color{122, 42, 255, 232};
+        } else if (flame_style == 3) {
+            // Toxic Acid Volt Green
+            p.color = (i == 0) ? Color{240, 255, 210, 250}
+                    : (i % 3 == 1) ? Color{212, 255, 0, 245}
+                                   : Color{36, 235, 110, 232};
         } else {
             // Cinematic anti-lag / shift backfire: hot blue-white core + bright amber + deep orange tail
             p.color = (i == 0) ? Color{195, 232, 255, 245}
@@ -164,7 +199,10 @@ void ParticleSystem::EmitExhaustFlame(float world_x_m, float screen_y_px, Vector
         sp.growth = -4.0f;
         sp.max_life = RandRange(0.14f, 0.30f);
         sp.life = sp.max_life;
-        sp.color = Color{255, 220, 110, 255};
+        sp.color = (flame_style == 1) ? Color{120, 230, 255, 255}
+                 : (flame_style == 2) ? Color{230, 140, 255, 255}
+                 : (flame_style == 3) ? Color{212, 255, 90, 255}
+                                      : Color{255, 220, 110, 255};
         sp.origin_y = screen_y_px;
         particles_.push_back(sp);
     }

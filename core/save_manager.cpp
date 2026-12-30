@@ -88,6 +88,146 @@ std::vector<VinylLayer> JsonToVinyls(const nlohmann::json& list) {
     return out;
 }
 
+nlohmann::json AeroMasksToJson(const std::vector<AeroMaskLayer>& masks) {
+    nlohmann::json jam = nlohmann::json::array();
+    for (const auto& m : masks) {
+        jam.push_back({{"target", m.target}, {"shape", m.shape}, {"x", m.pos_x}, {"y", m.pos_y},
+                       {"sx", m.scale_x}, {"sy", m.scale_y}, {"rot", m.rotation_deg}, {"pos", m.positive}});
+    }
+    return jam;
+}
+
+std::vector<AeroMaskLayer> JsonToAeroMasks(const nlohmann::json& list) {
+    std::vector<AeroMaskLayer> out;
+    for (const auto& jm : list) {
+        AeroMaskLayer m;
+        m.target = std::clamp(jm.value("target", 0), 0, 4);
+        m.shape = jm.value("shape", std::string("rect"));
+        m.pos_x = std::clamp(jm.value("x", 0.5f), -0.35f, 1.35f);
+        m.pos_y = std::clamp(jm.value("y", 0.25f), -0.25f, 1.50f);
+        m.scale_x = std::clamp(jm.value("sx", 0.16f), 0.02f, 1.20f);
+        m.scale_y = std::clamp(jm.value("sy", 0.16f), 0.02f, 1.20f);
+        m.rotation_deg = std::clamp(jm.value("rot", 0.0f), -180.0f, 180.0f);
+        m.positive = jm.value("pos", false);
+        out.push_back(std::move(m));
+    }
+    return out;
+}
+
+nlohmann::json LookToJson(const VisualLook& lk) {
+    nlohmann::json j;
+    j["saved"] = lk.saved;
+    if (!lk.saved) return j;
+    j["bodykit_preset"] = lk.bodykit_preset;
+    j["front_bumper_style"] = lk.front_bumper_style;
+    if (lk.front_dx != 0.0f) j["front_dx"] = lk.front_dx;
+    if (lk.front_dy != 0.0f) j["front_dy"] = lk.front_dy;
+    if (lk.front_scale != 1.0f) j["front_scale"] = lk.front_scale;
+    j["rear_bumper_style"] = lk.rear_bumper_style;
+    if (lk.rear_dx != 0.0f) j["rear_dx"] = lk.rear_dx;
+    if (lk.rear_dy != 0.0f) j["rear_dy"] = lk.rear_dy;
+    if (lk.rear_scale != 1.0f) j["rear_scale"] = lk.rear_scale;
+    j["side_skirt_style"] = lk.side_skirt_style;
+    if (lk.skirt_dx != 0.0f) j["skirt_dx"] = lk.skirt_dx;
+    if (lk.skirt_dy != 0.0f) j["skirt_dy"] = lk.skirt_dy;
+    if (lk.skirt_scale != 1.0f) j["skirt_scale"] = lk.skirt_scale;
+    j["hood_style"] = lk.hood_style;
+    j["spoiler_style"] = lk.spoiler_style;
+    if (lk.spoiler_dx != 0.0f) j["spoiler_dx"] = lk.spoiler_dx;
+    if (lk.spoiler_dy != 0.0f) j["spoiler_dy"] = lk.spoiler_dy;
+    if (lk.spoiler_scale != 1.0f) j["spoiler_scale"] = lk.spoiler_scale;
+    if (lk.spoiler_rot != 0.0f) j["spoiler_rot"] = lk.spoiler_rot;
+    j["headlights_style"] = lk.headlights_style;
+    j["taillights_style"] = lk.taillights_style;
+    j["rims_style"] = lk.rims_style;
+    j["exhaust_visual_style"] = lk.exhaust_visual_style;
+    if (lk.exhaust_dx != 0.0f) j["exhaust_dx"] = lk.exhaust_dx;
+    if (lk.exhaust_dy != 0.0f) j["exhaust_dy"] = lk.exhaust_dy;
+    if (lk.exhaust_scale != 1.0f) j["exhaust_scale"] = lk.exhaust_scale;
+    if (lk.exhaust_rot != 0.0f) j["exhaust_rot"] = lk.exhaust_rot;
+    if (lk.spoiler_paint != 0) j["spoiler_paint"] = lk.spoiler_paint;
+    if (lk.front_paint != 0) j["front_paint"] = lk.front_paint;
+    if (lk.rear_paint != 0) j["rear_paint"] = lk.rear_paint;
+    if (lk.skirt_paint != 0) j["skirt_paint"] = lk.skirt_paint;
+    if (lk.exhaust_paint != 0) j["exhaust_paint"] = lk.exhaust_paint;
+    if (lk.aero_behind_mask != 0) j["aero_behind_mask"] = lk.aero_behind_mask;
+    if (lk.headlight_color != 0) j["headlight_color"] = lk.headlight_color;
+    if (lk.caliper_style != 0) j["caliper_style"] = lk.caliper_style;
+    if (lk.neon_mode != 0) j["neon_mode"] = lk.neon_mode;
+    if (lk.flame_style != 0) j["flame_style"] = lk.flame_style;
+    j["rim_size_inch"] = lk.rim_size_inch;
+    j["tire_profile"] = lk.tire_profile;
+    j["tire_style"] = lk.tire_style;
+    j["rim_painted"] = lk.rim_painted;
+    j["rim_color"] = ColorToJson(lk.rim_color);
+    j["paint_color"] = ColorToJson(lk.paint_color);
+    j["pearl_color"] = ColorToJson(lk.pearl_color);
+    j["paint_finish"] = static_cast<int>(lk.paint_finish);
+    j["window_tint"] = lk.window_tint;
+    j["neon_enabled"] = lk.neon_enabled;
+    j["neon_color"] = ColorToJson(lk.neon_color);
+    if (!lk.vinyls.empty()) j["vinyls"] = VinylsToJson(lk.vinyls);
+    if (!lk.aero_masks.empty()) j["aero_masks"] = AeroMasksToJson(lk.aero_masks);
+    return j;
+}
+
+VisualLook JsonToLook(const nlohmann::json& j, const ChassisDef& ch) {
+    VisualLook lk;
+    if (!j.is_object() || !j.value("saved", false)) return lk;
+    lk.saved = true;
+    lk.bodykit_preset = std::max(0, j.value("bodykit_preset", 0));
+    lk.front_bumper_style = j.value("front_bumper_style", 0);
+    lk.front_dx = std::clamp(j.value("front_dx", 0.0f), -2.00f, 2.00f);
+    lk.front_dy = std::clamp(j.value("front_dy", 0.0f), -0.90f, 0.90f);
+    lk.front_scale = std::clamp(j.value("front_scale", 1.0f), 0.35f, 2.40f);
+    lk.rear_bumper_style = j.value("rear_bumper_style", 0);
+    lk.rear_dx = std::clamp(j.value("rear_dx", 0.0f), -2.00f, 2.00f);
+    lk.rear_dy = std::clamp(j.value("rear_dy", 0.0f), -0.90f, 0.90f);
+    lk.rear_scale = std::clamp(j.value("rear_scale", 1.0f), 0.35f, 2.40f);
+    lk.side_skirt_style = j.value("side_skirt_style", 0);
+    lk.skirt_dx = std::clamp(j.value("skirt_dx", 0.0f), -2.00f, 2.00f);
+    lk.skirt_dy = std::clamp(j.value("skirt_dy", 0.0f), -0.90f, 0.90f);
+    lk.skirt_scale = std::clamp(j.value("skirt_scale", 1.0f), 0.35f, 2.40f);
+    lk.hood_style = j.value("hood_style", 0);
+    lk.spoiler_style = j.value("spoiler_style", 0);
+    lk.spoiler_dx = std::clamp(j.value("spoiler_dx", 0.0f), -1.80f, 2.80f);
+    lk.spoiler_dy = std::clamp(j.value("spoiler_dy", 0.0f), -0.80f, 0.80f);
+    lk.spoiler_scale = std::clamp(j.value("spoiler_scale", 1.0f), 0.35f, 2.40f);
+    lk.spoiler_rot = std::clamp(j.value("spoiler_rot", 0.0f), -60.0f, 60.0f);
+    lk.headlights_style = j.value("headlights_style", 0);
+    lk.taillights_style = j.value("taillights_style", 0);
+    lk.rims_style = j.value("rims_style", 0);
+    lk.exhaust_visual_style = j.value("exhaust_visual_style", 0);
+    lk.exhaust_dx = std::clamp(j.value("exhaust_dx", 0.0f), -2.40f, 3.20f);
+    lk.exhaust_dy = std::clamp(j.value("exhaust_dy", 0.0f), -0.90f, 1.40f);
+    lk.exhaust_scale = std::clamp(j.value("exhaust_scale", 1.0f), 0.35f, 2.40f);
+    lk.exhaust_rot = std::clamp(j.value("exhaust_rot", 0.0f), -180.0f, 180.0f);
+    lk.spoiler_paint = std::clamp(j.value("spoiler_paint", 0), 0, 7);
+    lk.front_paint = std::clamp(j.value("front_paint", 0), 0, 7);
+    lk.rear_paint = std::clamp(j.value("rear_paint", 0), 0, 7);
+    lk.skirt_paint = std::clamp(j.value("skirt_paint", 0), 0, 7);
+    lk.exhaust_paint = std::clamp(j.value("exhaust_paint", 0), 0, 7);
+    lk.aero_behind_mask = j.value("aero_behind_mask", 0) & 31;
+    lk.headlight_color = std::clamp(j.value("headlight_color", 0), 0, 6);
+    lk.caliper_style = std::clamp(j.value("caliper_style", 0), 0, 7);
+    lk.neon_mode = std::clamp(j.value("neon_mode", 0), 0, 3);
+    lk.flame_style = std::clamp(j.value("flame_style", 0), 0, 4);
+    lk.rim_size_inch = std::min(std::clamp(j.value("rim_size_inch", 17), 10, 21), ch.MaxRim());
+    lk.tire_profile = std::clamp(j.value("tire_profile", 0.45f), ch.MinProfile(lk.rim_size_inch), ch.MaxProfile(lk.rim_size_inch));
+    lk.tire_style = std::clamp(j.value("tire_style", 0), 0, 8);
+    lk.rim_painted = j.value("rim_painted", false);
+    if (j.contains("rim_color")) lk.rim_color = JsonToColor(j["rim_color"], lk.rim_color);
+    if (j.contains("paint_color")) lk.paint_color = JsonToColor(j["paint_color"], lk.paint_color);
+    if (j.contains("pearl_color")) lk.pearl_color = JsonToColor(j["pearl_color"], lk.pearl_color);
+    lk.paint_finish = static_cast<PaintFinish>(std::clamp(j.value("paint_finish", 1), 0, 3));
+    lk.window_tint = std::clamp(j.value("window_tint", 0.72f), 0.10f, 0.92f);
+    lk.neon_enabled = j.value("neon_enabled", false);
+    if (j.contains("neon_color")) lk.neon_color = JsonToColor(j["neon_color"], lk.neon_color);
+    if (j.contains("vinyls") && j["vinyls"].is_array()) lk.vinyls = JsonToVinyls(j["vinyls"]);
+    if (j.contains("aero_masks") && j["aero_masks"].is_array()) lk.aero_masks = JsonToAeroMasks(j["aero_masks"]);
+    return lk;
+}
+
 bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_uid, OwnedCar& oc) {
     std::string cid = jc.value("car_id", "");
     const CarDef* cdef = db.FindCar(cid);
@@ -140,21 +280,17 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.rear_paint = std::clamp(jc.value("rear_paint", 0), 0, 7);
     oc.skirt_paint = std::clamp(jc.value("skirt_paint", 0), 0, 7);
     oc.exhaust_paint = std::clamp(jc.value("exhaust_paint", 0), 0, 7);
+    oc.aero_behind_mask = jc.value("aero_behind_mask", 0) & 31;
     oc.headlight_color = std::clamp(jc.value("headlight_color", 0), 0, 6);
     oc.caliper_style = std::clamp(jc.value("caliper_style", 0), 0, 7);
     oc.neon_mode = std::clamp(jc.value("neon_mode", 0), 0, 3);
+    oc.flame_style = std::clamp(jc.value("flame_style", 0), 0, 4);
     if (jc.contains("aero_masks") && jc["aero_masks"].is_array()) {
-        for (const auto& jm : jc["aero_masks"]) {
-            AeroMaskLayer m;
-            m.target = std::clamp(jm.value("target", 0), 0, 4);
-            m.shape = jm.value("shape", std::string("rect"));
-            m.pos_x = std::clamp(jm.value("x", 0.5f), -0.35f, 1.35f);
-            m.pos_y = std::clamp(jm.value("y", 0.25f), -0.25f, 1.50f);
-            m.scale_x = std::clamp(jm.value("sx", 0.16f), 0.02f, 1.20f);
-            m.scale_y = std::clamp(jm.value("sy", 0.16f), 0.02f, 1.20f);
-            m.rotation_deg = std::clamp(jm.value("rot", 0.0f), -180.0f, 180.0f);
-            m.positive = jm.value("pos", false);
-            oc.aero_masks.push_back(std::move(m));
+        oc.aero_masks = JsonToAeroMasks(jc["aero_masks"]);
+    }
+    if (jc.contains("looks") && jc["looks"].is_array()) {
+        for (size_t li = 0; li < std::min(oc.looks.size(), jc["looks"].size()); ++li) {
+            oc.looks[li] = JsonToLook(jc["looks"][li], cdef->chassis);
         }
     }
     oc.interior_style = jc.value("interior_style", 0);
@@ -295,16 +431,16 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     if (oc.rear_paint != 0) jc["rear_paint"] = oc.rear_paint;
     if (oc.skirt_paint != 0) jc["skirt_paint"] = oc.skirt_paint;
     if (oc.exhaust_paint != 0) jc["exhaust_paint"] = oc.exhaust_paint;
+    if (oc.aero_behind_mask != 0) jc["aero_behind_mask"] = oc.aero_behind_mask;
     if (oc.headlight_color != 0) jc["headlight_color"] = oc.headlight_color;
     if (oc.caliper_style != 0) jc["caliper_style"] = oc.caliper_style;
     if (oc.neon_mode != 0) jc["neon_mode"] = oc.neon_mode;
-    if (!oc.aero_masks.empty()) {
-        nlohmann::json jam = nlohmann::json::array();
-        for (const auto& m : oc.aero_masks) {
-            jam.push_back({{"target", m.target}, {"shape", m.shape}, {"x", m.pos_x}, {"y", m.pos_y},
-                           {"sx", m.scale_x}, {"sy", m.scale_y}, {"rot", m.rotation_deg}, {"pos", m.positive}});
-        }
-        jc["aero_masks"] = jam;
+    if (oc.flame_style != 0) jc["flame_style"] = oc.flame_style;
+    if (!oc.aero_masks.empty()) jc["aero_masks"] = AeroMasksToJson(oc.aero_masks);
+    if (std::any_of(oc.looks.begin(), oc.looks.end(), [](const VisualLook& lk) { return lk.saved; })) {
+        nlohmann::json jlk = nlohmann::json::array();
+        for (const auto& lk : oc.looks) jlk.push_back(LookToJson(lk));
+        jc["looks"] = jlk;
     }
     jc["interior_style"] = oc.interior_style;
 
@@ -518,9 +654,11 @@ void SaveManager::StartNewGame(const GameDatabase& db, const StarterDef& starter
     if (def == nullptr) return;
     // How the player likes the screen is not part of a career
     const HudStyle hud = out_save.hud_style;
+    const int theme = out_save.garage_theme;
     const GameSettings settings = out_save.settings;
     out_save = PlayerSaveData{};
     out_save.hud_style = hud;
+    out_save.garage_theme = theme;
     out_save.settings = settings;
     out_save.money = starter.money;
     out_save.next_uid = 2;
@@ -589,6 +727,7 @@ bool SaveManager::Replace(const GameDatabase& db, const std::string& pack, Playe
     if (!ReadPack(db, pack, arrived)) return false;
     if (!current.choosing_starter && (!Save(current) || !WriteText(CopyPath(slot_), Pack(slot_)))) return false;  // without a copy nothing is replaced
     arrived.hud_style = current.hud_style;
+    arrived.garage_theme = current.garage_theme;
     arrived.settings = current.settings;
     EnsurePlayableState(db, arrived);
     const nlohmann::json j = nlohmann::json::parse(pack);
@@ -630,6 +769,7 @@ bool SaveManager::ReadGame(const GameDatabase& db, const std::string& text, Play
         loaded.pinkslips_won = j.value("pinkslips_won", 0);
         loaded.pinkslips_lost = j.value("pinkslips_lost", 0);
         loaded.traction_help = j.value("traction_help", false);
+        loaded.garage_theme = std::clamp(j.value("garage_theme", 0), 0, 3);
         loaded.last_career = j.value("last_career", loaded.last_career);
         if (const auto js = j.find("settings"); js != j.end() && js->is_object()) {
             GameSettings& s = loaded.settings;
@@ -772,6 +912,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         j["pinkslips_lost"] = save_data.pinkslips_lost;
         j["choosing_starter"] = save_data.choosing_starter;
         j["traction_help"] = save_data.traction_help;
+        if (save_data.garage_theme != 0) j["garage_theme"] = save_data.garage_theme;
         j["last_career"] = save_data.last_career;
         const GameSettings& s = save_data.settings;
         j["settings"] = {{"pilot", s.pilot}, {"vibration", s.vibration}, {"chutes", s.chutes}, {"manual_staging", s.manual_staging}, {"kid_1", s.versus_kid[0]}, {"kid_2", s.versus_kid[1]}, {"touch", nlohmann::json::array()}};

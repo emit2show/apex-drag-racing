@@ -41,7 +41,7 @@ public:
     void EmitWheelWater(float world_x_m, float screen_y_px, float intensity, float car_speed_mps);  // thrown back by a wheel that spins in the rain
     void EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, float amount, float car_speed_mps);
     void EmitDust(float world_x_m, float screen_y_px, float car_speed_mps);
-    void EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps);
+    void EmitExhaustFlame(float world_x_m, float screen_y_px, Vector2 dir, bool is_nitro, float car_speed_mps, int flame_style = 0);
     void EmitSparks(float world_x_m, float screen_y_px, float car_speed_mps);  // metal dragged over the asphalt
     void EmitEngineBlow(float world_x_m, float screen_y_px, float car_speed_mps, bool initial_burst);
 

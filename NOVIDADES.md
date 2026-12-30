@@ -1,3 +1,11 @@
+**Novo na V1.4.3**
+
+- **Duelo Contra a Tua Própria Garagem**: na `Pista Livre` podes agora escolher qualquer outro carro da tua garagem para correr lado a lado contigo na Pista 2, com a tua pintura, peças, vinis e afinação exatas (com botão `Repetir` instantâneo no final)
+- **Profundidade das Peças Aero (`ATRÁS` / `FRENTE`) + 3 Perfis Visuais (`LOOK 1 / 2 / 3`)**: em qualquer splitter, difusor, saia, aileron ou escape modular podes alternar se a peça fica à frente ou por trás da carroçaria; na aba 1 da Oficina Visual podes guardar e trocar em 1 toque entre **3 looks completos** no mesmo carro
+- **Chamas & Fumo Diesel ao Vivo na Garagem/Oficina + 5 Estilos de Chamas**: acelerar o motor até ao corte (ou largar o pedal) na Garagem, Inspecionar, Oficina, Loja Mecânica e Dyno dispara labaredas reais ou fumo preto Diesel diretamente da ponteira instalada, com 5 estilos personalizáveis na aba 4 (`Realista`, `Metanol Azul`, `Titânio Violeta`, `Verde Tóxico`, `Diesel Fumo Extra-Denso`)
+- **4 Ambientes de Garagem Selecionáveis**: botão `GARAGEM:` no ecrã principal para alternar em 1 clique entre `Betão Subterrâneo`, `Oficina JDM Néon Tóquio`, `Hangar Drag Pôr-do-Sol` e `Estúdio Escuro Minimalista`
+- **Comparador de 2 Carros no Dyno + Ajuste Rápido de Boost**: sobrepõe no gráfico do Banco de Potência as curvas de CV e Binário de outro carro da tua garagem (com caixa de diferença em tempo real) e ajusta a pressão do turbo (`BOOST - / +`) diretamente no Dyno com teste imediato
+
 **Novo na V1.4.2**
 
 - **Novos Splitters Frontais & Difusores Traseiros 90°**: substituídas as 40 peças frontais e traseiras por novos modelos em perfil lateral 90° plano (splitters, intercoolers expostos, canards, difusores GT3, bash-bars, paraquedas e wheelie bars) com reflexo no chão corrigido
