@@ -171,7 +171,19 @@ void DragRacingApp::Run() {
         }
 
         // Fixed-timestep physics accumulator (120 Hz deterministic simulation, any number of pictures per second)
-        physics_accumulator_ += static_cast<double>(frame_dt * ui_.RaceSpeed());
+        float race_scale = ui_.RaceSpeed();
+        if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused() && !ui_.ShowsReplay() &&
+            race_session_.HasOpponent() && !race_session_.Rules().remote_rival && race_session_.Phase() == RacePhase::RACING) {
+            const float p_pos = race_session_.Player().position_m;
+            const float o_pos = race_session_.Opponent().position_m;
+            const float lead_m = std::max(p_pos, o_pos);
+            const float gap_m = std::abs(p_pos - o_pos);
+            const float target_m = race_session_.TargetDistanceM();
+            if (lead_m >= target_m - 18.0f && lead_m <= target_m + 10.0f && gap_m <= 6.5f) {
+                race_scale = std::min(race_scale, 0.28f);
+            }
+        }
+        physics_accumulator_ += static_cast<double>(frame_dt * race_scale);
         int safety_steps = 0;
         while (physics_accumulator_ >= static_cast<double>(DragRaceSession::kFixedDt) && safety_steps < 12) {
             if (ui_.CurrentScreen() == AppScreen::RACE_ACTIVE && !ui_.IsRacePaused() && race_session_.Rules().versus && !race_session_.Rules().remote_rival) {

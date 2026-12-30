@@ -470,9 +470,23 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     if (cdef == nullptr) return anchors;
 
     EnsureAtlases(db);
+    auto resolve_caliper = [&](const MechPartDef* bp) {
+        static constexpr Color kCalipers[8] = {
+            {160, 165, 172, 255},  // 0 = Auto (from brakes part)
+            {225, 32, 42, 255},    // 1 = Brembo Red
+            {245, 205, 34, 255},   // 2 = Ceramic Yellow
+            {202, 250, 0, 255},    // 3 = Acid Volt
+            {34, 148, 255, 255},   // 4 = Motorsport Blue
+            {218, 174, 68, 255},   // 5 = Anodized Gold
+            {172, 68, 245, 255},   // 6 = Purple
+            {236, 240, 248, 255},  // 7 = White
+        };
+        if (owned.caliper_style >= 1 && owned.caliper_style <= 7) return kCalipers[owned.caliper_style];
+        return bp ? bp->caliper_color.ToRaylib() : kCalipers[0];
+    };
     if (cdef->visual.anchors.Valid()) {
         const MechPartDef* hd_brakes = db.FindMechPart(owned.brakes_id);
-        const CarRenderAnchors drawn = DrawCarHd(*cdef, owned, pose, hd_brakes ? hd_brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255});
+        const CarRenderAnchors drawn = DrawCarHd(*cdef, owned, pose, resolve_caliper(hd_brakes));
         if (drawn.body_size.x > 0.0f) return drawn;
         // Its pictures are not here: a plain drawing of the car, and never an empty lane
     }
@@ -1126,7 +1140,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
 
     // 14. Foreground Tires, Brake Discs, Upgraded Calipers & Rotating Rims
     const MechPartDef* brakes = db.FindMechPart(owned.brakes_id);
-    Color caliper_col = brakes ? brakes->caliper_color.ToRaylib() : Color{160, 165, 172, 255};
+    Color caliper_col = resolve_caliper(brakes);
     bool has_slicks = db.PartStage(owned.tires_id) >= 3;
 
     DrawWheelDetailed(rear_wheel_base, tire_r, RimRatio(cdef->chassis, owned), owned.rims_style,

@@ -150,6 +150,11 @@ private:
     std::array<std::vector<float>, 2> rubber_;   // how dark each piece of both lanes is
     std::array<float, 2> rubber_last_{};
     int last_gear_ = 1;
+    float photo_flash_ = 0.0f;
+    float photo_banner_ = 0.0f;
+    float photo_gap_m_ = 0.0f;
+    bool photo_player_won_ = true;
+    bool photo_triggered_ = false;
 };
 
 }  // namespace drag

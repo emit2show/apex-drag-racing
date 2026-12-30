@@ -18,6 +18,7 @@ struct CarRenderPose {
     bool headlights_on = true;
     float wheel_slip = 0.0f;
     float wheel_speed_rad = 0.0f;     // Blurs the spokes at speed
+    float rpm_norm = 0.0f;            // 0..1 normalized engine RPM (drives reactive neon underglow)
     float ambient = 1.0f;             // Scene brightness applied to the bodywork
     float brake_glow = 0.0f;          // 0..1, discs red with heat
     float light_sweep = -1.0f;        // 0..1 position of a passing overhead light along the car, <0 = none

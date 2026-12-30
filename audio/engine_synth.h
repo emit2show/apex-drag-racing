@@ -106,6 +106,8 @@ private:
     float backfire_env_ = 0.0f;
     float bov_env_ = 0.0f;
     float bov_flutter_phase_ = 0.0f;
+    float bov_tone_phase_ = 0.0f;
+    int bov_style_active_ = 0;
     float explosion_env_ = 0.0f;
     float ui_click_env_ = 0.0f;
     float backfire_lp_ = 0.0f;

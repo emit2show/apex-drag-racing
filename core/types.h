@@ -537,6 +537,7 @@ struct CarTuning {
     float ignition_deg = 0.0f;            // advance over the safe factory map
     float lambda = 0.84f;                 // mixture at full load: below 0.8 rich and cool, above 0.9 lean and hot
     int antilag = 0;                      // 0 off, 1 soft, 2 hard
+    int bov_style = 0;                    // 0 = classic psssh, 1 = turbo flutter (stututu), 2 = race whistle
     float vtec_rpm = 0.0f;                // where the hot cam comes in, 0 = the factory point
 
     // Chassis
@@ -715,6 +716,14 @@ struct OwnedCar {
     float exhaust_dy = 0.0f;
     float exhaust_scale = 1.0f;
     float exhaust_rot = 0.0f;
+    int spoiler_paint = 0;        // 0=Original, 1=Body, 2=Matte Black, 3=White, 4=Gold, 5=Red, 6=Volt, 7=Ice
+    int front_paint = 0;
+    int rear_paint = 0;
+    int skirt_paint = 0;
+    int exhaust_paint = 0;
+    int headlight_color = 0;      // 0=Auto, 1=Xenon, 2=JDM Yellow, 3=Ice Blue, 4=Demon Red, 5=Acid Volt, 6=UV Purple
+    int caliper_style = 0;        // 0=Auto, 1=Brembo Red, 2=Ceramic Yellow, 3=Acid Volt, 4=Blue, 5=Gold, 6=Purple, 7=White
+    int neon_mode = 0;            // 0=Fixed, 1=Breathing, 2=RPM Reactive, 3=Strobe
     int interior_style = 0;
 
     // Wheel, paint, tint, neon & vinyl customization

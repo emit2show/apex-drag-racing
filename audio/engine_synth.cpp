@@ -102,6 +102,8 @@ void EngineAudioSynth::TakeRequests() {
     if (requests_.bov > 0.0f) {
         bov_env_ = std::max(bov_env_, requests_.bov);
         bov_flutter_phase_ = 0.0f;
+        bov_tone_phase_ = 0.0f;
+        bov_style_active_ = params_.engine.bov_style;
     }
     if (requests_.explosion) explosion_env_ = 1.6f;
     if (requests_.click) ui_click_env_ = 0.35f;
@@ -259,14 +261,33 @@ void EngineAudioSynth::SynthesizeSamples(int16_t* stereo_out, int num_frames) {
                 effects += (std::sin(tone_phase_ * 6.2831853f) + 0.25f * std::sin(tone_phase2_ * 6.2831853f)) * tone_env_ * 0.13f * levels_.effects;
             }
         }
-        // Blow-off valve: pressurised air chopped by the compressor
+        // Blow-off valve: 0 = classic psssh, 1 = compressor-surge flutter (stu-tu-tu!), 2 = sharp race whistle
         if (bov_env_ > 0.002f) {
-            bov_flutter_phase_ += 26.0f / static_cast<float>(kSampleRate);
-            bov_flutter_phase_ -= std::floor(bov_flutter_phase_);
-            const float chop = bov_flutter_phase_ < 0.55f ? 1.0f : 0.28f;
-            bov_lp_ += (white - bov_lp_) * 0.42f;
-            effects += (bov_lp_ * 0.7f + (white - bov_lp_) * 0.5f) * bov_env_ * chop * 0.30f * levels_.turbo;
-            bov_env_ *= 0.99985f;
+            bov_lp_ += (white - bov_lp_) * (bov_style_active_ == 2 ? 0.25f : 0.42f);
+            const float air_hiss = bov_lp_ * 0.65f + (white - bov_lp_) * 0.55f;
+            if (bov_style_active_ == 1) {
+                // Iconic turbo flutter: slowing compressor-blade surge bursts (stu-tu-tu-tu!)
+                const float rate_hz = 13.5f + 9.5f * bov_env_;
+                bov_flutter_phase_ += rate_hz / static_cast<float>(kSampleRate);
+                bov_flutter_phase_ -= std::floor(bov_flutter_phase_);
+                const float burst = bov_flutter_phase_ < 0.48f ? std::sin(bov_flutter_phase_ / 0.48f * 3.14159265f) : 0.08f;
+                bov_tone_phase_ += (1650.0f + 1150.0f * bov_env_) / static_cast<float>(kSampleRate);
+                bov_tone_phase_ -= std::floor(bov_tone_phase_);
+                const float blade = std::sin(bov_tone_phase_ * 6.2831853f) * 0.34f;
+                effects += (air_hiss * 0.90f + blade) * bov_env_ * burst * 0.42f * levels_.turbo;
+                bov_env_ *= 0.99990f;
+            } else if (bov_style_active_ == 2) {
+                // High-pitched race titanium blow-off whistle
+                bov_tone_phase_ += (3500.0f + 1900.0f * bov_env_) / static_cast<float>(kSampleRate);
+                bov_tone_phase_ -= std::floor(bov_tone_phase_);
+                const float whistle = std::sin(bov_tone_phase_ * 6.2831853f) * 0.42f;
+                effects += (air_hiss * 0.55f + whistle) * bov_env_ * 0.36f * levels_.turbo;
+                bov_env_ *= 0.99982f;
+            } else {
+                // Classic atmospheric Psssh release
+                effects += air_hiss * bov_env_ * 0.34f * levels_.turbo;
+                bov_env_ *= 0.99980f;
+            }
         } else {
             bov_env_ = 0.0f;
         }

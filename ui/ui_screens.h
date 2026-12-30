@@ -671,6 +671,10 @@ private:
     bool aero_mask_mode_ = false;
     int aero_mask_idx_ = 0;
     int aero_mask_row_ = 0;
+    float vis_zoom_ = 1.0f;
+    Vector2 vis_pan_{0.0f, 0.0f};
+    bool vis_panning_ = false;
+    Vector2 vis_pan_last_{0.0f, 0.0f};
     enum class ColorTarget : int { PAINT = 0, PEARL = 1, RIMS = 2, NEON = 3 };
     ColorPicker color_picker_;
     ColorTarget color_target_ = ColorTarget::PAINT;

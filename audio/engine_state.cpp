@@ -13,6 +13,7 @@ EngineSoundState MakeEngineSound(const GameDatabase& db, const OwnedCar& car, co
     s.throttle = throttle;
     s.boost_bar = boost_bar;
     s.turbo = stats.has_turbo;
+    s.bov_style = car.tuning.bov_style;
     s.supercharger = stats.has_supercharger;
     s.crackle = stats.crackle;
     s.gear_whine = stats.gear_whine;

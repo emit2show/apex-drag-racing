@@ -27,6 +27,7 @@ struct EngineSoundState {
     bool supercharger = false;
     float cut = 0.0f;            // 0..1, how hard a limiter is cutting right now, 0 = not on it
     int antilag = 0;             // 1 or 2 while the anti-lag burns fuel in the exhaust
+    int bov_style = 0;           // 0 = classic psssh, 1 = turbo flutter (stututu), 2 = race whistle
     bool starter = false;        // the starter motor is pushing
     float burning = 1.0f;        // share of the cylinders that burn: less than all while it is catching, none when it is switched off
     int start_try = 0;           // changes each time the key is turned

@@ -110,31 +110,39 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
 
     oc.bodykit_preset = std::max(0, jc.value("bodykit_preset", 0));
     oc.front_bumper_style = jc.value("front_bumper_style", 0);
-    oc.front_dx = std::clamp(jc.value("front_dx", 0.0f), -0.45f, 0.45f);
-    oc.front_dy = std::clamp(jc.value("front_dy", 0.0f), -0.30f, 0.30f);
-    oc.front_scale = std::clamp(jc.value("front_scale", 1.0f), 0.55f, 1.55f);
+    oc.front_dx = std::clamp(jc.value("front_dx", 0.0f), -2.00f, 2.00f);
+    oc.front_dy = std::clamp(jc.value("front_dy", 0.0f), -0.90f, 0.90f);
+    oc.front_scale = std::clamp(jc.value("front_scale", 1.0f), 0.35f, 2.40f);
     oc.rear_bumper_style = jc.value("rear_bumper_style", 0);
-    oc.rear_dx = std::clamp(jc.value("rear_dx", 0.0f), -0.45f, 0.45f);
-    oc.rear_dy = std::clamp(jc.value("rear_dy", 0.0f), -0.30f, 0.30f);
-    oc.rear_scale = std::clamp(jc.value("rear_scale", 1.0f), 0.55f, 1.55f);
+    oc.rear_dx = std::clamp(jc.value("rear_dx", 0.0f), -2.00f, 2.00f);
+    oc.rear_dy = std::clamp(jc.value("rear_dy", 0.0f), -0.90f, 0.90f);
+    oc.rear_scale = std::clamp(jc.value("rear_scale", 1.0f), 0.35f, 2.40f);
     oc.side_skirt_style = jc.value("side_skirt_style", 0);
-    oc.skirt_dx = std::clamp(jc.value("skirt_dx", 0.0f), -0.45f, 0.45f);
-    oc.skirt_dy = std::clamp(jc.value("skirt_dy", 0.0f), -0.30f, 0.30f);
-    oc.skirt_scale = std::clamp(jc.value("skirt_scale", 1.0f), 0.55f, 1.55f);
+    oc.skirt_dx = std::clamp(jc.value("skirt_dx", 0.0f), -2.00f, 2.00f);
+    oc.skirt_dy = std::clamp(jc.value("skirt_dy", 0.0f), -0.90f, 0.90f);
+    oc.skirt_scale = std::clamp(jc.value("skirt_scale", 1.0f), 0.35f, 2.40f);
     oc.hood_style = jc.value("hood_style", 0);
     oc.spoiler_style = jc.value("spoiler_style", oc.spoiler_style);
-    oc.spoiler_dx = std::clamp(jc.value("spoiler_dx", 0.0f), -0.35f, 0.35f);
-    oc.spoiler_dy = std::clamp(jc.value("spoiler_dy", 0.0f), -0.25f, 0.25f);
-    oc.spoiler_scale = std::clamp(jc.value("spoiler_scale", 1.0f), 0.65f, 1.45f);
-    oc.spoiler_rot = std::clamp(jc.value("spoiler_rot", 0.0f), -20.0f, 20.0f);
+    oc.spoiler_dx = std::clamp(jc.value("spoiler_dx", 0.0f), -1.80f, 2.80f);
+    oc.spoiler_dy = std::clamp(jc.value("spoiler_dy", 0.0f), -0.80f, 0.80f);
+    oc.spoiler_scale = std::clamp(jc.value("spoiler_scale", 1.0f), 0.35f, 2.40f);
+    oc.spoiler_rot = std::clamp(jc.value("spoiler_rot", 0.0f), -60.0f, 60.0f);
     oc.headlights_style = jc.value("headlights_style", 0);
     oc.taillights_style = jc.value("taillights_style", 0);
     oc.rims_style = jc.value("rims_style", 0);
     oc.exhaust_visual_style = jc.value("exhaust_visual_style", 0);
-    oc.exhaust_dx = std::clamp(jc.value("exhaust_dx", 0.0f), -2.20f, 2.50f);
-    oc.exhaust_dy = std::clamp(jc.value("exhaust_dy", 0.0f), -0.45f, 1.20f);
-    oc.exhaust_scale = std::clamp(jc.value("exhaust_scale", 1.0f), 0.55f, 1.55f);
-    oc.exhaust_rot = std::clamp(jc.value("exhaust_rot", 0.0f), -45.0f, 45.0f);
+    oc.exhaust_dx = std::clamp(jc.value("exhaust_dx", 0.0f), -2.40f, 3.20f);
+    oc.exhaust_dy = std::clamp(jc.value("exhaust_dy", 0.0f), -0.90f, 1.40f);
+    oc.exhaust_scale = std::clamp(jc.value("exhaust_scale", 1.0f), 0.35f, 2.40f);
+    oc.exhaust_rot = std::clamp(jc.value("exhaust_rot", 0.0f), -180.0f, 180.0f);
+    oc.spoiler_paint = std::clamp(jc.value("spoiler_paint", 0), 0, 7);
+    oc.front_paint = std::clamp(jc.value("front_paint", 0), 0, 7);
+    oc.rear_paint = std::clamp(jc.value("rear_paint", 0), 0, 7);
+    oc.skirt_paint = std::clamp(jc.value("skirt_paint", 0), 0, 7);
+    oc.exhaust_paint = std::clamp(jc.value("exhaust_paint", 0), 0, 7);
+    oc.headlight_color = std::clamp(jc.value("headlight_color", 0), 0, 6);
+    oc.caliper_style = std::clamp(jc.value("caliper_style", 0), 0, 7);
+    oc.neon_mode = std::clamp(jc.value("neon_mode", 0), 0, 3);
     if (jc.contains("aero_masks") && jc["aero_masks"].is_array()) {
         for (const auto& jm : jc["aero_masks"]) {
             AeroMaskLayer m;
@@ -187,6 +195,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         t.ignition_deg = std::clamp(jt.value("ignition_deg", 0.0f), -10.0f, 10.0f);
         t.lambda = std::clamp(jt.value("lambda", 0.84f), 0.70f, 1.05f);
         t.antilag = std::clamp(jt.value("antilag", 0), 0, 2);
+        t.bov_style = std::clamp(jt.value("bov_style", 0), 0, 2);
         t.damper_front = jt.value("damper_front", t.damper_front);
         t.damper_rear = jt.value("damper_rear", t.damper_rear);
         t.diff_lock = jt.value("diff_lock", t.diff_lock);
@@ -281,6 +290,14 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     if (oc.exhaust_dy != 0.0f) jc["exhaust_dy"] = oc.exhaust_dy;
     if (oc.exhaust_scale != 1.0f) jc["exhaust_scale"] = oc.exhaust_scale;
     if (oc.exhaust_rot != 0.0f) jc["exhaust_rot"] = oc.exhaust_rot;
+    if (oc.spoiler_paint != 0) jc["spoiler_paint"] = oc.spoiler_paint;
+    if (oc.front_paint != 0) jc["front_paint"] = oc.front_paint;
+    if (oc.rear_paint != 0) jc["rear_paint"] = oc.rear_paint;
+    if (oc.skirt_paint != 0) jc["skirt_paint"] = oc.skirt_paint;
+    if (oc.exhaust_paint != 0) jc["exhaust_paint"] = oc.exhaust_paint;
+    if (oc.headlight_color != 0) jc["headlight_color"] = oc.headlight_color;
+    if (oc.caliper_style != 0) jc["caliper_style"] = oc.caliper_style;
+    if (oc.neon_mode != 0) jc["neon_mode"] = oc.neon_mode;
     if (!oc.aero_masks.empty()) {
         nlohmann::json jam = nlohmann::json::array();
         for (const auto& m : oc.aero_masks) {
@@ -319,6 +336,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jt["ignition_deg"] = oc.tuning.ignition_deg;
     jt["lambda"] = oc.tuning.lambda;
     jt["antilag"] = oc.tuning.antilag;
+    if (oc.tuning.bov_style != 0) jt["bov_style"] = oc.tuning.bov_style;
     jt["damper_front"] = oc.tuning.damper_front;
     jt["damper_rear"] = oc.tuning.damper_rear;
     jt["diff_lock"] = oc.tuning.diff_lock;

@@ -91,6 +91,11 @@ void TrackRenderer::NewRun() {
     last_gear_ = 1;
     view_ = CamView::SIDE;
     held_ = false;
+    photo_flash_ = 0.0f;
+    photo_banner_ = 0.0f;
+    photo_gap_m_ = 0.0f;
+    photo_player_won_ = true;
+    photo_triggered_ = false;
 }
 
 void TrackRenderer::LayRubber(int lane, float world_m, float amount, float& last_m) {
@@ -113,8 +118,8 @@ void TrackRenderer::DrawRubber(const SceneView& v, int lane, float y, float heig
         const float dark = pieces[static_cast<size_t>(i)];
         if (dark < 0.03f) continue;
         const Rectangle r{v.X(kRubberFrom + static_cast<float>(i) * kRubberStep), y, kRubberStep * v.ppm + 0.6f, height};
-        DrawRectangleRec(r, Color{5, 5, 7, static_cast<unsigned char>(dark * 205.0f)});
-        DrawRectangleRec(Rectangle{r.x, y - height * 1.7f, r.width, height * 0.6f}, Color{5, 5, 7, static_cast<unsigned char>(dark * 120.0f)});
+        DrawRectangleRec(r, Color{4, 4, 6, static_cast<unsigned char>(std::min(255.0f, dark * 238.0f))});
+        DrawRectangleRec(Rectangle{r.x, y - height * 1.65f, r.width, height * 0.72f}, Color{4, 4, 6, static_cast<unsigned char>(std::min(255.0f, dark * 148.0f))});
     }
 }
 
@@ -703,13 +708,14 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     }
 
     auto sweep_at = [&](float world_m) { return Wrap(world_m, kLampSpacingM) / kLampSpacingM; };
-    auto make_pose = [&](const VehicleSimState& st, float ppm, float x, float ground) {
+    auto make_pose = [&](const VehicleSimState& st, float redline_rpm, float ppm, float x, float ground) {
         CarRenderPose pose;
         pose.px_per_meter = ppm;
         pose.rear_bumper_screen_x = x;
         pose.ground_screen_y = ground;
         pose.wheel_rotation_rad = st.wheel_rotation_rad;
         pose.wheel_speed_rad = st.driven_wheel_omega;
+        pose.rpm_norm = std::clamp((st.rpm - 800.0f) / std::max(2500.0f, redline_rpm - 800.0f), 0.0f, 1.0f);
         pose.chassis_pitch_deg = st.chassis_pitch_deg;
         pose.wheel_slip = st.wheel_slip_ratio;
         pose.braking = (st.accel_mps2 < -2.0f && st.speed_mps > 1.0f) || (session.Phase() == RacePhase::BURNOUT && st.wheel_slip_ratio > 0.2f);
@@ -721,12 +727,12 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     };
 
     const bool has_opp = session.HasOpponent() && opponent_car != nullptr;
-    CarRenderPose player_pose = make_pose(p_st, v.ppm, v.X(now_at(p_st)), kPlayerGround);
+    CarRenderPose player_pose = make_pose(p_st, session.PlayerStats().redline_rpm, v.ppm, v.X(now_at(p_st)), kPlayerGround);
     CarRenderPose opp_pose;
     const float opp_scale = 0.80f;
     if (has_opp) {
         const VehicleSimState& o = session.Opponent();
-        opp_pose = make_pose(o, v.ppm * opp_scale, v.X(now_at(o)) + 0.35f * v.ppm, kOppGround);
+        opp_pose = make_pose(o, session.OpponentStats().redline_rpm, v.ppm * opp_scale, v.X(now_at(o)) + 0.35f * v.ppm, kOppGround);
         opp_pose.ambient = look_.ambient * 0.90f;
     }
     const bool opp_visible = has_opp && opp_pose.rear_bumper_screen_x > -700.0f && opp_pose.rear_bumper_screen_x < screen_w + 200.0f;
@@ -915,9 +921,45 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
     DrawRectangleGradientH(screen_w - 170, 0, 170, screen_h, Color{0, 0, 0, 0}, Color{0, 0, 0, vig});
     DrawRectangleGradientV(0, 0, screen_w, 90, Color{0, 0, 0, 120}, Color{0, 0, 0, 0});
     if (p_st.nitro_firing) {
+        const float np = 0.82f + 0.18f * std::sin(now * 26.0f);
         BeginBlendMode(BLEND_ADDITIVE);
-        DrawGlow(Vector2{0.0f, screen_h * 0.72f}, 420.0f, 460.0f, Color{40, 120, 255, 70});
+        DrawGlow(Vector2{0.0f, screen_h * 0.62f}, 440.0f, 520.0f, Color{36, 175, 255, static_cast<unsigned char>(82.0f * np)});
+        DrawGlow(Vector2{static_cast<float>(screen_w), screen_h * 0.62f}, 440.0f, 520.0f, Color{36, 175, 255, static_cast<unsigned char>(82.0f * np)});
+        DrawRectangleGradientH(0, 0, 120, screen_h, Color{24, 195, 255, static_cast<unsigned char>(64.0f * np)}, Color{24, 195, 255, 0});
+        DrawRectangleGradientH(screen_w - 120, 0, 120, screen_h, Color{24, 195, 255, 0}, Color{24, 195, 255, static_cast<unsigned char>(64.0f * np)});
         EndBlendMode();
+    }
+
+    // Dramatic Photo-Finish Shutter Flash & Close-Gap Banner when crossing neck-and-neck
+    if (has_opp && !framed && session.Phase() != RacePhase::BURNOUT && session.Phase() != RacePhase::STAGING) {
+        const VehicleSimState& o = session.Opponent();
+        const float lead_m = std::max(p_st.position_m, o.position_m);
+        const float gap_m = std::abs(p_st.position_m - o.position_m);
+        const float target_m = session.TargetDistanceM();
+        if (!photo_triggered_ && lead_m >= target_m && gap_m <= 6.5f) {
+            photo_triggered_ = true;
+            photo_flash_ = 1.0f;
+            photo_banner_ = 2.6f;
+            photo_gap_m_ = gap_m;
+            photo_player_won_ = p_st.position_m >= o.position_m;
+        }
+        photo_flash_ = std::max(0.0f, photo_flash_ - dt * 2.8f);
+        photo_banner_ = std::max(0.0f, photo_banner_ - dt);
+        if (photo_flash_ > 0.01f) {
+            DrawRectangle(0, 0, screen_w, screen_h, Color{255, 255, 255, static_cast<unsigned char>(photo_flash_ * 175.0f)});
+        }
+        if (photo_banner_ > 0.01f) {
+            const float a = std::clamp(photo_banner_ * 1.8f, 0.0f, 1.0f);
+            const Color accent = photo_player_won_ ? Color{212, 255, 0, static_cast<unsigned char>(255.0f * a)} : Color{255, 31, 110, static_cast<unsigned char>(255.0f * a)};
+            const char* gap_s = photo_gap_m_ < 1.0f
+                ? TextFormat("PHOTO-FINISH  //  %.0f CM!", photo_gap_m_ * 100.0f)
+                : TextFormat("PHOTO-FINISH  //  %.2f M!", photo_gap_m_);
+            const int tw = MeasureText(gap_s, 28);
+            const Rectangle plate{screen_w * 0.5f - tw * 0.5f - 28.0f, 76.0f, static_cast<float>(tw) + 56.0f, 46.0f};
+            DrawRectangleRec(plate, Color{8, 10, 14, static_cast<unsigned char>(235.0f * a)});
+            DrawRectangleLinesEx(plate, 2.2f, accent);
+            DrawText(gap_s, static_cast<int>(plate.x + 28.0f), static_cast<int>(plate.y + 9.0f), 28, accent);
+        }
     }
     if (framed) EndMode2D();
 }

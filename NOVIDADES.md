@@ -1,3 +1,12 @@
+**Novo na V1.4.2**
+
+- **Novos Splitters Frontais & Difusores Traseiros 90°**: substituídas as 40 peças frontais e traseiras por novos modelos em perfil lateral 90° plano (splitters, intercoolers expostos, canards, difusores GT3, bash-bars, paraquedas e wheelie bars) com reflexo no chão corrigido
+- **Zoom & Pan ao Vivo (até 3.6×–3.8×) + Limites Livres de Encaixe**: zoom suave com foco automático e arrastar câmara na Oficina Visual (instalação de peças e máscaras de recorte) e no Editor de Vinis (incluindo Dar Forma aos cantos), além de margens de posição (`±200–320 cm`), altura (`±90–140 cm`), tamanho (`35%–240%`) e rotação (`±60°` asas / `±180°` escapes) muito mais amplas
+- **Pintura em 1 Clique nas Peças Aero, Asas e Escapes**: botão `COR:` em cada peça modular (`Original`, `Cor da Carroçaria`, `Preto`, `Branco`, `Ouro`, `Vermelho`, `Lima`, `Azul`)
+- **Oficina de Luzes, Pinças & Néons Reativos**: 8 cores para as pinças de travão, 7 cores de faróis (inclui Amarelo JDM, Vermelho Demon, Azul Gelo, Lima e Roxo UV) e 4 modos de néon (`Fixo`, `Respiração`, `Reativo às RPM`, `Estrobo`)
+- **Photo-Finish em Câmara Lenta + Túnel de Nitro + Som Turbo Flutter**: chegadas renhidas entram em slow-motion (0.28×) com flash e banner da distância em centímetros, marcas de borracha mais fortes no asfalto, novo seletor de **Válvula BOV** (`Clássica`, `Turbo Flutter Stu-tu-tu!`, `Race Whistle`) nas Afinações com prévia ao vivo e assobio de turbo reforçado nos Diesel
+- **Limpeza do Para-Brisas**: corrigida a lasca/bico no topo do vidro da frente da Ibiza 6K (base + kits) e em mais de 300 sprites da garagem
+
 **Novo na V1.4.1**
 
 - **80 Novos Ailerons 2.5D por Chassi + Ajuste Livre**: galeria visual com 20 ailerons próprios para cada tipo de carro (`Hatch`, `Coupé/Sedan`, `Muscle`, `Supercar`) + 4 controlos de encaixe ao vivo (`Frente/Trás`, `Baixo/Alto`, `Tamanho`, `Inclinação`), podendo ser montados mesmo em cima de Body Kits completos

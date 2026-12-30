@@ -10,7 +10,7 @@
         "name": "Lip Frontal Mate Street",
         "price": 650,
         "ax": 0.425,
-        "ay": 0.766
+        "ay": 0.889
       },
       {
         "style": 11,
@@ -18,313 +18,313 @@
         "name": "Splitter Carbono + Tirantes",
         "price": 1250,
         "ax": 0.425,
-        "ay": 0.775
+        "ay": 0.846
       },
       {
         "style": 12,
         "cell": 2,
-        "name": "Canards Duplos Carbono",
-        "price": 1100,
-        "ax": 0.442,
-        "ay": 0.752
+        "name": "Canards Duplos Time-Attack",
+        "price": 1650,
+        "ax": 0.429,
+        "ay": 0.806
       },
       {
         "style": 13,
         "cell": 3,
         "name": "Intercooler Exposto + Lip",
         "price": 1950,
-        "ax": 0.426,
-        "ay": 0.752
+        "ax": 0.425,
+        "ay": 0.815
       },
       {
         "style": 14,
         "cell": 4,
-        "name": "Splitter Time-Attack + Abas",
-        "price": 2400,
+        "name": "Chin Spoiler Carbono + Conduta",
+        "price": 1450,
         "ax": 0.425,
-        "ay": 0.774
+        "ay": 0.812
       },
       {
         "style": 15,
         "cell": 5,
-        "name": "Air-Dam Frontal Clássico",
-        "price": 900,
-        "ax": 0.425,
-        "ay": 0.764
+        "name": "Air-Dam Clássico JDM / Euro",
+        "price": 950,
+        "ax": 0.426,
+        "ay": 0.806
       },
       {
         "style": 16,
         "cell": 6,
-        "name": "Lip Drift Carbono + Condutas",
-        "price": 1600,
+        "name": "Splitter Pro-Mod Longo + Tirante",
+        "price": 2250,
         "ax": 0.425,
-        "ay": 0.775
+        "ay": 0.864
       },
       {
         "style": 17,
         "cell": 7,
-        "name": "Splitter Pro-Drag Carbono",
-        "price": 2650,
+        "name": "Aero Frontal Hypercar Forjado",
+        "price": 2850,
         "ax": 0.425,
-        "ay": 0.773
+        "ay": 0.832
       },
       {
         "style": 18,
         "cell": 8,
-        "name": "Splitter Hypercar Forjado",
-        "price": 3200,
+        "name": "Air-Dam Outlaw Alumínio Rebitado",
+        "price": 2400,
         "ax": 0.425,
-        "ay": 0.759
+        "ay": 0.822
       },
       {
         "style": 19,
         "cell": 9,
-        "name": "Belly-Pan Outlaw Alumínio",
-        "price": 3400,
-        "ax": 0.425,
-        "ay": 0.767
+        "name": "Canards Triplos + Lâmina Pista",
+        "price": 2650,
+        "ax": 0.427,
+        "ay": 0.806
       },
       {
         "style": 20,
         "cell": 10,
-        "name": "Aero Lip Street Alto",
-        "price": 850,
+        "name": "Para-choques Forjado + LED DRL",
+        "price": 3200,
         "ax": 0.425,
-        "ay": 0.763
+        "ay": 0.825
       },
       {
         "style": 21,
         "cell": 11,
-        "name": "Splitter Carbono Duplo + Tirantes",
-        "price": 1750,
-        "ax": 0.425,
-        "ay": 0.774
+        "name": "Air-Dam Alumínio + Tirantes Duplos",
+        "price": 2550,
+        "ax": 0.43,
+        "ay": 0.806
       },
       {
         "style": 22,
         "cell": 12,
-        "name": "Canards Triplos Time-Attack",
-        "price": 1500,
-        "ax": 0.431,
-        "ay": 0.752
+        "name": "Aero Kevlar + Canards Duplos",
+        "price": 2950,
+        "ax": 0.425,
+        "ay": 0.812
       },
       {
         "style": 23,
         "cell": 13,
-        "name": "Intercooler Pro + Tubagens",
-        "price": 2450,
-        "ax": 0.435,
-        "ay": 0.752
+        "name": "Splitter Duplo Plano + Amortecedores",
+        "price": 3100,
+        "ax": 0.425,
+        "ay": 0.837
       },
       {
         "style": 24,
         "cell": 14,
-        "name": "Splitter Pista Multi-Nível",
-        "price": 2800,
-        "ax": 0.425,
-        "ay": 0.762
+        "name": "Nariz GT3 Carbono + Canards",
+        "price": 2750,
+        "ax": 0.433,
+        "ay": 0.806
       },
       {
         "style": 25,
         "cell": 15,
-        "name": "Air-Dam Alumínio Rebitado",
-        "price": 1900,
-        "ax": 0.43,
-        "ay": 0.752
+        "name": "Air-Dam Street Preto + Faróis Nevoeiro",
+        "price": 1100,
+        "ax": 0.425,
+        "ay": 0.809
       },
       {
         "style": 26,
         "cell": 16,
-        "name": "Para-choques Drift Carbono",
-        "price": 2500,
+        "name": "Splitter Drag Longo + Borracha",
+        "price": 2150,
         "ax": 0.425,
-        "ay": 0.752
+        "ay": 0.851
       },
       {
         "style": 27,
         "cell": 17,
-        "name": "Splitter Drag CNC + Tirantes",
-        "price": 2950,
+        "name": "Intercooler Pro Dupla Tubagem",
+        "price": 2600,
         "ax": 0.425,
-        "ay": 0.77
+        "ay": 0.828
       },
       {
         "style": 28,
         "cell": 18,
-        "name": "Aero Frontal Hypercar Forjado",
-        "price": 3600,
-        "ax": 0.425,
-        "ay": 0.762
+        "name": "Torre Time-Attack Multi-Nível",
+        "price": 3650,
+        "ax": 0.43,
+        "ay": 0.806
       },
       {
         "style": 29,
         "cell": 19,
-        "name": "Belly-Pan Pro-Mod + Barra",
-        "price": 3900,
+        "name": "Aero Hypercar Forjado + Dentes",
+        "price": 3850,
         "ax": 0.425,
-        "ay": 0.762
+        "ay": 0.816
       }
     ],
     "rear": [
       {
         "style": 10,
         "cell": 20,
-        "name": "Spats Traseiros Carbono JDM",
+        "name": "Spat Traseiro Carbono Street",
         "price": 600,
         "ax": 0.575,
-        "ay": 0.803
+        "ay": 0.864
       },
       {
         "style": 11,
         "cell": 21,
-        "name": "Difusor Street 3-Fins Carbono",
+        "name": "Difusor Carbono Barbatana Sport",
         "price": 1150,
         "ax": 0.575,
-        "ay": 0.817
+        "ay": 0.869
       },
       {
         "style": 12,
         "cell": 22,
-        "name": "Difusor GT3 Venturi Carbono",
-        "price": 1950,
+        "name": "Difusor GT3 Aba Vertical Alta",
+        "price": 1850,
         "ax": 0.575,
-        "ay": 0.821
+        "ay": 0.828
       },
       {
         "style": 13,
         "cell": 23,
         "name": "Paraquedas Drag Pro-Street",
         "price": 2600,
-        "ax": 0.556,
-        "ay": 0.752
+        "ax": 0.562,
+        "ay": 0.806
       },
       {
         "style": 14,
         "cell": 24,
         "name": "Paraquedas Duplo + Wheelie Bar",
-        "price": 3800,
-        "ax": 0.547,
-        "ay": 0.752
+        "price": 3900,
+        "ax": 0.558,
+        "ay": 0.806
       },
       {
         "style": 15,
         "cell": 25,
-        "name": "Difusor Time-Attack Estendido",
-        "price": 2450,
+        "name": "Difusor Time-Attack + Tirante",
+        "price": 2250,
         "ax": 0.575,
-        "ay": 0.803
+        "ay": 0.833
       },
       {
         "style": 16,
         "cell": 26,
-        "name": "Bash-Bar Drift + Difusor",
-        "price": 2100,
-        "ax": 0.575,
-        "ay": 0.781
+        "name": "Bash-Bar Drift + Difusor Curto",
+        "price": 1950,
+        "ax": 0.567,
+        "ay": 0.806
       },
       {
         "style": 17,
         "cell": 27,
-        "name": "Difusor Forjado + Titânio",
-        "price": 3100,
+        "name": "Difusor Hypercar Carbono Forjado",
+        "price": 2950,
         "ax": 0.575,
-        "ay": 0.799
+        "ay": 0.846
       },
       {
         "style": 18,
         "cell": 28,
-        "name": "Valance Clássico + Escapes",
-        "price": 1300,
+        "name": "Difusor Pro-Drag Alumínio Rebitado",
+        "price": 2700,
         "ax": 0.575,
-        "ay": 0.843
+        "ay": 0.837
       },
       {
         "style": 19,
         "cell": 29,
-        "name": "Difusor Pro-Mod Alumínio",
-        "price": 3300,
+        "name": "Wheelie Bar Cromada Drag Pro",
+        "price": 2450,
         "ax": 0.575,
-        "ay": 0.815
+        "ay": 0.852
       },
       {
         "style": 20,
         "cell": 30,
-        "name": "Difusor Carbono + Refletores",
-        "price": 950,
+        "name": "Difusor Multi-Barbatanas Race",
+        "price": 1750,
         "ax": 0.575,
-        "ay": 0.81
+        "ay": 0.86
       },
       {
         "style": 21,
         "cell": 31,
-        "name": "Difusor Sport Grelha Carbono",
-        "price": 1450,
+        "name": "Difusor Alumínio Ventilado CNC",
+        "price": 2850,
         "ax": 0.575,
-        "ay": 0.826
+        "ay": 0.844
       },
       {
         "style": 22,
         "cell": 32,
-        "name": "Difusor Venturi Profundo",
+        "name": "Bash-Bar Tubular + Gancho Reboque",
         "price": 2150,
         "ax": 0.575,
-        "ay": 0.804
+        "ay": 0.831
       },
       {
         "style": 23,
         "cell": 33,
-        "name": "Paraquedas Drag + Mola Pro",
-        "price": 2900,
-        "ax": 0.563,
-        "ay": 0.752
+        "name": "Difusor Escalado + Tirantes Duplos",
+        "price": 2550,
+        "ax": 0.572,
+        "ay": 0.806
       },
       {
         "style": 24,
         "cell": 34,
-        "name": "Paraquedas Quad + Wheelie Bar",
-        "price": 4600,
-        "ax": 0.552,
-        "ay": 0.752
+        "name": "Difusor GT3 + Luz Travão LED",
+        "price": 2350,
+        "ax": 0.575,
+        "ay": 0.853
       },
       {
         "style": 25,
         "cell": 35,
-        "name": "Difusor Pista Extra-Longo",
-        "price": 2750,
+        "name": "Paraquedas Drag + Mola Billet",
+        "price": 3250,
         "ax": 0.575,
-        "ay": 0.782
+        "ay": 0.812
       },
       {
         "style": 26,
         "cell": 36,
-        "name": "Bash-Bar + Duplo Titânio",
-        "price": 2650,
+        "name": "Wheelie Bar Carbono Dupla Drag",
+        "price": 3100,
         "ax": 0.575,
-        "ay": 0.778
+        "ay": 0.862
       },
       {
         "style": 27,
         "cell": 37,
-        "name": "Difusor Quad Titânio Forjado",
-        "price": 3700,
+        "name": "Difusor Kevlar + Suporte CNC",
+        "price": 2900,
         "ax": 0.575,
-        "ay": 0.795
+        "ay": 0.816
       },
       {
         "style": 28,
         "cell": 38,
-        "name": "Valance Negro + 4 Ponteiras",
-        "price": 1800,
+        "name": "Difusor Forjado + Aero Hidráulico",
+        "price": 3800,
         "ax": 0.575,
-        "ay": 0.804
+        "ay": 0.827
       },
       {
         "style": 29,
         "cell": 39,
-        "name": "Difusor Outlaw Alumínio + Tirantes",
-        "price": 3950,
+        "name": "Paraquedas Carbono + Wheelie Bar",
+        "price": 4200,
         "ax": 0.575,
-        "ay": 0.769
+        "ay": 0.809
       }
     ],
     "skirt": [

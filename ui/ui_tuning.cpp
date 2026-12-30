@@ -4,6 +4,7 @@
 #include "ui_text.h"
 #include "ui_widgets.h"
 #include "../physics/auto_tune.h"
+#include "../audio/engine_state.h"
 
 #include <algorithm>
 #include <cmath>
@@ -45,6 +46,8 @@ const Tip kTipMixture{"Mistura (lambda)",
                       "Número mais baixo = mais gasolina, motor mais fresco. O melhor anda por 0.82 com turbo e 0.88 sem turbo. Acima de 0.92 aquece muito e pode partir."};
 const Tip kTipAntilag{"Anti-lag",
                       "Mantém o turbo cheio na linha, com estouros no escape. Suave chega para quase tudo. Forte arranca com mais pressão, mas aquece muito o motor."};
+const Tip kTipBov{"Válvula de descarga (BOV)",
+                  "Escolhe o som da válvula quando largas o acelerador ou passas de caixa: Clássica (Psssh), Turbo Flutter (Stu-tu-tu!) ou Race Whistle agudo."};
 const Tip kTipStiff{"Dureza das molas",
                     "Tração atrás: macia (0.30 a 0.45), para o peso ir para as rodas de trás. Tração à frente: dura (0.80 ou mais), para o peso não fugir da frente. Tração total: a meio."};
 const Tip kTipHeight{"Altura",
@@ -315,6 +318,22 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
         } else {
             float none = 0.0f;
             slider("Anti-lag", none, 0.0f, 1.0f, 1.0f, "", GRAY, kTipAntilag, stats.diesel ? "um Diesel não precisa" : "precisa de turbo e de uma ECU programável");
+        }
+        if (stats.has_turbo) {
+            static constexpr const char* kBovNames[3] = {
+                "Válvula BOV: Clássica (Psssh)",
+                "Válvula BOV: Turbo Flutter (Stu-tu-tu!)",
+                "Válvula BOV: Race Whistle (Agudo)"
+            };
+            tune.bov_style = std::clamp(tune.bov_style, 0, 2);
+            const int bstep = choice(kBovNames[tune.bov_style], tune.bov_style > 0, Color{42, 132, 178, 255}, kTipBov);
+            if (bstep != 0) {
+                tune.bov_style = (tune.bov_style + bstep + 3) % 3;
+                SynthControlParams sp;
+                sp.engine = MakeEngineSound(db, *car, stats, stats.idle_rpm + 1500.0f, 0.0f, 1.0f);
+                audio.SetParams(sp);
+                audio.TriggerBOV(0.95f);
+            }
         }
     } else if (tune_tab_ == 2) {
         const char* const fixed = lim.dampers ? nullptr : "precisa de coilovers ou amortecedores de drag";

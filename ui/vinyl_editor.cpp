@@ -996,19 +996,48 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         mode_ = Mode::LAYERS;
         return;
     }
-    // The car as large as it fits beside the strip of layers
-    CarRenderPose pose;
-    const float ppm = std::min(1030.0f / (cdef->visual.length_m * 1.10f), 440.0f / cdef->visual.height_m);
-    pose.px_per_meter = ppm;
-    pose.rear_bumper_screen_x = 552.0f - cdef->visual.length_m * ppm * 0.5f;
-    pose.ground_screen_y = static_cast<float>(sh) - 128.0f;
-    pose.headlights_on = false;
-    const CarRenderAnchors at = renderer.DrawCarShowroom(db, car, pose);
-
     const float length = cdef->visual.length_m, height = cdef->visual.height_m;
     if (moving_ > 0 && !frame_ready_) FrameGroup(car, length, height);
     VinylLayer& vl = moving_ > 0 ? frame_ : car.vinyls[static_cast<size_t>(selected_)];
     const bool picking = color_.IsOpen();
+
+    // Right-click pan & Ctrl+Wheel zoom when zoomed into a vinyl
+    const Vector2 mouse_z = GetMousePosition();
+    if (!picking) {
+        if (place_zoom_ > 1.02f && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+            place_panning_ = true;
+            place_pan_last_ = mouse_z;
+        }
+        if (!IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) place_panning_ = false;
+        if (place_panning_) {
+            place_pan_.x = std::clamp(place_pan_.x + (mouse_z.x - place_pan_last_.x), -680.0f, 680.0f);
+            place_pan_.y = std::clamp(place_pan_.y + (mouse_z.y - place_pan_last_.y), -420.0f, 420.0f);
+            place_pan_last_ = mouse_z;
+        }
+        if (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) {
+            const float zw = GetMouseWheelMove();
+            if (std::abs(zw) > 0.05f) {
+                place_zoom_ = std::clamp(place_zoom_ + zw * 0.35f, 1.0f, 3.8f);
+                if (place_zoom_ <= 1.02f) place_pan_ = Vector2{0.0f, 0.0f};
+            }
+        }
+    }
+
+    // The car as large as it fits beside the strip of layers, smoothly zoomed around the active vinyl
+    CarRenderPose pose;
+    const float base_ppm = std::min(1030.0f / (length * 1.10f), 440.0f / height);
+    const float ppm = base_ppm * place_zoom_;
+    pose.px_per_meter = ppm;
+    const float base_x0 = 552.0f - length * base_ppm * 0.5f;
+    const float base_gy = static_cast<float>(sh) - 128.0f;
+    const float zt = std::clamp((place_zoom_ - 1.0f) / 0.55f, 0.0f, 1.0f);
+    const float target_x0 = 552.0f - vl.pos_x * length * ppm + place_pan_.x;
+    const float target_gy = static_cast<float>(sh) * 0.50f + vl.pos_y * height * ppm + place_pan_.y;
+    pose.rear_bumper_screen_x = base_x0 + (target_x0 - base_x0) * zt;
+    pose.ground_screen_y = base_gy + (target_gy - base_gy) * zt;
+    pose.headlights_on = false;
+    const CarRenderAnchors at = renderer.DrawCarShowroom(db, car, pose);
+
     DrawSelection(car, at);
     DrawLayerStrip(db, car, Rectangle{static_cast<float>(sw) - 156.0f, 70.0f, 140.0f, static_cast<float>(sh) - 200.0f});
 
@@ -1017,6 +1046,31 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     DrawTextFit((vl.erase ? "APAGAR COM: " : (moving_ > 0 ? "MEXER EM: " : "COLOCAR VINIL: ")) + what, 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
     const char* info = TextFormat("Tamanho %.0f x %.0f cm   Rotação %.0f°", vl.scale_x * cdef->visual.length_m * 100.0f, vl.scale_y * cdef->visual.height_m * 100.0f, vl.rotation_deg);
     DrawText(info, sw - 24 - MeasureText(info, 17), 19, 17, Color{190, 204, 228, 255});
+
+    // Floating Zoom Toolbar at top-left (works in BOTH placement AND corner-shaping!)
+    const Rectangle zbar{18.0f, 64.0f, 260.0f, 34.0f};
+    if (!picking) {
+        if (DrawInteractiveButton(Rectangle{zbar.x, zbar.y, 40.0f, 34.0f}, "-", false)) {
+            place_zoom_ = std::clamp(place_zoom_ - 0.5f, 1.0f, 3.8f);
+            if (place_zoom_ <= 1.02f) place_pan_ = Vector2{0.0f, 0.0f};
+            audio.TriggerUiClick();
+        }
+        if (DrawInteractiveButton(Rectangle{zbar.x + 44.0f, zbar.y, 110.0f, 34.0f},
+                                  TextFormat("ZOOM %.1fx", place_zoom_), place_zoom_ > 1.05f, Color{42, 168, 210, 255})) {
+            place_zoom_ = place_zoom_ > 1.5f ? 1.0f : 2.2f;
+            if (place_zoom_ <= 1.02f) place_pan_ = Vector2{0.0f, 0.0f};
+            audio.TriggerUiClick();
+        }
+        if (DrawInteractiveButton(Rectangle{zbar.x + 158.0f, zbar.y, 40.0f, 34.0f}, "+", false)) {
+            place_zoom_ = std::clamp(place_zoom_ + 0.5f, 1.0f, 3.8f);
+            audio.TriggerUiClick();
+        }
+        if (place_zoom_ > 1.05f && DrawInteractiveButton(Rectangle{zbar.x + 202.0f, zbar.y, 56.0f, 34.0f}, "1:1", false, Color{176, 46, 50, 255})) {
+            place_zoom_ = 1.0f;
+            place_pan_ = Vector2{0.0f, 0.0f};
+            audio.TriggerUiClick();
+        }
+    }
 
     if (shaping_) {
         ShapeCorners(vl, at, in, audio, dt, sw, sh);
@@ -1080,7 +1134,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     if (ButtonHeld(turn_r)) turn += 60.0f;
     if (ButtonHeld(shrink)) size -= 0.8f;
     if (ButtonHeld(grow)) size += 0.8f;
-    const float wheel = GetMouseWheelMove();
+    const float wheel = (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) ? 0.0f : GetMouseWheelMove();
     size += wheel * 5.0f;
     vl.rotation_deg += turn * dt;
     if (vl.rotation_deg > 180.0f) vl.rotation_deg -= 360.0f;
@@ -1090,10 +1144,10 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     vl.scale_x = std::clamp(vl.scale_x * wide, 0.008f, moving_ > 0 ? std::max(kWidest, frame_was_.scale_x) : kWidest);
     vl.scale_y = std::clamp(vl.scale_y * tall, 0.015f, moving_ > 0 ? std::max(kTallest, frame_was_.scale_y) : kTallest);
 
-    // Dragging with a finger or the mouse
+    // Dragging with a finger or the mouse (ignore clicks on the top-left zoom toolbar)
     const Vector2 mouse = GetMousePosition();
     const Rectangle canvas{0.0f, 60.0f, static_cast<float>(sw) - 170.0f, static_cast<float>(sh) - 160.0f};
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(mouse, canvas)) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(mouse, canvas) && !CheckCollisionPointRec(mouse, zbar)) {
         dragging_ = true;
         drag_ = Vector2{mouse.x - (at.body_origin.x + vl.pos_x * at.body_size.x), mouse.y - (at.body_origin.y - vl.pos_y * at.body_size.y)};
     }

@@ -73,6 +73,10 @@ private:
     ColorPicker color_;
     Vector2 drag_{0.0f, 0.0f};
     bool dragging_ = false;
+    float place_zoom_ = 1.0f;
+    Vector2 place_pan_{0.0f, 0.0f};
+    bool place_panning_ = false;
+    Vector2 place_pan_last_{0.0f, 0.0f};
 };
 
 }  // namespace drag

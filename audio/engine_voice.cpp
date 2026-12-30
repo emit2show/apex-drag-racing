@@ -476,7 +476,8 @@ void EngineVoice::Render(float& left, float& right) {
         whistle_.Step(white);
         turbo_phase_ += (2600.0f + 5200.0f * std::sqrt(std::clamp(boost_ / 2.2f, 0.0f, 1.0f)) + 700.0f * rev) / kRate;
         turbo_phase_ -= std::floor(turbo_phase_);
-        air += (whistle_.Band() * 1.5f + std::sin(turbo_phase_ * kTwoPi) * 0.10f) * std::clamp(boost_ / 1.8f, 0.0f, 1.0f) * s.whistle_gain * 0.16f;
+        const float diesel_whistle = s.diesel ? 1.38f : 1.0f;
+        air += (whistle_.Band() * 1.5f + std::sin(turbo_phase_ * kTwoPi) * (s.diesel ? 0.16f : 0.10f)) * std::clamp(boost_ / 1.8f, 0.0f, 1.0f) * s.whistle_gain * 0.16f * diesel_whistle;
     }
 
     const float starter = RenderStarter();
