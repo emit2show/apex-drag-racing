@@ -355,6 +355,34 @@ struct CarVisualProfile {
     std::map<int, CarAnchors> kits;  // body kit style -> anchors measured on that kit's artwork
 };
 
+// Where each kind of exhaust comes out of the car before the player moves it: shares of the length and of the height
+struct ExhaustPlace {
+    float x = 0.025f, y = 0.0f;
+    float width_m = 0.56f;
+    float tip_x = -0.42f, tip_y = 0.0f;  // the mouth of the pipe, in widths from its middle
+    float aim_deg = 0.0f;                // 0 = straight back
+
+    // The round and square outlets go on the side skirt, ahead of the rear wheel; only the one made for the wing stays there
+    static bool OnSkirt(int style) { return style >= 40 && style <= 48; }
+
+    static ExhaustPlace Of(const CarVisualProfile& vis, const CarAnchors& an, int style) {
+        const float mx = 1.0f / vis.length_m, mv = 1.0f / vis.height_m;
+        const float between = vis.front_axle_x - vis.rear_axle_x;
+        if (style == 25) return {0.02f, an.rear_bottom + 0.22f * mv, 0.68f, -0.25f, -0.35f, 65.0f};
+        if (style == 27) {
+            const float x = an.hood_x0 + (0.94f - an.hood_x0) * 0.45f;
+            return {x, an.TopAt(x) + 0.06f * mv, 0.44f, -0.20f, -0.28f, 62.0f};
+        }
+        if (style == 28 || style == 29) return {vis.front_axle_x - 0.09f, an.sill + 0.22f * mv, style == 29 ? 0.56f : 0.46f, -0.26f, -0.18f, 32.0f};
+        if (style == 34 || style == 37) return {vis.rear_axle_x + 0.14f, an.sill + 0.04f * mv, 0.58f, -0.44f, 0.0f, 0.0f};
+        if (style >= 30 && style <= 39) return {(vis.rear_axle_x + vis.front_axle_x) * 0.5f, an.sill + 0.04f * mv, std::max(0.92f, between * vis.length_m * 0.58f), -0.44f, 0.0f, 0.0f};
+        if (OnSkirt(style)) return {vis.rear_axle_x + (vis.wheel_radius_m * 1.35f + 0.14f) * mx, an.sill + 0.075f * mv, 0.28f, -0.18f, 0.0f, 12.0f};
+        if (style >= 40) return OnWing(vis, an);
+        return {0.025f, an.rear_bottom + 0.02f * mv, 0.56f, -0.42f, 0.0f, 0.0f};
+    }
+    static ExhaustPlace OnWing(const CarVisualProfile& vis, const CarAnchors& an) { return {vis.front_axle_x + 0.115f, an.front_bottom + 0.18f / vis.height_m, 0.28f, -0.18f, 0.0f, 12.0f}; }
+};
+
 // Real-world chassis data used by the physics
 struct ChassisDef {
     std::string tire = "205/55R16";
@@ -682,6 +710,7 @@ struct VisualLook {
     int caliper_style = 0;
     int neon_mode = 0;
     int flame_style = 0;
+    float drop_mm = 0.0f;
     int rim_size_inch = 17;
     float tire_profile = 0.45f;
     int tire_style = 0;
@@ -782,6 +811,9 @@ struct OwnedCar {
     int flame_style = 0;          // 0=Realista, 1=Metanol Azul, 2=Titânio Violeta, 3=Verde Tóxico, 4=Diesel Fumo Extra
     int interior_style = 0;
 
+    // Only for the looks: neither the physics nor the class of the car know about it
+    float drop_mm = 0.0f;         // how much lower the body sits, on top of the suspension height of the tuning
+
     // Wheel, paint, tint, neon & vinyl customization
     int rim_size_inch = 17;       // 10..ChassisDef::MaxRim()
     float tire_profile = 0.45f;   // sidewall height as a share of the tyre width
@@ -825,6 +857,7 @@ struct OwnedCar {
         lk.aero_behind_mask = aero_behind_mask;
         lk.headlight_color = headlight_color; lk.caliper_style = caliper_style;
         lk.neon_mode = neon_mode; lk.flame_style = flame_style;
+        lk.drop_mm = drop_mm;
         lk.rim_size_inch = rim_size_inch; lk.tire_profile = tire_profile; lk.tire_style = tire_style;
         lk.rim_painted = rim_painted; lk.rim_color = rim_color;
         lk.paint_color = paint_color; lk.pearl_color = pearl_color; lk.paint_finish = paint_finish;
@@ -856,6 +889,7 @@ struct OwnedCar {
         aero_behind_mask = lk.aero_behind_mask;
         headlight_color = lk.headlight_color; caliper_style = lk.caliper_style;
         neon_mode = lk.neon_mode; flame_style = lk.flame_style;
+        drop_mm = lk.drop_mm;
         rim_size_inch = lk.rim_size_inch; tire_profile = lk.tire_profile; tire_style = lk.tire_style;
         rim_painted = lk.rim_painted; rim_color = lk.rim_color;
         paint_color = lk.paint_color; pearl_color = lk.pearl_color; paint_finish = lk.paint_finish;

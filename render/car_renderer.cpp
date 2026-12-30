@@ -280,6 +280,16 @@ float CarRenderer::RimRatio(const ChassisDef& chassis, const OwnedCar& owned) {
     return std::clamp((rim + edge) / (rim + chassis.tire_width_mm * 0.001f * owned.tire_profile), 0.45f, 0.93f);
 }
 
+float CarRenderer::DropRoomMm(const CarDef& def, const OwnedCar& owned) {
+    const CarVisualProfile& vis = def.visual;
+    const auto kit = vis.kits.find(owned.bodykit_preset);
+    const CarAnchors& an = kit != vis.kits.end() ? kit->second : vis.anchors;
+    const float lowest = std::min({an.sill, an.front_bottom, an.rear_bottom}) * vis.height_m;
+    const float tyre = vis.wheel_radius_m * (def.chassis.TireRadius(owned.rim_size_inch, owned.tire_profile) / def.chassis.tire_radius_m - 1.0f);
+    constexpr float kLeft = 0.012f;  // a finger over the asphalt
+    return std::max(0.0f, (lowest + tyre - kLeft) * 1000.0f + owned.tuning.ride_height_offset_mm);
+}
+
 void CarRenderer::DrawHotDisc(Vector2 center, float rotor_r, float heat) {
     BeginBlendMode(BLEND_ADDITIVE);
     const unsigned char a = static_cast<unsigned char>(std::clamp(heat, 0.0f, 1.0f) * 215.0f);
@@ -498,7 +508,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     float tire_r = cdef->visual.wheel_radius_m * scale * cdef->chassis.TireRadius(owned.rim_size_inch, owned.tire_profile) / cdef->chassis.tire_radius_m;
 
     // Ride height offset in pixels
-    float ride_offset_px = (owned.tuning.ride_height_offset_mm / 1000.0f) * scale;
+    float ride_offset_px = ((owned.tuning.ride_height_offset_mm - std::min(owned.drop_mm, DropRoomMm(*cdef, owned))) / 1000.0f) * scale;
     float sill_clearance_px = tire_r * 0.42f + ride_offset_px;
 
     float x0 = pose.rear_bumper_screen_x;

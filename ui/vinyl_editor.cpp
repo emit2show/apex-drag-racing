@@ -59,8 +59,27 @@ void NextRub(const std::vector<VinylLayer>& layers, VinylLayer& vl, int step) {
 // Slow near the centre of the stick for precision, fast at the edge
 float curve(float v) { return v * (0.25f + 0.75f * std::abs(v)); }
 
-// To the nearest eighth of a turn
-void Straighten(VinylLayer& vl) { vl.rotation_deg = std::round(vl.rotation_deg / 45.0f) * 45.0f; }
+// Level or upright, whichever is nearer, turning around the middle of what is seen: with corners out of place, that is not the
+// middle of the layer. `length` and `height` are those of the car, in metres.
+void Straighten(VinylLayer& vl, float length, float height) {
+    float area = 0.0f, mx = 0.0f, my = 0.0f;
+    for (int i = 0; i < VinylCorners::COUNT; ++i) {
+        const int k = (i + 1) % VinylCorners::COUNT;
+        const float ax = vl.corners.X(i) * vl.scale_x * length, ay = vl.corners.Y(i) * vl.scale_y * height;
+        const float bx = vl.corners.X(k) * vl.scale_x * length, by = vl.corners.Y(k) * vl.scale_y * height;
+        const float piece = ax * by - bx * ay;
+        area += piece;
+        mx += (ax + bx) * piece / 3.0f;
+        my += (ay + by) * piece / 3.0f;
+    }
+    mx = std::abs(area) > 1e-6f ? mx / area : 0.0f;
+    my = std::abs(area) > 1e-6f ? my / area : 0.0f;
+    const float was = vl.rotation_deg * DEG2RAD;
+    vl.rotation_deg = std::remainder(std::round(vl.rotation_deg / 90.0f) * 90.0f, 360.0f);
+    const float now = vl.rotation_deg * DEG2RAD;
+    vl.pos_x += (mx * (std::cos(was) - std::cos(now)) - my * (std::sin(was) - std::sin(now))) / length;
+    vl.pos_y -= (mx * (std::sin(was) - std::sin(now)) + my * (std::cos(was) - std::cos(now))) / height;
+}
 
 bool SameColor(const RGBAColor& a, const RGBAColor& b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; }
 
@@ -970,7 +989,7 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
         audio.TriggerUiClick();
     }
     if (level || in.plus_pressed) {
-        Straighten(vl);
+        Straighten(vl, at.body_size.x, at.body_size.y);
         audio.TriggerUiClick();
     }
     if (square || in.y_pressed) {
@@ -1168,7 +1187,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         audio.TriggerUiClick();
     }
     if (level || in.minus_pressed) {
-        Straighten(vl);
+        Straighten(vl, length, height);
         audio.TriggerUiClick();
     }
     if (moving_ > 0) ApplyFrame(car, length, height);

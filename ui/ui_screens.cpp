@@ -528,8 +528,15 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
     float* dy_f = aero_picker_kind_ == 1 ? &car.front_dy : (aero_picker_kind_ == 2 ? &car.rear_dy : (aero_picker_kind_ == 3 ? &car.skirt_dy : &car.exhaust_dy));
     float* sc_f = aero_picker_kind_ == 1 ? &car.front_scale : (aero_picker_kind_ == 2 ? &car.rear_scale : (aero_picker_kind_ == 3 ? &car.skirt_scale : &car.exhaust_scale));
     const bool has_rot = (aero_picker_kind_ == 4);
-    const float dx_min = has_rot ? -2.40f : -2.00f;
-    const float dx_max = has_rot ? 3.20f : 2.00f;
+    float dx_min = -2.00f, dx_max = 2.00f;
+    const CarDef* def = db.FindCar(car.car_id);
+    if (has_rot && def != nullptr) {
+        // From one end of the car to the other, wherever the pipe starts from
+        const auto kit = def->visual.kits.find(car.bodykit_preset);
+        const float from = ExhaustPlace::Of(def->visual, kit != def->visual.kits.end() ? kit->second : def->visual.anchors, *style_f).x;
+        dx_min = std::min((-0.06f - from) * def->visual.length_m, *dx_f);
+        dx_max = std::max((1.04f - from) * def->visual.length_m, *dx_f);
+    }
     const float dy_min = -0.90f;
     const float dy_max = has_rot ? 1.40f : 0.90f;
     const int fit_rows = has_rot ? 4 : 3;
@@ -554,7 +561,8 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
         if (st == 27) return 1;
         if (st == 28 || st == 29) return 2;
         if (st >= 30 && st <= 39) return 3;
-        if (st >= 40 && st <= 49) return 4;
+        if (ExhaustPlace::OnSkirt(st)) return 4;
+        if (st == 49) return 5;
         return 0;
     };
     auto apply_style = [&](int new_st) {
@@ -1686,14 +1694,16 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         audio.TriggerUiClick();
     };
 
-    const char* tabs[4] = {"1. Bodykit & Peças", "2. Pintura", "3. Vinis", "4. Jantes, Luzes & Néons"};
+    constexpr int kTabs = 5;
+    const char* tabs[kTabs] = {"1. Bodykit & Peças", "2. Pintura", "3. Vinis", "4. Jantes e Luzes", "5. Rebaixar"};
+    const auto tab_place = [](int t) { return Rectangle{20.0f + static_cast<float>(t) * 249.0f, 62.0f, 238.0f, 36.0f}; };
     if (!show_cart_modal_ && !picking_rims && !picking_spoilers && !picking_aero && !in_window) {
-        if (in.tab_prev) { vis_tab_idx_ = (vis_tab_idx_ + 3) % 4; vis_row_idx_ = 0; audio.TriggerUiClick(); }
-        if (in.tab_next) { vis_tab_idx_ = (vis_tab_idx_ + 1) % 4; vis_row_idx_ = 0; audio.TriggerUiClick(); }
+        if (in.tab_prev) { vis_tab_idx_ = (vis_tab_idx_ + kTabs - 1) % kTabs; vis_row_idx_ = 0; audio.TriggerUiClick(); }
+        if (in.tab_next) { vis_tab_idx_ = (vis_tab_idx_ + 1) % kTabs; vis_row_idx_ = 0; audio.TriggerUiClick(); }
     }
 
-    for (int t = 0; t < 4; ++t) {
-        if (DrawInteractiveButton(Rectangle{20.0f + t * 312.0f, 62.0f, 298.0f, 36.0f}, tabs[t], vis_tab_idx_ == t) && !show_cart_modal_ && !picking_rims && !picking_spoilers && !picking_aero) {
+    for (int t = 0; t < kTabs; ++t) {
+        if (DrawInteractiveButton(tab_place(t), tabs[t], vis_tab_idx_ == t) && !show_cart_modal_ && !picking_rims && !picking_spoilers && !picking_aero) {
             color_picker_.Close();
             vinyl_editor_.DropTrial(*car);
             vinyl_editor_.Reset();
@@ -1749,7 +1759,8 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         if (exs == 27) { foc_x = 0.76f; foc_y = 0.58f; }
         else if (exs == 28 || exs == 29) { foc_x = 0.72f; foc_y = 0.30f; }
         else if (exs >= 30 && exs <= 39) { foc_x = 0.50f; foc_y = 0.18f; }
-        else if (exs >= 40 && exs <= 49) { foc_x = 0.88f; foc_y = 0.26f; }
+        else if (ExhaustPlace::OnSkirt(exs)) { foc_x = 0.34f; foc_y = 0.20f; }
+        else if (exs == 49) { foc_x = 0.88f; foc_y = 0.26f; }
         else { foc_x = 0.05f; foc_y = 0.20f; }
     }
 
@@ -1793,8 +1804,8 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     if (vis_zoom_ > 1.02f) {
         DrawRectangleRec(Video::Across(0.0f, 102.0f), Color{10, 11, 15, 232});
         DrawTopHeader(db, save, "PINTURA E DESIGN", in.using_gamepad, sw);
-        for (int t = 0; t < 4; ++t) {
-            DrawInteractiveButton(Rectangle{20.0f + t * 312.0f, 62.0f, 298.0f, 36.0f}, tabs[t], vis_tab_idx_ == t);
+        for (int t = 0; t < kTabs; ++t) {
+            DrawInteractiveButton(tab_place(t), tabs[t], vis_tab_idx_ == t);
         }
     }
 
@@ -2091,6 +2102,30 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     } else if (vis_tab_idx_ == 2) {
         vinyl_editor_.DrawPanel(db, *car, save.liveries, save.own_liveries, in, audio, car_renderer, panel);
         if (vinyl_editor_.TakeChanged()) save_mgr.Save(save);
+    } else if (vis_tab_idx_ == 4) {
+        // What is chosen here is only seen, the car runs exactly the same
+        constexpr int kRows = 2;
+        constexpr float kStep = 5.0f;
+        if (in.nav_up || in.nav_down) { vis_row_idx_ = (vis_row_idx_ + 1) % kRows; audio.TriggerUiClick(); }
+        const float x = panel.x + 16.0f;
+        const float w = panel.width - 32.0f;
+        const CarDef* def = db.FindCar(car->car_id);
+        const float room = def != nullptr ? std::floor(CarRenderer::DropRoomMm(*def, *car)) : 0.0f;
+        const float way = in.nav_right ? 1.0f : (in.nav_left ? -1.0f : 0.0f);
+        float drop = std::min(car->drop_mm, room), moved = 0.0f;
+        if (vis_row_idx_ == 0 && way != 0.0f) car->drop_mm = drop = std::clamp(std::round(drop / kStep + way) * kStep, 0.0f, room);
+        if (DrawSliderRow(Rectangle{x, panel.y + 16.0f, w, 46.0f}, "Rebaixar", TextFormat("%.0f mm", drop), room > 0.0f ? drop / room : 0.0f, vis_row_idx_ == 0, moved)) {
+            vis_row_idx_ = 0;
+            car->drop_mm = std::min(std::round(moved * room / kStep) * kStep, room);
+        }
+        const Rectangle reset{x, panel.y + 72.0f, w, 44.0f};
+        if (vis_row_idx_ == 1) DrawFocusRow(reset);
+        if (DrawInteractiveButton(reset, "Repor como saiu da fábrica", false, Color{96, 72, 150, 255}) || (vis_row_idx_ == 1 && in.confirm)) {
+            car->drop_mm = 0.0f;
+            audio.TriggerUiClick();
+        }
+        DrawTextFit("É só para a vista: não muda os tempos, a aderência nem a classe.", x + 4.0f, panel.y + 132.0f, 15, w, Color{165, 180, 205, 255});
+        DrawTextFit("Quanto dá para rebaixar depende do carro, do kit e das rodas.", x + 4.0f, panel.y + 154.0f, 15, w, Color{165, 180, 205, 255});
     } else {
         constexpr int kRows = 10;
         if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + kRows - 1) % kRows; audio.TriggerUiClick(); }

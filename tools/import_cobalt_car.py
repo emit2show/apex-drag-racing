@@ -220,10 +220,15 @@ def remove_wheels_and_bottom_ring(rgba, wheels, wheel_mask):
             # The dark wheel well around the tyre stays: it gives the arch its clean round edge.
             tire_cut[:] = False
             body = (b > r + 0.16) & (b > g + 0.08) & (g > r + 0.02)
-            body = body & (dist > rad + 3.0) & (dist < whole - 3.0)
+            chrome = (luma > 0.55) & (sat < 0.20) & (alpha > 0.9)  # no tyre is this pale
+            body = (body | chrome) & (dist > rad + 3.0) & (dist < whole - 3.0)
             in_front = ~dilate_mask(~dilate_mask(body, 10), 6)  # grown by 4 px, small holes closed
+            in_front = np.array(Image.fromarray(in_front.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(4))) > 127
             guard |= in_front
-            tire_cut |= (dist <= whole + 1.5) & (~in_front)
+            tyre = (dist <= whole + 1.5) & (~in_front)
+            for _, tys, txs in connected_components(tyre):
+                if wm[tys, txs].any():  # a hole away from the wheel would show through the bodywork
+                    tire_cut[tys, txs] = True
         eff_rads.append(eff_rad)
 
         inside_circle = dist <= (rad + 1.0)
@@ -248,6 +253,10 @@ def remove_wheels_and_bottom_ring(rgba, wheels, wheel_mask):
     if comps:
         keep = np.zeros_like(fg)
         for area, ys, xs in comps:
+            # What is left loose inside a wheel is a piece of tyre
+            if area < 0.01 * h * w and any(
+                    np.hypot(xs - cx, ys - cy).max() < eff + 3.0 for (cx, cy, _, _), eff in zip(wheels, eff_rads)):
+                continue
             # Keep main car body (and thin detached antenna if any > 25 px)
             if area >= 60 or (area >= 20 and ys.mean() < h * 0.45):
                 keep[ys, xs] = True
@@ -534,6 +543,7 @@ def find_enclosed_background(rf, cand, bg):
     unit = (w / 2048.0) ** 2
     mn = rf.min(axis=-1)
     blue = ((rf[..., 2] - rf[..., 0]) > 0.25) & (rf[..., 2] > rf[..., 1])
+    purple = ((rf[..., 0] - rf[..., 1]) > 0.35) & ((rf[..., 2] - rf[..., 1]) > 0.45)
     holes = np.zeros((h, w), dtype=bool)
     windows = np.zeros((h, w), dtype=bool)
     for area, ys, xs in connected_components(cand & (~bg)):
@@ -554,6 +564,16 @@ def find_enclosed_background(rf, cand, bg):
         ends = mean >= 0.955 and ((fx < 0.20 and low >= 0.88) or (fx > 0.915 and low >= 0.88))
         if not (flat or ends):
             continue
+        # Lamps sit above the axles and chrome bumpers level with them: a real gap at the front is
+        # under the axle line (splitter rods), and at the tail over it (wing struts)
+        cy = float(ys.mean())
+        rows = slice(0, half_h) if cy < half_h or w != h else slice(half_h, h)
+        cols = (slice(0, half_w) if cx < half_w else slice(half_w, w)) if w == h else slice(0, w)
+        wheel = np.where(purple[rows, cols].any(axis=1))[0]
+        if len(wheel):
+            axle, rim = rows.start + 0.5 * (wheel[0] + wheel[-1]), 0.5 * (wheel[-1] - wheel[0])
+            if (fx > 0.86 and cy < axle) or (fx < 0.14 and cy > axle - 0.4 * rim):
+                continue
         # A see-through window has painted roof right above it and lies inside the cabin
         y0 = int(ys.min())
         top = 0 if y0 < half_h else half_h

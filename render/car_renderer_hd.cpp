@@ -73,6 +73,8 @@ const char* kPaintColour =
     "    c=mix(c,uPearl.rgb,shift);\n"
     "  }\n"
     "  float luma=dot(c,vec3(0.30,0.59,0.11));\n"
+    "  // How far from black the paint is: what is black stays black, and shines only where the light hits it\n"
+    "  float body=smoothstep(0.08,0.27,max(c.r,max(c.g,c.b)));\n"
     "  // Base shading with deep glossy contrast (or smooth velvety satin-matte curve)\n"
     "  float shade=mix(pow(max(0.0001,min(t,1.32)),1.12), 0.24+0.74*min(t,1.18), matte);\n"
     "  c*=shade;\n"
@@ -81,19 +83,19 @@ const char* kPaintColour =
     "  float hd=(v-0.55)*10.5; float horizonDip=exp(-hd*hd)*gloss;\n"
     "  float groundBounce=smoothstep(0.62,0.88,v)*smoothstep(0.25,0.95,t);\n"
     "  c*=1.0-horizonDip*0.16*(0.35+0.65*luma);\n"
-    "  c+=vec3(0.09,0.10,0.13)*skyBand*gloss*(1.05-0.45*luma);\n"
-    "  c+=vec3(0.055,0.062,0.075)*groundBounce*gloss;\n"
+    "  c+=vec3(0.09,0.10,0.13)*skyBand*gloss*(1.05-0.45*luma)*mix(0.40,1.0,body);\n"
+    "  c+=vec3(0.055,0.062,0.075)*groundBounce*gloss*mix(0.35,1.0,body);\n"
     "  // Dark-paint rim lift so black/dark cars still reveal crisp bodywork contours\n"
-    "  c+=vec3(0.075,0.085,0.105)*min(t,1.35)*(1.0-luma);\n"
+    "  c+=vec3(0.075,0.085,0.105)*min(t,1.35)*(1.0-luma)*mix(0.12,1.0,body);\n"
     "  // Dual-lobe automotive clearcoat specular: broad metallic sheen + controlled lacquer highlight\n"
-    "  c+=mix(c,vec3(1.0),0.32)*smoothstep(0.88,1.42,t)*mix(0.16,0.08,matte);\n"
-    "  c+=vec3(0.96,0.98,1.0)*smoothstep(1.26,1.68,t)*mix(0.42,0.07,matte);\n"
+    "  c+=mix(c,vec3(1.0),0.32)*smoothstep(0.88,1.42,t)*mix(0.16,0.08,matte)*mix(mix(0.55,0.25,matte),1.0,body);\n"
+    "  c+=vec3(0.96,0.98,1.0)*smoothstep(1.26,1.68,t)*mix(0.42,0.07,matte)*mix(mix(0.85,0.40,matte),1.0,body);\n"
     "  // Two-scale metallic micro-flake catching specular highlights\n"
     "  if(uFinish>0.5 && uFinish<2.5){\n"
     "    float n1=hash(floor(uv*vec2(1280.0,420.0)));\n"
     "    float n2=hash(floor(uv*vec2(640.0,210.0))+vec2(17.3,9.1));\n"
     "    float flake=(n1-0.5)*0.075 + smoothstep(0.88,1.0,n1*n2)*0.22*smoothstep(0.65,1.25,t);\n"
-    "    c+=mix(c,vec3(1.0),0.35)*flake;\n"
+    "    c+=mix(c,vec3(1.0),0.35)*flake*mix(0.45,1.0,body);\n"
     "  }\n"
     "  // Synchronized dual studio softbox light sweep across clearcoat\n"
     "  if(uFinish<2.5){\n"
@@ -124,17 +126,19 @@ const char* kVinylFs =
     "uniform vec2 uPivot; uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uRot; uniform float uMirrorY; uniform float uHideWing; uniform float uAmbient;\n"
     "#ifndef RUB_OUT\n"
     "uniform float uCuts; uniform vec4 uCutAt[MAX_CUTS]; uniform vec4 uCutSize[MAX_CUTS]; uniform vec4 uCutCell[MAX_CUTS]; uniform vec4 uCutX[MAX_CUTS]; uniform vec4 uCutY[MAX_CUTS];\n"  // the layers that rub out the group of this one
-    // Undoes the corners out of place: where in the square shape is this point of the bent one. Outside, it gives (-1, -1).
+    // Undoes the corners out of place: where in the square shape is this point of the bent one. It goes on without a jump past the
+    // edges, under 0 or over 1: a jump would spoil the smoothing of the pixels beside it and draw a dotted line there.
     "float crossed(vec2 a, vec2 b){ return a.x*b.y-a.y*b.x; }\n"
     "vec2 straight(vec2 p, vec4 x, vec4 y){\n"
     "  vec2 a=vec2(x.x,y.x); vec2 e=vec2(x.y,y.y)-a; vec2 f=vec2(x.w,y.w)-a; vec2 g=a-vec2(x.y,y.y)+vec2(x.z,y.z)-vec2(x.w,y.w); vec2 h=p-a;\n"
     "  float k2=crossed(g,f); float k1=crossed(e,f)+crossed(h,g); float k0=crossed(h,e);\n"
     "  vec2 v=vec2(0.0);\n"
     "  if(abs(k2)<0.0005) v=vec2(-k0/(abs(k1)<0.00001?0.00001:k1));\n"
-    "  else { float w=k1*k1-4.0*k0*k2; if(w<0.0) return vec2(-1.0); w=sqrt(w); v=vec2(-k1-w,-k1+w)*0.5/k2; }\n"
+    "  else { float w=sqrt(max(k1*k1-4.0*k0*k2,0.0)); v=vec2(-k1-w,-k1+w)*0.5/k2; }\n"
+    "  vec2 best=vec2(-9.0); float off=99.0;\n"
     "  for(int i=0;i<2;i++){ float t=i==0?v.x:v.y; vec2 s=e+g*t; vec2 r=vec2(dot(h-f*t,s)/max(dot(s,s),0.0000001),t);\n"
-    "    if(r.x>=0.0&&r.x<=1.0&&r.y>=0.0&&r.y<=1.0) return r; }\n"
-    "  return vec2(-1.0);\n"
+    "    float far=max(abs(r.x-0.5),abs(r.y-0.5)); if(far<off){ off=far; best=r; } }\n"
+    "  return best;\n"
     "}\n"
     "#endif\n"
     "void main(){\n"
@@ -150,10 +154,15 @@ const char* kVinylFs =
     "#else\n"
     "  for(int i=0;i<MAX_CUTS;i++) if(float(i)<uCuts){\n"
     "    vec2 e=q-uCutAt[i].xy; e=vec2(e.x*uCutAt[i].z+e.y*uCutAt[i].w, -e.x*uCutAt[i].w+e.y*uCutAt[i].z)*uCutSize[i].xy;\n"
-    "    float bent=uCutSize[i].w;\n"  // how much larger the cell is than its shape, negative when mirrored; 0 = no corner moved
-    "    if(abs(bent)>0.5){ vec2 s=straight(e,uCutX[i],uCutY[i]); e=s.x<0.0?vec2(-1.0):(s-0.5)*vec2(sign(bent),1.0)/abs(bent)+0.5; } else e+=0.5;\n"
+    "    float bent=uCutSize[i].w; float seen=1.0;\n"  // how much larger the cell is than its shape, negative when mirrored; 0 = no corner moved
+    "    if(abs(bent)>0.5){ e=straight(e,uCutX[i],uCutY[i])-0.5;\n"
+    // Right after the point of a triangle the whole shape would fit in a pixel, and it would leave a spike
+    "#if !defined(GL_ES) || defined(GL_OES_standard_derivatives)\n"
+    "      vec2 thin=fwidth(e); if(max(abs(e.x),abs(e.y))>0.5&&thin.x+thin.y>0.2) seen=0.0;\n"
+    "#endif\n"
+    "      e=e*vec2(sign(bent),1.0)/abs(bent)+0.5; } else e+=0.5;\n"
     "    vec2 in01=step(0.0,e)*step(e,vec2(1.0));\n"
-    "    a*=1.0-vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*uCutSize[i].z*in01.x*in01.y;\n"
+    "    a*=1.0-vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*uCutSize[i].z*in01.x*in01.y*seen;\n"
     "  }\n"
     "  float shade=min(p.r*1.8214,1.20);\n"
     "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"
@@ -363,7 +372,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     const float tire_r = vis.wheel_radius_m * ppm;
     // A taller tyre lifts the whole car, a lower one drops it
     const float wheel_r = tire_r * cdef.chassis.TireRadius(owned.rim_size_inch, owned.tire_profile) / cdef.chassis.tire_radius_m;
-    const float ride = (owned.tuning.ride_height_offset_mm / 1000.0f) * ppm + (wheel_r - tire_r);
+    const float ride = ((owned.tuning.ride_height_offset_mm - std::min(owned.drop_mm, DropRoomMm(cdef, owned))) / 1000.0f) * ppm + (wheel_r - tire_r);
     const float x0 = pose.rear_bumper_screen_x;
     const float gy = pose.ground_screen_y;
     const Vector2 rear_w{x0 + vis.rear_axle_x * len, gy - tire_r};
@@ -671,58 +680,19 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         }
         if (owned.exhaust_visual_style >= 10 && HasAeroArt("exhaust") && want_target(4)) {
             const int st_ex = owned.exhaust_visual_style;
-            float base_x = 0.025f;
-            float base_y = an.rear_bottom + 0.02f * mv;
-            float base_w = 0.56f;
-            float tip_ox = -0.42f;
-            float tip_oy = 0.0f;
-            float base_dir_deg = 0.0f;  // 0 = shoots straight left/back
-            if (st_ex == 25) {
-                base_x = 0.02f;
-                base_y = an.rear_bottom + 0.22f * mv;
-                base_w = 0.68f;
-                tip_ox = -0.25f;
-                tip_oy = -0.35f;
-                base_dir_deg = 65.0f;
-            } else if (st_ex == 27) {
-                base_x = an.hood_x0 + (0.94f - an.hood_x0) * 0.45f;
-                base_y = an.TopAt(base_x) + 0.06f * mv;
-                base_w = 0.44f;
-                tip_ox = -0.20f;
-                tip_oy = -0.28f;
-                base_dir_deg = 62.0f;
-            } else if (st_ex == 28 || st_ex == 29) {
-                base_x = vis.front_axle_x - 0.09f;
-                base_y = an.sill + 0.22f * mv;
-                base_w = (st_ex == 29) ? 0.56f : 0.46f;
-                tip_ox = -0.26f;
-                tip_oy = -0.18f;
-                base_dir_deg = 32.0f;
-            } else if (st_ex >= 30 && st_ex <= 39) {
-                const bool short_side = (st_ex == 34 || st_ex == 37);
-                base_x = short_side ? (vis.rear_axle_x + 0.14f) : ((vis.rear_axle_x + vis.front_axle_x) * 0.5f);
-                base_y = an.sill + 0.04f * mv;
-                base_w = short_side ? 0.58f : std::max(0.92f, (vis.front_axle_x - vis.rear_axle_x) * vis.length_m * 0.58f);
-                tip_ox = -0.44f;
-            } else if (st_ex >= 40 && st_ex <= 49) {
-                base_x = vis.front_axle_x + 0.115f;
-                base_y = an.front_bottom + 0.18f * mv;
-                base_w = 0.28f;
-                tip_ox = -0.18f;
-                base_dir_deg = 12.0f;
-            }
-            const float ex = base_x + owned.exhaust_dx * mx;
-            const float ey = base_y + owned.exhaust_dy * mv;
-            const float ew = base_w * std::clamp(owned.exhaust_scale, 0.35f, 2.40f) * ppm;
+            const ExhaustPlace place = ExhaustPlace::Of(vis, an, st_ex);
+            const float ex = place.x + owned.exhaust_dx * mx;
+            const float ey = place.y + owned.exhaust_dy * mv;
+            const float ew = place.width_m * std::clamp(owned.exhaust_scale, 0.35f, 2.40f) * ppm;
             const Vector2 epos = P(ex, ey);
             const float rot_deg = owned.exhaust_rot - pose.chassis_pitch_deg;
             draw_masked(4, owned.exhaust_paint, [&]() {
                 DrawAeroArt("exhaust", st_ex, epos, ew, rot_deg, atint, false);
             });
-            const float er = (owned.exhaust_rot + base_dir_deg) * kDeg;
+            const float er = (owned.exhaust_rot + place.aim_deg) * kDeg;
             const float rr = rot_deg * kDeg;
-            out.exhaust_screen_pos = Vector2{epos.x + ew * (tip_ox * std::cos(rr) - tip_oy * std::sin(rr)),
-                                             epos.y + ew * (tip_ox * std::sin(rr) + tip_oy * std::cos(rr))};
+            out.exhaust_screen_pos = Vector2{epos.x + ew * (place.tip_x * std::cos(rr) - place.tip_y * std::sin(rr)),
+                                             epos.y + ew * (place.tip_x * std::sin(rr) + place.tip_y * std::cos(rr))};
             out.exhaust_dir = Vector2{-std::cos(er), -std::sin(er)};
         }
     };
@@ -849,16 +819,20 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             if (vl.erase && vl.erase_group > 0) continue;
             // A layer that rubs out paints the car again, only inside its shape
             const Shader* wanted = vl.erase ? &rub_sh_ : &vinyl_sh_;
+            bool bare = wanted != active;  // every batch that is sent forgets its extra textures
             if (wanted != active) {
                 if (active != nullptr) EndShaderMode();
                 active = wanted;
                 BeginShaderMode(*active);
-                SetShaderValueTexture(*active, GetShaderLocation(*active, "maskTex"), mask_tex);
-                SetShaderValueTexture(*active, GetShaderLocation(*active, "paintTex"), paint_tex);
             }
             if (cuts && !vl.erase) {
                 rlDrawRenderBatchActive();  // the layers before this one keep the values they were given
                 set_cuts(k);
+                bare = true;
+            }
+            if (bare) {
+                SetShaderValueTexture(*active, GetShaderLocation(*active, "maskTex"), mask_tex);
+                SetShaderValueTexture(*active, GetShaderLocation(*active, "paintTex"), paint_tex);
             }
             const Vector2 c = P(vl.pos_x, vl.pos_y);
             rlPushMatrix();

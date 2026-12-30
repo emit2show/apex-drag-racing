@@ -155,6 +155,7 @@ nlohmann::json LookToJson(const VisualLook& lk) {
     if (lk.caliper_style != 0) j["caliper_style"] = lk.caliper_style;
     if (lk.neon_mode != 0) j["neon_mode"] = lk.neon_mode;
     if (lk.flame_style != 0) j["flame_style"] = lk.flame_style;
+    if (lk.drop_mm > 0.0f) j["drop_mm"] = lk.drop_mm;
     j["rim_size_inch"] = lk.rim_size_inch;
     j["tire_profile"] = lk.tire_profile;
     j["tire_style"] = lk.tire_style;
@@ -198,8 +199,8 @@ VisualLook JsonToLook(const nlohmann::json& j, const ChassisDef& ch) {
     lk.taillights_style = j.value("taillights_style", 0);
     lk.rims_style = j.value("rims_style", 0);
     lk.exhaust_visual_style = j.value("exhaust_visual_style", 0);
-    lk.exhaust_dx = std::clamp(j.value("exhaust_dx", 0.0f), -2.40f, 3.20f);
-    lk.exhaust_dy = std::clamp(j.value("exhaust_dy", 0.0f), -0.90f, 1.40f);
+    lk.exhaust_dx = std::clamp(j.value("exhaust_dx", 0.0f), -7.0f, 7.0f);
+    lk.exhaust_dy = std::clamp(j.value("exhaust_dy", 0.0f), -1.60f, 1.60f);
     lk.exhaust_scale = std::clamp(j.value("exhaust_scale", 1.0f), 0.35f, 2.40f);
     lk.exhaust_rot = std::clamp(j.value("exhaust_rot", 0.0f), -180.0f, 180.0f);
     lk.spoiler_paint = std::clamp(j.value("spoiler_paint", 0), 0, 7);
@@ -212,6 +213,7 @@ VisualLook JsonToLook(const nlohmann::json& j, const ChassisDef& ch) {
     lk.caliper_style = std::clamp(j.value("caliper_style", 0), 0, 7);
     lk.neon_mode = std::clamp(j.value("neon_mode", 0), 0, 3);
     lk.flame_style = std::clamp(j.value("flame_style", 0), 0, 4);
+    lk.drop_mm = std::clamp(j.value("drop_mm", 0.0f), 0.0f, 250.0f);
     lk.rim_size_inch = std::min(std::clamp(j.value("rim_size_inch", 17), 10, 21), ch.MaxRim());
     lk.tire_profile = std::clamp(j.value("tire_profile", 0.45f), ch.MinProfile(lk.rim_size_inch), ch.MaxProfile(lk.rim_size_inch));
     lk.tire_style = std::clamp(j.value("tire_style", 0), 0, 8);
@@ -271,8 +273,8 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.taillights_style = jc.value("taillights_style", 0);
     oc.rims_style = jc.value("rims_style", 0);
     oc.exhaust_visual_style = jc.value("exhaust_visual_style", 0);
-    oc.exhaust_dx = std::clamp(jc.value("exhaust_dx", 0.0f), -2.40f, 3.20f);
-    oc.exhaust_dy = std::clamp(jc.value("exhaust_dy", 0.0f), -0.90f, 1.40f);
+    oc.exhaust_dx = std::clamp(jc.value("exhaust_dx", 0.0f), -7.0f, 7.0f);
+    oc.exhaust_dy = std::clamp(jc.value("exhaust_dy", 0.0f), -1.60f, 1.60f);
     oc.exhaust_scale = std::clamp(jc.value("exhaust_scale", 1.0f), 0.35f, 2.40f);
     oc.exhaust_rot = std::clamp(jc.value("exhaust_rot", 0.0f), -180.0f, 180.0f);
     oc.spoiler_paint = std::clamp(jc.value("spoiler_paint", 0), 0, 7);
@@ -285,6 +287,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.caliper_style = std::clamp(jc.value("caliper_style", 0), 0, 7);
     oc.neon_mode = std::clamp(jc.value("neon_mode", 0), 0, 3);
     oc.flame_style = std::clamp(jc.value("flame_style", 0), 0, 4);
+    oc.drop_mm = std::clamp(jc.value("drop_mm", 0.0f), 0.0f, 250.0f);
     if (jc.contains("aero_masks") && jc["aero_masks"].is_array()) {
         oc.aero_masks = JsonToAeroMasks(jc["aero_masks"]);
     }
@@ -308,6 +311,20 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.window_tint = std::clamp(jc.value("window_tint", 0.35f), 0.10f, 0.92f);
     oc.neon_enabled = jc.value("neon_enabled", false);
     if (jc.contains("neon_color")) oc.neon_color = JsonToColor(jc["neon_color"], oc.neon_color);
+
+    // Before V1.4.8 the outlets of the side started from the front wing: those that were moved stay where the player left them
+    if (!jc.contains("side_pipes")) {
+        const auto keep = [&](int style, int preset, float& dx, float& dy) {
+            if (!ExhaustPlace::OnSkirt(style) || (dx == 0.0f && dy == 0.0f)) return;
+            const auto kit = cdef->visual.kits.find(preset);
+            const CarAnchors& an = kit != cdef->visual.kits.end() ? kit->second : cdef->visual.anchors;
+            const ExhaustPlace was = ExhaustPlace::OnWing(cdef->visual, an), now = ExhaustPlace::Of(cdef->visual, an, style);
+            dx += (was.x - now.x) * cdef->visual.length_m;
+            dy += (was.y - now.y) * cdef->visual.height_m;
+        };
+        keep(oc.exhaust_visual_style, oc.bodykit_preset, oc.exhaust_dx, oc.exhaust_dy);
+        for (VisualLook& lk : oc.looks) keep(lk.exhaust_visual_style, lk.bodykit_preset, lk.exhaust_dx, lk.exhaust_dy);
+    }
 
     if (const auto jv = jc.find("vinyls"); jv != jc.end() && jv->is_array()) oc.vinyls = JsonToVinyls(*jv);
 
@@ -425,6 +442,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["rims_style"] = oc.rims_style;
     jc["exhaust_visual_style"] = oc.exhaust_visual_style;
     if (oc.exhaust_dx != 0.0f) jc["exhaust_dx"] = oc.exhaust_dx;
+    jc["side_pipes"] = "skirt";  // where the outlets of the side start from
     if (oc.exhaust_dy != 0.0f) jc["exhaust_dy"] = oc.exhaust_dy;
     if (oc.exhaust_scale != 1.0f) jc["exhaust_scale"] = oc.exhaust_scale;
     if (oc.exhaust_rot != 0.0f) jc["exhaust_rot"] = oc.exhaust_rot;
@@ -438,6 +456,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     if (oc.caliper_style != 0) jc["caliper_style"] = oc.caliper_style;
     if (oc.neon_mode != 0) jc["neon_mode"] = oc.neon_mode;
     if (oc.flame_style != 0) jc["flame_style"] = oc.flame_style;
+    if (oc.drop_mm > 0.0f) jc["drop_mm"] = oc.drop_mm;
     if (!oc.aero_masks.empty()) jc["aero_masks"] = AeroMasksToJson(oc.aero_masks);
     if (std::any_of(oc.looks.begin(), oc.looks.end(), [](const VisualLook& lk) { return lk.saved; })) {
         nlohmann::json jlk = nlohmann::json::array();
