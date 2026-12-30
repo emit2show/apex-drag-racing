@@ -234,7 +234,7 @@ void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const O
         const bool active = (car.spoiler_style == si.style);
         const bool foc = (spoiler_fit_row_ < 0 && spoiler_cursor_ == i);
         const bool owned = saved.unlocked_items.count("spoiler_" + std::to_string(si.style)) > 0;
-        DrawRectangleRec(box, active ? Color{34, 44, 58, 248} : Color{18, 21, 28, 240});
+        DrawRectangleRec(box, active ? Color{88, 102, 124, 248} : Color{58, 65, 78, 244});
         DrawRectangleLinesEx(box, (active || foc) ? 1.8f : 1.0f, foc ? look::kVolt : (active ? look::kIce : Color{255, 255, 255, 42}));
         DrawSpoilerThumb(group, si.style, Rectangle{box.x + 4.0f, box.y + 3.0f, box.width - 8.0f, box.height - 6.0f});
         if (owned) DrawOwnedTick(Vector2{box.x + 11.0f, box.y + 11.0f});

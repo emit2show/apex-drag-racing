@@ -115,7 +115,7 @@ const char* kPaintFs =
     "uniform float uHideWing; uniform float uAmbient;\n"
     "void main(){\n"
     "  vec4 p=TEX(texture0,fragTexCoord); vec4 m=TEX(maskTex,fragTexCoord);\n"
-    "  float a=p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
+    "  float a=p.a*(1.0-m.r)*(1.0-uHideWing*smoothstep(0.0,0.30,m.g));\n"
     "  if(a<0.004) discard;\n"
     "  OUT=vec4(paintAt(fragTexCoord,p.r,uAmbient),a*fragColor.a);\n"
     "}\n";
@@ -148,7 +148,7 @@ const char* kVinylFs =
     "  if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) discard;\n"
     "  vec4 m=TEX(maskTex,uv); vec4 p=TEX(paintTex,uv);\n"
     "  vec4 c=vec4(fragColor.rgb,fragColor.a*vinylCover(texture0,fragTexCoord));\n"
-    "  float a=c.a*p.a*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
+    "  float a=c.a*p.a*(1.0-m.r)*(1.0-uHideWing*smoothstep(0.0,0.30,m.g));\n"
     "#ifdef RUB_OUT\n"
     "  OUT=vec4(paintAt(uv,p.r,uAmbient),a);\n"
     "#else\n"
@@ -179,7 +179,7 @@ const char* kTrimFs =
     "  // Keep dark rubber seals, B-pillars and black roofs opaque so bright body paint never bleeds through\n"
     "  float darkMask=(1.0-smoothstep(0.18,0.34,l))*step(0.38,t.a);\n"
     "  float ta=mix(t.a, smoothstep(0.34,0.68,t.a), darkMask);\n"
-    "  float a=ta*(1.0-uHideWing*m.g);\n"
+    "  float a=ta*(1.0-uHideWing*smoothstep(0.0,0.30,m.g));\n"
     "  if(a<0.004) discard;\n"
     "  float chrome=smoothstep(0.58,0.92,l);\n"
     "  vec3 col=mix(t.rgb*0.92, t.rgb*1.12+vec3(0.06,0.07,0.08), chrome);\n"
@@ -638,17 +638,18 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         const Color atint{amb, amb, amb, 255};
         if (sps >= 2 && HasSpoilerArt() && want_target(3)) {
             const std::string sgroup = SpoilerGroupFor(vis.archetype);
-            const bool is_hatch = (sgroup == "hatch");
-            const float base_x = is_hatch
-                ? ((vis.archetype == "boxy_hatch" || vis.archetype == "wagon_sleeper") ? 0.135f : 0.165f)
-                : 0.055f;
-            const float sx = std::clamp(base_x + owned.spoiler_dx * mx, -0.50f, 1.30f);
-            const float base_y = an.TopAt(std::clamp(sx, 0.015f, 0.95f)) - (is_hatch ? 0.012f : 0.018f) * mv;
-            const float sy = base_y + owned.spoiler_dy * mv;
+            constexpr float kSpoilerCellM = 0.80f;      // width of a cell of the sheet: SPAN_M in tools/build_spoilers.py
+            const float home_x = sgroup == "hatch" ? an.RoofEnd() + 0.012f : 0.060f;
+            const float sx = std::clamp(home_x + owned.spoiler_dx * mx, -0.50f, 1.30f);
+            const float on_body = std::clamp(sx, home_x, 0.95f);
+            const float sy = an.TopAt(on_body) + owned.spoiler_dy * mv;
             const Vector2 anchor_pt = P(sx, sy);
-            const float base_w_m = is_hatch ? 0.68f : 0.80f;
-            const float width_px = base_w_m * std::clamp(owned.spoiler_scale, 0.35f, 2.40f) * ppm;
-            const float rot_deg = owned.spoiler_rot - pose.chassis_pitch_deg;
+            const float width_px = kSpoilerCellM * std::clamp(owned.spoiler_scale, 0.35f, 2.40f) * ppm;
+            // Along the slope of the bodywork under it; what stands on supports only follows it a little
+            const float ahead = std::min(on_body + 0.030f, 0.95f);
+            const float slope = std::atan2((an.TopAt(ahead) - an.TopAt(on_body)) * hgt, std::max(1.0f, (ahead - on_body) * len)) / kDeg;
+            const float follow = std::clamp(slope, -14.0f, 22.0f) * (SpoilerIsFlush(sgroup, sps) ? 1.0f : 0.30f);
+            const float rot_deg = owned.spoiler_rot - follow - pose.chassis_pitch_deg;
             draw_masked(3, owned.spoiler_paint, [&]() {
                 DrawSpoilerArt(sgroup, sps, anchor_pt, width_px, rot_deg, atint, false);
             });

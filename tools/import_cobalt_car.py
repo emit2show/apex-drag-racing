@@ -488,7 +488,9 @@ def factory_wing(stock_alpha, kit_alphas, left_px, base_w):
             break
         if ys.mean() < h * 0.52:
             wing[ys, xs] = True
-    return dilate_mask(wing, 5) & extra
+    # With the empty pixels around it, or a thin outline of the wing stays behind when it is hidden
+    wing = dilate_mask(wing, 5) & extra
+    return wing | (dilate_mask(wing, 4) & (stock_alpha < 0.45))
 
 
 def save_car_layers(base_path, tone, paint_a, trim_rgb, trim_a, wing=None):

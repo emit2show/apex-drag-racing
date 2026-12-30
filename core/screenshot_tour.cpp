@@ -113,7 +113,7 @@ constexpr const char* kScript[] = {
     ".", "@AUTO_UPGRADE", ".", "03s_automatica.png", "R", "R", "A", ".", ".", "03t_a_escolher.png", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03u_escolhidas.png", "B", ".", "03v_loja_nova.png", "-", "L", "A", ".",
     "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
-    "@PAINT", ".", "04c_pintura.png", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
+    "@PAINT", ".", "04c_pintura.png", "l", "D", "D", "D", "D", "D", "A", ".", "R", "R", "D", "R", ".", "04b_ailerons.png", "B", "r", ".", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "l", ".", "04p3_pack_neon.png", "l", ".", "04p2_pack_rua.png", "r", "r", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png",
     "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "-", "X", "X", "X", ".", "A", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "r", ".", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", ".", "04n2_rebaixar.png", "B", ".",
@@ -827,6 +827,31 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         }
         EndDrawing();
         ExportFrame(out_dir, "24_postura.png");
+    }
+
+    // 24. The 80 spoilers, each on a car of its kind
+    for (int page = 0; page < 4; ++page) {
+        static constexpr const char* const kKind[4] = {"hatch", "coupe", "muscle", "supercar"};
+        std::vector<const CarDef*> kind;
+        for (const CarDef& car : db_.Cars()) {
+            if (SpoilerGroupFor(car.visual.archetype) == kKind[page] && car.ArtId() == car.id) kind.push_back(&car);
+        }
+        BeginDrawing();
+        ClearBackground(Color{122, 130, 146, 255});
+        car_renderer_.BeginFrame();
+        for (int i = 0; i < 20 && !kind.empty(); ++i) {
+            const CarDef& def = *kind[static_cast<size_t>(i) * kind.size() / 20];
+            OwnedCar car = db_.CreateStockOwnedCar(def, 2400 + i);
+            car.spoiler_style = 2 + i;
+            CarRenderPose pose;
+            pose.px_per_meter = 60.0f;
+            pose.rear_bumper_screen_x = static_cast<float>(i % 4) * 318.0f + 165.0f - def.visual.length_m * 30.0f;
+            pose.ground_screen_y = static_cast<float>(i / 4) * 142.0f + 132.0f;
+            pose.headlights_on = false;
+            car_renderer_.DrawCar(db_, car, pose);
+        }
+        EndDrawing();
+        ExportFrame(out_dir, TextFormat("24_ailerons_%d.png", page + 1));
     }
 
     // 25. Every gauge, four to a sheet, then all of them in other colours
