@@ -170,7 +170,7 @@ const char* kTrimFs =
     "  // Keep dark rubber seals, B-pillars and black roofs opaque so bright body paint never bleeds through\n"
     "  float darkMask=(1.0-smoothstep(0.18,0.34,l))*step(0.38,t.a);\n"
     "  float ta=mix(t.a, smoothstep(0.34,0.68,t.a), darkMask);\n"
-    "  float a=ta*(1.0-m.r)*(1.0-uHideWing*m.g);\n"
+    "  float a=ta*(1.0-uHideWing*m.g);\n"
     "  if(a<0.004) discard;\n"
     "  float chrome=smoothstep(0.58,0.92,l);\n"
     "  vec3 col=mix(t.rgb*0.92, t.rgb*1.12+vec3(0.06,0.07,0.08), chrome);\n"
@@ -878,7 +878,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     layer_quad(trim_tex);
     EndShaderMode();
 
-    glass_pass(1.0f);
+    // Original trim.png windows remain 100% intact (no glass cutout or tint overlay on top)
 
     // ---- Modular 2.5D PNG Aero/Spoilers/Exhausts in front of bodywork ----
     draw_modular(false);

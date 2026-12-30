@@ -1686,7 +1686,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         audio.TriggerUiClick();
     };
 
-    const char* tabs[4] = {"1. Bodykit & Peças", "2. Pintura", "3. Vinis", "4. Jantes, Vidros & Néons"};
+    const char* tabs[4] = {"1. Bodykit & Peças", "2. Pintura", "3. Vinis", "4. Jantes, Luzes & Néons"};
     if (!show_cart_modal_ && !picking_rims && !picking_spoilers && !picking_aero && !in_window) {
         if (in.tab_prev) { vis_tab_idx_ = (vis_tab_idx_ + 3) % 4; vis_row_idx_ = 0; audio.TriggerUiClick(); }
         if (in.tab_next) { vis_tab_idx_ = (vis_tab_idx_ + 1) % 4; vis_row_idx_ = 0; audio.TriggerUiClick(); }
@@ -2092,7 +2092,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         vinyl_editor_.DrawPanel(db, *car, save.liveries, save.own_liveries, in, audio, car_renderer, panel);
         if (vinyl_editor_.TakeChanged()) save_mgr.Save(save);
     } else {
-        constexpr int kRows = 11;
+        constexpr int kRows = 10;
         if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + kRows - 1) % kRows; audio.TriggerUiClick(); }
         if (in.nav_down) { vis_row_idx_ = (vis_row_idx_ + 1) % kRows; audio.TriggerUiClick(); }
         const float x = panel.x + 16.0f;
@@ -2103,18 +2103,18 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
 
         auto cycle_row = [&](int row_idx, float ry, const char* label, const char* val_text, int& field, int count, Color val_col) {
             field = std::clamp(field, 0, count - 1);
-            const Rectangle r{x, ry, w, 36.0f};
+            const Rectangle r{x, ry, w, 38.0f};
             DrawRectangleRec(r, vis_row_idx_ == row_idx ? Color{22, 24, 32, 246} : Color{11, 12, 16, 236});
             DrawRectangleLinesEx(r, vis_row_idx_ == row_idx ? 1.8f : 1.0f, vis_row_idx_ == row_idx ? look::kVolt : Color{62, 66, 78, 220});
             if (vis_row_idx_ == row_idx) DrawRectangleRec(Rectangle{r.x, r.y, 4.0f, r.height}, look::kVolt);
-            DrawText(label, static_cast<int>(r.x + 12.0f), static_cast<int>(r.y + 10.0f), 15, RAYWHITE);
-            DrawTextFit(val_text, r.x + 152.0f, r.y + 9.0f, 15, r.width - 242.0f, val_col);
+            DrawText(label, static_cast<int>(r.x + 12.0f), static_cast<int>(r.y + 11.0f), 15, RAYWHITE);
+            DrawTextFit(val_text, r.x + 152.0f, r.y + 10.0f, 15, r.width - 242.0f, val_col);
             int dir = (vis_row_idx_ == row_idx) ? ((in.nav_right || in.confirm ? 1 : 0) - (in.nav_left ? 1 : 0)) : 0;
-            if (DrawInteractiveButton(Rectangle{r.x + r.width - 82.0f, r.y + 3.0f, 34.0f, 30.0f}, "<", false)) {
+            if (DrawInteractiveButton(Rectangle{r.x + r.width - 82.0f, r.y + 3.5f, 34.0f, 31.0f}, "<", false)) {
                 vis_row_idx_ = row_idx;
                 dir = -1;
             }
-            if (DrawInteractiveButton(Rectangle{r.x + r.width - 42.0f, r.y + 3.0f, 34.0f, 30.0f}, ">", false)) {
+            if (DrawInteractiveButton(Rectangle{r.x + r.width - 42.0f, r.y + 3.5f, 34.0f, 31.0f}, ">", false)) {
                 vis_row_idx_ = row_idx;
                 dir = +1;
             }
@@ -2130,7 +2130,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         const int rim_before = car->rim_size_inch;
         float rim_norm = (car->rim_size_inch - 10.0f) / (max_rim - 10.0f);
         if (vis_row_idx_ == 0 && step != 0.0f) rim_norm = std::clamp(rim_norm + (step > 0.0f ? 1.0f : -1.0f) / (max_rim - 10.0f), 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 10.0f, w, 36.0f}, "Tamanho da jante", TextFormat("%d\"", car->rim_size_inch), rim_norm, vis_row_idx_ == 0, out_n)) rim_norm = out_n;
+        if (DrawSliderRow(Rectangle{x, panel.y + 12.0f, w, 38.0f}, "Tamanho da jante", TextFormat("%d\"", car->rim_size_inch), rim_norm, vis_row_idx_ == 0, out_n)) rim_norm = out_n;
         car->rim_size_inch = static_cast<int>(std::round(10.0f + rim_norm * (max_rim - 10.0f)));
 
         // The profile adds or takes rubber around the rim, as far as the wheel arches allow
@@ -2142,7 +2142,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         car->tire_profile = std::clamp(car->tire_profile, prof_lo, prof_hi);
         float prof_norm = (car->tire_profile - prof_lo) / (prof_hi - prof_lo);
         if (vis_row_idx_ == 1 && step != 0.0f) prof_norm = std::clamp(prof_norm + step, 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 52.0f, w, 36.0f}, "Perfil do pneu",
+        if (DrawSliderRow(Rectangle{x, panel.y + 56.0f, w, 38.0f}, "Perfil do pneu",
                           TextFormat("%.0f / %.0f R%d", ch.tire_width_mm, car->tire_profile * 100.0f, car->rim_size_inch), prof_norm, vis_row_idx_ == 1, out_n)) prof_norm = out_n;
         car->tire_profile = prof_lo + prof_norm * (prof_hi - prof_lo);
 
@@ -2151,16 +2151,16 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             "Letras Amarelas Drag Pro", "Letras Lima Ácido", "Letras Vermelhas Sport",
             "Faixa Branca (Whitewall)", "Faixa Vermelha (Redline)", "Faixa Lima (Voltline)"
         };
-        cycle_row(2, panel.y + 94.0f, "Estilo de pneu", kTireStyleNames[std::clamp(car->tire_style, 0, 8)], car->tire_style, 9, look::kVolt);
+        cycle_row(2, panel.y + 100.0f, "Estilo de pneu", kTireStyleNames[std::clamp(car->tire_style, 0, 8)], car->tire_style, 9, look::kVolt);
 
         // Rim color + quick reset to factory finish
-        if (DrawColorRow(Rectangle{x, panel.y + 136.0f, w - 104.0f, 38.0f}, "Cor das jantes", car->rim_painted ? ColorName(db, car->rim_color) : std::string("Original"),
+        if (DrawColorRow(Rectangle{x, panel.y + 144.0f, w - 104.0f, 40.0f}, "Cor das jantes", car->rim_painted ? ColorName(db, car->rim_color) : std::string("Original"),
                          car->rim_color, vis_row_idx_ == 3) || (vis_row_idx_ == 3 && in.confirm)) {
             vis_row_idx_ = 3;
             car->rim_painted = true;
             open_color(ColorTarget::RIMS);
         }
-        if (DrawInteractiveButton(Rectangle{x + w - 98.0f, panel.y + 136.0f, 98.0f, 38.0f}, "ORIG.", !car->rim_painted, Color{96, 72, 150, 255})) {
+        if (DrawInteractiveButton(Rectangle{x + w - 98.0f, panel.y + 144.0f, 98.0f, 40.0f}, "ORIG.", !car->rim_painted, Color{96, 72, 150, 255})) {
             car->rim_painted = !car->rim_painted;
             audio.TriggerUiClick();
         }
@@ -2169,35 +2169,30 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             "Automático (Travões)", "Vermelho Brembo", "Amarelo Cerâmica", "Lima Ácido",
             "Azul Motorsport", "Dourado Anodizado", "Roxo Racing", "Branco Pista"
         };
-        cycle_row(4, panel.y + 180.0f, "Pinças de travão", kCaliperNames[std::clamp(car->caliper_style, 0, 7)], car->caliper_style, 8, look::kIce);
-
-        float tint_n = (car->window_tint - 0.10f) / 0.82f;
-        if (vis_row_idx_ == 5 && step != 0.0f) tint_n = std::clamp(tint_n + step, 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 222.0f, w, 36.0f}, "Vidros fumados", TextFormat("%.0f%%", car->window_tint * 100.0f), tint_n, vis_row_idx_ == 5, out_n, GRAY)) tint_n = out_n;
-        car->window_tint = 0.10f + tint_n * 0.82f;
+        cycle_row(4, panel.y + 190.0f, "Pinças de travão", kCaliperNames[std::clamp(car->caliper_style, 0, 7)], car->caliper_style, 8, look::kIce);
 
         static constexpr const char* kHeadlightNames[7] = {
             "Automático (Ótica)", "Branco Xenon LED", "Amarelo JDM / Le Mans",
             "Azul Gelo", "Vermelho Demon", "Lima Ácido", "Roxo UV"
         };
-        cycle_row(6, panel.y + 264.0f, "Cor dos faróis", kHeadlightNames[std::clamp(car->headlight_color, 0, 6)], car->headlight_color, 7, look::kVolt);
+        cycle_row(5, panel.y + 236.0f, "Cor dos faróis", kHeadlightNames[std::clamp(car->headlight_color, 0, 6)], car->headlight_color, 7, look::kVolt);
 
-        if (vis_row_idx_ == 7) DrawFocusRow(Rectangle{x, panel.y + 306.0f, w, 36.0f});
-        if (DrawInteractiveButton(Rectangle{x, panel.y + 306.0f, w, 36.0f}, car->neon_enabled ? "Néon por baixo: LIGADO" : "Néon por baixo: DESLIGADO",
-                                  car->neon_enabled, Color{0, 175, 225, 255}) || (vis_row_idx_ == 7 && toggle)) {
+        if (vis_row_idx_ == 6) DrawFocusRow(Rectangle{x, panel.y + 284.0f, w, 38.0f});
+        if (DrawInteractiveButton(Rectangle{x, panel.y + 284.0f, w, 38.0f}, car->neon_enabled ? "Néon por baixo: LIGADO" : "Néon por baixo: DESLIGADO",
+                                  car->neon_enabled, Color{0, 175, 225, 255}) || (vis_row_idx_ == 6 && toggle)) {
             car->neon_enabled = !car->neon_enabled;
             audio.TriggerUiClick();
         }
-        if (DrawColorRow(Rectangle{x, panel.y + 348.0f, w, 38.0f}, "Cor do néon", ColorName(db, car->neon_color), car->neon_color, vis_row_idx_ == 8) ||
-            (vis_row_idx_ == 8 && in.confirm)) {
-            vis_row_idx_ = 8;
+        if (DrawColorRow(Rectangle{x, panel.y + 328.0f, w, 40.0f}, "Cor do néon", ColorName(db, car->neon_color), car->neon_color, vis_row_idx_ == 7) ||
+            (vis_row_idx_ == 7 && in.confirm)) {
+            vis_row_idx_ = 7;
             car->neon_enabled = true;
             open_color(ColorTarget::NEON);
         }
         static constexpr const char* kNeonModeNames[4] = {
             "Fixo (Contínuo)", "Respiração Suave", "Reativo às RPM", "Estrobo Street"
         };
-        cycle_row(9, panel.y + 392.0f, "Modo do néon", kNeonModeNames[std::clamp(car->neon_mode, 0, 3)], car->neon_mode, 4, look::kIce);
+        cycle_row(8, panel.y + 374.0f, "Modo do néon", kNeonModeNames[std::clamp(car->neon_mode, 0, 3)], car->neon_mode, 4, look::kIce);
 
         static constexpr const char* kFlameNames[5] = {
             "Realista (Laranja / Azul)", "Metanol Azul Puro", "Titânio Violeta",
@@ -2207,7 +2202,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             Color{255, 175, 62, 255}, Color{62, 215, 255, 255}, Color{218, 92, 255, 255},
             Color{212, 255, 0, 255}, Color{176, 184, 198, 255}
         };
-        cycle_row(10, panel.y + 434.0f, "Estilo de chamas", kFlameNames[std::clamp(car->flame_style, 0, 4)], car->flame_style, 5, kFlameColors[std::clamp(car->flame_style, 0, 4)]);
+        cycle_row(9, panel.y + 420.0f, "Estilo de chamas", kFlameNames[std::clamp(car->flame_style, 0, 4)], car->flame_style, 5, kFlameColors[std::clamp(car->flame_style, 0, 4)]);
         car->neon_color.a = car->neon_enabled ? 225 : 0;
     }
 
