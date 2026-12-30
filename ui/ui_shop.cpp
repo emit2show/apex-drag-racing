@@ -420,7 +420,7 @@ std::vector<ShopEntry> EntriesOf(const GameDatabase& db, const OwnedCar& saved, 
                 const float before = db.ComputeCarStats(draft).redline_rpm;
                 const float after = db.ComputeCarStats(pv).redline_rpm;
                 pv.tuning.launch_control_rpm = std::min(pv.tuning.launch_control_rpm, std::floor((after - 300.0f) / 100.0f) * 100.0f);
-                pv.tuning.final_drive = std::clamp(draft.tuning.final_drive * after / std::max(1000.0f, before), 1.9f, 7.0f);
+                pv.tuning.final_drive = std::clamp(draft.tuning.final_drive * after / std::max(1000.0f, before), kLongestFinal, 7.0f);
             }
             const bool fitted = saved.*(s->car) == mp->id && (!of_engine || same_engine);
             const bool owned = mp->price == 0 || fitted || (of_engine ? saved.OwnsEnginePart(draft.engine_id, mp->id) : saved.unlocked_items.count(mp->id) > 0);
@@ -579,7 +579,7 @@ std::array<Rating, 6> RatingsOf(const GameDatabase& db, const OwnedCar& car, con
     const float ton = st.peak_hp / std::max(400.0f, st.total_weight_kg) * 1000.0f;
     return {{{"Velocidade", ten((std::cbrt(st.peak_hp * st.driveline_efficiency / st.drag_mult) - 3.4f) / 9.6f)},
              {"Aceleração", ten(std::log(std::max(1.0f, ton / 55.0f)) / 3.7f)},
-             {"Arranque", ten((st.base_tire_grip * (1.0f + st.diff_gain) * push - 0.62f) / 1.35f)},
+             {"Aderência", ten((st.base_tire_grip * (1.0f + st.diff_gain) * push - 0.62f) / 1.35f)},
              {"Passagens", ten(1.0f - (st.shift_duration_sec - 0.03f) / 0.40f)},
              {"Leveza", ten((2050.0f - st.total_weight_kg) / 1450.0f)},
              {"Travagem", ten((st.brake_force_n / std::max(400.0f, st.total_weight_kg) - 6.0f) / 26.0f)}}};
@@ -631,6 +631,40 @@ void DrawDetails(const GameDatabase& db, Rectangle r, const std::string& title, 
     }
 }
 
+// Compact 3x2 telemetry ratings strip (Velocidade, Aceleração, Aderência, Passagens, Leveza, Travagem)
+// shown directly under the Dyno chart in Mechanical Upgrades, with live green/red preview deltas
+void DrawRatingsStrip(const GameDatabase& db, Rectangle r, const OwnedCar& from, const OwnedCar& to) {
+    DrawPanel(r);
+    const std::array<Rating, 6> a = RatingsOf(db, from, db.ComputeCarStats(from));
+    const std::array<Rating, 6> b = RatingsOf(db, to, db.ComputeCarStats(to));
+    const float pad_x = 14.0f;
+    const float col_gap = 12.0f;
+    const float col_w = (r.width - pad_x * 2.0f - col_gap * 2.0f) / 3.0f;
+    const float row_h = (r.height - 10.0f) * 0.5f;
+    for (size_t i = 0; i < a.size(); ++i) {
+        const int col = static_cast<int>(i % 3);
+        const int row = static_cast<int>(i / 3);
+        const float x = r.x + pad_x + static_cast<float>(col) * (col_w + col_gap);
+        const float y = r.y + 6.0f + static_cast<float>(row) * row_h;
+        const float d = b[i].value - a[i].value;
+        const bool changed = std::abs(d) >= 0.05f;
+        const Color c = changed ? (d > 0.0f ? look::kVolt : look::kCrimson) : Color{230, 236, 248, 255};
+        DrawTextFit(a[i].name, x, y + 2.0f, 13, 74.0f, kSoft);
+        const Rectangle bar{x + 78.0f, y + 6.0f, col_w - 122.0f, 8.0f};
+        if (changed) DrawMeter(bar, std::max(a[i].value, b[i].value) * 0.1f, c, false, true);
+        DrawMeter(bar, std::min(a[i].value, b[i].value) * 0.1f, Color{206, 216, 236, 255}, false, true, !changed);
+        const char* val = TextFormat("%.1f", b[i].value);
+        const int vw = MeasureText(val, 15);
+        DrawText(val, static_cast<int>(x + col_w) - vw, static_cast<int>(y + 1.0f), 15, c);
+        if (changed) {
+            const float ax = x + col_w - static_cast<float>(vw) - 9.0f;
+            const float ay = y + 9.0f;
+            if (d > 0.0f) DrawTriangle(Vector2{ax, ay - 4.0f}, Vector2{ax - 4.0f, ay + 3.0f}, Vector2{ax + 4.0f, ay + 3.0f}, c);
+            else DrawTriangle(Vector2{ax, ay + 4.0f}, Vector2{ax + 4.0f, ay - 3.0f}, Vector2{ax - 4.0f, ay - 3.0f}, c);
+        }
+    }
+}
+
 // Torque and power against the engine speed: bright for the car as it would be, dim for the car as it is
 void DrawCurves(const GameDatabase& db, Rectangle r, const OwnedCar& from, const OwnedCar& to) {
     DrawPanel(r);
@@ -639,7 +673,8 @@ void DrawCurves(const GameDatabase& db, Rectangle r, const OwnedCar& from, const
     constexpr int kPoints = 44;
     const float rpm_max = std::ceil(std::max(sa.redline_rpm, sb.redline_rpm) / 1000.0f) * 1000.0f;
     const float top = std::ceil(std::max({sa.peak_hp, sb.peak_hp, sa.peak_torque_nm, sb.peak_torque_nm}) * 1.06f / 100.0f) * 100.0f;
-    const Rectangle plot{r.x + 58.0f, r.y + 16.0f, r.width - 270.0f, r.height - 46.0f};
+    const bool compact = r.height < 145.0f;
+    const Rectangle plot{r.x + 58.0f, r.y + (compact ? 12.0f : 16.0f), r.width - 270.0f, r.height - (compact ? 38.0f : 46.0f)};
     for (int k = 0; k <= 4; ++k) {
         const float y = plot.y + plot.height * static_cast<float>(k) * 0.25f;
         DrawLineEx(Vector2{plot.x, y}, Vector2{plot.x + plot.width, y}, 1.0f, Color{54, 64, 86, 255});
@@ -692,8 +727,10 @@ void DrawCurves(const GameDatabase& db, Rectangle r, const OwnedCar& from, const
             look::DisplayText(TextFormat("%+.0f", d), x + 22.0f + look::DisplayTextWidth(v, 26), y + 21.0f, 19, d > 0.0f ? look::kVolt : look::kCrimson, false);
         }
     };
-    legend(r.y + 18.0f, "POTÊNCIA", sa.peak_hp, sb.peak_hp, "CV", look::kVolt);
-    legend(r.y + 78.0f, "BINÁRIO", sa.peak_torque_nm, sb.peak_torque_nm, "NM", look::kCrimson);
+    const float legend_y0 = r.y + (compact ? 12.0f : 18.0f);
+    const float legend_step = compact ? 54.0f : 60.0f;
+    legend(legend_y0, "POTÊNCIA", sa.peak_hp, sb.peak_hp, "CV", look::kVolt);
+    legend(legend_y0 + legend_step, "BINÁRIO", sa.peak_torque_nm, sb.peak_torque_nm, "NM", look::kCrimson);
 }
 
 // Concept B sharp pitch-asphalt shop tile with high-contrast Acid Volt / tier bar
@@ -920,15 +957,15 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                             : draft_car_;
     const ComputedCarStats shown_stats = db.ComputeCarStats(shown);
     const bool tier_view = (shop_level_ == 2 && !engines);
-    const Rectangle zone = tier_view ? Rectangle{22.0f, 102.0f, 662.0f, 276.0f}
+    const Rectangle zone = tier_view ? Rectangle{22.0f, 102.0f, 662.0f, 236.0f}
                          : (engines  ? Rectangle{22.0f, 102.0f, 662.0f, 212.0f}
-                                     : Rectangle{22.0f, 102.0f, 662.0f, 362.0f});
+                                     : Rectangle{22.0f, 102.0f, 662.0f, 332.0f});
 
     CarRenderPose pose;
     const float car_len_m = cdef != nullptr ? cdef->visual.length_m : 4.5f;
-    pose.px_per_meter = std::min(tier_view ? 124.0f : (engines ? 98.0f : 138.0f), (zone.width - 48.0f) / car_len_m);
+    pose.px_per_meter = std::min(tier_view ? 116.0f : (engines ? 98.0f : 134.0f), (zone.width - 48.0f) / car_len_m);
     pose.rear_bumper_screen_x = zone.x + (zone.width - car_len_m * pose.px_per_meter) * 0.5f;
-    pose.ground_screen_y = zone.y + zone.height - (tier_view ? 34.0f : (engines ? 24.0f : 56.0f));
+    pose.ground_screen_y = zone.y + zone.height - (tier_view ? 28.0f : (engines ? 24.0f : 46.0f));
     pose.beam = false;
     const CarRenderAnchors anchors = car_renderer.DrawCarShowroom(db, draft_car_, pose);
     const int pointed = shop_level_ == 2 ? mech_tab_idx_ : places[static_cast<size_t>(shop_cursor_)];
@@ -957,10 +994,10 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
 
     DrawTopHeader(db, save, "LOJA MECÂNICA", raw_in.using_gamepad, sw);
 
-    // ---- VIEW 1: Category Slot Explorer (2-column high-density grid on right + Live Dyno bottom-left) --------------
+    // ---- VIEW 1: Category Slot Explorer (2-column high-density grid on right + Live Dyno & 6-Stat Strip bottom-left) --
     if (shop_level_ == 1) {
-        const Rectangle curves{22.0f, 472.0f, 662.0f, 178.0f};
-        DrawCurves(db, curves, *car, draft_car_);
+        DrawCurves(db, Rectangle{22.0f, 440.0f, 662.0f, 148.0f}, *car, draft_car_);
+        DrawRatingsStrip(db, Rectangle{22.0f, 594.0f, 662.0f, 56.0f}, *car, draft_car_);
 
         const Rectangle panel{698.0f, 102.0f, 560.0f, 548.0f};
         look::Box(panel, Color{10, 11, 15, 240}, Color{255, 255, 255, 118}, 1.4f);
@@ -1092,8 +1129,8 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         }
         if (count > visible) {
             const float y = grid.y + grid.height - 44.0f;
-            if (DrawInteractiveButton(Rectangle{grid.x + 10.0f, y, 265.0f, 36.0f}, "▲ Mais acima", false)) mech_item_idx_ = std::max(0, mech_item_idx_ - visible);
-            if (DrawInteractiveButton(Rectangle{grid.x + 285.0f, y, 265.0f, 36.0f}, "▼ Mais abaixo", false)) mech_item_idx_ = std::min(count - 1, mech_item_idx_ + visible);
+            if (DrawInteractiveButton(Rectangle{grid.x + 10.0f, y, 265.0f, 36.0f}, "« SUBIR", false)) mech_item_idx_ = std::max(0, mech_item_idx_ - visible);
+            if (DrawInteractiveButton(Rectangle{grid.x + 285.0f, y, 265.0f, 36.0f}, "DESCER »", false)) mech_item_idx_ = std::min(count - 1, mech_item_idx_ + visible);
         }
         if (fit >= 0 && !entries[static_cast<size_t>(fit)].in_draft) {
             audio.TriggerUiClick();
@@ -1106,8 +1143,9 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         const ComputedCarStats base_st = db.ComputeCarStats(draft_car_);
         const ComputedCarStats next_st = db.ComputeCarStats(preview_car);
 
-        // Lower-Left Live Overlaid Dyno Curve
-        DrawCurves(db, Rectangle{22.0f, 384.0f, 662.0f, 152.0f}, draft_car_, preview_car);
+        // Lower-Left Live Overlaid Dyno Curve + 6-Stat Telemetry Strip
+        DrawCurves(db, Rectangle{22.0f, 344.0f, 662.0f, 132.0f}, draft_car_, preview_car);
+        DrawRatingsStrip(db, Rectangle{22.0f, 482.0f, 662.0f, 54.0f}, draft_car_, preview_car);
 
         // Right Brutalist Telemetry Delta & Part Spec Panel
         const Rectangle spec{698.0f, 102.0f, 560.0f, 434.0f};

@@ -589,7 +589,7 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             DrawMasteryBadge(*active, 40.0f + bw + 8.0f, 106.0f, 28.0f);
             const std::string cname = !active->nickname.empty() ? active->nickname : (cdef != nullptr ? cdef->name : std::string());
             look::DisplayFit(UpperAscii(cname), 40.0f, 144.0f, 24, 245.0f, RAYWHITE, 14, true);
-            DrawBrutalistStat(40.0f, 186.0f, TextFormat("%.0f CV", stats.peak_hp), "POTÊNCIA");
+            DrawBrutalistStat(40.0f, 186.0f, TextFormat("%.0f CV", stats.peak_hp), "POTÊNCIA", look::kIce);
             DrawBrutalistStat(40.0f, 274.0f, TextFormat("%.0f NM", stats.peak_torque_nm), "BINÁRIO");
             if (active->best_quarter_sec > 0.0f) {
                 DrawBrutalistStat(40.0f, 362.0f, Hundredths(active->best_quarter_sec), "1/4 MILHA", look::kVolt);
@@ -691,9 +691,9 @@ void UiScreens::HandleUpgradesHub(GameDatabase& db, PlayerSaveData& save, SaveMa
         DrawClassBadge(IndexOf(db, *active), 40.0f, 104.0f, 32.0f);
         look::DisplayFit(engine != nullptr ? UpperAscii(engine->code) : std::string(), 40.0f, 144.0f, 26, 245.0f, look::kVolt, 14, true);
         if (engine != nullptr) DrawTextFit(EngineSummary(*engine), 40.0f, 174.0f, 13, 245.0f, look::kSoft);
-        DrawBrutalistStat(40.0f, 202.0f, TextFormat("%.0f CV", stats.peak_hp), "POTÊNCIA");
+        DrawBrutalistStat(40.0f, 202.0f, TextFormat("%.0f CV", stats.peak_hp), "POTÊNCIA", look::kIce);
         DrawBrutalistStat(40.0f, 290.0f, TextFormat("%.0f NM", stats.peak_torque_nm), "BINÁRIO");
-        DrawBrutalistStat(40.0f, 378.0f, TextFormat("%.0f MS", stats.shift_duration_sec * 1000.0f), "PASSAGEM DE CAIXA", look::kIce);
+        DrawBrutalistStat(40.0f, 378.0f, TextFormat("%.0f MS", stats.shift_duration_sec * 1000.0f), "PASSAGEM DE CAIXA");
     });
 
     DrawLineEx(Vector2{kMarginX, 666.0f}, Vector2{kMarginX + kFullW, 666.0f}, 1.0f, Color{255, 255, 255, 42});

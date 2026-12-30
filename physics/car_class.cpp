@@ -166,7 +166,7 @@ float BestIdeal(const IdealCar& c, float distance_m, float speed_gain) {
     const size_t count = c.gears.size();
     for (size_t k = 0; k < 3 && k < count; ++k) {
         const float ratio = c.redline * 0.95f / kRpmPerRad * c.wheel_r / std::max(1.0f, trap * c.gears[count - 1 - k]);
-        best = std::min(best, RunIdeal(c, distance_m, std::clamp(ratio, 2.0f, 6.5f)));
+        best = std::min(best, RunIdeal(c, distance_m, std::clamp(ratio, kLongestFinal, 6.5f)));
     }
     return best;
 }

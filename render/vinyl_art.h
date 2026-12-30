@@ -9,6 +9,7 @@ namespace drag {
 void SetVinylAtlas(Texture2D atlas, const VinylCatalog& catalog);
 void UnloadVinylArt();
 bool HasVinylAtlas();
+Texture2D GetVinylAtlasTexture();
 
 // Raw quad centred on the origin of the current matrix; the caller's shader turns the distance field into an edge
 void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners = VinylCorners{});

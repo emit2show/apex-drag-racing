@@ -1,0 +1,655 @@
+{
+  "cell_w": 240,
+  "cell_h": 160,
+  "columns": 10,
+  "groups": {
+    "hatch": [
+      {
+        "style": 2,
+        "cell": 0,
+        "name": "Lip de Tejadilho Mate",
+        "price": 450,
+        "ax": 0.254,
+        "ay": 0.938
+      },
+      {
+        "style": 3,
+        "cell": 1,
+        "name": "Lip Carbono Flush",
+        "price": 650,
+        "ax": 0.263,
+        "ay": 0.938
+      },
+      {
+        "style": 4,
+        "cell": 2,
+        "name": "Duckbill JDM Spoon",
+        "price": 800,
+        "ax": 0.373,
+        "ay": 0.938
+      },
+      {
+        "style": 5,
+        "cell": 3,
+        "name": "Asa Touring de Tejadilho",
+        "price": 950,
+        "ax": 0.292,
+        "ay": 0.938
+      },
+      {
+        "style": 6,
+        "cell": 4,
+        "name": "Aileron Hatch Curvo",
+        "price": 1050,
+        "ax": 0.287,
+        "ay": 0.938
+      },
+      {
+        "style": 7,
+        "cell": 5,
+        "name": "Asa Rally Ajustável",
+        "price": 1300,
+        "ax": 0.229,
+        "ay": 0.944
+      },
+      {
+        "style": 8,
+        "cell": 6,
+        "name": "Asa WRC Bi-Plano",
+        "price": 1650,
+        "ax": 0.254,
+        "ay": 0.938
+      },
+      {
+        "style": 9,
+        "cell": 7,
+        "name": "Asa Grupo B Vermelha",
+        "price": 1800,
+        "ax": 0.408,
+        "ay": 0.938
+      },
+      {
+        "style": 10,
+        "cell": 8,
+        "name": "Asa Tarmac Tri-Vórtex",
+        "price": 1900,
+        "ax": 0.362,
+        "ay": 0.938
+      },
+      {
+        "style": 11,
+        "cell": 9,
+        "name": "Asa Rally Carbono",
+        "price": 2100,
+        "ax": 0.419,
+        "ay": 0.938
+      },
+      {
+        "style": 12,
+        "cell": 10,
+        "name": "GT Wing Alumínio Hatch",
+        "price": 2250,
+        "ax": 0.537,
+        "ay": 0.944
+      },
+      {
+        "style": 13,
+        "cell": 11,
+        "name": "Swan-Neck Carbono Hatch",
+        "price": 2500,
+        "ax": 0.679,
+        "ay": 0.938
+      },
+      {
+        "style": 14,
+        "cell": 12,
+        "name": "Time-Attack Big Wing",
+        "price": 2900,
+        "ax": 0.637,
+        "ay": 0.944
+      },
+      {
+        "style": 15,
+        "cell": 13,
+        "name": "Asa Pista Dupla Lâmina",
+        "price": 3100,
+        "ax": 0.525,
+        "ay": 0.938
+      },
+      {
+        "style": 16,
+        "cell": 14,
+        "name": "Ducktail Wickerbill Rebitado",
+        "price": 2400,
+        "ax": 0.362,
+        "ay": 0.938
+      },
+      {
+        "style": 17,
+        "cell": 15,
+        "name": "Drag Wing Alumínio + Tirantes",
+        "price": 3300,
+        "ax": 0.742,
+        "ay": 0.938
+      },
+      {
+        "style": 18,
+        "cell": 16,
+        "name": "Pro-FWD Drag Deck Carbono",
+        "price": 3600,
+        "ax": 0.275,
+        "ay": 0.944
+      },
+      {
+        "style": 19,
+        "cell": 17,
+        "name": "Hillclimb Bi-Plano Alto",
+        "price": 3900,
+        "ax": 0.588,
+        "ay": 0.938
+      },
+      {
+        "style": 20,
+        "cell": 18,
+        "name": "Motorsport Gurney Estendido",
+        "price": 4100,
+        "ax": 0.588,
+        "ay": 0.938
+      },
+      {
+        "style": 21,
+        "cell": 19,
+        "name": "Pro-Drag Aero Extremo",
+        "price": 4600,
+        "ax": 0.779,
+        "ay": 0.938
+      }
+    ],
+    "coupe": [
+      {
+        "style": 2,
+        "cell": 20,
+        "name": "Lip de Mala Carbono",
+        "price": 500,
+        "ax": 0.258,
+        "ay": 0.938
+      },
+      {
+        "style": 3,
+        "cell": 21,
+        "name": "Ducktail Rocket JDM",
+        "price": 850,
+        "ax": 0.087,
+        "ay": 0.938
+      },
+      {
+        "style": 4,
+        "cell": 22,
+        "name": "Asa DTM Clássica",
+        "price": 1100,
+        "ax": 0.267,
+        "ay": 0.938
+      },
+      {
+        "style": 5,
+        "cell": 23,
+        "name": "Asa OEM+ Arco JDM",
+        "price": 1250,
+        "ax": 0.277,
+        "ay": 0.944
+      },
+      {
+        "style": 6,
+        "cell": 24,
+        "name": "Duckbill Wickerbill Rebitado",
+        "price": 1400,
+        "ax": 0.267,
+        "ay": 0.938
+      },
+      {
+        "style": 7,
+        "cell": 25,
+        "name": "GT Wing Street Alto",
+        "price": 1750,
+        "ax": 0.446,
+        "ay": 0.938
+      },
+      {
+        "style": 8,
+        "cell": 26,
+        "name": "Asa Rally Box Sedan",
+        "price": 1900,
+        "ax": 0.342,
+        "ay": 0.944
+      },
+      {
+        "style": 9,
+        "cell": 27,
+        "name": "Drift Wing Alumínio",
+        "price": 2050,
+        "ax": 0.508,
+        "ay": 0.938
+      },
+      {
+        "style": 10,
+        "cell": 28,
+        "name": "GT Wing Carbono 3D",
+        "price": 2300,
+        "ax": 0.388,
+        "ay": 0.938
+      },
+      {
+        "style": 11,
+        "cell": 29,
+        "name": "Touring Dupla Lâmina",
+        "price": 2500,
+        "ax": 0.375,
+        "ay": 0.944
+      },
+      {
+        "style": 12,
+        "cell": 30,
+        "name": "GT3 Swan-Neck Carbono",
+        "price": 2900,
+        "ax": 0.6,
+        "ay": 0.944
+      },
+      {
+        "style": 13,
+        "cell": 31,
+        "name": "Chassis-Mount Big Wing",
+        "price": 3400,
+        "ax": 0.425,
+        "ay": 0.938
+      },
+      {
+        "style": 14,
+        "cell": 32,
+        "name": "Time-Attack Multi-Elemento",
+        "price": 3800,
+        "ax": 0.633,
+        "ay": 0.944
+      },
+      {
+        "style": 15,
+        "cell": 33,
+        "name": "Asa Le Mans Baixo Arrasto",
+        "price": 3500,
+        "ax": 0.463,
+        "ay": 0.938
+      },
+      {
+        "style": 16,
+        "cell": 34,
+        "name": "Carbono Forjado CNC",
+        "price": 3700,
+        "ax": 0.492,
+        "ay": 0.944
+      },
+      {
+        "style": 17,
+        "cell": 35,
+        "name": "Drag Wing Alumínio + Tirantes",
+        "price": 3200,
+        "ax": 0.675,
+        "ay": 0.944
+      },
+      {
+        "style": 18,
+        "cell": 36,
+        "name": "Pro-Street Drag Carbono",
+        "price": 3900,
+        "ax": 0.508,
+        "ay": 0.944
+      },
+      {
+        "style": 19,
+        "cell": 37,
+        "name": "Top-Speed Aero Blade",
+        "price": 4100,
+        "ax": 0.6,
+        "ay": 0.938
+      },
+      {
+        "style": 20,
+        "cell": 38,
+        "name": "Dragster Wickerbill + Tirantes",
+        "price": 4400,
+        "ax": 0.183,
+        "ay": 0.938
+      },
+      {
+        "style": 21,
+        "cell": 39,
+        "name": "Outlaw Drag Chute-Box",
+        "price": 4900,
+        "ax": 0.698,
+        "ay": 0.938
+      }
+    ],
+    "muscle": [
+      {
+        "style": 2,
+        "cell": 40,
+        "name": "Lip Clássico Trans-Am",
+        "price": 550,
+        "ax": 0.525,
+        "ay": 0.938
+      },
+      {
+        "style": 3,
+        "cell": 41,
+        "name": "Muscle Go-Wing '70",
+        "price": 950,
+        "ax": 0.458,
+        "ay": 0.944
+      },
+      {
+        "style": 4,
+        "cell": 42,
+        "name": "Superbird / Daytona Tall Wing",
+        "price": 1850,
+        "ax": 0.392,
+        "ay": 0.938
+      },
+      {
+        "style": 5,
+        "cell": 43,
+        "name": "Ducktail Muscle Flush",
+        "price": 1100,
+        "ax": 0.058,
+        "ay": 0.944
+      },
+      {
+        "style": 6,
+        "cell": 44,
+        "name": "Lip 3-Peças Clássico",
+        "price": 1200,
+        "ax": 0.071,
+        "ay": 0.938
+      },
+      {
+        "style": 7,
+        "cell": 45,
+        "name": "Wickerbill Fumado Moderno",
+        "price": 1550,
+        "ax": 0.158,
+        "ay": 0.944
+      },
+      {
+        "style": 8,
+        "cell": 46,
+        "name": "Track Wing Carbono 1LE",
+        "price": 2100,
+        "ax": 0.35,
+        "ay": 0.938
+      },
+      {
+        "style": 9,
+        "cell": 47,
+        "name": "Extreme Downforce ACR",
+        "price": 2850,
+        "ax": 0.483,
+        "ay": 0.944
+      },
+      {
+        "style": 10,
+        "cell": 48,
+        "name": "GT500 Esculpido Carbono",
+        "price": 2400,
+        "ax": 0.308,
+        "ay": 0.944
+      },
+      {
+        "style": 11,
+        "cell": 49,
+        "name": "Track Wing Alumínio Duplo",
+        "price": 2200,
+        "ax": 0.525,
+        "ay": 0.938
+      },
+      {
+        "style": 12,
+        "cell": 50,
+        "name": "Drag Wing Alumínio Rebitado",
+        "price": 2900,
+        "ax": 0.317,
+        "ay": 0.944
+      },
+      {
+        "style": 13,
+        "cell": 51,
+        "name": "Pro-Street Drag + Tirantes",
+        "price": 3200,
+        "ax": 0.721,
+        "ay": 0.938
+      },
+      {
+        "style": 14,
+        "cell": 52,
+        "name": "No-Prep Drag Wickerbill",
+        "price": 3450,
+        "ax": 0.329,
+        "ay": 0.944
+      },
+      {
+        "style": 15,
+        "cell": 53,
+        "name": "Drag Decklid Carbono CNC",
+        "price": 3100,
+        "ax": 0.6,
+        "ay": 0.944
+      },
+      {
+        "style": 16,
+        "cell": 54,
+        "name": "Lip Tailgate Pick-up Carbono",
+        "price": 1350,
+        "ax": 0.087,
+        "ay": 0.938
+      },
+      {
+        "style": 17,
+        "cell": 55,
+        "name": "Pro-Mod Drag 4 Tirantes",
+        "price": 4200,
+        "ax": 0.713,
+        "ay": 0.938
+      },
+      {
+        "style": 18,
+        "cell": 56,
+        "name": "Outlaw Anodizado Negro",
+        "price": 4400,
+        "ax": 0.267,
+        "ay": 0.944
+      },
+      {
+        "style": 19,
+        "cell": 57,
+        "name": "Top-Sportsman Carbono Longo",
+        "price": 4600,
+        "ax": 0.704,
+        "ay": 0.938
+      },
+      {
+        "style": 20,
+        "cell": 58,
+        "name": "Funny-Car Spill-Plate",
+        "price": 4900,
+        "ax": 0.675,
+        "ay": 0.938
+      },
+      {
+        "style": 21,
+        "cell": 59,
+        "name": "Billet Pro-Drag Extremo",
+        "price": 5200,
+        "ax": 0.704,
+        "ay": 0.938
+      }
+    ],
+    "supercar": [
+      {
+        "style": 2,
+        "cell": 60,
+        "name": "Whale Tail 930 Clássico",
+        "price": 1600,
+        "ax": 0.342,
+        "ay": 0.938
+      },
+      {
+        "style": 3,
+        "cell": 61,
+        "name": "Carrera RS Ducktail",
+        "price": 1450,
+        "ax": 0.113,
+        "ay": 0.938
+      },
+      {
+        "style": 4,
+        "cell": 62,
+        "name": "Asa Integrada F40",
+        "price": 2400,
+        "ax": 0.412,
+        "ay": 0.938
+      },
+      {
+        "style": 5,
+        "cell": 63,
+        "name": "Asa V-Bracket Countach",
+        "price": 2500,
+        "ax": 0.592,
+        "ay": 0.938
+      },
+      {
+        "style": 6,
+        "cell": 64,
+        "name": "Lip Hypercar Carbono",
+        "price": 1800,
+        "ax": 0.412,
+        "ay": 0.944
+      },
+      {
+        "style": 7,
+        "cell": 65,
+        "name": "Aero Ativo Hidráulico",
+        "price": 3400,
+        "ax": 0.592,
+        "ay": 0.944
+      },
+      {
+        "style": 8,
+        "cell": 66,
+        "name": "GT Wing Exótico Duplo",
+        "price": 3100,
+        "ax": 0.492,
+        "ay": 0.938
+      },
+      {
+        "style": 9,
+        "cell": 67,
+        "name": "Asa Boomerang Carbono",
+        "price": 3300,
+        "ax": 0.55,
+        "ay": 0.938
+      },
+      {
+        "style": 10,
+        "cell": 68,
+        "name": "Hypercar Carbono Forjado",
+        "price": 3700,
+        "ax": 0.662,
+        "ay": 0.938
+      },
+      {
+        "style": 11,
+        "cell": 69,
+        "name": "Speedtail Twin-Fin",
+        "price": 3500,
+        "ax": 0.408,
+        "ay": 0.938
+      },
+      {
+        "style": 12,
+        "cell": 70,
+        "name": "GT3 RS Swan-Neck DRS",
+        "price": 4200,
+        "ax": 0.633,
+        "ay": 0.938
+      },
+      {
+        "style": 13,
+        "cell": 71,
+        "name": "Jesko Top-Mount Swan-Neck",
+        "price": 4600,
+        "ax": 0.733,
+        "ay": 0.938
+      },
+      {
+        "style": 14,
+        "cell": 72,
+        "name": "GT3 Endurance Carbono",
+        "price": 4300,
+        "ax": 0.721,
+        "ay": 0.938
+      },
+      {
+        "style": 15,
+        "cell": 73,
+        "name": "Track-Day Duplo Titânio",
+        "price": 4500,
+        "ax": 0.504,
+        "ay": 0.938
+      },
+      {
+        "style": 16,
+        "cell": 74,
+        "name": "Le Mans Protótipo Shark-Fin",
+        "price": 4800,
+        "ax": 0.55,
+        "ay": 0.938
+      },
+      {
+        "style": 17,
+        "cell": 75,
+        "name": "Pikes Peak Bi-Plano",
+        "price": 5100,
+        "ax": 0.654,
+        "ay": 0.944
+      },
+      {
+        "style": 18,
+        "cell": 76,
+        "name": "Time-Attack Swan-Neck XL",
+        "price": 5200,
+        "ax": 0.658,
+        "ay": 0.938
+      },
+      {
+        "style": 19,
+        "cell": 77,
+        "name": "Salt-Flat Baixo Arrasto",
+        "price": 4700,
+        "ax": 0.546,
+        "ay": 0.938
+      },
+      {
+        "style": 20,
+        "cell": 78,
+        "name": "Hypercar Pro-Drag + Tirantes",
+        "price": 5400,
+        "ax": 0.792,
+        "ay": 0.938
+      },
+      {
+        "style": 21,
+        "cell": 79,
+        "name": "Top-Speed Teardrop Aero",
+        "price": 5600,
+        "ax": 0.492,
+        "ay": 0.944
+      }
+    ]
+  }
+}

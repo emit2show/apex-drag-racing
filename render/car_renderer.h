@@ -66,7 +66,8 @@ public:
                                   Color rim_col,
                                   Color caliper_col,
                                   float wheel_rot_rad,
-                                  bool is_slick);
+                                  bool is_slick,
+                                  int tire_style = 0);
 
     // Picture from data/, loaded the first time and kept while it is in use. nullptr if there is none,
     // or if it is not in memory yet and may_load is off (menus keep scrolling smoothly that way)
@@ -90,6 +91,7 @@ private:
     Shader rub_sh_{};
     Shader trim_sh_{};
     Shader glass_sh_{};
+    Shader aero_mask_sh_{};
 
     static const Texture2D* showroom_;
 };

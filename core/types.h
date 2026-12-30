@@ -284,6 +284,30 @@ struct BrandSheet {
     std::map<std::string, int> index;
 };
 
+// Chassis-matched 2.5D PNG spoilers atlas (data/assets/spoilers.png + data/spoilers.json)
+struct SpoilerItem {
+    int style = 2;
+    int cell = 0;
+    std::string name;
+    int price = 0;
+    float ax = 0.5f;
+    float ay = 0.92f;
+};
+
+struct SpoilerSheet {
+    int cell_w = 240;
+    int cell_h = 160;
+    int columns = 10;
+    std::map<std::string, std::vector<SpoilerItem>> groups;
+};
+
+inline std::string SpoilerGroupFor(const std::string& archetype) {
+    if (archetype == "hatchback_90s" || archetype == "boxy_hatch" || archetype == "wagon_sleeper" || archetype == "mini_classic") return "hatch";
+    if (archetype == "muscle_classic" || archetype == "muscle_modern" || archetype == "pickup_sleeper") return "muscle";
+    if (archetype == "supercar_modern" || archetype == "mid_engine_wedge" || archetype == "porsche_911") return "supercar";
+    return "coupe";
+}
+
 // Attachment points measured on each car's own artwork (data/car_anchors.json, built by tools/build_sheet_art.py).
 // X is a fraction of the car length (0 = rear), heights are fractions of the car height above the ground.
 struct CarAnchors {
@@ -461,6 +485,18 @@ struct LiveryDef {
     std::vector<VinylLayer> layers;
     bool free = false;              // everybody has it from the start
     std::string pack;               // optional themed pack tab ("rua", "neon")
+};
+
+struct AeroMaskLayer {
+    static constexpr int kMaxMasks = 8;
+    int target = 0;                 // 0=front, 1=rear, 2=skirt, 3=spoiler, 4=exhaust
+    std::string shape = "rect";     // shape ID from vinyls.json
+    float pos_x = 0.50f;            // centre along body length (0=rear, 1=front)
+    float pos_y = 0.25f;            // centre along body height (0=ground)
+    float scale_x = 0.16f;
+    float scale_y = 0.16f;
+    float rotation_deg = 0.0f;
+    bool positive = false;          // false = negative (erase part), true = positive (reveal only inside)
 };
 
 struct VinylCatalog {
@@ -654,19 +690,37 @@ struct OwnedCar {
     // Visual part style indices (0..9) & full Body Kit preset (0..4)
     int bodykit_preset = 0;       // 0 = stock body, otherwise a BodyKitDef style
     int front_bumper_style = 0;
+    float front_dx = 0.0f;
+    float front_dy = 0.0f;
+    float front_scale = 1.0f;
     int rear_bumper_style = 0;
+    float rear_dx = 0.0f;
+    float rear_dy = 0.0f;
+    float rear_scale = 1.0f;
     int side_skirt_style = 0;
+    float skirt_dx = 0.0f;
+    float skirt_dy = 0.0f;
+    float skirt_scale = 1.0f;
     int hood_style = 0;
     int spoiler_style = 0;
+    float spoiler_dx = 0.0f;      // horizontal fitment offset in metres (-0.30..+0.30)
+    float spoiler_dy = 0.0f;      // vertical fitment offset in metres (-0.22..+0.22)
+    float spoiler_scale = 1.0f;   // size multiplier (0.65..1.45)
+    float spoiler_rot = 0.0f;     // tilt angle in degrees (-20..+20)
     int headlights_style = 0;
     int taillights_style = 0;
     int rims_style = 0;
     int exhaust_visual_style = 0;
+    float exhaust_dx = 0.0f;
+    float exhaust_dy = 0.0f;
+    float exhaust_scale = 1.0f;
+    float exhaust_rot = 0.0f;
     int interior_style = 0;
 
     // Wheel, paint, tint, neon & vinyl customization
     int rim_size_inch = 17;       // 10..ChassisDef::MaxRim()
     float tire_profile = 0.45f;   // sidewall height as a share of the tyre width
+    int tire_style = 0;           // 0=Auto, 1=Stealth, 2=White letters, 3=Yellow, 4=Volt, 5=Red, 6=Whitewall, 7=Redline, 8=Voltline
     bool rim_painted = false;     // false = factory finish of the wheel
     RGBAColor rim_color{210, 214, 220, 255};
 
@@ -674,11 +728,12 @@ struct OwnedCar {
     RGBAColor pearl_color{235, 240, 255, 255};
     PaintFinish paint_finish = PaintFinish::METALLIC;
 
-    float window_tint = 0.35f;    // 0.10 (clear) to 0.92 (limo dark)
+    float window_tint = 0.72f;    // 0.10 (smoked) to 0.92 (limo dark)
     bool neon_enabled = false;
     RGBAColor neon_color{0, 225, 255, 220};
 
     std::vector<VinylLayer> vinyls;
+    std::vector<AeroMaskLayer> aero_masks;
     CarTuning tuning;
 
     // Per-car owned upgrades unlocked for free re-equip. Engine parts are stored per engine, see EnginePartKey()

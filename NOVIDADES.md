@@ -1,3 +1,12 @@
+**Novo na V1.4.1**
+
+- **80 Novos Ailerons 2.5D por Chassi + Ajuste Livre**: galeria visual com 20 ailerons próprios para cada tipo de carro (`Hatch`, `Coupé/Sedan`, `Muscle`, `Supercar`) + 4 controlos de encaixe ao vivo (`Frente/Trás`, `Baixo/Alto`, `Tamanho`, `Inclinação`), podendo ser montados mesmo em cima de Body Kits completos
+- **90 Peças Aero & Escapes Modulares 2.5D**: 20 splitters/intercoolers frontais, 20 difusores traseiros e paraquedas de drag, 10 saias laterais e **40 escapes** (traseiros, saída no capô, zoomies, side-pipes laterais e saídas no guarda-lamas) com posicionamento automático, controlos de encaixe e chamas alinhadas à ponteira
+- **Máscaras de Recorte (Negativa / Positiva) em Peças Aero, Asas e Escapes**: em qualquer peça modular instalada podes adicionar até 8 camadas de máscara com as formas de vinil do jogo — **Negativa** para apagar partes da peça ou **Positiva** para revelar apenas uma zona, com posição, largura, altura e rotação ao milímetro
+- **9 Estilos Visuais de Pneus**: opção de parede lateral na Oficina Visual (`Automático`, `Stealth Liso`, letras Racing/Drag/Volt/Sport e faixas `Whitewall`, `Redline`, `Voltline`) que rodam em tempo real com a jante
+- **Vidros Fumados/Foscos & Acabamento dos 670 Sprites**: limpeza global das máscaras de vidro e pilares em todos os carros e body kits, remoção dos bancos/roll cage procedurais desalinhados, sombra das cavas das rodas mais leve e foco nos botões verdes muito mais legível
+- **Loja Mecânica & Física Diesel Corrigida**: barra com os **6 status do carro** (`Velocidade`, `Aceleração`, `Aderência`, `Passagens`, `Leveza`, `Travagem`) em tempo real por baixo do gráfico de potência; potência em CV destacada na Garagem/Oficina; corrigida a capacidade de embraiagem em swaps, o teto físico de binário dos motores Diesel e o limite inferior do diferencial final (`1.00`) para relações longas
+
 **Novo na V1.4**
 
 - **Stand Automóvel por Fabricantes**: os 132 carros foram organizados por **36 marcas fictícias reconhecíveis** (`F0RD-Snake`, `Nisano`, `Chevrol`, `Toyoko`, `Hondo`, `VolksV`, `Bimmer`, `Dodg-R`, `MAZD-4`, `Mitsushiki`, `Aud-4`, `Renalt`, etc.) com uma nova **grelha 6×6 de emblemas 3D metálicos**, badge de país de origem, contagem de modelos, preço mínimo e filtro por classe

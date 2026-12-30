@@ -567,7 +567,7 @@
       "rpm_bonus": 150,
       "shift_time_mult": 0.36,
       "clutch_capacity_mult": 5.4,
-      "clutch_min_nm": 2400,
+      "clutch_min_nm": 3600,
       "flywheel_mult": 0.69,
       "text": "Metal sinterizado em vez de carbono: não se queixa do calor e aguenta motores que não eram deste carro."
     },
@@ -583,7 +583,7 @@
       "rpm_bonus": 150,
       "shift_time_mult": 0.34,
       "clutch_capacity_mult": 7.5,
-      "clutch_min_nm": 5200,
+      "clutch_min_nm": 6500,
       "flywheel_mult": 0.68,
       "text": "Cinco discos apertados pela força da rotação: aguentam qualquer motor do jogo. Só para carros de classe X."
     },

@@ -9,7 +9,9 @@
 #include "../core/ota_updater.h"
 #include "../core/video.h"
 #include "../render/icon_art.h"
+#include "../render/vinyl_art.h"
 #include "../render/wheel_art.h"
+#include <rlgl.h>
 
 #include <algorithm>
 #include <array>
@@ -142,6 +144,563 @@ void UiScreens::DrawRimPicker(const GameDatabase& db, OwnedCar& car, const Owned
     DrawText(cur_owned ? "Já é tua" : TextFormat("$%d", cur.price), static_cast<int>(panel.x + 18), static_cast<int>(y + 27), 18, Color{80, 235, 130, 255});
     if (DrawInteractiveButton(Rectangle{panel.x + 16.0f, panel.y + panel.height - 58.0f, panel.width - 32.0f, 44.0f}, "ESCOLHER ESTA JANTE [A]", true, Color{38, 155, 85, 255}) || in.confirm) {
         show_rim_picker_ = false;
+        audio.TriggerUiClick();
+    }
+}
+
+void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel) {
+    if (aero_mask_mode_) {
+        DrawAeroMaskEditor(db, car, 3, "AILERON", in, audio, panel);
+        return;
+    }
+    const CarDef* cdef = db.FindCar(car.car_id);
+    if (cdef == nullptr) {
+        show_spoiler_picker_ = false;
+        return;
+    }
+    const std::string group = SpoilerGroupFor(cdef->visual.archetype);
+    const auto git = db.Spoilers().groups.find(group);
+    if (git == db.Spoilers().groups.end() || git->second.empty()) {
+        show_spoiler_picker_ = false;
+        return;
+    }
+    const auto& items = git->second;
+    const int n = static_cast<int>(items.size());
+    constexpr int kCols = 5;
+    const float px = panel.x + 12.0f;
+    const float pw = panel.width - 24.0f;
+
+    // Header + quick OEM / Wing Delete / Reset Fitment buttons
+    const char* group_lbl = group == "hatch" ? "HATCH / WAGON" : (group == "muscle" ? "MUSCLE / PICK-UP" : (group == "supercar" ? "SUPERCAR / 911" : "COUPÉ / SEDAN"));
+    look::DisplayText(TextFormat("AILERONS // %s", group_lbl), px, panel.y + 8.0f, 20, look::kVolt, false);
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 284.0f, panel.y + 6.0f, 82.0f, 28.0f}, "OEM", car.spoiler_style == 0)) {
+        car.spoiler_style = 0;
+        audio.TriggerUiClick();
+    }
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 196.0f, panel.y + 6.0f, 92.0f, 28.0f}, "SEM ASA", car.spoiler_style == 1)) {
+        car.spoiler_style = 1;
+        audio.TriggerUiClick();
+    }
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 98.0f, panel.y + 6.0f, 86.0f, 28.0f}, "REPOR", false, look::kCrimson)) {
+        car.spoiler_dx = 0.0f;
+        car.spoiler_dy = 0.0f;
+        car.spoiler_scale = 1.0f;
+        car.spoiler_rot = 0.0f;
+        audio.TriggerUiClick();
+    }
+
+    // Navigation: grid (spoiler_fit_row_ == -1) or fitment sliders (0..3)
+    const int before_c = spoiler_cursor_;
+    if (spoiler_fit_row_ < 0) {
+        if (in.nav_left) spoiler_cursor_ = std::max(0, spoiler_cursor_ - 1);
+        if (in.nav_right) spoiler_cursor_ = std::min(n - 1, spoiler_cursor_ + 1);
+        if (in.nav_up && spoiler_cursor_ >= kCols) spoiler_cursor_ -= kCols;
+        if (in.nav_down) {
+            if (spoiler_cursor_ + kCols < n) spoiler_cursor_ += kCols;
+            else if (car.spoiler_style >= 2) spoiler_fit_row_ = 0;
+        }
+        if (spoiler_cursor_ != before_c) {
+            car.spoiler_style = items[static_cast<size_t>(spoiler_cursor_)].style;
+            audio.TriggerUiClick();
+        }
+    } else {
+        if (in.nav_up) {
+            --spoiler_fit_row_;
+            audio.TriggerUiClick();
+        } else if (in.nav_down && spoiler_fit_row_ < 3) {
+            ++spoiler_fit_row_;
+            audio.TriggerUiClick();
+        }
+        const float step = in.nav_right ? 0.03f : (in.nav_left ? -0.03f : 0.0f);
+        if (step != 0.0f) {
+            if (spoiler_fit_row_ == 0) car.spoiler_dx = std::clamp(car.spoiler_dx + step * 0.60f, -0.30f, 0.30f);
+            else if (spoiler_fit_row_ == 1) car.spoiler_dy = std::clamp(car.spoiler_dy + step * 0.44f, -0.22f, 0.22f);
+            else if (spoiler_fit_row_ == 2) car.spoiler_scale = std::clamp(car.spoiler_scale + step * 0.80f, 0.65f, 1.45f);
+            else if (spoiler_fit_row_ == 3) car.spoiler_rot = std::clamp(car.spoiler_rot + step * 40.0f, -20.0f, 20.0f);
+        }
+    }
+
+    // 5 x 4 Visual Spoiler Gallery (20 thumbnails!)
+    const float gy = panel.y + 40.0f;
+    const float gap = 5.0f;
+    const float cw = (pw - gap * (kCols - 1)) / static_cast<float>(kCols);
+    const float ch = 56.0f;
+    const Vector2 mp = GetMousePosition();
+    const bool tap = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    for (int i = 0; i < n; ++i) {
+        const SpoilerItem& si = items[static_cast<size_t>(i)];
+        const Rectangle box{px + static_cast<float>(i % kCols) * (cw + gap), gy + static_cast<float>(i / kCols) * (ch + gap), cw, ch};
+        const bool active = (car.spoiler_style == si.style);
+        const bool foc = (spoiler_fit_row_ < 0 && spoiler_cursor_ == i);
+        const bool owned = saved.unlocked_items.count("spoiler_" + std::to_string(si.style)) > 0;
+        DrawRectangleRec(box, active ? Color{34, 44, 58, 248} : Color{18, 21, 28, 240});
+        DrawRectangleLinesEx(box, (active || foc) ? 1.8f : 1.0f, foc ? look::kVolt : (active ? look::kIce : Color{255, 255, 255, 42}));
+        DrawSpoilerThumb(group, si.style, Rectangle{box.x + 4.0f, box.y + 3.0f, box.width - 8.0f, box.height - 6.0f});
+        if (owned) DrawOwnedTick(Vector2{box.x + 11.0f, box.y + 11.0f});
+        if (tap && CheckCollisionPointRec(mp, box)) {
+            spoiler_cursor_ = i;
+            spoiler_fit_row_ = -1;
+            car.spoiler_style = si.style;
+            audio.TriggerUiClick();
+        }
+    }
+
+    // Selected spoiler name & price readout
+    const float info_y = gy + 4.0f * (ch + gap) + 4.0f;
+    std::string sp_name = car.spoiler_style == 0 ? "Stock / Original" : (car.spoiler_style == 1 ? "Wing Delete (Sem Asa)" : "");
+    std::string sp_price = "Grátis";
+    if (car.spoiler_style >= 2) {
+        if (const SpoilerItem* cur = db.FindSpoilerFor(*cdef, car.spoiler_style)) {
+            sp_name = cur->name;
+            const bool owned = saved.unlocked_items.count("spoiler_" + std::to_string(cur->style)) > 0;
+            sp_price = owned ? "Já é teu" : FormatMoney(cur->price);
+        }
+    }
+    DrawTextFit(sp_name, px, info_y, 17, pw - 115.0f, RAYWHITE);
+    DrawText(sp_price.c_str(), static_cast<int>(px + pw - MeasureText(sp_price.c_str(), 16)), static_cast<int>(info_y + 1.0f), 16, look::kVolt);
+
+    // 4 Live Fitment Sliders (Frente/Trás, Baixo/Alto, Tamanho, Inclinação)
+    const float sy = info_y + 26.0f;
+    if (car.spoiler_style >= 2) {
+        float out_n = 0.0f;
+        float n_dx = (car.spoiler_dx + 0.30f) / 0.60f;
+        if (DrawSliderRow(Rectangle{px, sy, pw, 36.0f}, "Frente / Trás", TextFormat("%+.0f cm", car.spoiler_dx * 100.0f), n_dx, spoiler_fit_row_ == 0, out_n)) {
+            car.spoiler_dx = -0.30f + out_n * 0.60f;
+            spoiler_fit_row_ = 0;
+        }
+        float n_dy = (car.spoiler_dy + 0.22f) / 0.44f;
+        if (DrawSliderRow(Rectangle{px, sy + 40.0f, pw, 36.0f}, "Baixo / Alto", TextFormat("%+.0f cm", car.spoiler_dy * 100.0f), n_dy, spoiler_fit_row_ == 1, out_n)) {
+            car.spoiler_dy = -0.22f + out_n * 0.44f;
+            spoiler_fit_row_ = 1;
+        }
+        float n_sc = (car.spoiler_scale - 0.65f) / 0.80f;
+        if (DrawSliderRow(Rectangle{px, sy + 80.0f, pw, 36.0f}, "Tamanho", TextFormat("%.0f%%", car.spoiler_scale * 100.0f), n_sc, spoiler_fit_row_ == 2, out_n)) {
+            car.spoiler_scale = 0.65f + out_n * 0.80f;
+            spoiler_fit_row_ = 2;
+        }
+        float n_rot = (car.spoiler_rot + 20.0f) / 40.0f;
+        if (DrawSliderRow(Rectangle{px, sy + 120.0f, pw, 36.0f}, "Inclinação", TextFormat("%+.0f°", car.spoiler_rot), n_rot, spoiler_fit_row_ == 3, out_n)) {
+            car.spoiler_rot = -20.0f + out_n * 40.0f;
+            spoiler_fit_row_ = 3;
+        }
+    } else {
+        DrawTextFit("Escolhe um dos 20 ailerons acima para ajustar posição, altura, tamanho e inclinação!", px, sy + 52.0f, 15, pw, look::kSoft);
+    }
+
+    if (car.spoiler_style >= 2 && HasVinylAtlas()) {
+        int mcnt = 0;
+        for (const AeroMaskLayer& m : car.aero_masks) if (m.target == 3) ++mcnt;
+        const float mw = 212.0f;
+        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSCARA (%d)", mcnt)) : std::string("MÁSCARA / CORTAR");
+        if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
+            aero_mask_mode_ = true;
+            aero_mask_idx_ = 0;
+            aero_mask_row_ = 0;
+            audio.TriggerUiClick();
+        }
+        if (DrawInteractiveButton(Rectangle{px + mw + 10.0f, panel.y + panel.height - 46.0f, pw - mw - 10.0f, 38.0f}, in.using_gamepad ? "CONCLUIR [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
+            show_spoiler_picker_ = false;
+            spoiler_fit_row_ = -1;
+            aero_mask_mode_ = false;
+            audio.TriggerUiClick();
+        }
+    } else if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, in.using_gamepad ? "CONCLUIR AILERON [A]" : "CONCLUIR AILERON", true, look::kVolt) || in.confirm) {
+        show_spoiler_picker_ = false;
+        spoiler_fit_row_ = -1;
+        aero_mask_mode_ = false;
+        audio.TriggerUiClick();
+    }
+}
+
+void UiScreens::DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int target, const char* title, const InputState& in, EngineAudioSynth& audio, Rectangle panel) {
+    const float px = panel.x + 12.0f;
+    const float pw = panel.width - 24.0f;
+    std::vector<size_t> indices;
+    for (size_t i = 0; i < car.aero_masks.size(); ++i) {
+        if (car.aero_masks[i].target == target) indices.push_back(i);
+    }
+
+    look::DisplayText(TextFormat("MÁSCARA // %s", title), px, panel.y + 8.0f, 19, look::kIce, false);
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 134.0f, panel.y + 6.0f, 122.0f, 28.0f}, "« VOLTAR", false, look::kVolt)) {
+        aero_mask_mode_ = false;
+        audio.TriggerUiClick();
+        return;
+    }
+
+    // Add / Delete layer controls
+    const bool can_add = static_cast<int>(indices.size()) < AeroMaskLayer::kMaxMasks;
+    const float btn_y = panel.y + 42.0f;
+    if (DrawInteractiveButton(Rectangle{px, btn_y, 210.0f, 32.0f}, can_add ? "+ NOVA MÁSCARA" : "MÁXIMO (8)", false, can_add ? look::kVolt : Color{56, 62, 74, 255}) && can_add) {
+        AeroMaskLayer m;
+        m.target = target;
+        m.shape = db.Vinyls().shapes.empty() ? std::string("rect") : db.Vinyls().shapes.front().id;
+        if (target == 0) { m.pos_x = 0.94f; m.pos_y = 0.20f; }
+        else if (target == 1) { m.pos_x = 0.05f; m.pos_y = 0.20f; }
+        else if (target == 2) { m.pos_x = 0.50f; m.pos_y = 0.16f; }
+        else if (target == 3) { m.pos_x = 0.12f; m.pos_y = 0.72f; }
+        else {
+            const int exs = car.exhaust_visual_style;
+            if (exs == 27) { m.pos_x = 0.76f; m.pos_y = 0.58f; }
+            else if (exs == 28 || exs == 29) { m.pos_x = 0.72f; m.pos_y = 0.30f; }
+            else if (exs >= 30 && exs <= 39) { m.pos_x = 0.50f; m.pos_y = 0.18f; }
+            else if (exs >= 40 && exs <= 49) { m.pos_x = 0.88f; m.pos_y = 0.26f; }
+            else { m.pos_x = 0.05f; m.pos_y = 0.20f; }
+        }
+        m.scale_x = 0.16f;
+        m.scale_y = 0.18f;
+        m.positive = false;
+        car.aero_masks.push_back(std::move(m));
+        aero_mask_idx_ = static_cast<int>(indices.size());
+        aero_mask_row_ = 2;
+        audio.TriggerUiClick();
+        return;
+    }
+    if (!indices.empty()) {
+        aero_mask_idx_ = std::clamp(aero_mask_idx_, 0, static_cast<int>(indices.size()) - 1);
+        if (DrawInteractiveButton(Rectangle{px + 220.0f, btn_y, 152.0f, 32.0f}, "APAGAR CAMADA", false, look::kCrimson)) {
+            car.aero_masks.erase(car.aero_masks.begin() + static_cast<ptrdiff_t>(indices[static_cast<size_t>(aero_mask_idx_)]));
+            aero_mask_idx_ = std::max(0, aero_mask_idx_ - 1);
+            audio.TriggerUiClick();
+            return;
+        }
+        if (DrawInteractiveButton(Rectangle{px + 380.0f, btn_y, pw - 380.0f, 32.0f}, "LIMPAR TODAS", false, Color{92, 34, 42, 240})) {
+            car.aero_masks.erase(std::remove_if(car.aero_masks.begin(), car.aero_masks.end(),
+                                                [target](const AeroMaskLayer& x) { return x.target == target; }),
+                                 car.aero_masks.end());
+            aero_mask_idx_ = 0;
+            audio.TriggerUiClick();
+            return;
+        }
+    }
+
+    if (indices.empty()) {
+        DrawTextWrapped("Cria uma ou mais camadas de máscara para recortar partes desta peça no carro:\n\n"
+                        "• NEGATIVA (Apagar): apaga a parte da peça onde colocas a forma.\n"
+                        "• POSITIVA (Mostrar): revela apenas a zona dentro da forma (ou recupera uma zona apagada).\n\n"
+                        "Podes escolher qualquer formato de vinil, mover, redimensionar e rodar ao milímetro!",
+                        Rectangle{px, btn_y + 52.0f, pw, 260.0f}, 16, Color{205, 214, 232, 255}, 14);
+        if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, "« VOLTAR À PEÇA", true, look::kVolt)) {
+            aero_mask_mode_ = false;
+            audio.TriggerUiClick();
+        }
+        return;
+    }
+
+    // Layer selector strip (#1..#8)
+    const float tab_y = btn_y + 40.0f;
+    const float tw = std::min(60.0f, (pw - 4.0f * static_cast<float>(indices.size() - 1)) / static_cast<float>(indices.size()));
+    for (size_t k = 0; k < indices.size(); ++k) {
+        const AeroMaskLayer& lk = car.aero_masks[indices[k]];
+        const bool sel = (static_cast<int>(k) == aero_mask_idx_);
+        const Color col = lk.positive ? look::kIce : look::kCrimson;
+        if (DrawInteractiveButton(Rectangle{px + static_cast<float>(k) * (tw + 4.0f), tab_y, tw, 28.0f},
+                                  TextFormat("%s%zu", lk.positive ? "+" : "-", k + 1), sel, sel ? look::kVolt : col)) {
+            aero_mask_idx_ = static_cast<int>(k);
+            audio.TriggerUiClick();
+        }
+    }
+
+    AeroMaskLayer& cur = car.aero_masks[indices[static_cast<size_t>(aero_mask_idx_)]];
+    const auto& shapes = db.Vinyls().shapes;
+    int shape_i = 0;
+    for (size_t i = 0; i < shapes.size(); ++i) {
+        if (shapes[i].id == cur.shape) { shape_i = static_cast<int>(i); break; }
+    }
+
+    // Gamepad navigation across 7 rows: 0=Mode, 1=Shape, 2=X, 3=Y, 4=W, 5=H, 6=Rot
+    if (in.nav_up) { aero_mask_row_ = (aero_mask_row_ + 6) % 7; audio.TriggerUiClick(); }
+    if (in.nav_down) { aero_mask_row_ = (aero_mask_row_ + 1) % 7; audio.TriggerUiClick(); }
+    const int lr = in.nav_right ? 1 : (in.nav_left ? -1 : 0);
+    if (lr != 0) {
+        if (aero_mask_row_ == 0) { cur.positive = !cur.positive; audio.TriggerUiClick(); }
+        else if (aero_mask_row_ == 1 && !shapes.empty()) {
+            shape_i = (shape_i + lr + static_cast<int>(shapes.size())) % static_cast<int>(shapes.size());
+            cur.shape = shapes[static_cast<size_t>(shape_i)].id;
+            audio.TriggerUiClick();
+        } else if (aero_mask_row_ == 2) cur.pos_x = std::clamp(cur.pos_x + lr * 0.02f, -0.35f, 1.35f);
+        else if (aero_mask_row_ == 3) cur.pos_y = std::clamp(cur.pos_y + lr * 0.02f, -0.25f, 1.50f);
+        else if (aero_mask_row_ == 4) cur.scale_x = std::clamp(cur.scale_x + lr * 0.02f, 0.02f, 1.20f);
+        else if (aero_mask_row_ == 5) cur.scale_y = std::clamp(cur.scale_y + lr * 0.02f, 0.02f, 1.20f);
+        else if (aero_mask_row_ == 6) cur.rotation_deg = std::clamp(cur.rotation_deg + lr * 5.0f, -180.0f, 180.0f);
+    }
+
+    // Row 0: Negative / Positive mode toggle
+    const float r0_y = tab_y + 38.0f;
+    const char* mode_lbl = cur.positive ? "MODO: POSITIVA (MOSTRAR DENTRO)" : "MODO: NEGATIVA (APAGAR PEÇA)";
+    if (DrawInteractiveButton(Rectangle{px, r0_y, pw, 36.0f}, mode_lbl, aero_mask_row_ == 0, cur.positive ? look::kIce : look::kCrimson)) {
+        cur.positive = !cur.positive;
+        aero_mask_row_ = 0;
+        audio.TriggerUiClick();
+    }
+
+    // Row 1: Vinyl shape selector with live mini thumbnail
+    const float r1_y = r0_y + 44.0f;
+    const Rectangle sh_box{px, r1_y, pw, 44.0f};
+    DrawRectangleRec(sh_box, aero_mask_row_ == 1 ? Color{30, 36, 48, 245} : Color{16, 19, 26, 238});
+    DrawRectangleLinesEx(sh_box, aero_mask_row_ == 1 ? 1.8f : 1.0f, aero_mask_row_ == 1 ? look::kVolt : Color{255, 255, 255, 52});
+    if (DrawInteractiveButton(Rectangle{px + 4.0f, r1_y + 5.0f, 44.0f, 34.0f}, "<", false) && !shapes.empty()) {
+        shape_i = (shape_i - 1 + static_cast<int>(shapes.size())) % static_cast<int>(shapes.size());
+        cur.shape = shapes[static_cast<size_t>(shape_i)].id;
+        aero_mask_row_ = 1;
+        audio.TriggerUiClick();
+    }
+    if (DrawInteractiveButton(Rectangle{px + pw - 48.0f, r1_y + 5.0f, 44.0f, 34.0f}, ">", false) && !shapes.empty()) {
+        shape_i = (shape_i + 1) % static_cast<int>(shapes.size());
+        cur.shape = shapes[static_cast<size_t>(shape_i)].id;
+        aero_mask_row_ = 1;
+        audio.TriggerUiClick();
+    }
+    if (HasVinylAtlas()) {
+        rlPushMatrix();
+        rlTranslatef(px + 74.0f, r1_y + 22.0f, 0.0f);
+        DrawVinylFlat(cur.shape, 30.0f, 30.0f, false, cur.positive ? look::kIce : look::kCrimson);
+        rlPopMatrix();
+    }
+    const std::string sh_name = shapes.empty() ? cur.shape : shapes[static_cast<size_t>(shape_i)].name;
+    DrawTextFit(TextFormat("Forma (%d/%zu): %s", shape_i + 1, shapes.size(), sh_name.c_str()),
+                px + 98.0f, r1_y + 13.0f, 16, pw - 156.0f, RAYWHITE);
+
+    // Rows 2..6: Position X/Y, Width, Height, Rotation sliders
+    const float sy = r1_y + 54.0f;
+    float out_n = 0.0f;
+    if (DrawSliderRow(Rectangle{px, sy, pw, 36.0f}, "Frente / Trás", TextFormat("%.0f%%", cur.pos_x * 100.0f),
+                      (cur.pos_x + 0.35f) / 1.70f, aero_mask_row_ == 2, out_n)) {
+        cur.pos_x = -0.35f + out_n * 1.70f;
+        aero_mask_row_ = 2;
+    }
+    if (DrawSliderRow(Rectangle{px, sy + 42.0f, pw, 36.0f}, "Baixo / Alto", TextFormat("%.0f%%", cur.pos_y * 100.0f),
+                      (cur.pos_y + 0.25f) / 1.75f, aero_mask_row_ == 3, out_n)) {
+        cur.pos_y = -0.25f + out_n * 1.75f;
+        aero_mask_row_ = 3;
+    }
+    if (DrawSliderRow(Rectangle{px, sy + 84.0f, pw, 36.0f}, "Largura", TextFormat("%.0f%%", cur.scale_x * 100.0f),
+                      (cur.scale_x - 0.02f) / 1.18f, aero_mask_row_ == 4, out_n)) {
+        cur.scale_x = 0.02f + out_n * 1.18f;
+        aero_mask_row_ = 4;
+    }
+    if (DrawSliderRow(Rectangle{px, sy + 126.0f, pw, 36.0f}, "Altura", TextFormat("%.0f%%", cur.scale_y * 100.0f),
+                      (cur.scale_y - 0.02f) / 1.18f, aero_mask_row_ == 5, out_n)) {
+        cur.scale_y = 0.02f + out_n * 1.18f;
+        aero_mask_row_ = 5;
+    }
+    if (DrawSliderRow(Rectangle{px, sy + 168.0f, pw, 36.0f}, "Rotação", TextFormat("%+.0f°", cur.rotation_deg),
+                      (cur.rotation_deg + 180.0f) / 360.0f, aero_mask_row_ == 6, out_n)) {
+        cur.rotation_deg = -180.0f + out_n * 360.0f;
+        aero_mask_row_ = 6;
+    }
+
+    if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, "« VOLTAR À PEÇA", true, look::kVolt)) {
+        aero_mask_mode_ = false;
+        audio.TriggerUiClick();
+    }
+}
+
+void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel) {
+    const int mask_target = aero_picker_kind_ == 1 ? 0 : (aero_picker_kind_ == 2 ? 1 : (aero_picker_kind_ == 3 ? 2 : 4));
+    const char* title = aero_picker_kind_ == 1 ? "AERO FRONTAL" : (aero_picker_kind_ == 2 ? "DIFUSORES & DRAG" : (aero_picker_kind_ == 3 ? "SAIAS LATERAIS" : "ESCAPES"));
+    if (aero_mask_mode_) {
+        DrawAeroMaskEditor(db, car, mask_target, title, in, audio, panel);
+        return;
+    }
+    const char* group = aero_picker_kind_ == 1 ? "front" : (aero_picker_kind_ == 2 ? "rear" : (aero_picker_kind_ == 3 ? "skirt" : "exhaust"));
+    const char* jcat = aero_picker_kind_ == 1 ? "front_bumper" : (aero_picker_kind_ == 2 ? "rear_bumper" : (aero_picker_kind_ == 3 ? "side_skirt" : "exhaust_visual"));
+    int* style_f = aero_picker_kind_ == 1 ? &car.front_bumper_style : (aero_picker_kind_ == 2 ? &car.rear_bumper_style : (aero_picker_kind_ == 3 ? &car.side_skirt_style : &car.exhaust_visual_style));
+    float* dx_f = aero_picker_kind_ == 1 ? &car.front_dx : (aero_picker_kind_ == 2 ? &car.rear_dx : (aero_picker_kind_ == 3 ? &car.skirt_dx : &car.exhaust_dx));
+    float* dy_f = aero_picker_kind_ == 1 ? &car.front_dy : (aero_picker_kind_ == 2 ? &car.rear_dy : (aero_picker_kind_ == 3 ? &car.skirt_dy : &car.exhaust_dy));
+    float* sc_f = aero_picker_kind_ == 1 ? &car.front_scale : (aero_picker_kind_ == 2 ? &car.rear_scale : (aero_picker_kind_ == 3 ? &car.skirt_scale : &car.exhaust_scale));
+    const bool has_rot = (aero_picker_kind_ == 4);
+    const float dx_min = has_rot ? -2.20f : -0.45f;
+    const float dx_max = has_rot ? 2.50f : 0.45f;
+    const float dy_min = has_rot ? -0.45f : -0.30f;
+    const float dy_max = has_rot ? 1.20f : 0.30f;
+    const int fit_rows = has_rot ? 4 : 3;
+
+    const auto git = db.AeroParts().groups.find(group);
+    if (git == db.AeroParts().groups.end() || git->second.empty()) {
+        aero_picker_kind_ = 0;
+        return;
+    }
+    const auto& items = git->second;
+    const int n = static_cast<int>(items.size());
+    constexpr int kCols = 5;
+    constexpr int kPageSize = 20;
+    const int pages = (n + kPageSize - 1) / kPageSize;
+    aero_cursor_ = std::clamp(aero_cursor_, 0, n - 1);
+    int page = aero_cursor_ / kPageSize;
+    const int page_end = std::min(n, (page + 1) * kPageSize);
+    const float px = panel.x + 12.0f;
+    const float pw = panel.width - 24.0f;
+
+    auto exhaust_zone = [](int st) {
+        if (st == 27) return 1;
+        if (st == 28 || st == 29) return 2;
+        if (st >= 30 && st <= 39) return 3;
+        if (st >= 40 && st <= 49) return 4;
+        return 0;
+    };
+    auto apply_style = [&](int new_st) {
+        if (has_rot && *style_f >= 10 && exhaust_zone(*style_f) != exhaust_zone(new_st)) {
+            *dx_f = 0.0f;
+            *dy_f = 0.0f;
+            car.exhaust_rot = 0.0f;
+        }
+        *style_f = new_st;
+    };
+
+    look::DisplayText(title, px, panel.y + 8.0f, 20, look::kVolt, false);
+    if (pages > 1) {
+        const char* pg_lbl = (has_rot && pages == 2)
+            ? (page == 0 ? "LATERAIS (2/2) »" : "« TRASEIROS (1/2)")
+            : TextFormat("PÁG %d/%d »", page + 1, pages);
+        if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 344.0f, panel.y + 6.0f, 142.0f, 28.0f}, pg_lbl, false, look::kIce)) {
+            page = (page + 1) % pages;
+            aero_cursor_ = page * kPageSize;
+            aero_fit_row_ = -1;
+            apply_style(items[static_cast<size_t>(aero_cursor_)].style);
+            audio.TriggerUiClick();
+        }
+    }
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 196.0f, panel.y + 6.0f, 92.0f, 28.0f}, "OEM / KIT", *style_f == 0)) {
+        *style_f = 0;
+        audio.TriggerUiClick();
+    }
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 98.0f, panel.y + 6.0f, 86.0f, 28.0f}, "REPOR", false, look::kCrimson)) {
+        *dx_f = 0.0f;
+        *dy_f = 0.0f;
+        *sc_f = 1.0f;
+        if (has_rot) car.exhaust_rot = 0.0f;
+        audio.TriggerUiClick();
+    }
+
+    const int before_c = aero_cursor_;
+    if (aero_fit_row_ < 0) {
+        if (in.nav_left) aero_cursor_ = std::max(0, aero_cursor_ - 1);
+        if (in.nav_right) aero_cursor_ = std::min(n - 1, aero_cursor_ + 1);
+        if (in.nav_up && aero_cursor_ >= kCols) aero_cursor_ -= kCols;
+        if (in.nav_down) {
+            if (aero_cursor_ + kCols < page_end) aero_cursor_ += kCols;
+            else if (*style_f >= 10) aero_fit_row_ = 0;
+            else if (page + 1 < pages) aero_cursor_ = std::min(n - 1, (page + 1) * kPageSize);
+        }
+        if (aero_cursor_ != before_c) {
+            apply_style(items[static_cast<size_t>(aero_cursor_)].style);
+            audio.TriggerUiClick();
+        }
+    } else {
+        if (in.nav_up) {
+            --aero_fit_row_;
+            audio.TriggerUiClick();
+        } else if (in.nav_down && aero_fit_row_ < fit_rows - 1) {
+            ++aero_fit_row_;
+            audio.TriggerUiClick();
+        }
+        const float step = in.nav_right ? 0.03f : (in.nav_left ? -0.03f : 0.0f);
+        if (step != 0.0f) {
+            if (aero_fit_row_ == 0) *dx_f = std::clamp(*dx_f + step * (dx_max - dx_min), dx_min, dx_max);
+            else if (aero_fit_row_ == 1) *dy_f = std::clamp(*dy_f + step * (dy_max - dy_min), dy_min, dy_max);
+            else if (aero_fit_row_ == 2) *sc_f = std::clamp(*sc_f + step * 1.00f, 0.55f, 1.55f);
+            else if (aero_fit_row_ == 3 && has_rot) car.exhaust_rot = std::clamp(car.exhaust_rot + step * 90.0f, -45.0f, 45.0f);
+        }
+    }
+
+    const int cur_page = aero_cursor_ / kPageSize;
+    const int p_start = cur_page * kPageSize;
+    const int p_end = std::min(n, p_start + kPageSize);
+    const int p_rows = (p_end - p_start + kCols - 1) / kCols;
+    const float gy = panel.y + 40.0f;
+    const float gap = 5.0f;
+    const float cw = (pw - gap * (kCols - 1)) / static_cast<float>(kCols);
+    const float ch = p_rows <= 2 ? 78.0f : 56.0f;
+    const Vector2 mp = GetMousePosition();
+    const bool tap = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    for (int i = p_start; i < p_end; ++i) {
+        const int li = i - p_start;
+        const SpoilerItem& si = items[static_cast<size_t>(i)];
+        const Rectangle box{px + static_cast<float>(li % kCols) * (cw + gap), gy + static_cast<float>(li / kCols) * (ch + gap), cw, ch};
+        const bool active = (*style_f == si.style);
+        const bool foc = (aero_fit_row_ < 0 && aero_cursor_ == i);
+        const bool owned = saved.unlocked_items.count(std::string(jcat) + "_" + std::to_string(si.style)) > 0;
+        DrawRectangleRec(box, active ? Color{34, 44, 58, 248} : Color{18, 21, 28, 240});
+        DrawRectangleLinesEx(box, (active || foc) ? 1.8f : 1.0f, foc ? look::kVolt : (active ? look::kIce : Color{255, 255, 255, 42}));
+        DrawAeroThumb(group, si.style, Rectangle{box.x + 4.0f, box.y + 3.0f, box.width - 8.0f, box.height - 6.0f});
+        if (owned) DrawOwnedTick(Vector2{box.x + 11.0f, box.y + 11.0f});
+        if (tap && CheckCollisionPointRec(mp, box)) {
+            aero_cursor_ = i;
+            aero_fit_row_ = -1;
+            apply_style(si.style);
+            audio.TriggerUiClick();
+        }
+    }
+
+    const float info_y = gy + static_cast<float>(p_rows) * (ch + gap) + 4.0f;
+    std::string p_name = *style_f == 0 ? "Original / Incluído no Kit" : "";
+    std::string p_price = "Grátis";
+    if (*style_f >= 10) {
+        if (const SpoilerItem* cur = db.FindAeroPart(group, *style_f)) {
+            p_name = cur->name;
+            const bool owned = saved.unlocked_items.count(std::string(jcat) + "_" + std::to_string(cur->style)) > 0;
+            p_price = owned ? "Já é teu" : FormatMoney(cur->price);
+        }
+    } else if (*style_f > 0) {
+        if (const VisualPartDef* vp = db.FindVisualPart(jcat, *style_f)) {
+            p_name = vp->name;
+            const bool owned = saved.unlocked_items.count(std::string(jcat) + "_" + std::to_string(*style_f)) > 0;
+            p_price = owned ? "Já é teu" : FormatMoney(vp->price);
+        }
+    }
+    DrawTextFit(p_name, px, info_y, 17, pw - 115.0f, RAYWHITE);
+    DrawText(p_price.c_str(), static_cast<int>(px + pw - MeasureText(p_price.c_str(), 16)), static_cast<int>(info_y + 1.0f), 16, look::kVolt);
+
+    const float sy = info_y + 26.0f;
+    if (*style_f >= 10) {
+        float out_n = 0.0f;
+        float n_dx = (*dx_f - dx_min) / (dx_max - dx_min);
+        if (DrawSliderRow(Rectangle{px, sy, pw, 36.0f}, "Frente / Trás", TextFormat("%+.0f cm", *dx_f * 100.0f), n_dx, aero_fit_row_ == 0, out_n)) {
+            *dx_f = dx_min + out_n * (dx_max - dx_min);
+            aero_fit_row_ = 0;
+        }
+        float n_dy = (*dy_f - dy_min) / (dy_max - dy_min);
+        if (DrawSliderRow(Rectangle{px, sy + 40.0f, pw, 36.0f}, "Baixo / Alto", TextFormat("%+.0f cm", *dy_f * 100.0f), n_dy, aero_fit_row_ == 1, out_n)) {
+            *dy_f = dy_min + out_n * (dy_max - dy_min);
+            aero_fit_row_ = 1;
+        }
+        float n_sc = (*sc_f - 0.55f) / 1.00f;
+        if (DrawSliderRow(Rectangle{px, sy + 80.0f, pw, 36.0f}, "Tamanho", TextFormat("%.0f%%", *sc_f * 100.0f), n_sc, aero_fit_row_ == 2, out_n)) {
+            *sc_f = 0.55f + out_n * 1.00f;
+            aero_fit_row_ = 2;
+        }
+        if (has_rot) {
+            float n_rot = (car.exhaust_rot + 45.0f) / 90.0f;
+            if (DrawSliderRow(Rectangle{px, sy + 120.0f, pw, 36.0f}, "Inclinação", TextFormat("%+.0f°", car.exhaust_rot), n_rot, aero_fit_row_ == 3, out_n)) {
+                car.exhaust_rot = -45.0f + out_n * 90.0f;
+                aero_fit_row_ = 3;
+            }
+        }
+    } else {
+        DrawTextFit("Escolhe uma peça acima para ajustar posição e tamanho diretamente no carro!", px, sy + 40.0f, 15, pw, look::kSoft);
+    }
+
+    if (*style_f >= 10 && HasVinylAtlas()) {
+        int mcnt = 0;
+        for (const AeroMaskLayer& m : car.aero_masks) if (m.target == mask_target) ++mcnt;
+        const float mw = 212.0f;
+        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSCARA (%d)", mcnt)) : std::string("MÁSCARA / CORTAR");
+        if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
+            aero_mask_mode_ = true;
+            aero_mask_idx_ = 0;
+            aero_mask_row_ = 0;
+            audio.TriggerUiClick();
+        }
+        if (DrawInteractiveButton(Rectangle{px + mw + 10.0f, panel.y + panel.height - 46.0f, pw - mw - 10.0f, 38.0f}, in.using_gamepad ? "CONCLUIR [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
+            aero_picker_kind_ = 0;
+            aero_fit_row_ = -1;
+            aero_mask_mode_ = false;
+            audio.TriggerUiClick();
+        }
+    } else if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, in.using_gamepad ? "CONCLUIR [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
+        aero_picker_kind_ = 0;
+        aero_fit_row_ = -1;
+        aero_mask_mode_ = false;
         audio.TriggerUiClick();
     }
 }
@@ -931,8 +1490,18 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         vinyl_editor_.DropTrial(*car);
     }
     const bool picking_rims = show_rim_picker_;
-    if (want_back && picking_rims) {
+    const bool picking_spoilers = show_spoiler_picker_;
+    const bool picking_aero = aero_picker_kind_ != 0;
+    if (want_back && aero_mask_mode_) {
+        aero_mask_mode_ = false;
+        audio.TriggerUiClick();
+    } else if (want_back && (picking_rims || picking_spoilers || picking_aero)) {
         show_rim_picker_ = false;
+        show_spoiler_picker_ = false;
+        spoiler_fit_row_ = -1;
+        aero_picker_kind_ = 0;
+        aero_fit_row_ = -1;
+        aero_mask_mode_ = false;
         audio.TriggerUiClick();
     } else if (want_back) {
         if (show_cart_modal_) {
@@ -964,13 +1533,13 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     };
 
     const char* tabs[4] = {"1. Bodykit & Peças", "2. Pintura", "3. Vinis", "4. Jantes, Vidros & Néons"};
-    if (!show_cart_modal_ && !picking_rims && !in_window) {
+    if (!show_cart_modal_ && !picking_rims && !picking_spoilers && !picking_aero && !in_window) {
         if (in.tab_prev) { vis_tab_idx_ = (vis_tab_idx_ + 3) % 4; vis_row_idx_ = 0; audio.TriggerUiClick(); }
         if (in.tab_next) { vis_tab_idx_ = (vis_tab_idx_ + 1) % 4; vis_row_idx_ = 0; audio.TriggerUiClick(); }
     }
 
     for (int t = 0; t < 4; ++t) {
-        if (DrawInteractiveButton(Rectangle{20.0f + t * 312.0f, 62.0f, 298.0f, 36.0f}, tabs[t], vis_tab_idx_ == t) && !show_cart_modal_ && !picking_rims) {
+        if (DrawInteractiveButton(Rectangle{20.0f + t * 312.0f, 62.0f, 298.0f, 36.0f}, tabs[t], vis_tab_idx_ == t) && !show_cart_modal_ && !picking_rims && !picking_spoilers && !picking_aero) {
             color_picker_.Close();
             vinyl_editor_.DropTrial(*car);
             vinyl_editor_.Reset();
@@ -988,6 +1557,25 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     pose.headlights_on = true;
     const CarRenderAnchors on_screen = car_renderer.DrawCarShowroom(db, *car, pose);
     if (vis_tab_idx_ == 2) vinyl_editor_.DrawSelection(*car, on_screen);
+    if (aero_mask_mode_ && (picking_spoilers || picking_aero) && HasVinylAtlas()) {
+        const int mt = picking_spoilers ? 3 : (aero_picker_kind_ == 1 ? 0 : (aero_picker_kind_ == 2 ? 1 : (aero_picker_kind_ == 3 ? 2 : 4)));
+        std::vector<const AeroMaskLayer*> ms;
+        for (const AeroMaskLayer& m : car->aero_masks) if (m.target == mt) ms.push_back(&m);
+        if (!ms.empty()) {
+            const AeroMaskLayer& cm = *ms[static_cast<size_t>(std::clamp(aero_mask_idx_, 0, static_cast<int>(ms.size()) - 1))];
+            const float cx = on_screen.body_origin.x + cm.pos_x * on_screen.body_size.x;
+            const float cy = on_screen.body_origin.y - cm.pos_y * on_screen.body_size.y;
+            const float mw = cm.scale_x * on_screen.body_size.x;
+            const float mh = cm.scale_y * on_screen.body_size.y;
+            const Color gc = cm.positive ? look::kIce : look::kCrimson;
+            rlPushMatrix();
+            rlTranslatef(cx, cy, 0.0f);
+            rlRotatef(cm.rotation_deg, 0.0f, 0.0f, 1.0f);
+            DrawVinylFlat(cm.shape, mw, mh, false, Color{gc.r, gc.g, gc.b, 62});
+            DrawRectangleLinesEx(Rectangle{-mw * 0.5f, -mh * 0.5f, mw, mh}, 1.6f, Color{gc.r, gc.g, gc.b, 210});
+            rlPopMatrix();
+        }
+    }
 
     Rectangle panel{715.0f, 106.0f, 545.0f, 540.0f};
     look::Box(panel, Color{10, 11, 15, 240}, Color{255, 255, 255, 115}, 1.5f);
@@ -995,6 +1583,10 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     if (picking_rims) {
         DrawRimPicker(db, *car, *saved_car, in, audio, panel);
+    } else if (picking_spoilers) {
+        DrawSpoilerPicker(db, *car, *saved_car, in, audio, panel);
+    } else if (picking_aero) {
+        DrawAeroPicker(db, *car, *saved_car, in, audio, panel);
     } else if (vis_tab_idx_ == 0) {
         std::vector<int> kits{0};
         if (const CarDef* kit_car = db.FindCar(car->car_id)) {
@@ -1005,40 +1597,53 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         for (size_t k = 0; k < kits.size(); ++k) {
             if (kits[k] == car->bodykit_preset) kit_at = static_cast<int>(k);
         }
-        // Bumpers, skirts, hood and spoiler are part of the kit's bodywork
-        auto in_kit = [&](int row) { return row >= 1 && row <= 5 && kit_at > 0; };
-
-        // Row 0 = complete body kit, then the 10 individual part categories
-        struct CatMap { const char* label; const char* json_cat; int* field; };
-        CatMap cats[10] = {
-            {"Para-choques Frente", "front_bumper", &car->front_bumper_style},
-            {"Para-choques Trás",   "rear_bumper",  &car->rear_bumper_style},
-            {"Saias Laterais",      "side_skirt",   &car->side_skirt_style},
-            {"Capô",                "hood",         &car->hood_style},
-            {"Aileron / Asa",       "spoiler",      &car->spoiler_style},
-            {"Óticas Frontais",     "headlights",   &car->headlights_style},
-            {"Farolins Traseiros",  "taillights",   &car->taillights_style},
-            {"Jantes  [A] ver todas", "rims",         &car->rims_style},
-            {"Ponteiras de Escape", "exhaust_visual", &car->exhaust_visual_style},
-            {"Interior & Roll Cage","interior",     &car->interior_style},
+        // Only legacy hood & skirts without PNG aero remain locked inside bodykits; modular PNG front/rear/skirts/spoilers work ON TOP of any bodykit!
+        auto in_kit = [&](int row) {
+            if (kit_at <= 0) return false;
+            if (row == 4) return true;  // hood
+            if (row == 3 && !HasAeroArt("skirt")) return true;
+            return false;
         };
 
-        if (!show_cart_modal_) {
-            if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + 10) % 11; audio.TriggerUiClick(); }
-            if (in.nav_down) { vis_row_idx_ = (vis_row_idx_ + 1) % 11; audio.TriggerUiClick(); }
-        }
+        // Row 0 = complete body kit, then 9 clean part categories (Interior & Roll Cage removed!)
+        struct CatMap { const char* label; const char* json_cat; int* field; const char* aero_group; int aero_kind; };
+        CatMap cats[9] = {
+            {"Aero / Frente [A]",   "front_bumper",   &car->front_bumper_style,   "front",   1},
+            {"Difusor / Trás [A]",  "rear_bumper",    &car->rear_bumper_style,    "rear",    2},
+            {"Saias Laterais [A]",  "side_skirt",     &car->side_skirt_style,     "skirt",   3},
+            {"Capô",                "hood",           &car->hood_style,           nullptr,   0},
+            {"Aileron [A] 20+Ajuste", "spoiler",      &car->spoiler_style,        nullptr,   0},
+            {"Óticas Frontais",     "headlights",     &car->headlights_style,     nullptr,   0},
+            {"Farolins Traseiros",  "taillights",     &car->taillights_style,     nullptr,   0},
+            {"Jantes  [A] ver todas", "rims",         &car->rims_style,           nullptr,   0},
+            {"Escapes [A]",         "exhaust_visual", &car->exhaust_visual_style, "exhaust", 4},
+        };
+        constexpr int kVisRows = 10;
 
-        const int* const saved_parts[5] = {&saved_car->front_bumper_style, &saved_car->rear_bumper_style, &saved_car->side_skirt_style,
-                                           &saved_car->hood_style, &saved_car->spoiler_style};
+        if (!show_cart_modal_) {
+            if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + kVisRows - 1) % kVisRows; audio.TriggerUiClick(); }
+            if (in.nav_down) { vis_row_idx_ = (vis_row_idx_ + 1) % kVisRows; audio.TriggerUiClick(); }
+        }
+        vis_row_idx_ = std::clamp(vis_row_idx_, 0, kVisRows - 1);
+
+        constexpr int kSpoilerRow = 5;
         constexpr int kRimsRow = 8;
+        const CarDef* cur_cdef = db.FindCar(car->car_id);
         bool open_picker = false;
+        bool open_spoiler_picker = false;
+        int open_aero_kind = 0;
+
         auto cycle_part = [&](int row, int dir) {
             if (show_cart_modal_) return;
             if (row == 0) {
                 kit_at = (kit_at + dir + kit_count + 1) % (kit_count + 1);
                 car->bodykit_preset = kits[static_cast<size_t>(kit_at)];
                 if (kit_at > 0) {
-                    for (int c = 0; c < 5; ++c) *cats[c].field = *saved_parts[c];
+                    // Keep any modular PNG aero (>= 10) or PNG spoiler (>= 2), reset only legacy procedural styles 1..9
+                    if (car->front_bumper_style < 10) car->front_bumper_style = 0;
+                    if (car->rear_bumper_style < 10) car->rear_bumper_style = 0;
+                    if (car->side_skirt_style < 10) car->side_skirt_style = 0;
+                    car->hood_style = 0;
                 }
                 audio.TriggerUiClick();
                 return;
@@ -1047,63 +1652,119 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
                 ShowToast("Faz parte do kit. Volta à carroçaria de origem para mudar só esta peça.", Color{255, 180, 50, 255});
                 return;
             }
+            if (row == kSpoilerRow && cur_cdef != nullptr && HasSpoilerArt()) {
+                const auto git = db.Spoilers().groups.find(SpoilerGroupFor(cur_cdef->visual.archetype));
+                const int max_s = (git != db.Spoilers().groups.end() && !git->second.empty()) ? (1 + static_cast<int>(git->second.size())) : 9;
+                const int total = max_s + 1;
+                car->spoiler_style = (car->spoiler_style + dir + total) % total;
+                audio.TriggerUiClick();
+                return;
+            }
             int ci = row - 1;
-            const auto& options = db.VisualParts(cats[ci].json_cat);
-            if (options.empty()) return;
-            const int n = static_cast<int>(options.size());
+            std::vector<int> styles;
+            if (kit_at == 0 || cats[ci].aero_group == nullptr || cats[ci].aero_kind == 4) {
+                for (const auto& vp : db.VisualParts(cats[ci].json_cat)) styles.push_back(vp.style_index);
+            } else {
+                styles.push_back(0);
+            }
+            if (cats[ci].aero_group != nullptr && HasAeroArt(cats[ci].aero_group)) {
+                const auto git = db.AeroParts().groups.find(cats[ci].aero_group);
+                if (git != db.AeroParts().groups.end()) {
+                    for (const auto& item : git->second) styles.push_back(item.style);
+                }
+            }
+            if (styles.empty()) return;
+            const int n = static_cast<int>(styles.size());
             int at = 0;
-            while (at < n - 1 && options[static_cast<size_t>(at)].style_index != *cats[ci].field) ++at;
-            *cats[ci].field = options[static_cast<size_t>((at + dir + n) % n)].style_index;
+            while (at < n - 1 && styles[static_cast<size_t>(at)] != *cats[ci].field) ++at;
+            *cats[ci].field = styles[static_cast<size_t>((at + dir + n) % n)];
             audio.TriggerUiClick();
         };
 
         if (!show_cart_modal_) {
             if (in.nav_left) cycle_part(vis_row_idx_, -1);
             if (in.nav_right) cycle_part(vis_row_idx_, +1);
-            if (in.confirm && vis_row_idx_ == kRimsRow) open_picker = true;
+            if (in.confirm) {
+                if (vis_row_idx_ == kRimsRow) open_picker = true;
+                else if (vis_row_idx_ == kSpoilerRow && HasSpoilerArt()) open_spoiler_picker = true;
+                else if (vis_row_idx_ >= 1 && cats[vis_row_idx_ - 1].aero_group != nullptr && HasAeroArt(cats[vis_row_idx_ - 1].aero_group)) {
+                    open_aero_kind = cats[vis_row_idx_ - 1].aero_kind;
+                }
+            }
         }
 
-        for (int i = 0; i < 11; ++i) {
-            Rectangle row{panel.x + 14.0f, panel.y + 8.0f + i * 47.6f, panel.width - 28.0f, 42.5f};
+        for (int i = 0; i < kVisRows; ++i) {
+            Rectangle row{panel.x + 14.0f, panel.y + 10.0f + i * 52.0f, panel.width - 28.0f, 46.0f};
             Color bg = (i == 0)
                 ? ((vis_row_idx_ == 0) ? Color{54, 42, 86, 248} : Color{32, 26, 52, 238})
                 : ((vis_row_idx_ == i) ? Color{36, 52, 78, 245} : Color{22, 26, 36, 230});
             DrawRectangleRec(row, bg);
-            if (vis_row_idx_ == i) DrawRectangleLinesEx(row, 2.0f, Color{65, 185, 255, 255});
+            if (vis_row_idx_ == i) DrawRectangleLinesEx(row, 2.0f, look::kVolt);
 
             if (i == 0) {
                 const BodyKitDef* kit = kit_at > 0 ? db.FindBodyKit(car->bodykit_preset) : nullptr;
                 const bool owned = kit == nullptr || kit->style == saved_car->bodykit_preset ||
                                    saved_car->unlocked_items.count("bodykit_" + std::to_string(kit->style)) > 0;
-                DrawText("BODY KIT COMPLETO", static_cast<int>(row.x + 12), static_cast<int>(row.y + 13), 15, Color{255, 215, 75, 255});
+                DrawText("BODY KIT COMPLETO", static_cast<int>(row.x + 12), static_cast<int>(row.y + 15), 15, Color{255, 215, 75, 255});
                 const char* kit_name = kit != nullptr ? kit->name.c_str() : "Carroçaria de origem";
                 const std::string k_txt = owned ? TextFormat("[%d/%d] %s", kit_at, kit_count, kit_name)
                                                 : TextFormat("[%d/%d] %s (+$%d)", kit_at, kit_count, kit_name, kit->price);
-                DrawTextFit(k_txt, row.x + 176.0f, row.y + 12.0f, 16, row.width - 268.0f, Color{100, 240, 165, 255});
+                DrawTextFit(k_txt, row.x + 178.0f, row.y + 14.0f, 16, row.width - 270.0f, Color{100, 240, 165, 255});
             } else {
                 int ci = i - 1;
                 int st_v = *cats[ci].field;
-                const VisualPartDef* vp = db.FindVisualPart(cats[ci].json_cat, st_v);
                 std::string key = std::string(cats[ci].json_cat) + "_" + std::to_string(st_v);
                 bool owned = (st_v == 0 || saved_car->unlocked_items.count(key) > 0);
-                DrawText(cats[ci].label, static_cast<int>(row.x + 12), static_cast<int>(row.y + 13), 15, RAYWHITE);
-                std::string p_name = !vp ? "OEM"
-                    : (owned ? TextFormat("%s", vp->name.c_str())
-                             : TextFormat("%s (+$%d)", vp->name.c_str(), vp->price));
+                DrawText(cats[ci].label, static_cast<int>(row.x + 12), static_cast<int>(row.y + 15), 15, RAYWHITE);
+                std::string p_name;
+                if (i == kSpoilerRow && st_v >= 2 && cur_cdef != nullptr && HasSpoilerArt()) {
+                    if (const SpoilerItem* sp = db.FindSpoilerFor(*cur_cdef, st_v)) {
+                        p_name = owned ? sp->name : std::string(TextFormat("%s (+$%d)", sp->name.c_str(), sp->price));
+                    }
+                } else if (cats[ci].aero_group != nullptr && st_v >= 10 && HasAeroArt(cats[ci].aero_group)) {
+                    if (const SpoilerItem* ap = db.FindAeroPart(cats[ci].aero_group, st_v)) {
+                        p_name = owned ? ap->name : std::string(TextFormat("%s (+$%d)", ap->name.c_str(), ap->price));
+                    }
+                }
+                if (p_name.empty()) {
+                    const VisualPartDef* vp = db.FindVisualPart(cats[ci].json_cat, st_v);
+                    p_name = (st_v == 0 && kit_at > 0 && i <= 5) ? std::string("Do Body Kit (+ [A] adicionar)")
+                        : (!vp ? std::string("OEM")
+                               : (owned ? std::string(vp->name)
+                                        : std::string(TextFormat("%s (+$%d)", vp->name.c_str(), vp->price))));
+                }
                 if (in_kit(i)) p_name = "Incluído no kit";
-                DrawTextFit(p_name, row.x + 176.0f, row.y + 12.0f, 16, row.width - 268.0f, in_kit(i) ? Color{128, 140, 164, 255} : Color{250, 210, 60, 255});
+                DrawTextFit(p_name, row.x + 178.0f, row.y + 14.0f, 16, row.width - 270.0f, in_kit(i) ? Color{128, 140, 164, 255} : Color{250, 210, 60, 255});
                 const Rectangle name_area{row.x, row.y, row.width - 90.0f, row.height};
-                if (i == kRimsRow && !show_cart_modal_ && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), name_area)) open_picker = true;
+                if (!show_cart_modal_ && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), name_area)) {
+                    vis_row_idx_ = i;
+                    if (i == kRimsRow) open_picker = true;
+                    else if (i == kSpoilerRow && HasSpoilerArt()) open_spoiler_picker = true;
+                    else if (cats[ci].aero_group != nullptr && HasAeroArt(cats[ci].aero_group)) open_aero_kind = cats[ci].aero_kind;
+                }
             }
 
-            if (DrawInteractiveButton(Rectangle{row.x + row.width - 82.0f, row.y + 4.5f, 34.0f, 33.0f}, "<", false)) {
+            if (DrawInteractiveButton(Rectangle{row.x + row.width - 82.0f, row.y + 6.0f, 34.0f, 34.0f}, "<", false)) {
                 vis_row_idx_ = i;
                 cycle_part(i, -1);
             }
-            if (DrawInteractiveButton(Rectangle{row.x + row.width - 42.0f, row.y + 4.5f, 34.0f, 33.0f}, ">", false)) {
+            if (DrawInteractiveButton(Rectangle{row.x + row.width - 42.0f, row.y + 6.0f, 34.0f, 34.0f}, ">", false)) {
                 vis_row_idx_ = i;
                 cycle_part(i, +1);
             }
+        }
+        if (open_aero_kind > 0) {
+            aero_picker_kind_ = open_aero_kind;
+            aero_fit_row_ = -1;
+            const int cur_s = open_aero_kind == 1 ? car->front_bumper_style : (open_aero_kind == 2 ? car->rear_bumper_style : (open_aero_kind == 3 ? car->side_skirt_style : car->exhaust_visual_style));
+            aero_cursor_ = std::max(0, cur_s - 10);
+            audio.TriggerUiClick();
+        }
+        if (open_spoiler_picker && cur_cdef != nullptr) {
+            show_spoiler_picker_ = true;
+            spoiler_fit_row_ = -1;
+            spoiler_cursor_ = std::max(0, car->spoiler_style - 2);
+            audio.TriggerUiClick();
         }
         if (open_picker) {
             show_rim_picker_ = true;
@@ -1153,7 +1814,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         vinyl_editor_.DrawPanel(db, *car, save.liveries, save.own_liveries, in, audio, car_renderer, panel);
         if (vinyl_editor_.TakeChanged()) save_mgr.Save(save);
     } else {
-        constexpr int kRows = 7;
+        constexpr int kRows = 8;
         if (in.nav_up) { vis_row_idx_ = (vis_row_idx_ + kRows - 1) % kRows; audio.TriggerUiClick(); }
         if (in.nav_down) { vis_row_idx_ = (vis_row_idx_ + 1) % kRows; audio.TriggerUiClick(); }
         const float x = panel.x + 16.0f;
@@ -1168,7 +1829,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         const int rim_before = car->rim_size_inch;
         float rim_norm = (car->rim_size_inch - 10.0f) / (max_rim - 10.0f);
         if (vis_row_idx_ == 0 && step != 0.0f) rim_norm = std::clamp(rim_norm + (step > 0.0f ? 1.0f : -1.0f) / (max_rim - 10.0f), 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 20.0f, w, 44.0f}, "Tamanho da jante", TextFormat("%d\"", car->rim_size_inch), rim_norm, vis_row_idx_ == 0, out_n)) rim_norm = out_n;
+        if (DrawSliderRow(Rectangle{x, panel.y + 14.0f, w, 42.0f}, "Tamanho da jante", TextFormat("%d\"", car->rim_size_inch), rim_norm, vis_row_idx_ == 0, out_n)) rim_norm = out_n;
         car->rim_size_inch = static_cast<int>(std::round(10.0f + rim_norm * (max_rim - 10.0f)));
 
         // The profile adds or takes rubber around the rim, as far as the wheel arches allow
@@ -1181,37 +1842,72 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         car->tire_profile = std::clamp(car->tire_profile, prof_lo, prof_hi);
         float prof_norm = (car->tire_profile - prof_lo) / (prof_hi - prof_lo);
         if (vis_row_idx_ == 1 && step != 0.0f) prof_norm = std::clamp(prof_norm + step, 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 72.0f, w, 44.0f}, "Perfil do pneu",
+        if (DrawSliderRow(Rectangle{x, panel.y + 64.0f, w, 42.0f}, "Perfil do pneu",
                           TextFormat("%.0f / %.0f R%d", ch.tire_width_mm, car->tire_profile * 100.0f, car->rim_size_inch), prof_norm, vis_row_idx_ == 1, out_n)) prof_norm = out_n;
         car->tire_profile = prof_lo + prof_norm * (prof_hi - prof_lo);
 
-        if (DrawColorRow(Rectangle{x, panel.y + 130.0f, w, 50.0f}, "Cor das jantes", car->rim_painted ? ColorName(db, car->rim_color) : std::string("Cor original"),
-                         car->rim_color, vis_row_idx_ == 2) || (vis_row_idx_ == 2 && in.confirm)) {
-            vis_row_idx_ = 2;
+        // Visual Tire Sidewall Style selector (9 styles: Auto, Stealth, 4 Lettering colors, Whitewall, Redline, Voltline)
+        {
+            static constexpr const char* kTireStyleNames[9] = {
+                "Automático (OEM / Drag)",
+                "Borracha Lisa (Stealth)",
+                "Letras Brancas Racing",
+                "Letras Amarelas Drag Pro",
+                "Letras Lima Ácido",
+                "Letras Vermelhas Sport",
+                "Faixa Branca (Whitewall)",
+                "Faixa Vermelha (Redline)",
+                "Faixa Lima (Voltline)"
+            };
+            car->tire_style = std::clamp(car->tire_style, 0, 8);
+            const Rectangle trow{x, panel.y + 114.0f, w, 42.0f};
+            DrawRectangleRec(trow, vis_row_idx_ == 2 ? Color{22, 24, 32, 246} : Color{11, 12, 16, 236});
+            DrawRectangleLinesEx(trow, vis_row_idx_ == 2 ? 1.8f : 1.0f, vis_row_idx_ == 2 ? look::kVolt : Color{62, 66, 78, 220});
+            if (vis_row_idx_ == 2) DrawRectangleRec(Rectangle{trow.x, trow.y, 4.0f, trow.height}, look::kVolt);
+            DrawText("Estilo de pneu", static_cast<int>(trow.x + 12.0f), static_cast<int>(trow.y + 13.0f), 15, RAYWHITE);
+            DrawTextFit(kTireStyleNames[car->tire_style], trow.x + 152.0f, trow.y + 12.0f, 15, trow.width - 242.0f, look::kVolt);
+            int dir = (vis_row_idx_ == 2) ? ((in.nav_right || in.confirm ? 1 : 0) - (in.nav_left ? 1 : 0)) : 0;
+            if (DrawInteractiveButton(Rectangle{trow.x + trow.width - 82.0f, trow.y + 4.5f, 34.0f, 33.0f}, "<", false)) {
+                vis_row_idx_ = 2;
+                dir = -1;
+            }
+            if (DrawInteractiveButton(Rectangle{trow.x + trow.width - 42.0f, trow.y + 4.5f, 34.0f, 33.0f}, ">", false)) {
+                vis_row_idx_ = 2;
+                dir = +1;
+            }
+            if (dir != 0) {
+                car->tire_style = (car->tire_style + dir + 9) % 9;
+                audio.TriggerUiClick();
+            }
+        }
+
+        if (DrawColorRow(Rectangle{x, panel.y + 168.0f, w, 46.0f}, "Cor das jantes", car->rim_painted ? ColorName(db, car->rim_color) : std::string("Cor original"),
+                         car->rim_color, vis_row_idx_ == 3) || (vis_row_idx_ == 3 && in.confirm)) {
+            vis_row_idx_ = 3;
             car->rim_painted = true;
             open_color(ColorTarget::RIMS);
         }
-        if (vis_row_idx_ == 3) DrawFocusRow(Rectangle{x, panel.y + 188.0f, w, 44.0f});
-        if (DrawInteractiveButton(Rectangle{x, panel.y + 188.0f, w, 44.0f}, car->rim_painted ? "Voltar à cor original das jantes" : "Jantes com a cor original",
-                                  !car->rim_painted, Color{96, 72, 150, 255}) || (vis_row_idx_ == 3 && toggle)) {
+        if (vis_row_idx_ == 4) DrawFocusRow(Rectangle{x, panel.y + 222.0f, w, 42.0f});
+        if (DrawInteractiveButton(Rectangle{x, panel.y + 222.0f, w, 42.0f}, car->rim_painted ? "Voltar à cor original das jantes" : "Jantes com a cor original",
+                                  !car->rim_painted, Color{96, 72, 150, 255}) || (vis_row_idx_ == 4 && toggle)) {
             car->rim_painted = !car->rim_painted;
             audio.TriggerUiClick();
         }
 
         float tint_n = (car->window_tint - 0.10f) / 0.82f;
-        if (vis_row_idx_ == 4 && step != 0.0f) tint_n = std::clamp(tint_n + step, 0.0f, 1.0f);
-        if (DrawSliderRow(Rectangle{x, panel.y + 250.0f, w, 44.0f}, "Vidros fumados", TextFormat("%.0f%%", car->window_tint * 100.0f), tint_n, vis_row_idx_ == 4, out_n, GRAY)) tint_n = out_n;
+        if (vis_row_idx_ == 5 && step != 0.0f) tint_n = std::clamp(tint_n + step, 0.0f, 1.0f);
+        if (DrawSliderRow(Rectangle{x, panel.y + 278.0f, w, 42.0f}, "Vidros fumados", TextFormat("%.0f%%", car->window_tint * 100.0f), tint_n, vis_row_idx_ == 5, out_n, GRAY)) tint_n = out_n;
         car->window_tint = 0.10f + tint_n * 0.82f;
 
-        if (vis_row_idx_ == 5) DrawFocusRow(Rectangle{x, panel.y + 312.0f, w, 44.0f});
-        if (DrawInteractiveButton(Rectangle{x, panel.y + 312.0f, w, 44.0f}, car->neon_enabled ? "Néon por baixo: LIGADO" : "Néon por baixo: DESLIGADO",
-                                  car->neon_enabled, Color{0, 175, 225, 255}) || (vis_row_idx_ == 5 && toggle)) {
+        if (vis_row_idx_ == 6) DrawFocusRow(Rectangle{x, panel.y + 334.0f, w, 42.0f});
+        if (DrawInteractiveButton(Rectangle{x, panel.y + 334.0f, w, 42.0f}, car->neon_enabled ? "Néon por baixo: LIGADO" : "Néon por baixo: DESLIGADO",
+                                  car->neon_enabled, Color{0, 175, 225, 255}) || (vis_row_idx_ == 6 && toggle)) {
             car->neon_enabled = !car->neon_enabled;
             audio.TriggerUiClick();
         }
-        if (DrawColorRow(Rectangle{x, panel.y + 364.0f, w, 50.0f}, "Cor do néon", ColorName(db, car->neon_color), car->neon_color, vis_row_idx_ == 6) ||
-            (vis_row_idx_ == 6 && in.confirm)) {
-            vis_row_idx_ = 6;
+        if (DrawColorRow(Rectangle{x, panel.y + 384.0f, w, 46.0f}, "Cor do néon", ColorName(db, car->neon_color), car->neon_color, vis_row_idx_ == 7) ||
+            (vis_row_idx_ == 7 && in.confirm)) {
+            vis_row_idx_ = 7;
             car->neon_enabled = true;
             open_color(ColorTarget::NEON);
         }

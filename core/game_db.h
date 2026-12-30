@@ -30,6 +30,10 @@ public:
     const WheelArtSheet& WheelArt() const { return wheel_art_; }
     const IconSheet& Icons() const { return icons_; }
     const BrandSheet& Brands() const { return brands_; }
+    const SpoilerSheet& Spoilers() const { return spoilers_; }
+    const SpoilerItem* FindSpoilerFor(const CarDef& car, int style) const;
+    const SpoilerSheet& AeroParts() const { return aero_parts_; }
+    const SpoilerItem* FindAeroPart(const std::string& group, int style) const;
     const HudSheet& Hud() const { return hud_; }
     const std::vector<VisualPartDef>& VisualParts(const std::string& category) const;
     const BodyKitDef* FindBodyKit(int style) const;
@@ -50,7 +54,7 @@ public:
     const FuelDef& FuelOf(const OwnedCar& owned) const;
     // What a part does to the torque of this engine
     static float PartTorque(const EngineDef& eng, const MechPartDef& part);
-    static float PartRevs(const EngineDef& eng, const MechPartDef& part) { return part.rpm_bonus * (eng.diesel ? 0.35f : 1.0f); }
+    static float PartRevs(const EngineDef& eng, const MechPartDef& part) { return part.rpm_bonus * (eng.diesel ? 0.45f : 1.0f); }
     const FuelDef* FindFuel(const std::string& id) const {
         for (const auto& f : fuels_) {
             if (f.id == id) return &f;
@@ -133,6 +137,8 @@ private:
     WheelArtSheet wheel_art_;
     IconSheet icons_;
     BrandSheet brands_;
+    SpoilerSheet spoilers_;
+    SpoilerSheet aero_parts_;
     HudSheet hud_;
 
     std::unordered_map<std::string, size_t> car_index_;

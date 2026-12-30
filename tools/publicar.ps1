@@ -95,7 +95,7 @@ try {
     }
 
     Write-Host "A enviar o codigo..."
-    Git push -q origin main | Out-Null
+    Git -c http.postBuffer=524288000 push -q origin main | Out-Null
     Write-Host ""
     Write-Host "ENVIADO. O GitHub compila e publica a $tag sozinho em cerca de 5 minutos."
     Write-Host "Ve como vai: https://github.com/$repo/actions"

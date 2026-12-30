@@ -1,0 +1,735 @@
+{
+  "cell_w": 240,
+  "cell_h": 160,
+  "columns": 10,
+  "groups": {
+    "front": [
+      {
+        "style": 10,
+        "cell": 0,
+        "name": "Lip Frontal Mate Street",
+        "price": 650,
+        "ax": 0.425,
+        "ay": 0.766
+      },
+      {
+        "style": 11,
+        "cell": 1,
+        "name": "Splitter Carbono + Tirantes",
+        "price": 1250,
+        "ax": 0.425,
+        "ay": 0.775
+      },
+      {
+        "style": 12,
+        "cell": 2,
+        "name": "Canards Duplos Carbono",
+        "price": 1100,
+        "ax": 0.442,
+        "ay": 0.752
+      },
+      {
+        "style": 13,
+        "cell": 3,
+        "name": "Intercooler Exposto + Lip",
+        "price": 1950,
+        "ax": 0.426,
+        "ay": 0.752
+      },
+      {
+        "style": 14,
+        "cell": 4,
+        "name": "Splitter Time-Attack + Abas",
+        "price": 2400,
+        "ax": 0.425,
+        "ay": 0.774
+      },
+      {
+        "style": 15,
+        "cell": 5,
+        "name": "Air-Dam Frontal Clássico",
+        "price": 900,
+        "ax": 0.425,
+        "ay": 0.764
+      },
+      {
+        "style": 16,
+        "cell": 6,
+        "name": "Lip Drift Carbono + Condutas",
+        "price": 1600,
+        "ax": 0.425,
+        "ay": 0.775
+      },
+      {
+        "style": 17,
+        "cell": 7,
+        "name": "Splitter Pro-Drag Carbono",
+        "price": 2650,
+        "ax": 0.425,
+        "ay": 0.773
+      },
+      {
+        "style": 18,
+        "cell": 8,
+        "name": "Splitter Hypercar Forjado",
+        "price": 3200,
+        "ax": 0.425,
+        "ay": 0.759
+      },
+      {
+        "style": 19,
+        "cell": 9,
+        "name": "Belly-Pan Outlaw Alumínio",
+        "price": 3400,
+        "ax": 0.425,
+        "ay": 0.767
+      },
+      {
+        "style": 20,
+        "cell": 10,
+        "name": "Aero Lip Street Alto",
+        "price": 850,
+        "ax": 0.425,
+        "ay": 0.763
+      },
+      {
+        "style": 21,
+        "cell": 11,
+        "name": "Splitter Carbono Duplo + Tirantes",
+        "price": 1750,
+        "ax": 0.425,
+        "ay": 0.774
+      },
+      {
+        "style": 22,
+        "cell": 12,
+        "name": "Canards Triplos Time-Attack",
+        "price": 1500,
+        "ax": 0.431,
+        "ay": 0.752
+      },
+      {
+        "style": 23,
+        "cell": 13,
+        "name": "Intercooler Pro + Tubagens",
+        "price": 2450,
+        "ax": 0.435,
+        "ay": 0.752
+      },
+      {
+        "style": 24,
+        "cell": 14,
+        "name": "Splitter Pista Multi-Nível",
+        "price": 2800,
+        "ax": 0.425,
+        "ay": 0.762
+      },
+      {
+        "style": 25,
+        "cell": 15,
+        "name": "Air-Dam Alumínio Rebitado",
+        "price": 1900,
+        "ax": 0.43,
+        "ay": 0.752
+      },
+      {
+        "style": 26,
+        "cell": 16,
+        "name": "Para-choques Drift Carbono",
+        "price": 2500,
+        "ax": 0.425,
+        "ay": 0.752
+      },
+      {
+        "style": 27,
+        "cell": 17,
+        "name": "Splitter Drag CNC + Tirantes",
+        "price": 2950,
+        "ax": 0.425,
+        "ay": 0.77
+      },
+      {
+        "style": 28,
+        "cell": 18,
+        "name": "Aero Frontal Hypercar Forjado",
+        "price": 3600,
+        "ax": 0.425,
+        "ay": 0.762
+      },
+      {
+        "style": 29,
+        "cell": 19,
+        "name": "Belly-Pan Pro-Mod + Barra",
+        "price": 3900,
+        "ax": 0.425,
+        "ay": 0.762
+      }
+    ],
+    "rear": [
+      {
+        "style": 10,
+        "cell": 20,
+        "name": "Spats Traseiros Carbono JDM",
+        "price": 600,
+        "ax": 0.575,
+        "ay": 0.803
+      },
+      {
+        "style": 11,
+        "cell": 21,
+        "name": "Difusor Street 3-Fins Carbono",
+        "price": 1150,
+        "ax": 0.575,
+        "ay": 0.817
+      },
+      {
+        "style": 12,
+        "cell": 22,
+        "name": "Difusor GT3 Venturi Carbono",
+        "price": 1950,
+        "ax": 0.575,
+        "ay": 0.821
+      },
+      {
+        "style": 13,
+        "cell": 23,
+        "name": "Paraquedas Drag Pro-Street",
+        "price": 2600,
+        "ax": 0.556,
+        "ay": 0.752
+      },
+      {
+        "style": 14,
+        "cell": 24,
+        "name": "Paraquedas Duplo + Wheelie Bar",
+        "price": 3800,
+        "ax": 0.547,
+        "ay": 0.752
+      },
+      {
+        "style": 15,
+        "cell": 25,
+        "name": "Difusor Time-Attack Estendido",
+        "price": 2450,
+        "ax": 0.575,
+        "ay": 0.803
+      },
+      {
+        "style": 16,
+        "cell": 26,
+        "name": "Bash-Bar Drift + Difusor",
+        "price": 2100,
+        "ax": 0.575,
+        "ay": 0.781
+      },
+      {
+        "style": 17,
+        "cell": 27,
+        "name": "Difusor Forjado + Titânio",
+        "price": 3100,
+        "ax": 0.575,
+        "ay": 0.799
+      },
+      {
+        "style": 18,
+        "cell": 28,
+        "name": "Valance Clássico + Escapes",
+        "price": 1300,
+        "ax": 0.575,
+        "ay": 0.843
+      },
+      {
+        "style": 19,
+        "cell": 29,
+        "name": "Difusor Pro-Mod Alumínio",
+        "price": 3300,
+        "ax": 0.575,
+        "ay": 0.815
+      },
+      {
+        "style": 20,
+        "cell": 30,
+        "name": "Difusor Carbono + Refletores",
+        "price": 950,
+        "ax": 0.575,
+        "ay": 0.81
+      },
+      {
+        "style": 21,
+        "cell": 31,
+        "name": "Difusor Sport Grelha Carbono",
+        "price": 1450,
+        "ax": 0.575,
+        "ay": 0.826
+      },
+      {
+        "style": 22,
+        "cell": 32,
+        "name": "Difusor Venturi Profundo",
+        "price": 2150,
+        "ax": 0.575,
+        "ay": 0.804
+      },
+      {
+        "style": 23,
+        "cell": 33,
+        "name": "Paraquedas Drag + Mola Pro",
+        "price": 2900,
+        "ax": 0.563,
+        "ay": 0.752
+      },
+      {
+        "style": 24,
+        "cell": 34,
+        "name": "Paraquedas Quad + Wheelie Bar",
+        "price": 4600,
+        "ax": 0.552,
+        "ay": 0.752
+      },
+      {
+        "style": 25,
+        "cell": 35,
+        "name": "Difusor Pista Extra-Longo",
+        "price": 2750,
+        "ax": 0.575,
+        "ay": 0.782
+      },
+      {
+        "style": 26,
+        "cell": 36,
+        "name": "Bash-Bar + Duplo Titânio",
+        "price": 2650,
+        "ax": 0.575,
+        "ay": 0.778
+      },
+      {
+        "style": 27,
+        "cell": 37,
+        "name": "Difusor Quad Titânio Forjado",
+        "price": 3700,
+        "ax": 0.575,
+        "ay": 0.795
+      },
+      {
+        "style": 28,
+        "cell": 38,
+        "name": "Valance Negro + 4 Ponteiras",
+        "price": 1800,
+        "ax": 0.575,
+        "ay": 0.804
+      },
+      {
+        "style": 29,
+        "cell": 39,
+        "name": "Difusor Outlaw Alumínio + Tirantes",
+        "price": 3950,
+        "ax": 0.575,
+        "ay": 0.769
+      }
+    ],
+    "skirt": [
+      {
+        "style": 10,
+        "cell": 40,
+        "name": "Saia Street Mate Limpa",
+        "price": 650,
+        "ax": 0.5,
+        "ay": 0.92
+      },
+      {
+        "style": 11,
+        "cell": 41,
+        "name": "Saia Lâmina Carbono Street",
+        "price": 950,
+        "ax": 0.5,
+        "ay": 0.921
+      },
+      {
+        "style": 12,
+        "cell": 42,
+        "name": "Saia Carbono + Aba Traseira",
+        "price": 1350,
+        "ax": 0.5,
+        "ay": 0.904
+      },
+      {
+        "style": 13,
+        "cell": 43,
+        "name": "Saia GT3 Entrada de Ar",
+        "price": 1750,
+        "ax": 0.5,
+        "ay": 0.903
+      },
+      {
+        "style": 14,
+        "cell": 44,
+        "name": "Saia Time-Attack + Canard",
+        "price": 1950,
+        "ax": 0.5,
+        "ay": 0.903
+      },
+      {
+        "style": 15,
+        "cell": 45,
+        "name": "Saia Clássica + Friso Cromado",
+        "price": 850,
+        "ax": 0.5,
+        "ay": 0.922
+      },
+      {
+        "style": 16,
+        "cell": 46,
+        "name": "Saia Hypercar Carbono Forjado",
+        "price": 2450,
+        "ax": 0.5,
+        "ay": 0.901
+      },
+      {
+        "style": 17,
+        "cell": 47,
+        "name": "Saia Outlaw Alumínio Rebitado",
+        "price": 1850,
+        "ax": 0.5,
+        "ay": 0.918
+      },
+      {
+        "style": 18,
+        "cell": 48,
+        "name": "Saia Carbono + Escape Lateral",
+        "price": 2250,
+        "ax": 0.5,
+        "ay": 0.92
+      },
+      {
+        "style": 19,
+        "cell": 49,
+        "name": "Saia Pro-Aero Multi-Barbatanas",
+        "price": 2650,
+        "ax": 0.5,
+        "ay": 0.91
+      }
+    ],
+    "exhaust": [
+      {
+        "style": 10,
+        "cell": 50,
+        "name": "Ponteira Cannon Inox JDM",
+        "price": 450,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 11,
+        "cell": 51,
+        "name": "Escape Curvo TDI / Diesel",
+        "price": 400,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 12,
+        "cell": 52,
+        "name": "Ponteira Oval Cromada DTM",
+        "price": 550,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 13,
+        "cell": 53,
+        "name": "Quad Ponteiras Escalonadas",
+        "price": 1100,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 14,
+        "cell": 54,
+        "name": "Cannon Titânio Queimado",
+        "price": 850,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 15,
+        "cell": 55,
+        "name": "Ponteira Fibra de Carbono",
+        "price": 900,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 16,
+        "cell": 56,
+        "name": "Duplo Curvo TDI Pro",
+        "price": 750,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 17,
+        "cell": 57,
+        "name": "Ponteira Quadrada Inox Sport",
+        "price": 600,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 18,
+        "cell": 58,
+        "name": "Panela Sport + Saída Biselada",
+        "price": 700,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 19,
+        "cell": 59,
+        "name": "Duplo Shotgun Inox",
+        "price": 850,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 20,
+        "cell": 60,
+        "name": "Panela JDM Titânio Queimado",
+        "price": 950,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 21,
+        "cell": 61,
+        "name": "Duplo Megafone Cromado",
+        "price": 1050,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 22,
+        "cell": 62,
+        "name": "Duplo Drift Blast Pipes",
+        "price": 1150,
+        "ax": 0.498,
+        "ay": 0.5
+      },
+      {
+        "style": 23,
+        "cell": 63,
+        "name": "Panela Dupla Carbono Race",
+        "price": 1350,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 24,
+        "cell": 64,
+        "name": "Saída Plana Motorsport Rebitada",
+        "price": 1450,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 25,
+        "cell": 65,
+        "name": "Bosozoku Duplo Vertical",
+        "price": 1650,
+        "ax": 0.498,
+        "ay": 0.5
+      },
+      {
+        "style": 26,
+        "cell": 66,
+        "name": "Quad Titânio Queimado Pro",
+        "price": 1750,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 27,
+        "cell": 67,
+        "name": "Saída Capô Drag + Tampa",
+        "price": 1950,
+        "ax": 0.498,
+        "ay": 0.5
+      },
+      {
+        "style": 28,
+        "cell": 68,
+        "name": "Dump Turbo Pie-Cut Titânio",
+        "price": 1850,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 29,
+        "cell": 69,
+        "name": "Coletor Zoomies Drag 4-Saídas",
+        "price": 2400,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 30,
+        "cell": 70,
+        "name": "Side-Pipe Cobra Perfurado",
+        "price": 1550,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 31,
+        "cell": 71,
+        "name": "Side-Pipe Duplo Titânio",
+        "price": 1850,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 32,
+        "cell": 72,
+        "name": "Side-Pipe NASCAR / Trans-Am",
+        "price": 1750,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 33,
+        "cell": 73,
+        "name": "Side-Pipe Duplo Cobra Pro",
+        "price": 2100,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 34,
+        "cell": 74,
+        "name": "Side-Pipe Curto Duplo Bisel",
+        "price": 1450,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 35,
+        "cell": 75,
+        "name": "Side-Pipe Carbono + Titânio",
+        "price": 1950,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 36,
+        "cell": 76,
+        "name": "Side-Pipe DTM Grelha Titânio",
+        "price": 2250,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 37,
+        "cell": 77,
+        "name": "Dump Lateral Pie-Cut Curto",
+        "price": 1350,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 38,
+        "cell": 78,
+        "name": "Side-Pipe Aço Cru Outlaw",
+        "price": 1400,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 39,
+        "cell": 79,
+        "name": "Side-Pipe Triplo Proteção Race",
+        "price": 2450,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 40,
+        "cell": 80,
+        "name": "Saída Lateral Bullhorn Titânio",
+        "price": 1650,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 41,
+        "cell": 81,
+        "name": "Saída Lateral Dupla Flange CNC",
+        "price": 1850,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 42,
+        "cell": 82,
+        "name": "Dump Lateral Biselado Inox",
+        "price": 1550,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 43,
+        "cell": 83,
+        "name": "Saída Oval NASCAR Flange",
+        "price": 1750,
+        "ax": 0.5,
+        "ay": 0.497
+      },
+      {
+        "style": 44,
+        "cell": 84,
+        "name": "Saída Dupla Carbono + Titânio",
+        "price": 2150,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 45,
+        "cell": 85,
+        "name": "Saída Vertical Dupla Grelha",
+        "price": 1900,
+        "ax": 0.498,
+        "ay": 0.5
+      },
+      {
+        "style": 46,
+        "cell": 86,
+        "name": "Saída Lateral Carbono Race",
+        "price": 1800,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 47,
+        "cell": 87,
+        "name": "Saída Oval Larga Flange CNC",
+        "price": 1700,
+        "ax": 0.5,
+        "ay": 0.5
+      },
+      {
+        "style": 48,
+        "cell": 88,
+        "name": "Saída Dupla Curva Inox Race",
+        "price": 2050,
+        "ax": 0.498,
+        "ay": 0.5
+      },
+      {
+        "style": 49,
+        "cell": 89,
+        "name": "Saída Tripla GT3 Guarda-Lamas",
+        "price": 2550,
+        "ax": 0.498,
+        "ay": 0.5
+      }
+    ]
+  }
+}

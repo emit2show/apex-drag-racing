@@ -220,10 +220,13 @@ void DrawPanel(Rectangle r) {
 void DrawTileBack(const Tile& t, bool focused) {
     const Rectangle r = t.rect;
     if (t.stage) {
-        // Concept B Hero CTA blade: ALWAYS explosive Acid Volt Lime with Magenta offset shadow!
+        // Concept B Hero CTA blade: Acid Volt Lime idle, flips to Stark White + Crimson outline when focused so selection is unmistakable!
         const float slant = std::min(16.0f, r.height * 0.30f);
-        look::SkewBlade(r, slant, focused ? look::kVolt : look::Mix(look::kVolt, RAYWHITE, 0.08f),
-                        focused ? RAYWHITE : look::kInk, focused ? 2.2f : 1.4f, look::kCrimson);
+        if (focused) {
+            look::SkewBlade(r, slant, RAYWHITE, look::kCrimson, 2.6f, look::kVolt);
+        } else {
+            look::SkewBlade(r, slant, look::kVolt, look::kInk, 1.4f, look::kCrimson);
+        }
         return;
     }
 

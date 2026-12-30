@@ -24,22 +24,29 @@ bool DrawInteractiveButton(Rectangle rect, const char* label, bool selected, Col
     const bool hero_cta = selected && has_label && rect.width >= 360.0f && rect.height >= 38.0f;
     const bool use_volt = hero_cta || (focused && !selected && has_label);
     const Color solid = use_volt ? look::kVolt : look::Readable(accent);
-    const float lum = (0.30f * solid.r + 0.59f * solid.g + 0.11f * solid.b) / 255.0f;
+    const bool highlighted_selected = selected && (hovered || focused);
+    const Color fill_color = highlighted_selected ? RAYWHITE : (selected ? solid : look::Mix(look::kSurface, solid, 0.85f));
+    const float lum = (0.30f * fill_color.r + 0.59f * fill_color.g + 0.11f * fill_color.b) / 255.0f;
     const Color active_ink = lum >= 0.56f ? look::kInk : RAYWHITE;
 
     if (hero_cta) {
         const float slant = std::min(14.0f, rect.height * 0.30f);
-        look::SkewBlade(rect, slant, look::kVolt, look::kInk, 1.4f, look::kCrimson);
+        if (highlighted_selected) {
+            look::SkewBlade(rect, slant, RAYWHITE, look::kCrimson, 2.4f, look::kVolt);
+        } else {
+            look::SkewBlade(rect, slant, look::kVolt, look::kInk, 1.4f, look::kCrimson);
+        }
     } else if (!has_label && active) {
         // Custom-content list row (e.g. Dealership/Career row with its own white text on top): dark elevated slate + Acid Volt Lime frame
         DrawRectangleRec(rect, Color{24, 28, 36, 244});
         DrawRectangleRec(Rectangle{rect.x, rect.y, 4.0f, rect.height}, look::kVolt);
         DrawRectangleLinesEx(rect, 1.6f, look::kVolt);
     } else if (active) {
-        const Color fill = selected ? solid : look::Mix(look::kSurface, solid, 0.85f);
-        DrawRectangleRec(Rectangle{rect.x + 3.0f, rect.y + 3.0f, rect.width, rect.height}, selected ? look::Faint(look::kCrimson, 0.85f) : Color{0, 0, 0, 120});
-        DrawRectangleRec(rect, fill);
-        DrawRectangleLinesEx(rect, 1.8f, focused ? RAYWHITE : look::Faint(RAYWHITE, 0.65f));
+        DrawRectangleRec(Rectangle{rect.x + 3.0f, rect.y + 3.0f, rect.width, rect.height},
+                         highlighted_selected ? look::kVolt : (selected ? look::Faint(look::kCrimson, 0.85f) : Color{0, 0, 0, 120}));
+        DrawRectangleRec(rect, fill_color);
+        DrawRectangleLinesEx(rect, highlighted_selected ? 2.4f : 1.8f,
+                             highlighted_selected ? look::kCrimson : (focused ? RAYWHITE : look::Faint(RAYWHITE, 0.65f)));
     } else {
         DrawRectangleRec(rect, Color{11, 12, 16, 232});
         DrawRectangleLinesEx(rect, 1.35f, Color{255, 255, 255, 138});
@@ -84,8 +91,8 @@ uint8_t ToByte(float unit) { return static_cast<uint8_t>(std::lround(std::clamp(
 
 void DrawFocusRow(Rectangle r) {
     const Rectangle ring{r.x - 2.0f, r.y - 2.0f, r.width + 4.0f, r.height + 4.0f};
-    DrawRectangleLinesEx(ring, 2.0f, look::kVolt);
-    look::CornerBrackets(Rectangle{r.x - 4.0f, r.y - 4.0f, r.width + 8.0f, r.height + 8.0f}, RAYWHITE, 9.0f, 2.0f);
+    DrawRectangleLinesEx(ring, 2.2f, look::kCrimson);
+    look::CornerBrackets(Rectangle{r.x - 5.0f, r.y - 5.0f, r.width + 10.0f, r.height + 10.0f}, RAYWHITE, 10.0f, 2.4f);
 }
 
 namespace {

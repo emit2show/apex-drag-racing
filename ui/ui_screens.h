@@ -337,6 +337,9 @@ private:
     bool SettleChallenge(PlayerSaveData& save, SaveManager& save_mgr, const DragRaceSession& race_session);
 
     void DrawRimPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const OwnedCar& saved, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
+    void DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int target, const char* title, const InputState& in, EngineAudioSynth& audio, Rectangle panel);
     void DrawEngineSwapWarning(const GameDatabase& db, const OwnedCar& car, const InputState& in, EngineAudioSynth& audio, int sw, int sh);
     void DrawUpdateModal(const InputState& in, EngineAudioSynth& audio, int sw, int sh, bool& quit_req);
 
@@ -659,6 +662,15 @@ private:
     int vis_row_idx_ = 0;
     bool show_rim_picker_ = false;
     int rim_cursor_ = 0;
+    bool show_spoiler_picker_ = false;
+    int spoiler_cursor_ = 0;
+    int spoiler_fit_row_ = -1;   // -1 = picking wing in grid, 0..3 = adjusting dx/dy/scale/rot sliders
+    int aero_picker_kind_ = 0;   // 0 = closed, 1 = front, 2 = rear, 3 = skirt, 4 = exhaust
+    int aero_cursor_ = 0;
+    int aero_fit_row_ = -1;
+    bool aero_mask_mode_ = false;
+    int aero_mask_idx_ = 0;
+    int aero_mask_row_ = 0;
     enum class ColorTarget : int { PAINT = 0, PEARL = 1, RIMS = 2, NEON = 3 };
     ColorPicker color_picker_;
     ColorTarget color_target_ = ColorTarget::PAINT;

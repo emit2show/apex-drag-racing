@@ -555,6 +555,33 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                         brands_.index.emplace(bname.get<std::string>(), static_cast<int>(brands_.index.size()));
                     }
                 }
+                auto load_sheet = [&](const char* fname, SpoilerSheet& target) {
+                    nlohmann::json js;
+                    target = SpoilerSheet{};
+                    if (load_json_doc(fname, js)) {
+                        target.cell_w = js.value("cell_w", 240);
+                        target.cell_h = js.value("cell_h", 160);
+                        target.columns = js.value("columns", 10);
+                        if (js.contains("groups")) {
+                            for (auto it = js.at("groups").begin(); it != js.at("groups").end(); ++it) {
+                                std::vector<SpoilerItem> list;
+                                for (const auto& item : it.value()) {
+                                    SpoilerItem si;
+                                    si.style = item.at("style").get<int>();
+                                    si.cell = item.at("cell").get<int>();
+                                    si.name = item.at("name").get<std::string>();
+                                    si.price = item.at("price").get<int>();
+                                    si.ax = item.value("ax", 0.5f);
+                                    si.ay = item.value("ay", 0.92f);
+                                    list.push_back(std::move(si));
+                                }
+                                target.groups[it.key()] = std::move(list);
+                            }
+                        }
+                    }
+                };
+                load_sheet("spoilers.json", spoilers_);
+                load_sheet("aero_parts.json", aero_parts_);
                 out_error = err_before;
             }
             nlohmann::json jh;
@@ -824,7 +851,7 @@ void GameDatabase::InstallGearbox(OwnedCar& car, const std::string& gearbox_id) 
     const float v_max = std::cbrt(watts / (0.5f * 1.20f * def->drag_cd * st.drag_mult * area)) * 0.97f;
     const size_t g = static_cast<size_t>(std::clamp(box->top_speed_gear, 1, static_cast<int>(box->ratios.size())) - 1);
     const float wheel_rpm = v_max / def->chassis.tire_radius_m * 9.5492966f;
-    car.tuning.final_drive = std::clamp(st.peak_hp_rpm / std::max(1.0f, wheel_rpm * box->ratios[g]), 2.0f, 6.5f);
+    car.tuning.final_drive = std::clamp(st.peak_hp_rpm / std::max(1.0f, wheel_rpm * box->ratios[g]), kLongestFinal, 6.5f);
 }
 
 const NitrousDef* GameDatabase::FindNitrous(const std::string& id) const {
@@ -853,6 +880,24 @@ const VisualPartDef* GameDatabase::FindVisualPart(const std::string& category, i
         if (vp.style_index == style_index) return &vp;
     }
     return it->second.empty() ? nullptr : &it->second.front();
+}
+
+const SpoilerItem* GameDatabase::FindSpoilerFor(const CarDef& car, int style) const {
+    const auto it = spoilers_.groups.find(SpoilerGroupFor(car.visual.archetype));
+    if (it == spoilers_.groups.end()) return nullptr;
+    for (const auto& s : it->second) {
+        if (s.style == style) return &s;
+    }
+    return nullptr;
+}
+
+const SpoilerItem* GameDatabase::FindAeroPart(const std::string& group, int style) const {
+    const auto it = aero_parts_.groups.find(group);
+    if (it == aero_parts_.groups.end()) return nullptr;
+    for (const auto& s : it->second) {
+        if (s.style == style) return &s;
+    }
+    return nullptr;
 }
 
 std::vector<const MechPartDef*> GameDatabase::GetMechPartsByCategory(const std::string& category) const {
@@ -966,7 +1011,7 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.front_bumper_style = rival.front_bumper_style;
     oc.bodykit_preset = rival.bodykit;
     oc.interior_style = st >= 2 ? 5 : 2;
-    oc.window_tint = 0.55f;
+    oc.window_tint = 0.72f;
 
     oc.nickname = rival.car_name;
     if (const LiveryDef* livery = FindLivery(rival.livery)) {
@@ -1167,10 +1212,11 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     st.tire_slide_ratio = std::min(0.95f, st.tire_slide_ratio + slide_bonus);
     st.base_tire_grip = 0.97f + grip_bonus;
 
-    // A factory clutch carries the factory engine with a safety margin; big power needs a stronger one
+    // A factory clutch carries the factory engine with a safety margin; upgraded clutches match the swapped engine too
     const float stock_tq = stock_eng ? stock_eng->peak_torque_nm : eng->peak_torque_nm;
     const MechPartDef* clutch = FindMechPart(owned.clutch_id);
-    st.clutch_capacity_nm = std::max(std::max(140.0f, stock_tq) * 1.70f * clutch_mult, clutch != nullptr ? clutch->clutch_min_nm : 0.0f);
+    const float ref_tq = (clutch != nullptr && clutch->stage > 0) ? std::max(stock_tq, eng->peak_torque_nm) : stock_tq;
+    st.clutch_capacity_nm = std::max(std::max(140.0f, ref_tq) * 1.70f * clutch_mult, clutch != nullptr ? clutch->clutch_min_nm : 0.0f);
     st.engine_inertia = (0.055f + 0.046f * eng->displacement_l) * flywheel_mult;
     st.optimal_tire_temp_c = opt_temp;
     st.brake_force_n = 13500.0f * brake_mult;
@@ -1309,6 +1355,12 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
     if (fi != nullptr && fi->type != "STOCK") hp_limit = std::min(kMostHp, std::max(fi->max_hp, eng->peak_hp * mech_torque_mult));
     else if (eng->stock_boost_bar > 0.01f) hp_limit = eng->peak_hp * 1.55f;
     if (hp_limit > 1.0f) {
+        if (eng->diesel) {
+            // Cylinder pressure caps peak low-RPM diesel torque realistically relative to its airflow ceiling
+            const float tq_limit = std::max(eng->peak_torque_nm * 2.2f, hp_limit * 1.40f);
+            const float tr = final_tq / tq_limit;
+            final_tq /= std::pow(1.0f + tr * tr * tr * tr * tr * tr, 1.0f / 6.0f);
+        }
         const float ratio = (final_tq * rpm / 7127.0f) / hp_limit;
         final_tq /= std::pow(1.0f + ratio * ratio * ratio * ratio * ratio * ratio, 1.0f / 6.0f);
     }

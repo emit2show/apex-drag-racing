@@ -61,6 +61,7 @@ void UnloadVinylArt() {
 }
 
 bool HasVinylAtlas() { return g_atlas.id != 0; }
+Texture2D GetVinylAtlasTexture() { return g_atlas; }
 
 VinylCell FindVinylCell(const std::string& shape) {
     VinylCell out;

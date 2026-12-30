@@ -73,7 +73,8 @@ void DrawWheelDetailed(Vector2 center,
                        Color rim_col,
                        Color caliper_col,
                        float wheel_rot_rad,
-                       bool is_slick) {
+                       bool is_slick,
+                       int tire_style = 0) {
     // 1. Multi-layer photorealistic rubber tire with curved sidewall volume, tread bevel & recessed rim bead
     DrawCircleV(center, tire_r, Color{18, 20, 24, 255});
     DrawRing(center, tire_r * 0.93f, tire_r, 0.0f, 360.0f, 40, Color{10, 11, 14, 255});
@@ -84,14 +85,58 @@ void DrawWheelDetailed(Vector2 center,
     // Subtle sidewall molding rib
     DrawRing(center, tire_r * 0.75f, tire_r * 0.78f, 0.0f, 360.0f, 36, Color{34, 38, 46, 165});
 
-    if (is_slick) {
-        // Mickey Thompson / Hoosier drag radial sidewall lettering arcs
-        float deg = wheel_rot_rad * 57.29578f;
-        DrawRing(center, tire_r * 0.81f, tire_r * 0.88f, deg + 20.0f, deg + 76.0f, 14, Color{242, 206, 46, 225});
-        DrawRing(center, tire_r * 0.81f, tire_r * 0.88f, deg + 200.0f, deg + 256.0f, 14, Color{238, 242, 248, 215});
-    }
-
     float rim_r = tire_r * rim_ratio;
+
+    // 1b. Sidewall visual styling (adapts automatically to rim size & tire profile!)
+    const float sw = std::max(2.0f, tire_r - rim_r);
+    const float mid_r = rim_r + sw * 0.50f;
+    const float deg = wheel_rot_rad * 57.29578f;
+    auto draw_stencil = [&](Color c1, Color c2) {
+        const float r_in = std::max(rim_r + sw * 0.24f, mid_r - sw * 0.16f);
+        const float r_out = std::min(tire_r - sw * 0.18f, mid_r + sw * 0.18f);
+        if (r_out <= r_in + 0.6f) return;
+        // Segmented racing stencil lettering on opposite sides of the sidewall (rotates with wheel)
+        static constexpr float kSegs[6][2] = {{0.0f, 9.0f}, {12.0f, 21.0f}, {24.0f, 33.0f}, {36.0f, 45.0f}, {51.0f, 60.0f}, {63.0f, 72.0f}};
+        for (int i = 0; i < 6; ++i) {
+            DrawRing(center, r_in, r_out, deg + 16.0f + kSegs[i][0], deg + 16.0f + kSegs[i][1], 4, c1);
+            DrawRing(center, r_in, r_out, deg + 196.0f + kSegs[i][0], deg + 196.0f + kSegs[i][1], 4, c2);
+        }
+        // Subtle twin racing accent dashes between the two lettering arcs
+        const float thin_in = mid_r - sw * 0.06f;
+        const float thin_out = mid_r + sw * 0.06f;
+        DrawRing(center, thin_in, thin_out, deg + 128.0f, deg + 146.0f, 6, Color{c1.r, c1.g, c1.b, 150});
+        DrawRing(center, thin_in, thin_out, deg + 308.0f, deg + 326.0f, 6, Color{c2.r, c2.g, c2.b, 150});
+    };
+
+    if (tire_style == 0) {
+        if (is_slick) draw_stencil(Color{245, 208, 46, 232}, Color{238, 242, 248, 224});
+    } else if (tire_style == 2) {
+        draw_stencil(Color{242, 245, 250, 235}, Color{242, 245, 250, 235});
+    } else if (tire_style == 3) {
+        draw_stencil(Color{250, 212, 42, 238}, Color{250, 212, 42, 238});
+    } else if (tire_style == 4) {
+        draw_stencil(Color{212, 255, 0, 238}, Color{212, 255, 0, 238});
+    } else if (tire_style == 5) {
+        draw_stencil(Color{245, 52, 68, 238}, Color{245, 52, 68, 238});
+    } else if (tire_style == 6) {
+        // Classic wide vintage whitewall
+        const float r_in = rim_r + sw * 0.14f;
+        const float r_out = rim_r + sw * 0.68f;
+        if (r_out > r_in + 1.0f) {
+            DrawRing(center, r_in, r_out, 0.0f, 360.0f, 40, Color{236, 234, 226, 242});
+            DrawRing(center, r_in, r_in + sw * 0.05f, 0.0f, 360.0f, 36, Color{178, 176, 170, 180});
+        }
+    } else if (tire_style == 7) {
+        // Classic muscle-car thin redline stripe
+        const float r_in = mid_r - sw * 0.08f;
+        const float r_out = mid_r + sw * 0.08f;
+        DrawRing(center, r_in, r_out, 0.0f, 360.0f, 40, Color{232, 38, 52, 238});
+    } else if (tire_style == 8) {
+        // Kinetic Street Acid Volt thin stripe
+        const float r_in = mid_r - sw * 0.08f;
+        const float r_out = mid_r + sw * 0.08f;
+        DrawRing(center, r_in, r_out, 0.0f, 360.0f, 40, Color{212, 255, 0, 238});
+    }
 
     // 2. Deep inner wheel barrel & recessed bead groove
     DrawRing(center, rim_r, rim_r * 1.045f, 0.0f, 360.0f, 36, Color{8, 9, 12, 245});
@@ -251,8 +296,9 @@ void CarRenderer::DrawWheelShowcase(Vector2 center,
                                     Color rim_col,
                                     Color caliper_col,
                                     float wheel_rot_rad,
-                                    bool is_slick) {
-    DrawWheelDetailed(center, tire_r, rim_ratio, rim_style, rim_col, caliper_col, wheel_rot_rad, is_slick);
+                                    bool is_slick,
+                                    int tire_style) {
+    DrawWheelDetailed(center, tire_r, rim_ratio, rim_style, rim_col, caliper_col, wheel_rot_rad, is_slick, tire_style);
 }
 
 void CarRenderer::UnloadCachedTextures() {
@@ -266,7 +312,7 @@ void CarRenderer::UnloadCachedTextures() {
     sprite_last_use_.clear();
     sprite_retry_.clear();
     if (shaders_ready_) {
-        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &rub_sh_, &trim_sh_, &glass_sh_}) UnloadShader(*sh);
+        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &rub_sh_, &trim_sh_, &glass_sh_, &aero_mask_sh_}) UnloadShader(*sh);
         shaders_ready_ = false;
     }
     UnloadFxTextures();
@@ -274,6 +320,8 @@ void CarRenderer::UnloadCachedTextures() {
     UnloadVinylArt();
     UnloadIconArt();
     UnloadBrandArt();
+    UnloadSpoilerArt();
+    UnloadAeroArt();
     UnloadHudArt();
     atlases_checked_ = false;
 }
@@ -352,6 +400,8 @@ void CarRenderer::EnsureAtlases(const GameDatabase& db) {
     }
     if (const Texture2D icons = take("assets/icons.png"); icons.id != 0) SetIconAtlas(icons, db.Icons());
     if (const Texture2D brands = take("assets/brands.png"); brands.id != 0) SetBrandAtlas(brands, db.Brands());
+    if (const Texture2D spoilers = take("assets/spoilers.png"); spoilers.id != 0) SetSpoilerAtlas(spoilers, db.Spoilers());
+    if (const Texture2D aero = take("assets/aero_parts.png"); aero.id != 0) SetAeroAtlas(aero, db.AeroParts());
     const Texture2D cases = take("assets/hud_cases.png");
     if (const Texture2D parts = take("assets/hud_parts.png"); cases.id != 0 && parts.id != 0) SetHudArt(cases, parts, take("assets/hud_cases_2.png"), db.Hud());
 }
@@ -1080,9 +1130,9 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     bool has_slicks = db.PartStage(owned.tires_id) >= 3;
 
     DrawWheelDetailed(rear_wheel_base, tire_r, RimRatio(cdef->chassis, owned), owned.rims_style,
-                      owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks);
+                      owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks, owned.tire_style);
     DrawWheelDetailed(front_wheel_pos, tire_r, RimRatio(cdef->chassis, owned), owned.rims_style,
-                      owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks);
+                      owned.rim_color.ToRaylib(), caliper_col, pose.wheel_rotation_rad, has_slicks, owned.tire_style);
 
     if (pose.brake_glow > 0.02f) {
         const float rotor = tire_r * RimRatio(cdef->chassis, owned) * 0.77f;

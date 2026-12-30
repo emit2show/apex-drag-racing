@@ -613,10 +613,24 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         {"Ponteira Escape",  "exhaust_visual", orig.exhaust_visual_style, draft.exhaust_visual_style, 29},
         {"Interior",         "interior",       orig.interior_style,       draft.interior_style,       30},
     };
+    const CarDef* orig_car_def = db.FindCar(orig.car_id);
     for (const auto& vs : vslots) {
         if (vs.d != vs.o && vs.d != 0) {
             std::string key = std::string(vs.jcat) + "_" + std::to_string(vs.d);
             if (orig.unlocked_items.count(key) == 0) {
+                if (vs.kind == 25 && orig_car_def != nullptr) {
+                    if (const SpoilerItem* sp = db.FindSpoilerFor(*orig_car_def, vs.d)) {
+                        if (sp->price > 0) items.push_back(CartLineItem{vs.cat, sp->name, key, sp->price, vs.kind});
+                        continue;
+                    }
+                }
+                if (vs.d >= 10 && (vs.kind == 21 || vs.kind == 22 || vs.kind == 23 || vs.kind == 29)) {
+                    const char* grp = vs.kind == 21 ? "front" : (vs.kind == 22 ? "rear" : (vs.kind == 23 ? "skirt" : "exhaust"));
+                    if (const SpoilerItem* ap = db.FindAeroPart(grp, vs.d)) {
+                        if (ap->price > 0) items.push_back(CartLineItem{vs.cat, ap->name, key, ap->price, vs.kind});
+                        continue;
+                    }
+                }
                 const VisualPartDef* vp = db.FindVisualPart(vs.jcat, vs.d);
                 if (vp && vp->price > 0) {
                     items.push_back(CartLineItem{vs.cat, vp->name, key, vp->price, vs.kind});
@@ -691,7 +705,7 @@ inline OwnedCar WithEngine(const GameDatabase& db, const OwnedCar& owned, const 
     const CarDef* cdef = db.FindCar(car.car_id);
     const EngineDef* stock = cdef ? db.FindEngine(cdef->stock_engine_id) : nullptr;
     if (stock != nullptr) {
-        car.tuning.final_drive = std::clamp(cdef->final_drive * st.redline_rpm / std::max(3500.0f, stock->redline_rpm), 2.20f, 5.40f);
+        car.tuning.final_drive = std::clamp(cdef->final_drive * st.redline_rpm / std::max(3500.0f, stock->redline_rpm), kLongestFinal, 5.40f);
     }
     if (car.gearbox_id != "gearbox_stock") db.InstallGearbox(car, car.gearbox_id);
     car.tuning.launch_control_rpm = std::clamp(car.tuning.launch_control_rpm, st.idle_rpm + 800.0f, st.redline_rpm - 200.0f);
@@ -705,7 +719,7 @@ inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCa
         const float before = db.ComputeCarStats(draft).redline_rpm;
         draft.*ms.car = ms.kit != nullptr ? kit.*ms.kit : orig.*ms.car;
         // The final drive had been changed along with the revs of the engine
-        if (ms.car == &OwnedCar::stroke_id) draft.tuning.final_drive = std::clamp(draft.tuning.final_drive * db.ComputeCarStats(draft).redline_rpm / std::max(1000.0f, before), 1.9f, 7.0f);
+        if (ms.car == &OwnedCar::stroke_id) draft.tuning.final_drive = std::clamp(draft.tuning.final_drive * db.ComputeCarStats(draft).redline_rpm / std::max(1000.0f, before), kLongestFinal, 7.0f);
         return;
     }
     switch (slot_kind) {
