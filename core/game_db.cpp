@@ -860,6 +860,12 @@ const NitrousDef* GameDatabase::FindNitrous(const std::string& id) const {
     return &nitrous_kits_[it->second];
 }
 
+int GameDatabase::BodyKitOn(const CarDef& car, int kit) const {
+    constexpr int kTimeAttack = 2;
+    if (car.visual.kits.count(kit) > 0) return kit;
+    return kit > 0 && car.visual.kits.count(kTimeAttack) > 0 ? kTimeAttack : 0;
+}
+
 const BodyKitDef* GameDatabase::FindBodyKit(int style) const {
     for (const auto& k : body_kits_) {
         if (k.style == style) return &k;
@@ -1009,7 +1015,7 @@ OwnedCar GameDatabase::BuildRivalOwnedCar(const RivalDef& rival) const {
     oc.exhaust_visual_style = rival.exhaust_style;
     oc.hood_style = rival.hood_style;
     oc.front_bumper_style = rival.front_bumper_style;
-    oc.bodykit_preset = rival.bodykit;
+    if (const CarDef* car = FindCar(oc.car_id)) oc.bodykit_preset = BodyKitOn(*car, rival.bodykit);
     oc.interior_style = st >= 2 ? 5 : 2;
     oc.window_tint = 0.72f;
 

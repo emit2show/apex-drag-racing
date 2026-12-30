@@ -37,6 +37,8 @@ public:
     const HudSheet& Hud() const { return hud_; }
     const std::vector<VisualPartDef>& VisualParts(const std::string& category) const;
     const BodyKitDef* FindBodyKit(int style) const;
+    // The kit this car shows for a kit number: one that its artwork no longer has becomes the Time Attack
+    int BodyKitOn(const CarDef& car, int kit) const;
     const std::vector<DrivetrainDef>& Drivetrains() const { return drivetrains_; }
     const DrivetrainDef* FindDrivetrain(const std::string& type) const {
         for (const auto& d : drivetrains_) {
