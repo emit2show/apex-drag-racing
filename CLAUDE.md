@@ -60,7 +60,7 @@ Este documento define as regras arquiteturais e técnicas obrigatórias deste pr
 - As imagens em `data/assets/cars/` e `data/assets/wheels.png`, e os ficheiros `data/car_anchors.json` e `data/wheels.json`, são gerados por `tools/build_sheet_art.py` a partir das folhas de fundo verde em `art/sheets/`. Não editar à mão.
 - Folhas em PNG sem fundo passam primeiro por `tools/sheets_from_png.py <pasta>`, que as põe em fundo verde e arruma os kits por carro (lista em `SHEETS`).
 - Versões do mesmo carro com outro motor: `versions` em `data/cars.json` diz só o que muda. Partilham a arte (`CarDef::ArtId()`), vêm depois dos carros na lista e não entram nas carreiras. No Concessionário aparecem numa só linha.
-- Quinto kit (`_kit5`, abas aparafusadas): `tools/import_wide_kit.py` encaixa folhas com quatro carros diferentes nos eixos do carro que já está no jogo. Importar primeiro o carro (`import_cobalt_car.py` apaga os kits acima do 3) e só depois o kit.
+- Quinto e sexto kits (`_kit5`, abas aparafusadas; `_kit6`, Show de Rua): `tools/import_wide_kit.py --style 5|6` encaixa folhas com quatro carros diferentes nos eixos do carro que já está no jogo. Importar primeiro o carro (`import_cobalt_car.py` apaga os kits acima do 3) e só depois o kit.
 - Kits: `data/bodykits.json` tem nome e preço; os que cada carro tem vêm de `data/car_anchors.json` (`kits`).
 - Janelas e botões: tudo o que abre por cima de uma página usa `g_pad_menu.Begin/End` (`ui/ui_widgets.h`), para funcionar com o comando.
 
