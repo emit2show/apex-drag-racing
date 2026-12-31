@@ -80,7 +80,8 @@ void ParticleSystem::EmitWheelWater(float world_x_m, float screen_y_px, float in
 }
 
 // Black smoke of a Diesel: it rolls along in the wake of the car for a moment, opens up, rises and stays behind
-void ParticleSystem::EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, float amount, float car_speed_mps) {
+void ParticleSystem::EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, float amount, float car_speed_mps, float thick) {
+    const float cloud = thick * std::clamp(amount * 1.6f - 0.25f, 0.0f, 1.0f);
     const int count = amount > 0.55f ? 3 : (amount > 0.20f ? 2 : 1);
     for (int i = 0; i < count; ++i) {
         if (particles_.size() > 850 || RandRange(0.0f, 1.0f) > 0.30f + amount * 1.5f) continue;
@@ -101,6 +102,17 @@ void ParticleSystem::EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, f
         p.origin_y = screen_y_px;
         p.angle = RandRange(0.0f, 360.0f);
         p.spin = RandRange(-70.0f, 70.0f);
+        if (cloud > 0.0f && i < 2) {
+            // The wall of black that is left hanging over the road, and hides whatever is behind
+            p.vel.x = car_speed_mps * (RandRange(0.86f, 0.98f) - 0.34f * cloud) + dir.x * jet;
+            p.vel.y *= 1.0f + 0.35f * cloud;
+            p.radius *= 1.0f + 0.9f * cloud;
+            p.growth *= 1.0f + 0.75f * cloud;
+            p.max_life += 1.5f * cloud;
+            p.life = p.max_life;
+            const unsigned char black = static_cast<unsigned char>(static_cast<float>(tone) * (1.0f - 0.55f * cloud));
+            p.color = Color{black, black, black, 255};
+        }
         particles_.push_back(p);
     }
 }

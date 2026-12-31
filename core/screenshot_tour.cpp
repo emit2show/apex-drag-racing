@@ -1022,6 +1022,37 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         ExportFrame(out_dir, "23_kits.png");
     }
 
+    // 26. Soot on the tail of a remapped Diesel, and the cloud it leaves behind
+    {
+        ParticleSystem clouds;
+        const CarDef* def = db_.FindCar("car_120_iberia_6l");
+        constexpr float kMps = 18.0f;
+        for (int i = 0; i < 150; ++i) {
+            const float at = kMps * static_cast<float>(i) / 60.0f;
+            clouds.EmitSoot(at, 470.0f, Vector2{-1.0f, 0.0f}, 1.0f, kMps, 1.0f);
+            clouds.Update(1.0f / 60.0f);
+        }
+        car_renderer_.BeginFrame();
+        BeginDrawing();
+        ClearBackground(Color{140, 156, 180, 255});
+        DrawRectangle(0, 480, 1280, 240, Color{72, 74, 80, 255});
+        for (int i = 0; i < 4 && def != nullptr; ++i) {
+            OwnedCar car = db_.CreateStockOwnedCar(*def, 2400 + i);
+            car.paint_color = RGBAColor{236, 238, 242, 255};
+            car.bodykit_preset = i == 3 ? 6 : 0;
+            CarRenderPose pose;
+            pose.px_per_meter = i < 3 ? 78.0f : 95.0f;
+            pose.rear_bumper_screen_x = i < 3 ? 60.0f + static_cast<float>(i) * 420.0f : 760.0f;
+            pose.ground_screen_y = i < 3 ? 160.0f : 500.0f;
+            pose.soot_film = i == 0 ? 0.25f : (i == 1 ? 0.6f : 1.0f);
+            pose.headlights_on = false;
+            car_renderer_.DrawCar(db_, car, pose);
+        }
+        clouds.Draw(kMps * 150.0f / 60.0f, 95.0f, 770.0f, kMps, -1.0e6f, 1.0e6f);
+        EndDrawing();
+        ExportFrame(out_dir, "26_diesel.png");
+    }
+
     // 24. The front pieces and the diffusers, each one on a different car
     for (int rear = 0; rear < 2; ++rear) {
         const char* cars[5] = {"car_001_r34", "car_037_m3_e46", "car_061_saxo_cup", "car_026_camaro_ss69", "car_055_huracan_perf"};

@@ -179,6 +179,23 @@ const char* kVinylFs =
     "#endif\n"
     "}\n";
 
+// Soot of a Diesel: thick and black at the tail, thinner and in streaks towards the doors as it builds up
+const char* kSootFs =
+    "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
+    "uniform float uFilm; uniform float uTail; uniform float uHideWing;\n"
+    "float speck(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);\n"
+    "  vec4 h=fract(sin(vec4(dot(i,vec2(12.99,78.23)),dot(i+vec2(1.0,0.0),vec2(12.99,78.23)),dot(i+vec2(0.0,1.0),vec2(12.99,78.23)),dot(i+vec2(1.0,1.0),vec2(12.99,78.23))))*437.58);\n"
+    "  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }\n"
+    "void main(){\n"
+    "  vec2 uv=fragTexCoord;\n"
+    "  float a=TEX(texture0,uv).a*(1.0-uHideWing*smoothstep(0.0,0.30,TEX(maskTex,uv).g));\n"
+    "  float n=0.6*speck(vec2(uv.x*16.0,uv.y*22.0))+0.4*speck(vec2(uv.x*46.0,uv.y*54.0));\n"
+    "  float x=max(0.0,uv.x-uTail);\n"
+    "  float reach=(0.10+0.42*uFilm)*(0.62+0.38*uv.y)*(0.70+0.60*n);\n"
+    "  float k=(1.0-smoothstep(reach*0.25,reach,x))*min(1.0,uFilm*1.7);\n"
+    "  OUT=vec4(0.022,0.021,0.020,a*k*0.95);\n"
+    "}\n";
+
 // Trim, chrome, grilles, lamps & emblems: crisp dark contrast on grilles/rubber + metallic specular pop on chrome
 const char* kTrimFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
@@ -318,6 +335,7 @@ void CarRenderer::EnsureShaders() {
     trim_sh_ = LoadShaderFromMemory(vs, (head + kTrimFs).c_str());
     glass_sh_ = LoadShaderFromMemory(vs, (head + kGlassFs).c_str());
     aero_mask_sh_ = LoadShaderFromMemory(vs, (head + TextFormat("#define MAX_AMASKS %d\n", AeroMaskLayer::kMaxMasks) + kVinylEdgeGlsl + kAeroMaskFs).c_str());
+    soot_sh_ = LoadShaderFromMemory(vs, (head + kSootFs).c_str());
     shaders_ready_ = true;
 }
 
@@ -876,6 +894,19 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     SetShaderValueTexture(trim_sh_, GetShaderLocation(trim_sh_, "maskTex"), mask_tex);
     layer_quad(trim_tex);
     EndShaderMode();
+
+    if (pose.soot_film > 0.01f) {
+        SetF(soot_sh_, "uFilm", pose.soot_film);
+        SetF(soot_sh_, "uTail", kit_art ? 0.18f / 1.26f : 0.0f);
+        SetF(soot_sh_, "uHideWing", hide);
+        BeginShaderMode(soot_sh_);
+        for (const Texture2D* t : {&paint_tex, &trim_tex}) {
+            SetShaderValueTexture(soot_sh_, GetShaderLocation(soot_sh_, "maskTex"), mask_tex);
+            layer_quad(*t);
+            rlDrawRenderBatchActive();
+        }
+        EndShaderMode();
+    }
 
     // Original trim.png windows remain 100% intact (no glass cutout or tint overlay on top)
 
