@@ -1,3 +1,8 @@
+**Novo na V1.5.1**
+
+- **Bodykit novo em todos os 132 carros: Widebody Aparafusado**. Abas largas por cima da carroçaria com os parafusos à vista, lábio à frente, saias e ducktail (aileron de tejadilho nos hatchbacks e nas carrinhas). É o quinto kit, desenhado para cada carro, e está na Oficina Visual ao lado dos outros quatro
+- Os carros usados também podem aparecer com ele montado
+
 **Novo na V1.5.0**
 
 - **Os 132 carros estão todos redesenhados em alta definição**: entram os últimos 19, com o León Cupra R, o Chaser, a Stagea, o Forester STI, o Galant VR-4, o 323 GT-R, o Syclone, o Impala SS, o Taurus SHO, o G8 GXP, o Crown Victoria, o Thunderbird, o AE86, o Corvette C3, o M4, o Chiron, a V70 R, a 850 T-5R e o Octavia. O kit Widebody ainda é o desenho antigo em todos

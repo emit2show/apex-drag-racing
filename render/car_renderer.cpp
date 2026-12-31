@@ -564,10 +564,10 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
     DrawCircleV(Vector2{rear_wheel_base.x + depth_dx, rear_wheel_base.y + depth_dy}, tire_r * 0.96f, Color{14, 15, 18, 220});
     DrawCircleV(Vector2{front_wheel_pos.x + depth_dx, front_wheel_pos.y + depth_dy}, tire_r * 0.96f, Color{14, 15, 18, 220});
 
-    // HD 2-Layer Sprite Check (`assets/cars/<car_id>_kit<1..4>_{paint,trim}.png` or stock `<car_id>_{paint,trim}.png`)
+    // HD 2-Layer Sprite Check (`assets/cars/<car_id>_kit<1..5>_{paint,trim}.png` or stock `<car_id>_{paint,trim}.png`)
     const Texture2D* kit_paint_tex = nullptr;
     const Texture2D* kit_trim_tex  = nullptr;
-    if (owned.bodykit_preset >= 1 && owned.bodykit_preset <= 4) {
+    if (owned.bodykit_preset >= 1 && owned.bodykit_preset <= 5) {
         std::string kprefix = "assets/cars/" + cdef->ArtId() + "_kit" + std::to_string(owned.bodykit_preset);
         kit_paint_tex = TryGetOptionalSprite(kprefix + "_paint.png");
         kit_trim_tex  = TryGetOptionalSprite(kprefix + "_trim.png");

@@ -113,7 +113,7 @@ constexpr const char* kScript[] = {
     ".", "@AUTO_UPGRADE", ".", "03s_automatica.png", "R", "R", "A", ".", ".", "03t_a_escolher.png", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03u_escolhidas.png", "B", ".", "03v_loja_nova.png", "-", "L", "A", ".",
     "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
-    "@PAINT", ".", "04c_pintura.png", "l", "D", "D", "D", "D", "D", "A", ".", "R", "R", "D", "R", ".", "04b_ailerons.png", "B", "r", ".", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
+    "@PAINT", ".", "04c_pintura.png", "l", ".", "L", ".", "R", ".", ".", "04b0_kit.png", "D", "D", "D", "D", "D", "A", ".", "R", "R", "D", "R", ".", "04b_ailerons.png", "B", "r", ".", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
     "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "l", ".", "04p3_pack_neon.png", "l", ".", "04p2_pack_rua.png", "r", "r", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png",
     // Painted by hand, with the stick and the triggers
@@ -993,13 +993,13 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         ExportFrame(out_dir, TextFormat("25_velocimetros_%d.png", first / 4 + 1));
     }
 
-    // 23. Body kits: a spread of cars and kits on wheels, the film and game kits first
+    // 23. Body kits: a spread of cars and kits on wheels, the bolted widebody first
     {
         struct KitDemo { const char* id; int kit; };
-        const KitDemo demos[16] = {{"car_006_rx7_fd", 5}, {"car_004_supra_mk4", 5}, {"car_021_charger_69", 5}, {"car_019_350z_z33", 5},
-                                   {"car_001_r34", 6}, {"car_037_m3_e46", 6}, {"car_029_corvette_c6zr1", 6}, {"car_015_evo_ix", 5},
-                                   {"car_048_205_gti", 2}, {"car_042_quattro_s1", 4}, {"car_061_saxo_cup", 2}, {"car_107_impala_ss96", 2},
-                                   {"car_113_cobra_427", 4}, {"car_087_beetle_67", 3}, {"car_060_jesko", 2}, {"car_112_bel_air_57", 3}};
+        const KitDemo demos[16] = {{"car_001_r34", 5}, {"car_004_supra_mk4", 5}, {"car_006_rx7_fd", 5}, {"car_073_ibiza_6k_cupra", 5},
+                                   {"car_009_civic_eg6", 5}, {"car_017_silvia_s15", 5}, {"car_021_charger_69", 5}, {"car_037_m3_e46", 5},
+                                   {"car_048_205_gti", 2}, {"car_042_quattro_s1", 4}, {"car_061_saxo_cup", 5}, {"car_107_impala_ss96", 2},
+                                   {"car_052_f40", 5}, {"car_087_beetle_67", 3}, {"car_124_thunderbolt_svt", 5}, {"car_134_espace_v10", 5}};
         car_renderer_.BeginFrame();
         BeginDrawing();
         ClearBackground(Color{52, 57, 70, 255});

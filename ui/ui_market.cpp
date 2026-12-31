@@ -163,7 +163,7 @@ void UiScreens::FillMarket(const GameDatabase& db, const PlayerSaveData& save) {
         if (!colors.empty()) u.car.paint_color = colors[Roll(x) % colors.size()].color;
         u.car.paint_finish = static_cast<PaintFinish>(Roll(x) % 4u);
         if (Roll(x) % 100u < 45u) u.car.rims_style = 1 + static_cast<int>(Roll(x) % 110u);
-        if (Roll(x) % 100u < 35u) u.car.bodykit_preset = static_cast<int>(Roll(x) % 5u);
+        if (Roll(x) % 100u < 35u) u.car.bodykit_preset = static_cast<int>(Roll(x) % 6u);
         if (def.visual.kits.count(u.car.bodykit_preset) == 0) u.car.bodykit_preset = 0;
         for (const MechSlot& slot : kMechSlots) u.car.unlocked_items.insert(slot.kit != nullptr ? OwnedCar::EnginePartKey(u.car.engine_id, u.car.*slot.car) : u.car.*slot.car);
         u.car.unlocked_items.insert(OwnedCar::EnginePartKey(u.car.engine_id, u.car.fi_id));
