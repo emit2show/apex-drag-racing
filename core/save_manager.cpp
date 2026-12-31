@@ -48,6 +48,21 @@ nlohmann::json VinylsToJson(const std::vector<VinylLayer>& layers) {
             jv["corners_x"] = vl.corners.dx;
             jv["corners_y"] = vl.corners.dy;
         }
+        if (vl.painting != nullptr) {
+            // Each stroke in one list of numbers: brush, size, whether it rubs, the first point and the steps to the others
+            nlohmann::json strokes = nlohmann::json::array();
+            for (const BrushStroke& s : vl.painting->strokes) {
+                nlohmann::json n = {s.brush, s.size, s.rub ? 1 : 0};
+                std::array<int16_t, 2> last{0, 0};
+                for (const auto& p : s.path) {
+                    n.push_back(p[0] - last[0]);
+                    n.push_back(p[1] - last[1]);
+                    last = p;
+                }
+                strokes.push_back(std::move(n));
+            }
+            jv["painting"] = std::move(strokes);
+        }
         out.push_back(jv);
     }
     return out;
@@ -78,10 +93,30 @@ std::vector<VinylLayer> JsonToVinyls(const nlohmann::json& list) {
         if (jv.contains("corners_x") && jv.contains("corners_y")) {
             VinylCorners c;
             for (size_t i = 0; i < c.dx.size() && i < jv["corners_x"].size() && i < jv["corners_y"].size(); ++i) {
-                c.dx[i] = jv["corners_x"][i].get<float>();
-                c.dy[i] = jv["corners_y"][i].get<float>();
+                c.dx[i] = std::clamp(jv["corners_x"][i].get<float>(), -VinylCorners::kFarthest, VinylCorners::kFarthest);
+                c.dy[i] = std::clamp(jv["corners_y"][i].get<float>(), -VinylCorners::kFarthest, VinylCorners::kFarthest);
             }
-            if (c.Convex()) vl.corners = c;
+            vl.corners = c;
+        }
+        if (vl.shape == VinylLayer::kByHand) {
+            auto painting = std::make_shared<HandPainting>();
+            painting->id = HandPainting::NewId();
+            size_t points = 0;
+            for (const auto& n : jv.value("painting", nlohmann::json::array())) {
+                if (!n.is_array() || n.size() < 5 || painting->strokes.size() >= HandPainting::kMaxStrokes) continue;
+                BrushStroke s;
+                s.brush = std::max(0, n[0].get<int>());
+                s.size = std::clamp(n[1].get<int>(), 2, HandPainting::kTall);
+                s.rub = n[2].get<int>() != 0;
+                int x = 0, y = 0;
+                for (size_t i = 3; i + 1 < n.size() && points < HandPainting::kMaxPoints; i += 2, ++points) {
+                    x = std::clamp(x + n[i].get<int>(), -4096, 8192);
+                    y = std::clamp(y + n[i + 1].get<int>(), -4096, 8192);
+                    s.path.push_back({static_cast<int16_t>(x), static_cast<int16_t>(y)});
+                }
+                painting->strokes.push_back(std::move(s));
+            }
+            vl.painting = std::move(painting);
         }
         out.push_back(vl);
     }

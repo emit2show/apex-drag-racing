@@ -1,5 +1,6 @@
 #include "car_renderer.h"
 #include "icon_art.h"
+#include "hand_paint.h"
 #include "vinyl_art.h"
 #include "wheel_art.h"
 #include "fx_textures.h"
@@ -125,20 +126,28 @@ const char* kVinylFs =
     "uniform sampler2D texture0; uniform sampler2D maskTex; uniform sampler2D paintTex;\n"
     "uniform vec2 uPivot; uniform vec2 uOrigin; uniform vec2 uSize; uniform vec2 uRot; uniform float uMirrorY; uniform float uHideWing; uniform float uAmbient;\n"
     "#ifndef RUB_OUT\n"
+    "uniform sampler2D cutTex; uniform sampler2D handTex;\n"
+    "float cutCover(vec4 cell, vec2 e){\n"
+    "  vec2 in01=step(0.0,e)*step(e,vec2(1.0)); vec2 at=cell.xy+clamp(e,0.0,1.0)*cell.zw;\n"
+    "  float hand=vinylCover(handTex,at); float cut=vinylCover(cutTex,at);\n"
+    "  return (cell.w<0.0?hand:cut)*in01.x*in01.y;\n"
+    "}\n"
     "uniform float uCuts; uniform vec4 uCutAt[MAX_CUTS]; uniform vec4 uCutSize[MAX_CUTS]; uniform vec4 uCutCell[MAX_CUTS]; uniform vec4 uCutX[MAX_CUTS]; uniform vec4 uCutY[MAX_CUTS];\n"  // the layers that rub out the group of this one
     // Undoes the corners out of place: where in the square shape is this point of the bent one. It goes on without a jump past the
     // edges, under 0 or over 1: a jump would spoil the smoothing of the pixels beside it and draw a dotted line there.
     "float crossed(vec2 a, vec2 b){ return a.x*b.y-a.y*b.x; }\n"
-    "vec2 straight(vec2 p, vec4 x, vec4 y){\n"
+    // A shape that crosses itself can have two answers, and `real` is 0 where it has none.
+    "vec4 straight(vec2 p, vec4 x, vec4 y, out float real){\n"
     "  vec2 a=vec2(x.x,y.x); vec2 e=vec2(x.y,y.y)-a; vec2 f=vec2(x.w,y.w)-a; vec2 g=a-vec2(x.y,y.y)+vec2(x.z,y.z)-vec2(x.w,y.w); vec2 h=p-a;\n"
     "  float k2=crossed(g,f); float k1=crossed(e,f)+crossed(h,g); float k0=crossed(h,e);\n"
-    "  vec2 v=vec2(0.0);\n"
+    "  vec2 v=vec2(0.0); real=1.0;\n"
     "  if(abs(k2)<0.0005) v=vec2(-k0/(abs(k1)<0.00001?0.00001:k1));\n"
-    "  else { float w=sqrt(max(k1*k1-4.0*k0*k2,0.0)); v=vec2(-k1-w,-k1+w)*0.5/k2; }\n"
-    "  vec2 best=vec2(-9.0); float off=99.0;\n"
-    "  for(int i=0;i<2;i++){ float t=i==0?v.x:v.y; vec2 s=e+g*t; vec2 r=vec2(dot(h-f*t,s)/max(dot(s,s),0.0000001),t);\n"
-    "    float far=max(abs(r.x-0.5),abs(r.y-0.5)); if(far<off){ off=far; best=r; } }\n"
-    "  return best;\n"
+    "  else { float w=k1*k1-4.0*k0*k2; real=step(0.0,w); w=sqrt(max(w,0.0)); v=vec2(-k1-w,-k1+w)*0.5/k2; }\n"
+    "  vec2 s=e+g*v.x; vec2 t=e+g*v.y;\n"
+    "  vec2 across=vec2(dot(h-f*v.x,s)/max(dot(s,s),0.0000001),dot(h-f*v.y,t)/max(dot(t,t),0.0000001));\n"
+    // Where a line of the shape closes to a point the answer is noise, that does not lead back to where it came from
+    "  if(length(h-f*v.x-s*across.x)>0.004) across.x=-9.0; if(length(h-f*v.y-t*across.y)>0.004) across.y=-9.0;\n"
+    "  return vec4(across.x,v.x,across.y,v.y);\n"
     "}\n"
     "#endif\n"
     "void main(){\n"
@@ -154,15 +163,16 @@ const char* kVinylFs =
     "#else\n"
     "  for(int i=0;i<MAX_CUTS;i++) if(float(i)<uCuts){\n"
     "    vec2 e=q-uCutAt[i].xy; e=vec2(e.x*uCutAt[i].z+e.y*uCutAt[i].w, -e.x*uCutAt[i].w+e.y*uCutAt[i].z)*uCutSize[i].xy;\n"
-    "    float bent=uCutSize[i].w; float seen=1.0;\n"  // how much larger the cell is than its shape, negative when mirrored; 0 = no corner moved
-    "    if(abs(bent)>0.5){ e=straight(e,uCutX[i],uCutY[i])-0.5;\n"
+    "    float bent=uCutSize[i].w; float cover=0.0;\n"  // how much larger the cell is than its shape, negative when mirrored; 0 = no corner moved
+    "    if(abs(bent)>0.5){ float real; vec4 two=straight(e,uCutX[i],uCutY[i],real)-0.5;\n"
+    "      for(int j=0;j<2;j++){ e=j==0?two.xy:two.zw; float seen=real;\n"
     // Right after the point of a triangle the whole shape would fit in a pixel, and it would leave a spike
     "#if !defined(GL_ES) || defined(GL_OES_standard_derivatives)\n"
     "      vec2 thin=fwidth(e); if(max(abs(e.x),abs(e.y))>0.5&&thin.x+thin.y>0.2) seen=0.0;\n"
     "#endif\n"
-    "      e=e*vec2(sign(bent),1.0)/abs(bent)+0.5; } else e+=0.5;\n"
-    "    vec2 in01=step(0.0,e)*step(e,vec2(1.0));\n"
-    "    a*=1.0-vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*uCutSize[i].z*in01.x*in01.y*seen;\n"
+    "      e=e*vec2(sign(bent),1.0)/abs(bent)+0.5; cover=max(cover,cutCover(uCutCell[i],e)*seen); }\n"
+    "    } else cover=cutCover(uCutCell[i],e+0.5);\n"
+    "    a*=1.0-cover*uCutSize[i].z;\n"
     "  }\n"
     "  float shade=min(p.r*1.8214,1.20);\n"
     "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"
@@ -415,6 +425,11 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         DrawGlow(sc, len * 0.68f, ppm * 0.34f, Color{0, 0, 0, 175});
         DrawGlow(sc, len * 0.56f, ppm * 0.16f, Color{0, 0, 0, 238});
         DrawGlow(Vector2{sc.x, gy + ppm * 0.01f}, len * 0.48f, ppm * 0.075f, Color{0, 0, 0, 255});
+        // Where the tyres touch the ground: soft, and under the light of the neon
+        for (const Vector2& w : {rear_w, front_w}) {
+            DrawGlow(Vector2{w.x, w.y + tire_r + ppm * 0.005f}, tire_r * 1.05f, ppm * 0.085f, Color{0, 0, 0, 255});
+            DrawGlow(Vector2{w.x, w.y + tire_r}, tire_r * 0.62f, ppm * 0.040f, Color{0, 0, 0, 255});
+        }
         if (neon_on) {
             const float nt = static_cast<float>(GetTime());
             float npulse = 1.0f;
@@ -425,10 +440,6 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             DrawGlow(Vector2{sc.x, gy + ppm * 0.05f}, len * 0.68f, ppm * 0.52f, WithAlpha(neon, 0.52f * npulse));
             DrawGlow(Vector2{sc.x, gy + ppm * 0.02f}, len * 0.52f, ppm * 0.18f, WithAlpha(neon, 0.48f * npulse));
             EndBlendMode();
-        }
-        for (const Vector2& w : {rear_w, front_w}) {
-            DrawGlow(Vector2{w.x, w.y + tire_r + ppm * 0.005f}, tire_r * 1.05f, ppm * 0.085f, Color{0, 0, 0, 255});
-            DrawEllipse(static_cast<int>(w.x), static_cast<int>(w.y + tire_r + ppm * 0.005f), tire_r * 0.72f, std::max(2.0f, ppm * 0.035f), Color{0, 0, 0, 240});
         }
         // Far-side wheels seen under the car
         for (const Vector2& w : {rear_w, front_w}) {
@@ -785,13 +796,22 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         }
         if (rubs) set_paint(rub_sh_);
         // The layers over number `k` that rub out its group, handed to the shader
+        Texture2D hand_cut{};   // the painting among them: there is room for one
         auto set_cuts = [&](size_t k) {
+            hand_cut = Texture2D{};
             std::array<Vector4, VinylLayer::kMaxCuts> where{}, size{}, cell{}, bent_x{}, bent_y{};
             size_t n = 0;
             for (size_t e = k + 1; e < owned.vinyls.size() && n < where.size() && owned.vinyls[k].group > 0; ++e) {
                 const VinylLayer& cut = owned.vinyls[e];
                 if (!cut.erase || cut.erase_group != owned.vinyls[k].group) continue;
-                const VinylCell c = FindVinylCell(cut.shape);
+                VinylCell c = FindVinylCell(cut.shape);
+                if (cut.painting != nullptr) {
+                    if (hand_cut.id != 0) continue;
+                    hand_cut = HandPaintingTexture(cut.painting);
+                    if (hand_cut.id == 0) continue;
+                    c.uv = Rectangle{0.0f, 1.0f, 1.0f, -1.0f};  // kept upside down, and that tells it from the ones of the catalogue
+                    c.grow = 1.0f;
+                }
                 const Vector2 at = P(cut.pos_x, cut.pos_y);
                 const float turn = (cut.rotation_deg - pose.chassis_pitch_deg) * DEG2RAD;
                 where[n] = Vector4{at.x, at.y, std::cos(turn), std::sin(turn)};
@@ -805,13 +825,14 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
                 ++n;
             }
             SetF(vinyl_sh_, "uCuts", static_cast<float>(n));
-            if (n == 0) return;
+            if (n == 0) return false;
             const int count = static_cast<int>(n);
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutAt"), where.data(), SHADER_UNIFORM_VEC4, count);
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutSize"), size.data(), SHADER_UNIFORM_VEC4, count);
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutCell"), cell.data(), SHADER_UNIFORM_VEC4, count);
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutX"), bent_x.data(), SHADER_UNIFORM_VEC4, count);
             SetShaderValueV(vinyl_sh_, GetShaderLocation(vinyl_sh_, "uCutY"), bent_y.data(), SHADER_UNIFORM_VEC4, count);
+            return true;
         };
         const bool cuts = std::any_of(owned.vinyls.begin(), owned.vinyls.end(), [](const VinylLayer& v) { return v.erase && v.erase_group > 0; });
         SetF(vinyl_sh_, "uCuts", 0.0f);
@@ -827,20 +848,22 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
                 active = wanted;
                 BeginShaderMode(*active);
             }
-            if (cuts && !vl.erase) {
-                rlDrawRenderBatchActive();  // the layers before this one keep the values they were given
-                set_cuts(k);
+            if ((cuts && !vl.erase) || !vl.corners.Convex()) {
+                rlDrawRenderBatchActive();  // the layers before this one keep the values they were given, and a fine net fits in one batch
                 bare = true;
             }
+            const bool cut = cuts && !vl.erase && set_cuts(k);
             if (bare) {
                 SetShaderValueTexture(*active, GetShaderLocation(*active, "maskTex"), mask_tex);
                 SetShaderValueTexture(*active, GetShaderLocation(*active, "paintTex"), paint_tex);
+                if (cut) SetShaderValueTexture(*active, GetShaderLocation(*active, "cutTex"), GetVinylAtlasTexture());
+                if (cut && hand_cut.id != 0) SetShaderValueTexture(*active, GetShaderLocation(*active, "handTex"), hand_cut);
             }
             const Vector2 c = P(vl.pos_x, vl.pos_y);
             rlPushMatrix();
             rlTranslatef(c.x, c.y, 0.0f);
             rlRotatef(vl.rotation_deg - pose.chassis_pitch_deg, 0.0f, 0.0f, 1.0f);
-            DrawVinylQuad(vl.shape, vl.scale_x * len, vl.scale_y * hgt, vl.mirrored, vl.color.ToRaylib(), vl.corners);
+            DrawVinylLayer(vl, vl.scale_x * len, vl.scale_y * hgt, vl.color.ToRaylib());
             rlPopMatrix();
         }
         EndShaderMode();

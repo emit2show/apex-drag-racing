@@ -79,6 +79,7 @@ set(DRAG_SOURCES
     audio/music_voice.cpp
     render/particle_system.cpp
     render/fx_textures.cpp
+    render/hand_paint.cpp
     render/vinyl_art.cpp
     render/icon_art.cpp
     render/wheel_art.cpp

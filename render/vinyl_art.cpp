@@ -1,4 +1,5 @@
 #include "vinyl_art.h"
+#include "hand_paint.h"
 
 #include <rlgl.h>
 #include <algorithm>
@@ -54,6 +55,7 @@ void SetVinylAtlas(Texture2D atlas, const VinylCatalog& catalog) {
 }
 
 void UnloadVinylArt() {
+    UnloadHandPaintings();
     if (g_atlas.id == 0) return;
     UnloadTexture(g_atlas);
     UnloadShader(g_icon_sh);
@@ -75,24 +77,23 @@ VinylCell FindVinylCell(const std::string& shape) {
     return out;
 }
 
-void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners) {
-    const VinylShapeDef* def = g_catalog.Find(shape);
-    if (def == nullptr || g_atlas.id == 0) return;
-    const float cell = static_cast<float>(g_catalog.cell);
-    const float grow = cell / (cell - 2.0f * static_cast<float>(g_catalog.margin));
-    const Rectangle src{static_cast<float>(def->cell % g_catalog.columns) * cell, static_cast<float>(def->cell / g_catalog.columns) * cell,
-                        mirrored ? -cell : cell, cell};
+namespace {
+
+// `src` of a sheet over the box, with its corners where they were taken. `grow`: how much larger than the box the piece is
+void DrawBent(const Texture2D& sheet, Rectangle src, float grow, float width, float height, bool mirrored, Color color, const VinylCorners& corners) {
     const float w = width * grow;
     const float h = height * grow;
     if (corners.Square()) {
-        DrawTexturePro(g_atlas, src, Rectangle{0.0f, 0.0f, w, h}, Vector2{w * 0.5f, h * 0.5f}, 0.0f, color);
+        DrawTexturePro(sheet, Rectangle{src.x, src.y, mirrored ? -src.width : src.width, src.height}, Rectangle{0.0f, 0.0f, w, h}, Vector2{w * 0.5f, h * 0.5f}, 0.0f, color);
         return;
     }
     // Corners out of place: a small net follows them, so the drawing bends without a crease
-    constexpr int kNet = 10;
+    // One that crosses itself needs a finer net, where the crossing falls inside a mesh
+    const bool plain = corners.Convex();
+    const int net = plain ? 10 : 20;
     auto at = [&](int i, int k) {
-        const float u = 0.5f + (static_cast<float>(i) / static_cast<float>(kNet) - 0.5f) * grow;
-        const float v = 0.5f + (static_cast<float>(k) / static_cast<float>(kNet) - 0.5f) * grow;
+        const float u = 0.5f + (static_cast<float>(i) / static_cast<float>(net) - 0.5f) * grow;
+        const float v = 0.5f + (static_cast<float>(k) / static_cast<float>(net) - 0.5f) * grow;
         const float share[VinylCorners::COUNT] = {(1.0f - u) * (1.0f - v), u * (1.0f - v), u * v, (1.0f - u) * v};
         Vector2 p{0.0f, 0.0f};
         for (int c = 0; c < VinylCorners::COUNT; ++c) {
@@ -101,23 +102,80 @@ void DrawVinylQuad(const std::string& shape, float width, float height, bool mir
         }
         return p;
     };
-    rlSetTexture(g_atlas.id);
+    const auto put = [&](int i, int k, Vector2 p) {
+        const float u = static_cast<float>(i) / static_cast<float>(net), v = static_cast<float>(k) / static_cast<float>(net);
+        rlTexCoord2f((src.x + (mirrored ? 1.0f - u : u) * src.width) / static_cast<float>(sheet.width), (src.y + v * src.height) / static_cast<float>(sheet.height));
+        rlVertex2f(p.x, p.y);
+    };
+    rlSetTexture(sheet.id);
     rlBegin(RL_QUADS);
     rlColor4ub(color.r, color.g, color.b, color.a);
     rlNormal3f(0.0f, 0.0f, 1.0f);
-    for (int i = 0; i < kNet; ++i) {
-        for (int k = 0; k < kNet; ++k) {
+    for (int i = 0; i < net; ++i) {
+        for (int k = 0; k < net; ++k) {
             static constexpr int kTurn[4][2] = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
-            for (const auto& t : kTurn) {
-                const float u = static_cast<float>(i + t[0]) / static_cast<float>(kNet), v = static_cast<float>(k + t[1]) / static_cast<float>(kNet);
-                rlTexCoord2f((src.x + (mirrored ? 1.0f - u : u) * cell) / static_cast<float>(g_atlas.width), (src.y + v * cell) / static_cast<float>(g_atlas.height));
-                const Vector2 p = at(i + t[0], k + t[1]);
-                rlVertex2f(p.x, p.y);
+            Vector2 p[4];
+            for (int t = 0; t < 4; ++t) p[t] = at(i + kTurn[t][0], k + kTurn[t][1]);
+            if (plain) {
+                for (int t = 0; t < 4; ++t) put(i + kTurn[t][0], k + kTurn[t][1], p[t]);
+                continue;
+            }
+            // Past the crossing the net is seen from behind: each half goes round the way that shows
+            static constexpr int kHalf[2][3] = {{0, 1, 2}, {0, 2, 3}};
+            for (const auto& h : kHalf) {
+                const float round = (p[h[1]].x - p[h[0]].x) * (p[h[2]].y - p[h[0]].y) - (p[h[1]].y - p[h[0]].y) * (p[h[2]].x - p[h[0]].x);
+                const int order[4] = {h[0], round > 0.0f ? h[2] : h[1], round > 0.0f ? h[1] : h[2], round > 0.0f ? h[1] : h[2]};
+                for (int t : order) put(i + kTurn[t][0], k + kTurn[t][1], p[t]);
             }
         }
     }
     rlEnd();
     rlSetTexture(0);
+}
+
+}  // namespace
+
+void DrawVinylQuad(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners) {
+    const VinylShapeDef* def = g_catalog.Find(shape);
+    if (def == nullptr || g_atlas.id == 0) return;
+    const float cell = static_cast<float>(g_catalog.cell);
+    const Rectangle src{static_cast<float>(def->cell % g_catalog.columns) * cell, static_cast<float>(def->cell / g_catalog.columns) * cell, cell, cell};
+    DrawBent(g_atlas, src, cell / (cell - 2.0f * static_cast<float>(g_catalog.margin)), width, height, mirrored, color, corners);
+}
+
+void DrawVinylLayer(const VinylLayer& layer, float width, float height, Color color) {
+    if (layer.painting == nullptr) {
+        DrawVinylQuad(layer.shape, width, height, layer.mirrored, color, layer.corners);
+        return;
+    }
+    const Texture2D sheet = HandPaintingTexture(layer.painting);
+    if (sheet.id == 0) return;
+    // What is drawn away from the screen is kept upside down
+    const float tall = static_cast<float>(sheet.height);
+    DrawBent(sheet, Rectangle{0.0f, layer.corners.Square() ? 0.0f : tall, static_cast<float>(sheet.width), -tall}, 1.0f, width, height, layer.mirrored, color, layer.corners);
+}
+
+void BeginVinylShader() { BeginShaderMode(g_icon_sh); }
+
+void DrawVinylLayerFlat(const VinylLayer& layer, float width, float height, Color color) {
+    if (g_atlas.id == 0) return;
+    BeginVinylShader();
+    DrawVinylLayer(layer, width, height, color);
+    EndShaderMode();
+}
+
+void DrawVinylLayerIcon(const VinylLayer& layer, Rectangle box, Color color) {
+    if (layer.painting == nullptr) {
+        DrawVinylIcon(layer.shape, box, color, layer.corners);
+        return;
+    }
+    const float w = std::min(box.width, box.height * 2.0f);
+    rlPushMatrix();
+    rlTranslatef(box.x + box.width * 0.5f, box.y + box.height * 0.5f, 0.0f);
+    VinylLayer plain;
+    plain.painting = layer.painting;
+    DrawVinylLayerFlat(plain, w, w * 0.5f, color);
+    rlPopMatrix();
 }
 
 void DrawVinylFlat(const std::string& shape, float width, float height, bool mirrored, Color color, const VinylCorners& corners) {
