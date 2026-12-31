@@ -102,9 +102,29 @@ void DrawOutline(const VinylLayer& vl, const CarRenderAnchors& at, Color tone, b
     for (const Vector2& q : p) DrawCircleV(q, 4.0f, Color{tone.r, tone.g, tone.b, 255});
 }
 
+// Colour of a layer. A see-through one lets the squares behind it show
+void DrawSwatch(Rectangle r, RGBAColor color) {
+    if (color.a < 200) {
+        const float half = r.height * 0.5f;
+        DrawRectangleRec(r, Color{70, 76, 90, 255});
+        for (float x = r.x; x < r.x + r.width; x += half * 2.0f) {
+            DrawRectangleRec(Rectangle{x, r.y, std::min(half, r.x + r.width - x), half}, Color{150, 156, 170, 255});
+            if (x + half < r.x + r.width) DrawRectangleRec(Rectangle{x + half, r.y + half, std::min(half, r.x + r.width - x - half), half}, Color{150, 156, 170, 255});
+        }
+    }
+    DrawRectangleRec(r, Color{color.r, color.g, color.b, color.a < 200 ? color.a : static_cast<unsigned char>(255)});
+    DrawRectangleLinesEx(r, 1.5f, Color{210, 218, 232, 255});
+}
+
 void DrawChip(const OwnedCar& car, const VinylLayer& layer, Rectangle r) {
+    // On the paint of the car, unless it would not be seen there
+    Color back = OnPaint(car);
+    const Color ink = layer.color.ToRaylib();
+    if (std::abs(back.r - ink.r) + std::abs(back.g - ink.g) + std::abs(back.b - ink.b) < 130) {
+        back = ink.r * 3 + ink.g * 6 + ink.b > 1000 ? Color{26, 30, 40, 255} : Color{188, 194, 206, 255};
+    }
     // One that rubs out shows the paint of the car through a grey sheet
-    DrawRectangleRec(r, layer.erase ? Color{128, 134, 148, 255} : OnPaint(car));
+    DrawRectangleRec(r, layer.erase ? Color{128, 134, 148, 255} : back);
     if (layer.erase) {
         for (float x = r.x + 4.0f; x < r.x + r.width - 8.0f; x += 16.0f) {
             for (int k = 0; k < 2; ++k) DrawRectangleRec(Rectangle{x + 8.0f * static_cast<float>(k), r.y + r.height * 0.5f * static_cast<float>(k), 8.0f, r.height * 0.5f}, Color{154, 160, 174, 255});
@@ -400,7 +420,8 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         DrawChip(car, vl, Rectangle{r.x + 7.0f, r.y + 5.0f, 76.0f, 37.0f});
         DrawText(TextFormat("%d", first + i + 1), static_cast<int>(r.x + 96), static_cast<int>(r.y + 15), 17, Color{150, 164, 190, 255});
         DrawTextFit(ShapeName(db, vl.shape), r.x + 126.0f, r.y + 14.0f, 18, 210.0f, RAYWHITE);
-        DrawTextFit(vl.erase ? RubText(car.vinyls, vl) : ColorName(db, vl.color), r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
+        if (vl.erase) DrawTextFit(RubText(car.vinyls, vl), r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
+        else DrawSwatch(Rectangle{r.x + r.width - 104.0f, r.y + 10.0f, 84.0f, 27.0f}, vl.color);
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             selected_ = layer;
             audio.TriggerUiClick();
@@ -535,8 +556,13 @@ void VinylEditor::DrawPick(const GameDatabase& db, OwnedCar& car, const InputSta
         if (on) DrawRectangleRec(Rectangle{r.x + 17.0f, r.y + 17.0f, 13.0f, 13.0f}, GroupColor(group_));
         DrawChip(car, vl, Rectangle{r.x + 54.0f, r.y + 5.0f, 76.0f, 37.0f});
         DrawTextFit(ShapeName(db, vl.shape), r.x + 146.0f, r.y + 14.0f, 18, 190.0f, RAYWHITE);
-        const std::string note = vl.group > 0 && vl.group != group_ ? std::string(TextFormat("Sai do grupo %d", vl.group)) : (vl.erase ? RubText(car.vinyls, vl) : ColorName(db, vl.color));
-        DrawTextFit(vl.group > 0 && vl.group != group_ && !on ? std::string(TextFormat("Está no grupo %d", vl.group)) : note, r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
+        const bool elsewhere = vl.group > 0 && vl.group != group_;
+        if (elsewhere || vl.erase) {
+            const std::string note = !elsewhere ? RubText(car.vinyls, vl) : std::string(TextFormat(on ? "Sai do grupo %d" : "Está no grupo %d", vl.group));
+            DrawTextFit(note, r.x + 346.0f, r.y + 15.0f, 15, r.width - 356.0f, Color{170, 184, 210, 255});
+        } else {
+            DrawSwatch(Rectangle{r.x + r.width - 104.0f, r.y + 10.0f, 84.0f, 27.0f}, vl.color);
+        }
         if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
             selected_ = layer;
             flip = layer;
