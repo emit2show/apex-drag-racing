@@ -415,6 +415,11 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
         DrawGlow(sc, len * 0.68f, ppm * 0.34f, Color{0, 0, 0, 175});
         DrawGlow(sc, len * 0.56f, ppm * 0.16f, Color{0, 0, 0, 238});
         DrawGlow(Vector2{sc.x, gy + ppm * 0.01f}, len * 0.48f, ppm * 0.075f, Color{0, 0, 0, 255});
+        // Where the tyres touch the ground: soft, and under the light of the neon
+        for (const Vector2& w : {rear_w, front_w}) {
+            DrawGlow(Vector2{w.x, w.y + tire_r + ppm * 0.005f}, tire_r * 1.05f, ppm * 0.085f, Color{0, 0, 0, 255});
+            DrawGlow(Vector2{w.x, w.y + tire_r}, tire_r * 0.62f, ppm * 0.040f, Color{0, 0, 0, 255});
+        }
         if (neon_on) {
             const float nt = static_cast<float>(GetTime());
             float npulse = 1.0f;
@@ -425,10 +430,6 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             DrawGlow(Vector2{sc.x, gy + ppm * 0.05f}, len * 0.68f, ppm * 0.52f, WithAlpha(neon, 0.52f * npulse));
             DrawGlow(Vector2{sc.x, gy + ppm * 0.02f}, len * 0.52f, ppm * 0.18f, WithAlpha(neon, 0.48f * npulse));
             EndBlendMode();
-        }
-        for (const Vector2& w : {rear_w, front_w}) {
-            DrawGlow(Vector2{w.x, w.y + tire_r + ppm * 0.005f}, tire_r * 1.05f, ppm * 0.085f, Color{0, 0, 0, 255});
-            DrawEllipse(static_cast<int>(w.x), static_cast<int>(w.y + tire_r + ppm * 0.005f), tire_r * 0.72f, std::max(2.0f, ppm * 0.035f), Color{0, 0, 0, 240});
         }
         // Far-side wheels seen under the car
         for (const Vector2& w : {rear_w, front_w}) {
