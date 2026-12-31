@@ -573,6 +573,9 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                                     si.price = item.at("price").get<int>();
                                     si.ax = item.value("ax", 0.5f);
                                     si.ay = item.value("ay", 0.92f);
+                                    si.box = item.value("box", si.box);
+                                    si.flush = item.value("flush", false);
+                                    si.painted = item.value("painted", false);
                                     list.push_back(std::move(si));
                                 }
                                 target.groups[it.key()] = std::move(list);

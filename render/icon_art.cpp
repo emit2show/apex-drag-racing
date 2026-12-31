@@ -118,21 +118,33 @@ bool DrawSpoilerArt(const std::string& group, int style, Vector2 anchor_pos, flo
     return true;
 }
 
+bool SpoilerIsFlush(const std::string& group, int style) {
+    const SpoilerItem* item = FindSheetItem(g_spoiler_sheet, group, style);
+    return item != nullptr && item->flush;
+}
+
+bool SpoilerIsPainted(const std::string& group, int style) {
+    const SpoilerItem* item = FindSheetItem(g_spoiler_sheet, group, style);
+    return item != nullptr && item->painted;
+}
+
 bool DrawSpoilerThumb(const std::string& group, int style, Rectangle box, Color tint) {
     if (g_spoiler_atlas.id == 0) return false;
     const SpoilerItem* item = FindSheetItem(g_spoiler_sheet, group, style);
     if (item == nullptr) return false;
     const float cw = static_cast<float>(g_spoiler_sheet.cell_w);
     const float ch = static_cast<float>(g_spoiler_sheet.cell_h);
+    const bool whole = item->box[2] <= 0.0f;
     const Rectangle src{
-        static_cast<float>(item->cell % g_spoiler_sheet.columns) * cw + 0.5f,
-        static_cast<float>(item->cell / g_spoiler_sheet.columns) * ch + 0.5f,
-        cw - 1.0f,
-        ch - 1.0f
+        static_cast<float>(item->cell % g_spoiler_sheet.columns) * cw + (whole ? 0.5f : item->box[0]),
+        static_cast<float>(item->cell / g_spoiler_sheet.columns) * ch + (whole ? 0.5f : item->box[1]),
+        whole ? cw - 1.0f : item->box[2],
+        whole ? ch - 1.0f : item->box[3]
     };
-    const float scale = std::min(box.width / cw, box.height / ch);
-    const float dw = cw * scale;
-    const float dh = ch * scale;
+    // The small ones are not blown up to the size of the large ones
+    const float scale = std::min({box.width / src.width, box.height / src.height, box.width / (cw * 0.52f)});
+    const float dw = src.width * scale;
+    const float dh = src.height * scale;
     DrawTexturePro(g_spoiler_atlas, src, Rectangle{box.x + (box.width - dw) * 0.5f, box.y + (box.height - dh) * 0.5f, dw, dh}, Vector2{0.0f, 0.0f}, 0.0f, tint);
     return true;
 }

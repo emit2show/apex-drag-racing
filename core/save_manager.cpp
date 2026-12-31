@@ -325,6 +325,15 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         keep(oc.exhaust_visual_style, oc.bodykit_preset, oc.exhaust_dx, oc.exhaust_dy);
         for (VisualLook& lk : oc.looks) keep(lk.exhaust_visual_style, lk.bodykit_preset, lk.exhaust_dx, lk.exhaust_dy);
     }
+    // Up to V1.4.8 the spoilers were drawn at an angle and had to be moved about to look right: the new ones start in their place
+    if (!jc.contains("spoilers")) {
+        const auto home = [](float& dx, float& dy, float& scale, float& rot) {
+            dx = dy = rot = 0.0f;
+            scale = 1.0f;
+        };
+        home(oc.spoiler_dx, oc.spoiler_dy, oc.spoiler_scale, oc.spoiler_rot);
+        for (VisualLook& lk : oc.looks) home(lk.spoiler_dx, lk.spoiler_dy, lk.spoiler_scale, lk.spoiler_rot);
+    }
 
     if (const auto jv = jc.find("vinyls"); jv != jc.end() && jv->is_array()) oc.vinyls = JsonToVinyls(*jv);
 
@@ -443,6 +452,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["exhaust_visual_style"] = oc.exhaust_visual_style;
     if (oc.exhaust_dx != 0.0f) jc["exhaust_dx"] = oc.exhaust_dx;
     jc["side_pipes"] = "skirt";  // where the outlets of the side start from
+    jc["spoilers"] = "side";     // drawn from the side, like the cars
     if (oc.exhaust_dy != 0.0f) jc["exhaust_dy"] = oc.exhaust_dy;
     if (oc.exhaust_scale != 1.0f) jc["exhaust_scale"] = oc.exhaust_scale;
     if (oc.exhaust_rot != 0.0f) jc["exhaust_rot"] = oc.exhaust_rot;

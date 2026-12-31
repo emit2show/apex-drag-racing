@@ -1,3 +1,8 @@
+**Novo na V1.4.9**
+
+- **Os 80 ailerons redesenhados de lado, com o mesmo traço dos carros e dos kits novos**: pousam na mala ou na ponta do tejadilho e acompanham a inclinação da carroçaria, sem ser preciso acertá-los à mão. Os lips, os ducktails e as asas de fábrica clássicas vêm da cor do carro, e continuas a poder escolher outra cor. Os que já tinhas montados mudam para o desenho novo e voltam ao sítio
+- Ao trocar a asa de origem por outra, já não fica um contorno fininho dela no ar
+
 **Novo na V1.4.8**
 
 - **Já são 113 dos 132 carros redesenhados em alta definição**: juntam-se mais 47, entre eles os Golf Mk1 e R32, o RS6, o Cosworth, o Delta, o 205 GTI, o Renault 5 Turbo, os 911, o F40, o 458, o Countach, o McLaren F1, o Jesko, os Datsun, o Celica e o Carocha. Faltam 19

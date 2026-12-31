@@ -1,6 +1,7 @@
 #pragma once
 
 #include <raylib.h>
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <map>
@@ -292,6 +293,9 @@ struct SpoilerItem {
     int price = 0;
     float ax = 0.5f;
     float ay = 0.92f;
+    std::array<float, 4> box{};     // what is painted of the cell, in pixels; empty = all of it
+    bool flush = false;             // lies along the bodywork, instead of standing on supports
+    bool painted = false;           // bodywork: comes in the colour of the car
 };
 
 struct SpoilerSheet {
@@ -323,6 +327,14 @@ struct CarAnchors {
     bool has_oem_wing = false;
 
     bool Valid() const { return top.size() > 1; }
+    // Where the roof ends at the back, for the cars whose spoiler sits there
+    float RoofEnd() const {
+        const float high = *std::max_element(top.begin(), top.end()) - 0.075f;
+        for (size_t i = 0; i < top.size(); ++i) {
+            if (top[i] >= high) return static_cast<float>(i) / static_cast<float>(top.size() - 1);
+        }
+        return 0.165f;
+    }
     float TopAt(float nx) const {
         float f = (nx < 0.0f ? 0.0f : (nx > 1.0f ? 1.0f : nx)) * static_cast<float>(top.size() - 1);
         size_t i = static_cast<size_t>(f);
