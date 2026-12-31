@@ -850,6 +850,78 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         }
     }
 
+    // 24. Painted by hand: with every brush, bent, and as the rubber of a group
+    {
+        const CarDef* def = db_.FindCar("car_073_ibiza_6k_cupra");
+        const auto stroke = [](HandPainting& p, int brush, int size, bool rub, float x0, float y0, float x1, float y1, float swing) {
+            BrushStroke s;
+            s.brush = brush;
+            s.size = size;
+            s.rub = rub;
+            for (int i = 0; i <= 40; ++i) {
+                const float k = static_cast<float>(i) / 40.0f;
+                s.path.push_back({static_cast<int16_t>(x0 + (x1 - x0) * k), static_cast<int16_t>(y0 + (y1 - y0) * k + std::sin(k * 9.0f) * swing)});
+            }
+            p.strokes.push_back(std::move(s));
+        };
+        std::array<OwnedCar, 4> cars;
+        for (size_t i = 0; i < cars.size() && def != nullptr; ++i) {
+            OwnedCar& car = cars[i];
+            car = db_.CreateStockOwnedCar(*def, 2600 + static_cast<int>(i));
+            car.paint_color = RGBAColor{160, 230, 40, 255};
+            car.vinyls.clear();
+            auto painting = std::make_shared<HandPainting>();
+            painting->id = HandPainting::NewId();
+            if (i == 0) {
+                for (int b = 0; b < 12; ++b) stroke(*painting, b, b == 5 ? 110 : 80, false, 260.0f + static_cast<float>(b % 3) * 500.0f, 470.0f + static_cast<float>(b / 3) * 90.0f, 660.0f + static_cast<float>(b % 3) * 500.0f, 470.0f + static_cast<float>(b / 3) * 90.0f, 14.0f);
+            } else {
+                stroke(*painting, 0, 170, false, 200.0f, 600.0f, 1850.0f, 600.0f, 130.0f);
+                stroke(*painting, 5, 160, true, 700.0f, 620.0f, 1300.0f, 560.0f, 20.0f);
+                stroke(*painting, 2, 120, false, 500.0f, 480.0f, 1500.0f, 760.0f, 60.0f);
+            }
+            VinylLayer vl;
+            vl.shape = VinylLayer::kByHand;
+            vl.color = RGBAColor{20, 22, 26, 255};
+            vl.pos_x = vl.pos_y = 0.5f;
+            vl.scale_x = 1.10f;
+            vl.scale_y = 0.55f * def->visual.length_m / def->visual.height_m;
+            vl.painting = painting;
+            if (i == 2) vl.corners = VinylCorners{{0.2f, 0.0f, -0.1f, 0.0f}, {0.1f, 0.3f, 0.0f, 0.0f}};
+            if (i == 3) {
+                VinylLayer all;
+                all.shape = "bar";
+                all.color = RGBAColor{30, 60, 200, 255};
+                all.pos_x = 0.5f;
+                all.scale_x = 0.96f;
+                all.scale_y = 0.8f;
+                all.group = 1;
+                car.vinyls.push_back(all);
+                vl.erase = true;
+                vl.erase_group = 1;
+            }
+            car.vinyls.push_back(vl);
+            // Through the saved game and back
+            const std::string text = SaveManager::CarText(car);
+            if (!SaveManager::ReadCarText(db_, text, car)) TraceLog(LOG_ERROR, "FAILED: a pintura manual nao voltou da gravacao");
+            else TraceLog(LOG_INFO, "PINTURA: %d letras, %d camadas", static_cast<int>(text.size()), static_cast<int>(car.vinyls.size()));
+        }
+        for (int round = 0; round < 2 && def != nullptr; ++round) {
+            car_renderer_.BeginFrame();
+            BeginDrawing();
+            ClearBackground(Color{92, 98, 112, 255});
+            for (size_t i = 0; i < cars.size(); ++i) {
+                CarRenderPose pose;
+                pose.px_per_meter = 150.0f;
+                pose.rear_bumper_screen_x = static_cast<float>(i % 2) * 640.0f + 25.0f;
+                pose.ground_screen_y = static_cast<float>(i / 2) * 340.0f + 300.0f;
+                pose.headlights_on = false;
+                car_renderer_.DrawCar(db_, cars[i], pose);
+            }
+            EndDrawing();
+        }
+        ExportFrame(out_dir, "24_a_mao.png");
+    }
+
     // 24. Lowered to the ground, next to cars at their factory height
     {
         const char* const ids[9] = {"car_073_ibiza_6k_cupra", "car_001_r34", "car_004_supra_mk4", "car_037_m3_e46", "car_087_beetle_67", "car_066_golf_gti_mk2", "car_019_350z_z33", "car_021_charger_69", "car_052_f40"};

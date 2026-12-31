@@ -1,6 +1,7 @@
 #include "car_renderer.h"
 #include "icon_art.h"
 #include "../ui/hud_art.h"
+#include "hand_paint.h"
 #include "vinyl_art.h"
 #include "wheel_art.h"
 #include "fx_textures.h"
@@ -425,6 +426,7 @@ void CarRenderer::BeginFrame() {
     constexpr size_t kMaxBytes = 400u * 1024u * 1024u;
 #endif
     ++frame_index_;
+    PaintByHand();
     const auto weight = [](const Texture2D& t) { return static_cast<size_t>(GetPixelDataSize(t.width, t.height, t.format)) * 4u / 3u; };
     size_t bytes = 0;
     for (const auto& kv : sprite_cache_) bytes += weight(kv.second);
@@ -766,7 +768,7 @@ CarRenderAnchors CarRenderer::DrawCar(const GameDatabase& db,
         rlPushMatrix();
         rlTranslatef(vcenter.x, vcenter.y, 0.0f);
         rlRotatef(rot, 0.0f, 0.0f, 1.0f);
-        DrawVinylFlat(vl.shape, vw, vh, vl.mirrored, vc, vl.corners);
+        DrawVinylLayerFlat(vl, vw, vh, vc);
         rlPopMatrix();
     }
 

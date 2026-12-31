@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <utility>
@@ -488,7 +489,39 @@ struct VinylCorners {
     }
 };
 
+// One pass of a brush over a layer painted by hand, from pressing to letting go
+struct BrushStroke {
+    int brush = 0;              // of kBrushes (render/hand_paint.h)
+    int size = 40;              // across, on the canvas
+    bool rub = false;           // takes paint away instead
+    std::vector<std::array<int16_t, 2>> path;
+};
+
+// A layer painted by hand. The canvas is a box twice as long as it is high, kWide by kTall.
+struct HandPainting {
+    static constexpr int kWide = 2048;
+    static constexpr int kTall = 1024;
+    static constexpr size_t kMaxStrokes = 400;
+    static constexpr size_t kMaxPoints = 8000;
+
+    int id = 0;                 // every painting in memory has its own
+    int redo = 0;               // goes up when strokes are taken back: the picture has to start again
+    bool live = false;          // under the brush right now
+    std::vector<BrushStroke> strokes;
+
+    size_t Points() const {
+        size_t n = 0;
+        for (const BrushStroke& s : strokes) n += s.path.size();
+        return n;
+    }
+    static int NewId() {
+        static int last = 0;
+        return ++last;
+    }
+};
+
 struct VinylLayer {
+    static constexpr const char* kByHand = "manual";    // the shape of a layer that has a painting
     static constexpr int kMaxGroups = 9;
     static constexpr int kMaxCuts = 8;  // layers that may rub out the same group
 
@@ -499,6 +532,7 @@ struct VinylLayer {
     float scale_y = 0.16f;
     float rotation_deg = 0.0f;
     VinylCorners corners;
+    std::shared_ptr<const HandPainting> painting;   // copies of the layer share it
     bool mirrored = false;
     int group = 0;              // layers with the same number are handled together; 0 = none
     bool erase = false;         // rubs out the layers under it

@@ -1,4 +1,7 @@
 #include "vinyl_editor.h"
+#include "../render/hand_paint.h"
+#include "../render/vinyl_art.h"
+#include <rlgl.h>
 #include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
@@ -15,6 +18,7 @@ namespace {
 Color OnPaint(const OwnedCar& car) { return Color{car.paint_color.r, car.paint_color.g, car.paint_color.b, 255}; }
 
 std::string ShapeName(const GameDatabase& db, const std::string& id) {
+    if (id == VinylLayer::kByHand) return "Pintura manual";
     const VinylShapeDef* s = db.Vinyls().Find(id);
     return s != nullptr ? s->name : id;
 }
@@ -100,6 +104,34 @@ Vector2 CornerOnScreen(const VinylLayer& vl, const CarRenderAnchors& at, int cor
     return Vector2{at.body_origin.x + vl.pos_x * at.body_size.x + x * std::cos(a) - y * std::sin(a), at.body_origin.y - vl.pos_y * at.body_size.y + x * std::sin(a) + y * std::cos(a)};
 }
 
+// Where a point of the screen falls on the canvas of a layer
+Vector2 OnCanvas(const VinylLayer& vl, const CarRenderAnchors& at, Vector2 p) {
+    const float a = vl.rotation_deg * DEG2RAD;
+    const float px = p.x - (at.body_origin.x + vl.pos_x * at.body_size.x), py = p.y - (at.body_origin.y - vl.pos_y * at.body_size.y);
+    float x = (px * std::cos(a) + py * std::sin(a)) / std::max(1.0f, vl.scale_x * at.body_size.x);
+    float y = (-px * std::sin(a) + py * std::cos(a)) / std::max(1.0f, vl.scale_y * at.body_size.y);
+    if (!vl.corners.Square()) {
+        // Undoes the corners out of place, going closer step by step
+        const float tx = x, ty = y;
+        float u = std::clamp(x + 0.5f, 0.0f, 1.0f), v = std::clamp(y + 0.5f, 0.0f, 1.0f);
+        const VinylCorners& c = vl.corners;
+        for (int i = 0; i < 24; ++i) {
+            const float gx = (1.0f - u) * (1.0f - v) * c.X(0) + u * (1.0f - v) * c.X(1) + u * v * c.X(2) + (1.0f - u) * v * c.X(3) - tx;
+            const float gy = (1.0f - u) * (1.0f - v) * c.Y(0) + u * (1.0f - v) * c.Y(1) + u * v * c.Y(2) + (1.0f - u) * v * c.Y(3) - ty;
+            const float xu = (1.0f - v) * (c.X(1) - c.X(0)) + v * (c.X(2) - c.X(3)), xv = (1.0f - u) * (c.X(3) - c.X(0)) + u * (c.X(2) - c.X(1));
+            const float yu = (1.0f - v) * (c.Y(1) - c.Y(0)) + v * (c.Y(2) - c.Y(3)), yv = (1.0f - u) * (c.Y(3) - c.Y(0)) + u * (c.Y(2) - c.Y(1));
+            const float area = xu * yv - xv * yu;
+            if (std::abs(area) < 1e-5f || std::abs(gx) + std::abs(gy) < 1e-5f) break;
+            u = std::clamp(u - (gx * yv - gy * xv) / area, -1.0f, 2.0f);
+            v = std::clamp(v - (gy * xu - gx * yu) / area, -1.0f, 2.0f);
+        }
+        x = u - 0.5f;
+        y = v - 0.5f;
+    }
+    if (vl.mirrored) x = -x;
+    return Vector2{(x + 0.5f) * static_cast<float>(HandPainting::kWide), (y + 0.5f) * static_cast<float>(HandPainting::kTall)};
+}
+
 void DrawOutline(const VinylLayer& vl, const CarRenderAnchors& at, Color tone, bool handles) {
     Vector2 p[4];
     for (int i = 0; i < 4; ++i) p[i] = CornerOnScreen(vl, at, i, 5.0f);
@@ -139,7 +171,7 @@ void DrawChip(const OwnedCar& car, const VinylLayer& layer, Rectangle r) {
             for (int k = 0; k < 2; ++k) DrawRectangleRec(Rectangle{x + 8.0f * static_cast<float>(k), r.y + r.height * 0.5f * static_cast<float>(k), 8.0f, r.height * 0.5f}, Color{154, 160, 174, 255});
         }
     }
-    DrawVinylIcon(layer.shape, Rectangle{r.x + 5.0f, r.y + 4.0f, r.width - 10.0f, r.height - 8.0f}, layer.erase ? OnPaint(car) : layer.color.ToRaylib(), layer.corners);
+    DrawVinylLayerIcon(layer, Rectangle{r.x + 5.0f, r.y + 4.0f, r.width - 10.0f, r.height - 8.0f}, layer.erase ? OnPaint(car) : layer.color.ToRaylib());
     DrawRectangleLinesEx(r, 1.2f, Color{120, 132, 158, 255});
     if (layer.group > 0) DrawRectangleRec(Rectangle{r.x - 6.0f, r.y, 5.0f, r.height}, GroupColor(layer.group));
 }
@@ -190,7 +222,7 @@ void VinylEditor::StartPlacing(const OwnedCar& car, bool is_new, int group) {
     frame_ready_ = false;
     fresh_ = true;
     placing_new_ = is_new;
-    shaping_ = false;
+    shaping_ = painting_ = false;
     dragging_ = false;
     old_press_ = true;
     before_ = car.vinyls;
@@ -414,11 +446,18 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         audio.TriggerUiClick();
     }
 
-    const float half = (panel.width - 28.0f) * 0.5f;
-    const Rectangle add{panel.x + 14.0f, panel.y + 46.0f, half - 4.0f, 46.0f};
-    const bool open_liveries = DrawInteractiveButton(Rectangle{add.x + half + 4.0f, add.y, half - 4.0f, 46.0f}, in.using_gamepad ? "[+] PINTURAS COMPLETAS" : "PINTURAS COMPLETAS", false, Color{150, 70, 190, 255}) || in.plus_pressed;
-    bool open_catalog = DrawInteractiveButton(add, "+ NOVO VINIL", selected_ < 0, Color{38, 155, 85, 255});
-    if (selected_ < 0) DrawFocusRow(add);
+    const float third = (panel.width - 28.0f) / 3.0f;
+    const auto top_place = [&](int i) { return Rectangle{panel.x + 14.0f + third * static_cast<float>(i), panel.y + 46.0f, third - (i < 2 ? 6.0f : 0.0f), 46.0f}; };
+    bool open_catalog = DrawInteractiveButton(top_place(0), "+ NOVO VINIL", selected_ < 0 && !new_by_hand_, Color{38, 155, 85, 255});
+    bool open_painting = DrawInteractiveButton(top_place(1), "PINTAR À MÃO", selected_ < 0 && new_by_hand_, Color{226, 120, 40, 255});
+    const bool open_liveries = DrawInteractiveButton(top_place(2), in.using_gamepad ? "[+] PINTURAS" : "PINTURAS", false, Color{150, 70, 190, 255}) || in.plus_pressed;
+    if (selected_ < 0) {
+        if (in.nav_left || in.nav_right) {
+            if (new_by_hand_ != in.nav_right) audio.TriggerUiClick();
+            new_by_hand_ = in.nav_right;
+        }
+        DrawFocusRow(top_place(new_by_hand_ ? 1 : 0));
+    }
 
     constexpr int kVisible = 6;
     const int current = selected_ < 0 ? 0 : count - 1 - selected_;
@@ -479,6 +518,13 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         audio.TriggerUiClick();
         return;
     }
+    if (open_painting || (in.confirm && !has && new_by_hand_)) {
+        const CarDef* def = db.FindCar(car.car_id);
+        if (count >= kMaxLayers || def == nullptr) return;
+        StartPainting(car, *def, true);
+        audio.TriggerUiClick();
+        return;
+    }
     if (open_catalog || (in.confirm && !has)) {
         if (count >= kMaxLayers) return;
         mode_ = Mode::CATALOG;
@@ -498,7 +544,9 @@ void VinylEditor::DrawLayers(const GameDatabase& db, OwnedCar& car, const InputS
         fresh_ = true;
         audio.TriggerUiClick();
     } else if (edit || in.confirm) {
-        StartPlacing(car, false);
+        const CarDef* def = db.FindCar(car.car_id);
+        if (car.vinyls[at].painting != nullptr && def != nullptr) StartPainting(car, *def, false);
+        else StartPlacing(car, false);
         audio.TriggerUiClick();
     } else if ((copy || in.x_pressed) && count < kMaxLayers) {
         VinylLayer twin = car.vinyls[at];
@@ -1040,6 +1088,202 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
     }
 }
 
+void VinylEditor::StartPainting(OwnedCar& car, const CarDef& def, bool is_new) {
+    if (is_new) {
+        VinylLayer vl;
+        vl.shape = VinylLayer::kByHand;
+        // The whole car and a little more, twice as long as it is high
+        vl.scale_x = 1.10f;
+        vl.scale_y = vl.scale_x * 0.5f * def.visual.length_m / def.visual.height_m;
+        vl.pos_x = 0.50f;
+        vl.pos_y = 0.50f;
+        const auto last = std::find_if(car.vinyls.rbegin(), car.vinyls.rend(), [](const VinylLayer& v) { return !v.erase; });
+        if (last != car.vinyls.rend()) vl.color = last->color;
+        else if (car.paint_color.r + car.paint_color.g + car.paint_color.b > 480) vl.color = RGBAColor{16, 17, 20, 255};
+        car.vinyls.push_back(vl);
+        selected_ = static_cast<int>(car.vinyls.size()) - 1;
+    }
+    StartPlacing(car, is_new);
+    // On a copy: giving up brings the other one back
+    VinylLayer& vl = car.vinyls[static_cast<size_t>(selected_)];
+    hand_ = vl.painting != nullptr ? std::make_shared<HandPainting>(*vl.painting) : std::make_shared<HandPainting>();
+    hand_->id = HandPainting::NewId();
+    hand_->live = false;
+    vl.painting = hand_;
+    painting_ = true;
+    stroking_ = rubbing_ = false;
+}
+
+void VinylEditor::EndStroke() {
+    if (stroking_ && hand_ != nullptr) hand_->live = false;
+    stroking_ = false;
+}
+
+// Brushes beside the car and the paint going where the finger, the mouse or the stick takes it
+void VinylEditor::PaintLayer(const GameDatabase& db, OwnedCar& car, VinylLayer& vl, const CarRenderAnchors& at, const InputState& in, EngineAudioSynth& audio, float dt, int sw, int sh) {
+    const bool pad = in.using_gamepad;
+    const float by = static_cast<float>(sh) - 60.0f;
+    const bool picking = color_.IsOpen();
+    const CarDef* def = db.FindCar(car.car_id);
+    if (def == nullptr) return;
+
+    // The brushes
+    const Rectangle shelf{static_cast<float>(sw) - 164.0f, 62.0f, 152.0f, 476.0f};
+    DrawRectangleRec(shelf, Color{12, 16, 24, 235});
+    DrawTextCentered(BrushAt(brush_).name, shelf.x + shelf.width * 0.5f, shelf.y + 9.0f, 17, shelf.width - 12.0f, Color{250, 210, 60, 255});
+    const int brush_was = brush_;
+    for (int i = 0; i < kBrushCount; ++i) {
+        const Rectangle r{shelf.x + 8.0f + 70.0f * static_cast<float>(i % 2), shelf.y + 34.0f + 73.0f * static_cast<float>(i / 2), 66.0f, 68.0f};
+        const Brush& b = BrushAt(i);
+        const bool hover = !picking && !g_pointer_blocked && CheckCollisionPointRec(GetMousePosition(), r);
+        DrawRectangleRec(r, i == brush_ ? Color{44, 76, 122, 255} : (hover ? Color{34, 42, 60, 255} : Color{24, 30, 43, 255}));
+        const Vector2 mid{r.x + r.width * 0.5f, r.y + r.height * 0.5f};
+        rlPushMatrix();
+        rlTranslatef(mid.x, mid.y, 0.0f);
+        rlRotatef(b.turn == Brush::Turn::NONE ? b.angle : 0.0f, 0.0f, 0.0f, 1.0f);
+        DrawVinylFlat(b.shape, 46.0f, 46.0f * b.tall, false, Color{238, 242, 250, 255});
+        rlPopMatrix();
+        if (i == brush_) DrawFocusRow(r);
+        if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) brush_ = i;
+    }
+    if (!picking) {
+        if (in.nav_left || in.nav_right) brush_ = (brush_ + (in.nav_right ? 1 : kBrushCount - 1)) % kBrushCount;
+        if (in.nav_up || in.nav_down) brush_ = (brush_ + (in.nav_down ? 2 : kBrushCount - 2)) % kBrushCount;
+    }
+    if (brush_ != brush_was) audio.TriggerUiClick();
+
+    // What can be done
+    const Rectangle smaller{16.0f, by, 58.0f, 46.0f}, larger{80.0f, by, 58.0f, 46.0f};
+    DrawInteractiveButton(smaller, "-", false);
+    DrawInteractiveButton(larger, "+", false);
+    const float cm = brush_size_ / static_cast<float>(HandPainting::kWide) * vl.scale_x * def->visual.length_m * 100.0f;
+    DrawTextCentered(TextFormat("pincel: %.0f cm", cm), 77.0f, by - 20.0f, 14, 140.0f, Color{170, 184, 210, 255});
+    const bool paint = DrawInteractiveButton(Rectangle{152.0f, by, 118.0f, 46.0f}, pad ? "[ZR] Pintar" : "Pintar", !rubbing_, Color{38, 155, 85, 255});
+    const bool rub = DrawInteractiveButton(Rectangle{276.0f, by, 118.0f, 46.0f}, pad ? "[ZL] Apagar" : "Apagar", rubbing_, Color{200, 112, 30, 255});
+    const bool back = DrawInteractiveButton(Rectangle{400.0f, by, 124.0f, 46.0f}, pad ? "[Y] Desfazer" : "Desfazer", false, Color{70, 84, 116, 255});
+    const bool clear = DrawInteractiveButton(Rectangle{530.0f, by, 92.0f, 46.0f}, "Limpar", false, Color{70, 84, 116, 255});
+    const bool recolor = DrawInteractiveButton(Rectangle{628.0f, by, 78.0f, 46.0f}, pad ? "[X] Cor" : "Cor", false, vl.erase ? Color{50, 56, 68, 255} : Color{150, 70, 190, 255});
+    const bool place = DrawInteractiveButton(Rectangle{712.0f, by, 112.0f, 46.0f}, pad ? "[-] Mover" : "Mover", false, Color{24, 138, 150, 255});
+    const bool undo = DrawInteractiveButton(Rectangle{830.0f, by, 134.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{176, 46, 50, 255});
+    const bool done = DrawInteractiveButton(Rectangle{970.0f, by, 168.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
+    const bool full = GetTime() - static_cast<double>(full_since_) < 3.0;
+    DrawTextFit(full ? "Esta camada está cheia. Conclui e abre outra para continuares."
+                     : (pad ? "Analógico esquerdo: mexer o pincel   D-pad: escolher   L/R: tamanho" : "Pinta com o dedo ou com o rato. A roda muda o tamanho do pincel."),
+                306.0f, by - 24.0f, 15, 700.0f, full ? Color{255, 160, 90, 255} : Color{190, 204, 228, 255});
+
+    if (picking) {
+        color_.Draw(db, in, audio, Rectangle{30.0f, 66.0f, 520.0f, 500.0f}, vl.color);
+        return;
+    }
+    if (fresh_) {
+        fresh_ = false;
+        return;
+    }
+    if (paint) rubbing_ = false;
+    if (rub) rubbing_ = true;
+    if (paint || rub) audio.TriggerUiClick();
+
+    float grow = (in.r_held || Held(larger) ? 1.0f : 0.0f) - (in.l_held || Held(smaller) ? 1.0f : 0.0f);
+    if (!IsKeyDown(KEY_LEFT_CONTROL) && !IsKeyDown(KEY_RIGHT_CONTROL)) grow += GetMouseWheelMove() * 6.0f;
+    brush_size_ = std::clamp(brush_size_ * std::exp(grow * 1.1f * dt), 6.0f, 900.0f);
+
+    // Where the brush is, and whether it touches the car
+    const Rectangle canvas{0.0f, 58.0f, shelf.x - 6.0f, by - 86.0f};
+    const Vector2 mouse = GetMousePosition();
+    const bool stick = std::abs(in.left_stick.x) + std::abs(in.left_stick.y) > 0.01f;
+    if (stick) {
+        const float pace = 460.0f * dt;
+        brush_at_.x = std::clamp(brush_at_.x + curve(in.left_stick.x) * pace, canvas.x + 4.0f, canvas.x + canvas.width - 4.0f);
+        brush_at_.y = std::clamp(brush_at_.y + curve(in.left_stick.y) * pace, canvas.y + 4.0f, canvas.y + canvas.height - 4.0f);
+    }
+    const bool pointer = !pad && CheckCollisionPointRec(mouse, canvas);
+    if (pointer) brush_at_ = mouse;
+    const bool triggers = pad && (in.zr_held || in.zl_held);
+    const bool pressed = !old_press_ && pointer && IsMouseButtonDown(MOUSE_BUTTON_LEFT) && (stroking_ || (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mouse, kZoomBar)));
+    const bool down = triggers || pressed || (stroking_ && !pad && IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+    const bool rubs = pad ? in.zl_held && !in.zr_held : rubbing_;
+    if (hand_ == nullptr || vl.painting != hand_) {
+        painting_ = false;
+        return;
+    }
+    if (down && !stroking_) {
+        if (hand_->strokes.size() >= HandPainting::kMaxStrokes || hand_->Points() >= HandPainting::kMaxPoints) {
+            full_since_ = static_cast<float>(GetTime());
+        } else {
+            BrushStroke s;
+            s.brush = brush_;
+            s.size = static_cast<int>(std::lround(brush_size_));
+            s.rub = rubs;
+            hand_->strokes.push_back(std::move(s));
+            hand_->live = stroking_ = true;
+        }
+    }
+    if (down && stroking_ && !hand_->strokes.empty()) {
+        std::vector<std::array<int16_t, 2>>& path = hand_->strokes.back().path;
+        const Vector2 p = OnCanvas(vl, at, !pad && IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? mouse : brush_at_);
+        const std::array<int16_t, 2> next{static_cast<int16_t>(std::clamp(p.x, -2048.0f, 4096.0f)), static_cast<int16_t>(std::clamp(p.y, -2048.0f, 4096.0f))};
+        // A step long enough to turn smoothly, and no longer than that
+        const float least = std::clamp(brush_size_ * 0.06f, 3.0f, 16.0f);
+        if (path.empty() || std::hypot(static_cast<float>(next[0] - path.back()[0]), static_cast<float>(next[1] - path.back()[1])) >= least) {
+            if (hand_->Points() < HandPainting::kMaxPoints) path.push_back(next);
+            else full_since_ = static_cast<float>(GetTime());
+        }
+    }
+    if (!down) EndStroke();
+
+    // The tip of the brush, as large as what it paints
+    if (pad || pointer) {
+        const float tip = brush_size_ / static_cast<float>(HandPainting::kWide) * vl.scale_x * at.body_size.x * 0.5f;
+        DrawCircleLinesV(brush_at_, tip + 1.0f, Color{8, 10, 14, 200});
+        DrawCircleLinesV(brush_at_, tip, rubs ? Color{255, 150, 60, 255} : RAYWHITE);
+        DrawCircleV(brush_at_, 2.0f, rubs ? Color{255, 150, 60, 255} : RAYWHITE);
+    }
+
+    if ((back || in.y_pressed) && !hand_->strokes.empty()) {
+        EndStroke();
+        hand_->strokes.pop_back();
+        ++hand_->redo;
+        audio.TriggerUiClick();
+    }
+    if (clear && !hand_->strokes.empty()) {
+        EndStroke();
+        hand_->strokes.clear();
+        ++hand_->redo;
+        audio.TriggerUiClick();
+    }
+    if ((recolor || in.x_pressed) && !vl.erase) {
+        EndStroke();
+        color_.Open("COR DA PINTURA", vl.color, true);
+        audio.TriggerUiClick();
+        return;
+    }
+    if (place || in.minus_pressed) {
+        EndStroke();
+        painting_ = false;
+        fresh_ = old_press_ = true;
+        audio.TriggerUiClick();
+        return;
+    }
+    if (undo || in.cancel) {
+        EndStroke();
+        car.vinyls = before_;
+        selected_ = std::min(selected_, static_cast<int>(car.vinyls.size()) - 1);
+    } else if (done || in.confirm) {
+        EndStroke();
+        if (hand_->strokes.empty()) {
+            car.vinyls.erase(car.vinyls.begin() + selected_);
+            selected_ = std::min(selected_, static_cast<int>(car.vinyls.size()) - 1);
+        }
+    } else {
+        return;
+    }
+    hand_ = nullptr;
+    painting_ = false;
+    mode_ = Mode::LAYERS;
+    fresh_ = true;
+    audio.TriggerUiClick();
+}
+
 void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const InputState& in, EngineAudioSynth& audio, CarRenderer& renderer, float dt, int sw, int sh) {
     const CarDef* cdef = db.FindCar(car.car_id);
     if (cdef == nullptr || selected_ < 0 || selected_ >= static_cast<int>(car.vinyls.size())) {
@@ -1089,14 +1333,16 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     pose.headlights_on = false;
     const CarRenderAnchors at = renderer.DrawCarShowroom(db, car, pose);
 
-    DrawSelection(car, at);
-    DrawLayerStrip(db, car, Rectangle{static_cast<float>(sw) - 156.0f, 70.0f, 140.0f, static_cast<float>(sh) - 200.0f});
+    if (!painting_) {
+        DrawSelection(car, at);
+        DrawLayerStrip(db, car, Rectangle{static_cast<float>(sw) - 156.0f, 70.0f, 140.0f, static_cast<float>(sh) - 200.0f});
+    }
 
     DrawRectangleRec(Video::Across(0.0f, 54.0f), Color{10, 13, 20, 235});
     const std::string what = moving_ > 0 ? std::string(TextFormat("O GRUPO %d", moving_)) : ShapeName(db, vl.shape);
-    DrawTextFit((vl.erase ? "APAGAR COM: " : (moving_ > 0 ? "MEXER EM: " : "COLOCAR VINIL: ")) + what, 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
+    DrawTextFit(painting_ ? "PINTURA MANUAL" : (vl.erase ? "APAGAR COM: " : (moving_ > 0 ? "MEXER EM: " : "COLOCAR VINIL: ")) + what, 22.0f, 15.0f, 23, 560.0f, Color{245, 205, 45, 255});
     const char* info = TextFormat("Tamanho %.0f x %.0f cm   Rotação %.0f°", vl.scale_x * cdef->visual.length_m * 100.0f, vl.scale_y * cdef->visual.height_m * 100.0f, vl.rotation_deg);
-    DrawText(info, sw - 24 - MeasureText(info, 17), 19, 17, Color{190, 204, 228, 255});
+    if (!painting_) DrawText(info, sw - 24 - MeasureText(info, 17), 19, 17, Color{190, 204, 228, 255});
 
     // Floating Zoom Toolbar at top-left (works in BOTH placement AND corner-shaping!)
     const Rectangle zbar = kZoomBar;
@@ -1125,6 +1371,10 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
 
     if (shaping_) {
         ShapeCorners(vl, at, in, audio, dt, sw, sh);
+        return;
+    }
+    if (painting_) {
+        PaintLayer(db, car, vl, at, in, audio, dt, sw, sh);
         return;
     }
 
