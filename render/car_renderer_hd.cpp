@@ -198,7 +198,7 @@ const char* kSootFs =
     "  float k=0.0;\n"
     "  for(int i=1;i<=10;i++){ float d=float(i)*0.1; float open=1.0-smoothstep(0.15,0.45,body(vec2(uv.x-reach*d,uv.y))); k=max(k,open*(1.0-d*d)); }\n"
     "  k*=1.0-smoothstep(0.18,0.24,x);\n"
-    "  OUT=vec4(0.022,0.021,0.020,a*min(1.0,k*1.6)*min(1.0,uFilm*1.7)*0.95);\n"
+    "  OUT=vec4(0.060,0.055,0.050,a*min(1.0,k*1.35)*min(1.0,uFilm*1.5)*(0.62+0.24*n));\n"
     "}\n";
 
 // Trim, chrome, grilles, lamps & emblems: crisp dark contrast on grilles/rubber + metallic specular pop on chrome
