@@ -838,8 +838,9 @@ void DragRaceSession::ShowFrame(const RaceFrame& f) {
 }
 
 // A car that is not held and passes the beam before its own green has jumped the start
-bool DragRaceSession::Jumped(VehicleSimState& st, float time_to_green) {
-    if (st.telemetry.reaction_recorded || time_to_green <= 0.0f || st.position_m <= 0.12f) return false;
+bool DragRaceSession::Jumped(VehicleSimState& st, float time_to_green) const {
+    const float beam_m = rules_.manual_staging ? 0.12f : 0.025f;
+    if (st.telemetry.reaction_recorded || time_to_green <= 0.0f || st.position_m <= beam_m) return false;
     st.telemetry.false_start_red_light = !st.kid;
     st.telemetry.reaction_recorded = true;
     st.telemetry.reaction_time_sec = st.kid ? 0.001f : -time_to_green;
@@ -908,9 +909,10 @@ void DragRaceSession::TimeLane(VehicleSimState& st, float lane_clock) const {
     }
     st.telemetry.peak_accel_g = std::max(st.telemetry.peak_accel_g, g);
 
-    if (!st.telemetry.reaction_recorded && st.position_m > 0.12f) {
+    const float launch_beam_m = rules_.manual_staging ? 0.12f : 0.005f;
+    if (!st.telemetry.reaction_recorded && st.position_m > launch_beam_m) {
         st.telemetry.reaction_recorded = true;
-        st.telemetry.reaction_time_sec = lane_clock;
+        st.telemetry.reaction_time_sec = std::max(0.0f, lane_clock);
     }
     // Elapsed Time (ET) on a real drag strip starts once the car leaves the staging beam!
     const float et = std::max(0.01f, st.telemetry.reaction_recorded ? lane_clock - st.telemetry.reaction_time_sec : lane_clock);

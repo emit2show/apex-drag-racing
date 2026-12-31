@@ -294,7 +294,7 @@ private:
     float FinishEt(const VehicleSimState& st) const { return st.finished ? st.telemetry.finish_time_sec - st.telemetry.reaction_time_sec : 0.0f; }
     bool BrokeOut(const VehicleSimState& st, float dial) const { return rules_.Handicap() && st.finished && FinishEt(st) < dial - 0.0005f; }
     bool DecideWinner() const;
-    static bool Jumped(VehicleSimState& st, float time_to_green);
+    bool Jumped(VehicleSimState& st, float time_to_green) const;
     void LightTree(float already_sec);
     void WatchStart(float dt);
     int LightsAt(float lane_time) const;

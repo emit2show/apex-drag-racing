@@ -149,7 +149,7 @@ void UiScreens::StartRun(const GameDatabase& db, PlayerSaveData& save, DragRaceS
                          float distance_m, bool test, const RaceRules& asked, const OwnedCar* custom_opp) {
     // What the player chose in the options, and the parachute of the quickest classes
     RaceRules rules = asked;
-    const auto carries_chute = [&](const OwnedCar& c) { return save.settings.chutes && ClassOf(IndexOf(db, c)) >= CarClass::S2; };
+    const auto carries_chute = [&](const OwnedCar& c) { return save.settings.chutes && ClassOf(IndexOf(db, c)) >= CarClass::S1; };
     rules.manual_staging = save.settings.manual_staging && !rules.coached && rules.roll_mps <= 0.0f;
     rules.player_chute = carries_chute(car);
     race_event_ = RaceEvent::NONE;

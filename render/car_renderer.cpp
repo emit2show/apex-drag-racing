@@ -292,11 +292,16 @@ float CarRenderer::DropRoomMm(const CarDef& def, const OwnedCar& owned) {
 }
 
 void CarRenderer::DrawHotDisc(Vector2 center, float rotor_r, float heat) {
+    const float h = std::clamp(heat, 0.0f, 1.0f);
     BeginBlendMode(BLEND_ADDITIVE);
-    const unsigned char a = static_cast<unsigned char>(std::clamp(heat, 0.0f, 1.0f) * 215.0f);
-    DrawRing(center, rotor_r * 0.46f, rotor_r, 0.0f, 360.0f, 32, Color{255, 54, 8, a});
-    DrawRing(center, rotor_r * 0.66f, rotor_r * 0.96f, 0.0f, 360.0f, 32, Color{255, 150, 40, static_cast<unsigned char>(a * heat * 0.7f)});
-    DrawGlow(center, rotor_r * 2.1f, rotor_r * 2.1f, Color{255, 70, 14, static_cast<unsigned char>(a * 0.45f)});
+    const unsigned char a = static_cast<unsigned char>(h * 228.0f);
+    DrawRing(center, rotor_r * 0.44f, rotor_r, 0.0f, 360.0f, 32, Color{255, 52, 8, a});
+    DrawRing(center, rotor_r * 0.62f, rotor_r * 0.96f, 0.0f, 360.0f, 32, Color{255, 162, 42, static_cast<unsigned char>(a * h * 0.82f)});
+    if (h > 0.60f) {
+        const float core = (h - 0.60f) / 0.40f;
+        DrawRing(center, rotor_r * 0.72f, rotor_r * 0.90f, 0.0f, 360.0f, 28, Color{255, 240, 192, static_cast<unsigned char>(core * 185.0f)});
+    }
+    DrawGlow(center, rotor_r * 2.75f, rotor_r * 2.75f, Color{255, 68, 12, static_cast<unsigned char>(a * 0.56f)});
     EndBlendMode();
 }
 

@@ -1081,13 +1081,25 @@ void UiScreens::UpdateAndDrawShowroomExhaust(const OwnedCar& car, const Computed
         DrawTexturePro(smoke, src, Rectangle{p.pos.x, p.pos.y, d, d * 0.86f}, Vector2{d * 0.5f, d * 0.43f}, t * 40.0f, c);
     }
     BeginBlendMode(BLEND_ADDITIVE);
+    float flame_glow = 0.0f;
     for (const ShowroomFx& p : showroom_fx_) {
         if (p.smoke) continue;
         const float t = std::clamp(p.life / std::max(0.01f, p.max_life), 0.0f, 1.0f);
+        flame_glow = std::max(flame_glow, t);
         Color c = p.color;
         c.a = static_cast<unsigned char>(static_cast<float>(p.color.a) * t);
         DrawGlow(p.pos, p.radius * 2.8f, p.radius * 1.6f, c);
         DrawGlow(p.pos, p.radius * 1.1f, p.radius * 0.7f, Color{255, 250, 236, c.a});
+    }
+    // Dynamic additive exhaust flame reflection on the garage/dyno floor & rear bumper
+    if (flame_glow > 0.02f && has_pipe && car.flame_style != 4) {
+        Color fc{255, 136, 36, 255};
+        if (car.flame_style == 1) fc = Color{48, 214, 255, 255};
+        else if (car.flame_style == 2) fc = Color{216, 78, 255, 255};
+        else if (car.flame_style == 3) fc = Color{186, 255, 36, 255};
+        const float floor_y = anchors.driven_tire_contact.y > 10.0f ? anchors.driven_tire_contact.y + 6.0f : anchors.exhaust_screen_pos.y + 42.0f;
+        DrawGlow(Vector2{anchors.exhaust_screen_pos.x - 24.0f, floor_y}, 190.0f, 44.0f, Color{fc.r, fc.g, fc.b, static_cast<unsigned char>(105.0f * flame_glow)});
+        DrawGlow(Vector2{anchors.exhaust_screen_pos.x + 8.0f, anchors.exhaust_screen_pos.y - 6.0f}, 96.0f, 68.0f, Color{fc.r, fc.g, fc.b, static_cast<unsigned char>(84.0f * flame_glow)});
     }
     EndBlendMode();
 }

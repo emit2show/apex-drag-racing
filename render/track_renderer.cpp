@@ -93,6 +93,8 @@ void TrackRenderer::NewRun() {
     zoom_ = 1.0f;
     lead_ = shake_ = punch_ = 0.0f;
     last_gear_ = 1;
+    prev_nitro_ = false;
+    solo_finish_flashed_ = false;
     view_ = CamView::SIDE;
     held_ = false;
     photo_flash_ = 0.0f;
@@ -145,28 +147,57 @@ void TrackRenderer::DrawNitroJet(Vector2 at, Vector2 dir, float size, float time
 
 void TrackRenderer::DrawChute(Vector2 hitch, float ppm, float open, float speed, float time) {
     const float full = std::clamp(open, 0.0f, 1.0f);
-    const float lines = (1.2f + 3.6f * std::min(1.0f, full * 1.6f)) * ppm;
-    const float air = std::clamp(speed / 40.0f, 0.0f, 1.0f);
-    const float swing = std::sin(time * 7.3f) * 5.0f + std::sin(time * 17.0f) * 3.0f * air;
-    const Vector2 c{hitch.x - lines, hitch.y - 14.0f + 26.0f * (1.0f - air) + swing};
-    const float r = (0.18f + 0.92f * full * (0.45f + 0.55f * air)) * ppm;
-    constexpr int kStripes = 8;
-    // Seen from the side: half a dome with its mouth towards the car, in panels of two colours
+    const float air = std::clamp(speed / 36.0f, 0.0f, 1.0f);
+    const float lines = (1.35f + 3.95f * std::min(1.0f, full * 1.5f)) * ppm;
+    const float swing = std::sin(time * 7.6f) * 4.5f + std::sin(time * 18.5f) * 2.8f * air;
+    const Vector2 c{hitch.x - lines, hitch.y - 16.0f + 28.0f * (1.0f - air) + swing};
+    const float billow = 1.0f + 0.045f * std::sin(time * 21.0f) * air;
+    const float r = (0.20f + 0.98f * full * (0.45f + 0.55f * air)) * ppm * billow;
+
+    // Soft ground shadow cast below the canopy
+    DrawGlow(Vector2{c.x - r * 0.2f, hitch.y + 42.0f}, r * 1.9f, 14.0f, Color{0, 0, 0, static_cast<unsigned char>(95.0f * full)});
+
+    // Single main riser cord from car bumper hitch to shroud split knot, then 6 taut shroud lines
+    const Vector2 knot{hitch.x - lines * 0.28f, hitch.y + (c.y - hitch.y) * 0.28f};
+    DrawLineEx(hitch, knot, 2.2f, Color{226, 232, 242, 220});
+    DrawCircleV(knot, 2.4f, Color{240, 192, 52, 235});
+    for (int i = 0; i <= 5; ++i) {
+        const float frac = static_cast<float>(i) / 5.0f;
+        const float y = c.y - r * 0.96f + 2.0f * r * 0.96f * frac;
+        const float sag = (1.0f - air) * 8.0f * std::sin(frac * PI);
+        DrawLineEx(knot, Vector2{c.x, y + sag}, 1.3f, Color{216, 222, 234, 195});
+    }
+
+    // Dark interior canopy mouth for 3D depth
+    DrawEllipse(static_cast<int>(c.x + r * 0.04f), static_cast<int>(c.y), r * 0.14f, r * 0.98f, Color{14, 16, 22, 235});
+
+    // Multi-panel checkered/striped domed canopy
+    constexpr int kStripes = 10;
     for (int i = 0; i < kStripes; ++i) {
         const float a0 = 90.0f + 180.0f * static_cast<float>(i) / kStripes;
         const float a1 = 90.0f + 180.0f * static_cast<float>(i + 1) / kStripes;
-        const float shade = 0.72f + 0.28f * std::sin((a0 - 90.0f) * 0.0174533f + 0.6f);
-        const Color base = i % 2 == 0 ? Color{255, 190, 40, 255} : Color{34, 38, 50, 255};
-        const Vector2 edge0{c.x + std::cos(a0 * 0.0174533f) * r * 0.80f, c.y + std::sin(a0 * 0.0174533f) * r};
-        const Vector2 edge1{c.x + std::cos(a1 * 0.0174533f) * r * 0.80f, c.y + std::sin(a1 * 0.0174533f) * r};
+        const float mid = (a0 + a1) * 0.5f;
+        const float shade = 0.68f + 0.34f * std::sin((mid - 90.0f) * 0.0174533f + 0.55f);
+        const Color base = (i % 2 == 0) ? Color{255, 196, 36, 255} : Color{28, 32, 44, 255};
+        const Vector2 edge0{c.x + std::cos(a0 * 0.0174533f) * r * 0.88f, c.y + std::sin(a0 * 0.0174533f) * r};
+        const Vector2 edge1{c.x + std::cos(a1 * 0.0174533f) * r * 0.88f, c.y + std::sin(a1 * 0.0174533f) * r};
         DrawTriangle(edge0, edge1, c, Lit(base, shade));
         DrawTriangle(edge1, edge0, c, Lit(base, shade));
+        DrawLineEx(c, edge0, 1.0f, Color{12, 14, 20, 120});
     }
-    for (int i = 0; i <= 4; ++i) {
-        const float y = c.y - r + 2.0f * r * static_cast<float>(i) / 4.0f;
-        DrawLineEx(hitch, Vector2{c.x, y}, 1.3f, Color{214, 220, 232, 190});
+    // Reinforced canopy lip rim
+    DrawEllipseLines(static_cast<int>(c.x), static_cast<int>(c.y), r * 0.12f, r, Color{18, 20, 26, 255});
+
+    // Small trailing pilot chute behind the main dome
+    if (full > 0.35f) {
+        const float p_swing = std::sin(time * 13.0f + 1.2f) * 4.0f;
+        const Vector2 apex{c.x - r * 0.86f, c.y};
+        const Vector2 pc{apex.x - r * 0.72f, c.y + p_swing};
+        const float pr = r * 0.24f;
+        DrawLineEx(apex, pc, 1.2f, Color{210, 218, 232, 170});
+        DrawCircleSector(pc, pr, 90.0f, 270.0f, 10, Color{236, 48, 56, 240});
+        DrawEllipseLines(static_cast<int>(pc.x), static_cast<int>(pc.y), pr * 0.18f, pr, Color{20, 22, 28, 220});
     }
-    DrawEllipseLines(static_cast<int>(c.x), static_cast<int>(c.y), r * 0.10f, r, Color{16, 18, 24, 255});
 }
 
 void TrackRenderer::UpdateCamera(const DragRaceSession& session, float dt) {
@@ -190,10 +221,16 @@ void TrackRenderer::UpdateCamera(const DragRaceSession& session, float dt) {
     // The harder it pulls, the more it rattles
     if (session.Phase() == RacePhase::RACING) energy += std::clamp((p.accel_mps2 - 6.0f) / 14.0f, 0.0f, 1.0f) * 1.3f;
     if (p.gear != last_gear_) {
-        shake_ = std::max(shake_, 5.0f);
-        punch_ = p.gear > last_gear_ ? 1.0f : -0.5f;
+        const bool perfect = (p.shift_grade == 3 && p.shift_grade_timer > 0.72f);
+        shake_ = std::max(shake_, perfect ? 7.2f : 5.0f);
+        punch_ = p.gear > last_gear_ ? (perfect ? 1.55f : 1.0f) : -0.5f;
     }
-    punch_ *= 1.0f - std::min(1.0f, dt * 9.0f);
+    if (p.nitro_firing && !prev_nitro_) {
+        shake_ = std::max(shake_, 8.0f);
+        punch_ = std::max(punch_, 1.65f);
+    }
+    prev_nitro_ = p.nitro_firing;
+    punch_ *= 1.0f - std::min(1.0f, dt * 8.5f);
     if (p.just_blew_engine) shake_ = 16.0f;
     last_gear_ = p.gear;
     shake_ += (std::min(energy, 4.5f) - shake_) * std::min(1.0f, dt * 7.0f);
@@ -218,7 +255,7 @@ TrackRenderer::Look TrackRenderer::LookOf(const RaceConditions& c) {
                 k = Look{"ceu_chuva", Color{136, 146, 164, 255}, 0.30f, 0.82f, Color{58, 63, 73, 255}, Color{30, 33, 40, 255}, 0.50f, true, Color{0, 0, 0, 0}};
                 if (c.hour == Hour::SUNSET) k = Look{"ceu_crepusculo", Color{176, 126, 146, 255}, 0.64f, 0.80f, Color{78, 58, 78, 255}, Color{34, 27, 40, 255}, 0.50f, true, Color{0, 0, 0, 0}, Color{255, 142, 88, 74}};
             }
-            k.mirror = 0.50f;
+            k.mirror = 0.62f;
             k.haze = c.hour == Hour::NIGHT ? Color{46, 50, 72, 70} : c.hour == Hour::SUNSET ? Color{196, 104, 108, 62} : Color{140, 150, 164, 84};
             break;
         case Weather::FOG:
@@ -388,19 +425,28 @@ void TrackRenderer::DrawAsphaltDetail(const SceneView& v) {
         }
     }
 
-    // Pools of light from the towers
+    // Overhead volumetric light cones & specular asphalt pools from the track towers
     if (!look_.lamps) return;
     BeginBlendMode(BLEND_ADDITIVE);
     int first = static_cast<int>(std::floor((v.cam_m - v.anchor_x / v.ppm) / kLampSpacingM)) - 1;
     for (int i = first; i < first + static_cast<int>(v.w / (kLampSpacingM * v.ppm)) + 4; ++i) {
-        float x = v.X(i * kLampSpacingM);
-        DrawGlow(Vector2{x, kPlayerGround - 40.0f}, 9.5f * v.ppm, 190.0f, Color{150, 172, 214, 52});
-        DrawGlow(Vector2{x, kPlayerGround + 6.0f}, 5.0f * v.ppm, 46.0f, Color{190, 208, 240, 46});
+        const float x = v.X(i * kLampSpacingM);
+        const float cone_top_y = kHorizonY - 128.0f;
+        const float cone_bot_y = kPlayerGround + 42.0f;
+        const float half_w = 5.4f * v.ppm;
+        // Soft descending volumetric light shaft
+        DrawTriangle(Vector2{x - 16.0f, cone_top_y}, Vector2{x - half_w, cone_bot_y}, Vector2{x + half_w, cone_bot_y}, Color{178, 206, 248, 22});
+        DrawTriangle(Vector2{x - 16.0f, cone_top_y}, Vector2{x + half_w, cone_bot_y}, Vector2{x + 16.0f, cone_top_y}, Color{178, 206, 248, 22});
+        DrawTriangle(Vector2{x - 8.0f, cone_top_y}, Vector2{x - half_w * 0.52f, cone_bot_y}, Vector2{x + half_w * 0.52f, cone_bot_y}, Color{220, 236, 255, 16});
+        // Bright overhead lamp fixture halo + ground pools
+        DrawGlow(Vector2{x, cone_top_y + 10.0f}, 76.0f, 34.0f, Color{230, 242, 255, 92});
+        DrawGlow(Vector2{x, kPlayerGround - 40.0f}, 9.8f * v.ppm, 195.0f, Color{156, 180, 224, 58});
+        DrawGlow(Vector2{x, kPlayerGround + 6.0f}, 5.4f * v.ppm, 48.0f, Color{200, 218, 248, 54});
     }
     EndBlendMode();
 }
 
-void TrackRenderer::DrawMarkers(const SceneView& v, float target_m) {
+void TrackRenderer::DrawMarkers(const SceneView& v, float target_m, float player_m) {
     // Water box behind the line
     float a = v.X(-9.0f);
     float b = v.X(-3.8f);
@@ -447,17 +493,30 @@ void TrackRenderer::DrawMarkers(const SceneView& v, float target_m) {
         } else {
             stripe(0.0f, 1.0f, 0.0f, 6.0f, Color{236, 240, 248, 200});
         }
-        // Overhead gantry with an illuminated sign
+        // Overhead gantry with an illuminated LED sign that flashes as the car blasts past it
         const float gx = x + 8.0f;
+        const float past = player_m - mk.m;
+        const float pass_flash = (mk.m > 5.0f && past >= -2.5f && past <= 18.0f)
+                                     ? std::clamp(1.0f - std::abs(past - 1.5f) / 16.5f, 0.0f, 1.0f)
+                                     : 0.0f;
         DrawRectangleV(Vector2{gx - 3.0f, 196.0f}, Vector2{7.0f, kAsphaltTop - 192.0f}, Color{66, 72, 88, 255});
         const int fs = finish ? 30 : 24;
         const int tw = MeasureText(mk.label, fs);
         Rectangle sign{gx - tw * 0.5f - 18.0f, 176.0f, tw + 36.0f, fs + 16.0f};
-        DrawRectangleRounded(sign, 0.18f, 6, finish ? Color{206, 28, 40, 255} : Color{16, 20, 32, 255});
-        DrawRectangleRoundedLinesEx(sign, 0.18f, 6, 2.0f, finish ? RAYWHITE : Color{250, 196, 60, 255});
-        DrawText(mk.label, static_cast<int>(sign.x + 18), static_cast<int>(sign.y + 8), fs, finish ? RAYWHITE : Color{255, 206, 74, 255});
+        const Color bg = finish ? Color{206, 28, 40, 255}
+                                : (pass_flash > 0.05f ? Color{36, 42, 62, 255} : Color{16, 20, 32, 255});
+        const Color border = finish ? RAYWHITE
+                                    : (pass_flash > 0.05f ? Color{255, 244, 170, 255} : Color{250, 196, 60, 255});
+        DrawRectangleRounded(sign, 0.18f, 6, bg);
+        DrawRectangleRoundedLinesEx(sign, 0.18f, 6, 2.0f + pass_flash * 1.4f, border);
+        DrawText(mk.label, static_cast<int>(sign.x + 18), static_cast<int>(sign.y + 8), fs, (finish || pass_flash > 0.35f) ? RAYWHITE : Color{255, 206, 74, 255});
         BeginBlendMode(BLEND_ADDITIVE);
-        DrawGlow(Vector2{gx, sign.y + sign.height * 0.5f}, sign.width * 0.9f, 54.0f, finish ? Color{255, 60, 60, 80} : Color{255, 190, 70, 54});
+        const Color glow_col = finish ? Color{255, 60, 60, static_cast<unsigned char>(85.0f + 135.0f * pass_flash)}
+                                      : Color{255, static_cast<unsigned char>(190 + 60 * pass_flash), static_cast<unsigned char>(70 + 130 * pass_flash), static_cast<unsigned char>(54.0f + 150.0f * pass_flash)};
+        DrawGlow(Vector2{gx, sign.y + sign.height * 0.5f}, sign.width * (0.9f + 0.55f * pass_flash), 54.0f + 42.0f * pass_flash, glow_col);
+        if (pass_flash > 0.05f) {
+            DrawGlow(Vector2{gx, kPlayerGround + 6.0f}, 180.0f * pass_flash, 34.0f, Alpha(border, 0.32f * pass_flash));
+        }
         EndBlendMode();
     }
 }
@@ -535,42 +594,95 @@ void TrackRenderer::DrawWeather(const SceneView& v, Weather weather, bool in_fro
 }
 
 void TrackRenderer::DrawChristmasTreeOnTrack(float x, float ground_y, int step, bool red_light, bool deep) {
-    if (x < -140.0f || x > Video::Width() + 180.0f) return;
-    const float top = ground_y - 236.0f;
-    DrawGlow(Vector2{x, ground_y}, 40.0f, 9.0f, Color{0, 0, 0, 210});
-    DrawRectangleGradientH(static_cast<int>(x - 4), static_cast<int>(top + 172), 8, 64, Color{98, 104, 122, 255}, Color{42, 46, 58, 255});
-    Rectangle box{x - 29.0f, top, 58.0f, 180.0f};
-    DrawRectangleRounded(box, 0.16f, 6, Color{16, 18, 25, 255});
-    DrawRectangleRoundedLinesEx(box, 0.16f, 6, 2.0f, Color{104, 112, 132, 255});
+    if (x < -160.0f || x > Video::Width() + 200.0f) return;
+    const float top = ground_y - 252.0f;
+
+    // Ground contact shadow + heavy concrete/steel base pedestal with hazard stripes
+    DrawGlow(Vector2{x, ground_y + 2.0f}, 54.0f, 12.0f, Color{0, 0, 0, 220});
+    const Rectangle base{x - 24.0f, ground_y - 16.0f, 48.0f, 16.0f};
+    DrawRectangleRounded(base, 0.16f, 4, Color{24, 27, 36, 255});
+    for (int s = 0; s < 4; ++s) {
+        const float sx = base.x + 4.0f + static_cast<float>(s) * 11.0f;
+        DrawRectanglePro(Rectangle{sx, base.y + 3.0f, 5.0f, 10.0f}, Vector2{0.0f, 0.0f}, 16.0f, Color{242, 188, 36, 235});
+    }
+    DrawRectangleRoundedLinesEx(base, 0.16f, 4, 1.5f, Color{96, 104, 124, 255});
+
+    // Brushed metallic central truss mast with cross-bracing
+    DrawRectangleGradientH(static_cast<int>(x - 6), static_cast<int>(top + 174), 12, static_cast<int>(ground_y - (top + 188)), Color{112, 120, 140, 255}, Color{40, 44, 56, 255});
+    DrawLineEx(Vector2{x - 6.0f, top + 182.0f}, Vector2{x + 6.0f, top + 204.0f}, 1.5f, Color{26, 29, 38, 220});
+    DrawLineEx(Vector2{x + 6.0f, top + 182.0f}, Vector2{x - 6.0f, top + 204.0f}, 1.5f, Color{26, 29, 38, 220});
+    DrawLineEx(Vector2{x - 6.0f, top + 204.0f}, Vector2{x + 6.0f, top + 226.0f}, 1.5f, Color{26, 29, 38, 220});
+    DrawLineEx(Vector2{x + 6.0f, top + 204.0f}, Vector2{x - 6.0f, top + 226.0f}, 1.5f, Color{26, 29, 38, 220});
+
+    // Side mounting brackets & top Pre-Stage / Stage pod
+    const Rectangle top_pod{x - 36.0f, top - 6.0f, 72.0f, 46.0f};
+    DrawRectangleRounded(top_pod, 0.18f, 6, Color{14, 16, 22, 255});
+    DrawRectangleRoundedLinesEx(top_pod, 0.18f, 6, 1.8f, Color{114, 124, 146, 255});
+    DrawRectangleRec(Rectangle{top_pod.x + 4.0f, top_pod.y + 3.0f, top_pod.width - 8.0f, 2.0f}, Color{176, 188, 212, 95});
+
+    // Main anodized aluminum light column housing with metallic bevel
+    const Rectangle box{x - 31.0f, top + 38.0f, 62.0f, 148.0f};
+    DrawRectangleRounded(box, 0.14f, 6, Color{13, 15, 21, 255});
+    DrawRectangleGradientH(static_cast<int>(box.x + 2), static_cast<int>(box.y + 2), static_cast<int>(box.width - 4), static_cast<int>(box.height - 4), Color{24, 28, 38, 255}, Color{11, 13, 18, 255});
+    DrawRectangleRoundedLinesEx(box, 0.14f, 6, 2.0f, Color{118, 128, 152, 255});
+    // Center divider spine & rivets
+    DrawRectangleRec(Rectangle{x - 1.5f, box.y + 4.0f, 3.0f, box.height - 8.0f}, Color{46, 52, 66, 255});
+    for (float ry : {box.y + 7.0f, box.y + box.height - 7.0f}) {
+        DrawCircleV(Vector2{box.x + 6.0f, ry}, 1.5f, Color{150, 160, 182, 200});
+        DrawCircleV(Vector2{box.x + box.width - 6.0f, ry}, 1.5f, Color{150, 160, 182, 200});
+    }
 
     struct Glow {
         Vector2 c;
         Color col;
         float r;
+        bool big;
     };
     std::vector<Glow> glows;
-    auto lamp = [&](float y, bool lit, Color on, float r) {
-        for (float dx : {-13.0f, 13.0f}) {
-            Vector2 c{x + dx, y};
-            DrawCircleV(c, r + 1.5f, Color{6, 7, 9, 255});
-            DrawCircleV(c, r, lit ? on : Color{static_cast<unsigned char>(on.r / 6 + 10), static_cast<unsigned char>(on.g / 6 + 10), static_cast<unsigned char>(on.b / 6 + 10), 255});
-            if (lit) glows.push_back(Glow{c, on, r});
-            else DrawCircleV(Vector2{c.x - r * 0.3f, c.y - r * 0.35f}, r * 0.22f, Color{255, 255, 255, 40});
+    auto lamp = [&](float y, bool lit, Color on, float r, float spread, bool big) {
+        for (float dx : {-spread, spread}) {
+            const Vector2 c{x + dx, y};
+            // 3D dark hood visor (eyebrow) over the bulb
+            DrawCircleSector(Vector2{c.x, c.y - 1.5f}, r + 3.2f, 185.0f, 355.0f, 12, Color{5, 6, 9, 255});
+            DrawCircleV(c, r + 2.0f, Color{8, 9, 13, 255});
+            DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), r + 1.6f, Color{68, 76, 94, 210});
+            if (lit) {
+                DrawCircleV(c, r, on);
+                DrawCircleV(c, r * 0.62f, Color{255, 255, 245, 235});
+                glows.push_back(Glow{c, on, r, big});
+            } else {
+                const Color off{static_cast<unsigned char>(on.r / 7 + 8), static_cast<unsigned char>(on.g / 7 + 8), static_cast<unsigned char>(on.b / 7 + 8), 255};
+                DrawCircleV(c, r, off);
+                DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), r * 0.58f, Color{0, 0, 0, 80});
+                DrawCircleV(Vector2{c.x - r * 0.30f, c.y - r * 0.34f}, r * 0.24f, Color{255, 255, 255, 62});
+            }
         }
     };
-    const Color amber{255, 172, 24, 255};
-    lamp(top + 14.0f, step >= 0 && !deep, Color{255, 236, 176, 255}, 5.0f);
-    lamp(top + 30.0f, step >= 1, Color{255, 236, 176, 255}, 5.0f);
-    lamp(top + 55.0f, step == 2, amber, 10.0f);
-    lamp(top + 81.0f, step == 3, amber, 10.0f);
-    lamp(top + 107.0f, step == 4, amber, 10.0f);
-    lamp(top + 133.0f, step == 5 && !red_light, Color{40, 255, 96, 255}, 10.0f);
-    lamp(top + 159.0f, step == 6 || red_light, Color{255, 34, 38, 255}, 10.0f);
+
+    const Color stage_col{255, 234, 152, 255};
+    const Color amber{255, 178, 22, 255};
+    const Color green{36, 255, 108, 255};
+    const Color red{255, 34, 42, 255};
+    // Pre-stage & Stage dual LED pods
+    lamp(top + 7.0f, step >= 0 && !deep, stage_col, 5.2f, 16.0f, false);
+    lamp(top + 25.0f, step >= 1, stage_col, 5.2f, 16.0f, false);
+    // 3 Pro Amber countdown bulbs + Green + Red Foul
+    lamp(top + 56.0f, step == 2, amber, 10.2f, 14.5f, true);
+    lamp(top + 84.0f, step == 3, amber, 10.2f, 14.5f, true);
+    lamp(top + 112.0f, step == 4, amber, 10.2f, 14.5f, true);
+    lamp(top + 140.0f, step == 5 && !red_light, green, 10.8f, 14.5f, true);
+    lamp(top + 168.0f, step == 6 || red_light, red, 10.5f, 14.5f, true);
+
     BeginBlendMode(BLEND_ADDITIVE);
     for (const Glow& g : glows) {
-        DrawGlow(g.c, g.r * 5.0f, g.r * 5.0f, Alpha(g.col, 0.55f));
-        DrawGlow(g.c, g.r * 0.9f, g.r * 0.9f, Color{255, 255, 255, 190});
-        DrawGlow(Vector2{g.c.x, ground_y + 18.0f}, g.r * 6.0f, 22.0f, Alpha(g.col, 0.20f));
+        DrawGlow(g.c, g.r * (g.big ? 6.4f : 4.2f), g.r * (g.big ? 6.4f : 4.2f), Alpha(g.col, g.big ? 0.62f : 0.44f));
+        DrawGlow(g.c, g.r * 2.2f, g.r * 2.2f, Alpha(g.col, 0.85f));
+        DrawGlow(g.c, g.r * 0.95f, g.r * 0.95f, Color{255, 255, 255, 225});
+        if (g.big) {
+            // Vivid colored light pool cast across both lanes of the asphalt
+            DrawGlow(Vector2{g.c.x, ground_y + 18.0f}, g.r * 10.5f, 34.0f, Alpha(g.col, 0.30f));
+            DrawGlow(Vector2{g.c.x, kPlayerGround + 4.0f}, g.r * 14.0f, 44.0f, Alpha(g.col, 0.14f));
+        }
     }
     EndBlendMode();
 }
@@ -780,7 +892,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         trail(player_pose, player_car, kPlayerGround, player_pose.braking);
         EndBlendMode();
     }
-    DrawMarkers(v, session.Rules().endless ? kEndlessM : session.TargetDistanceM());
+    DrawMarkers(v, session.Rules().endless ? kEndlessM : session.TargetDistanceM(), p_st.position_m);
 
     // Live giant LED finish-line gantry scoreboard displaying real winning ET & trap speed
     {
@@ -835,9 +947,31 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         if (this_car.tuning.ride_height_offset_mm <= -25.0f && st.finished && st.brake_glow > 0.22f && st.speed_mps > 18.0f && dt > 0.0f) {
             for (int i = 0; i < puffs; ++i) particles.EmitSparks(to_world(a.front_wheel.x + (is_player ? 0.38f : 0.30f) * v.ppm), (is_player ? kPlayerGround : kOppGround) - 2.0f, st.speed_mps * 0.85f);
         }
+        // Subtle incandescent pad sparks under extreme high-speed braking (> 250 km/h)
+        if (st.finished && st.brake_glow > 0.45f && st.speed_mps > 68.0f && dt > 0.0f) {
+            if (puffs > 0 && Hash01(static_cast<int>(now * 60.0f), is_player ? 31 : 37) < 0.45f) {
+                particles.EmitSparks(to_world(a.front_wheel.x), a.front_wheel.y + 4.0f, st.speed_mps * 0.72f);
+            }
+        }
         if (st.chute > 0.01f && a.body_size.x > 0.0f) DrawChute(Vector2{a.body_origin.x, a.body_origin.y - a.body_size.y * 0.45f}, v.ppm * (is_player ? 1.0f : opp_scale), st.chute, st.speed_mps, now);
         if (st.nitro_firing) DrawNitroJet(a.exhaust_screen_pos, a.exhaust_dir, (is_player ? 0.95f : 0.75f) * v.ppm, now);
         const Vector2 tire = a.driven_tire_contact, pipe = a.exhaust_screen_pos;
+        // Dynamic additive light flash on asphalt & rear bodywork from exhaust flames / Nitro
+        const float flame_energy = st.nitro_firing ? 1.0f : std::clamp((st.backfire_intensity * st.exhaust_flame - 0.24f) * 1.4f, 0.0f, 1.0f);
+        if (flame_energy > 0.02f && (st.nitro_firing || this_car.flame_style != 4)) {
+            Color fc{255, 136, 36, 255};
+            if (st.nitro_firing) fc = Color{52, 206, 255, 255};
+            else if (this_car.flame_style == 1) fc = Color{48, 214, 255, 255};
+            else if (this_car.flame_style == 2) fc = Color{216, 78, 255, 255};
+            else if (this_car.flame_style == 3) fc = Color{186, 255, 36, 255};
+            const float g_y = is_player ? kPlayerGround : kOppGround;
+            const float scale_k = is_player ? 1.0f : opp_scale;
+            const float flick = 0.85f + 0.15f * std::sin(now * 83.0f);
+            BeginBlendMode(BLEND_ADDITIVE);
+            DrawGlow(Vector2{pipe.x - 16.0f * scale_k, g_y + 4.0f}, 148.0f * scale_k * flick, 36.0f * scale_k, Alpha(fc, 0.42f * flame_energy));
+            DrawGlow(Vector2{pipe.x + 6.0f * scale_k, pipe.y - 4.0f * scale_k}, 78.0f * scale_k * flick, 56.0f * scale_k, Alpha(fc, 0.34f * flame_energy));
+            EndBlendMode();
+        }
         if (is_player && st.just_blew_engine) particles.EmitEngineBlow(to_world(a.engine_bay_pos.x), a.engine_bay_pos.y, st.speed_mps, true);
         for (int i = 0; i < puffs; ++i) {
             if (st.wheel_slip_ratio > 0.12f) {
@@ -899,18 +1033,37 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         BeginMode2D(frame);
     }
 
-    // Rain droplets beading and streaking along camera lens perimeter at high speed
-    if (day.weather == Weather::RAIN && kmh > 95.0f) {
-        const float lens_k = std::clamp((kmh - 95.0f) / 160.0f, 0.15f, 1.0f);
-        for (int d = 0; d < 18; ++d) {
-            const float life = Wrap(now * (0.42f + 0.35f * Hash01(d, 93)) + Hash01(d, 94), 1.0f);
+    // Sunset / Dawn cinematic horizontal anamorphic lens flare & golden horizon accent
+    if (day.hour == Hour::SUNSET && day.weather != Weather::FOG) {
+        const float flare_k = (day.weather == Weather::RAIN) ? 0.42f : 0.85f;
+        const float sun_x = static_cast<float>(screen_w) * 0.76f;
+        const float sun_y = kHorizonY - 56.0f;
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawGlow(Vector2{sun_x, sun_y}, 460.0f, 165.0f, Color{255, 162, 76, static_cast<unsigned char>(64.0f * flare_k)});
+        // Horizontal anamorphic streak across the lens
+        DrawGlow(Vector2{sun_x, sun_y}, 920.0f, 11.0f, Color{255, 198, 120, static_cast<unsigned char>(86.0f * flare_k)});
+        DrawGlow(Vector2{sun_x, sun_y}, 420.0f, 4.5f, Color{255, 240, 206, static_cast<unsigned char>(130.0f * flare_k)});
+        // Subtle secondary anamorphic bokeh discs along optical axis
+        DrawGlow(Vector2{sun_x - 240.0f, sun_y + 44.0f}, 42.0f, 42.0f, Color{255, 148, 86, static_cast<unsigned char>(34.0f * flare_k)});
+        DrawGlow(Vector2{sun_x - 420.0f, sun_y + 78.0f}, 24.0f, 24.0f, Color{255, 212, 130, static_cast<unsigned char>(28.0f * flare_k)});
+        // Warm golden sunlight wash grazing the track surface
+        DrawRectangleGradientV(0, static_cast<int>(kHorizonY - 12.0f), screen_w, 92, Color{255, 152, 74, static_cast<unsigned char>(36.0f * flare_k)}, Color{255, 152, 74, 0});
+        EndBlendMode();
+    }
+
+    // Rain droplets beading and streaking along camera lens perimeter
+    if (day.weather == Weather::RAIN) {
+        const float lens_k = std::clamp((kmh - 38.0f) / 180.0f, 0.25f, 1.0f);
+        for (int d = 0; d < 22; ++d) {
+            const float life = Wrap(now * (0.36f + 0.38f * Hash01(d, 93)) + Hash01(d, 94), 1.0f);
             const bool right_side = (d % 2) == 0;
-            const float bx = right_side ? screen_w - 18.0f - Hash01(d, 95) * 185.0f : 18.0f + Hash01(d, 95) * 185.0f;
-            const float by = 46.0f + Hash01(d, 96) * (screen_h - 110.0f) + life * 26.0f;
-            const float rad = 3.2f + Hash01(d, 97) * 4.5f;
-            const float fade = std::sin(life * PI) * lens_k;
-            DrawEllipse(static_cast<int>(bx), static_cast<int>(by), rad * (1.0f + 0.9f * lens_k), rad * 0.72f, Color{192, 220, 255, static_cast<unsigned char>(54.0f * fade)});
-            DrawCircleV(Vector2{bx - rad * 0.25f, by - rad * 0.22f}, rad * 0.26f, Color{255, 255, 255, static_cast<unsigned char>(120.0f * fade)});
+            const float bx = right_side ? screen_w - 16.0f - Hash01(d, 95) * 200.0f : 16.0f + Hash01(d, 95) * 200.0f;
+            const float by = 42.0f + Hash01(d, 96) * (screen_h - 104.0f) + life * (16.0f + 24.0f * lens_k);
+            const float rad = 3.0f + Hash01(d, 97) * 4.8f;
+            const float fade = std::sin(life * PI) * (0.45f + 0.55f * lens_k);
+            DrawEllipse(static_cast<int>(bx), static_cast<int>(by), rad * (1.0f + 0.95f * lens_k), rad * 0.72f, Color{196, 224, 255, static_cast<unsigned char>(62.0f * fade)});
+            DrawEllipseLines(static_cast<int>(bx), static_cast<int>(by), rad * (1.0f + 0.95f * lens_k), rad * 0.72f, Color{230, 244, 255, static_cast<unsigned char>(42.0f * fade)});
+            DrawCircleV(Vector2{bx - rad * 0.25f, by - rad * 0.22f}, rad * 0.26f, Color{255, 255, 255, static_cast<unsigned char>(135.0f * fade)});
         }
     }
 
@@ -943,18 +1096,25 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         EndBlendMode();
     }
 
-    // Dramatic Photo-Finish Shutter Flash & Close-Gap Banner when crossing neck-and-neck
-    if (has_opp && !framed && session.Phase() != RacePhase::BURNOUT && session.Phase() != RacePhase::STAGING) {
-        const VehicleSimState& o = session.Opponent();
-        const float lead_m = std::max(p_st.position_m, o.position_m);
-        const float gap_m = std::abs(p_st.position_m - o.position_m);
+    // Subtle Photo-Finish Shutter Flash on every finish line crossing, plus dramatic Close-Gap Banner when neck-and-neck
+    if (!framed && session.Phase() != RacePhase::BURNOUT && session.Phase() != RacePhase::STAGING && !session.Rules().endless) {
         const float target_m = session.TargetDistanceM();
-        if (!photo_triggered_ && lead_m >= target_m && gap_m <= 6.5f) {
-            photo_triggered_ = true;
-            photo_flash_ = 1.0f;
-            photo_banner_ = 2.6f;
-            photo_gap_m_ = gap_m;
-            photo_player_won_ = p_st.position_m >= o.position_m;
+        if (has_opp) {
+            const VehicleSimState& o = session.Opponent();
+            const float lead_m = std::max(p_st.position_m, o.position_m);
+            const float gap_m = std::abs(p_st.position_m - o.position_m);
+            if (!photo_triggered_ && lead_m >= target_m && gap_m <= 6.5f) {
+                photo_triggered_ = true;
+                solo_finish_flashed_ = true;
+                photo_flash_ = 1.0f;
+                photo_banner_ = 2.6f;
+                photo_gap_m_ = gap_m;
+                photo_player_won_ = p_st.position_m >= o.position_m;
+            }
+        }
+        if (!solo_finish_flashed_ && p_st.position_m >= target_m) {
+            solo_finish_flashed_ = true;
+            photo_flash_ = std::max(photo_flash_, 0.55f);
         }
         photo_flash_ = std::max(0.0f, photo_flash_ - dt * 2.8f);
         photo_banner_ = std::max(0.0f, photo_banner_ - dt);
@@ -1091,8 +1251,33 @@ void TrackRenderer::DrawGarageShowroom(int screen_w, int screen_h, bool is_dyno_
         EndBlendMode();
     }
 
-    // Dust drifting through the light
+    // Living Garage: soft overhead volumetric spotlight beams adapted to all 4 themes + drifting lit dust motes
     BeginBlendMode(BLEND_ADDITIVE);
+    if (!is_dyno_room) {
+        const float pulse = 0.90f + 0.10f * std::sin(t * 1.35f);
+        auto draw_beam = [&](float top_x, float bot_x, float top_w, float bot_w, Color col) {
+            const float by = floor_y + 110.0f;
+            DrawTriangle(Vector2{top_x - top_w * 0.5f, 0.0f}, Vector2{bot_x - bot_w * 0.5f, by}, Vector2{bot_x + bot_w * 0.5f, by}, col);
+            DrawTriangle(Vector2{top_x - top_w * 0.5f, 0.0f}, Vector2{bot_x + bot_w * 0.5f, by}, Vector2{top_x + top_w * 0.5f, 0.0f}, col);
+        };
+        if (theme == 1) {
+            // Oficina JDM Néon: cyan & magenta volumetric light shafts
+            draw_beam(280.0f, 340.0f, 90.0f, 320.0f, Color{40, 224, 255, static_cast<unsigned char>(18.0f * pulse)});
+            draw_beam(620.0f, 640.0f, 110.0f, 360.0f, Color{255, 52, 168, static_cast<unsigned char>(15.0f * pulse)});
+        } else if (theme == 2) {
+            // Hangar Pôr-do-Sol: angled warm golden sunset shafts
+            draw_beam(260.0f, 410.0f, 120.0f, 360.0f, Color{255, 178, 84, static_cast<unsigned char>(20.0f * pulse)});
+            draw_beam(580.0f, 760.0f, 140.0f, 420.0f, Color{255, 138, 62, static_cast<unsigned char>(16.0f * pulse)});
+        } else if (theme == 3) {
+            // Estúdio Escuro: crisp photographic softbox beams
+            draw_beam(310.0f, 340.0f, 110.0f, 320.0f, Color{220, 234, 255, static_cast<unsigned char>(16.0f * pulse)});
+            draw_beam(600.0f, 610.0f, 130.0f, 360.0f, Color{220, 234, 255, static_cast<unsigned char>(14.0f * pulse)});
+        } else {
+            // Garagem Betão: cool industrial overhead halogen cones
+            draw_beam(270.0f, 310.0f, 96.0f, 330.0f, Color{210, 228, 255, static_cast<unsigned char>(17.0f * pulse)});
+            draw_beam(590.0f, 610.0f, 108.0f, 350.0f, Color{210, 228, 255, static_cast<unsigned char>(15.0f * pulse)});
+        }
+    }
     for (int i = 0; i < 46; ++i) {
         const float depth = 0.4f + 0.6f * Hash01(i, 21);
         const float x = Wrap(Hash01(i, 22) * 760.0f + t * (3.0f + 6.0f * depth) + std::sin(t * 0.31f + static_cast<float>(i)) * 16.0f, 760.0f);

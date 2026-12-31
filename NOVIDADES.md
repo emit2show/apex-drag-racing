@@ -1,3 +1,10 @@
+**Novo na V1.6.0**
+
+- **Semáforo da linha de partida redesenhado e tempo corrigido**: estrutura metálica com pedestal de faixas de aviso, torre treliçada, palas 3D em cada lâmpada, LEDs de alto contraste e reflexos coloridos no asfalto; corrigido o atraso fantasma de ~0.20s no arranque (o feixe de partida e o cronómetro agora reagem imediatamente no verde, incluindo em corridas Handicap)
+- **Iluminação dinâmica de chamas e Nitro**: os backfires e o Nitro iluminam agora o asfalto e o para-choques traseiro na cor exata do estilo de chama escolhido, tanto em pista como na Garagem e no Banco de Potência
+- **Atmosfera de pista e Garagem melhorada**: feixes de luz volumétricos nos postes noturnos sincronizados com o brilho na carroçaria, painéis LED de distância (`60 PÉS`, `1/8`, `1/4`, etc.) que piscam ao passar por eles, lens flare anamórfico ao pôr-do-sol e feixes de holofotes volumétricos adaptados aos 4 temas de Garagem
+- **Efeitos de alta velocidade, paraquedas, travões e chuva**: micro-impacto de câmara em Passagens Perfeitas e ativação de Nitro, flash de Photo-Finish ao cruzar a meta, paraquedas de travagem redesenhado com cordas de suspensão, paraquedas piloto e sombra (disponível a partir da classe S1 acima de 260 km/h), fumo de burnout em dupla camada, discos de travão incandescentes com faíscas acima de 250 km/h e chuva cinematográfica com gotas na lente, spray cónico mais denso e asfalto molhado mais refletor
+
 **Novo na V1.5.7**
 
 - **BLOCKS CUP nas Corridas Clandestinas**: 4 novos rivais exclusivos com carros Blocks (Mini Bloco Turbo, Skyline de Blocos, Charger Blower Blocks e o Boss final Chiron W16 Blocks) com prémios até $115.000 e lista com scroll

@@ -320,7 +320,7 @@ void HudRenderer::DrawRaceHud(const DragRaceSession& session,
     const ComputedCarStats& stats = session.PlayerStats();
     DrawSharedOverlays(session, player_car, opponent_label, GaugeInfo(style, st, stats), using_gamepad, using_touch, is_pink_slips, cash_stake, screen_w, screen_h);
     const GaugeInput in{st, stats, player_car.tuning.launch_control_rpm, session.PlayerEt(), look.colors[static_cast<size_t>(style)], look.light_colors,
-                        session.Phase() == RacePhase::RACING ? (session.PlayerRedLight() ? 6 : 5) : session.TreeLightStep()};
+                        session.TreeLightStep()};
     DrawInstruments(style, in, look, Place(style, look, using_touch, screen_w, screen_h), stats.vtec_rpm > 0.0f);
 }
 

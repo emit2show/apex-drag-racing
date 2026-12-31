@@ -39,7 +39,26 @@ void ParticleSystem::EmitMist(float world_x_m, float screen_y_px, float car_spee
     }
 }
 
-void ParticleSystem::EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps) { EmitMist(world_x_m, screen_y_px, car_speed_mps, Color{206, 218, 236, 205}); }
+void ParticleSystem::EmitSpray(float world_x_m, float screen_y_px, float car_speed_mps) {
+    EmitMist(world_x_m, screen_y_px, car_speed_mps, Color{212, 226, 244, 228});
+    if (car_speed_mps > 24.0f && particles_.size() < 860) {
+        // High-speed conical rooster-tail water mist behind the tyre
+        Particle p;
+        p.kind = ParticleKind::TIRE_SMOKE;
+        const float k = std::clamp((car_speed_mps - 20.0f) / 55.0f, 0.25f, 1.0f);
+        p.pos = Vector2{world_x_m - RandRange(0.15f, 0.55f), screen_y_px + RandRange(-8.0f, 2.0f)};
+        p.vel = Vector2{car_speed_mps * 0.52f - RandRange(3.0f, 7.5f), RandRange(-105.0f, -38.0f) * (0.5f + 0.6f * k)};
+        p.radius = RandRange(8.0f, 15.0f);
+        p.growth = RandRange(64.0f, 118.0f) * (0.5f + 0.5f * k);
+        p.max_life = RandRange(0.32f, 0.65f);
+        p.life = p.max_life;
+        p.color = Color{216, 230, 248, static_cast<unsigned char>(135.0f * k)};
+        p.origin_y = screen_y_px;
+        p.angle = RandRange(0.0f, 360.0f);
+        p.spin = RandRange(-75.0f, 75.0f);
+        particles_.push_back(p);
+    }
+}
 void ParticleSystem::EmitDust(float world_x_m, float screen_y_px, float car_speed_mps) { EmitMist(world_x_m, screen_y_px, car_speed_mps, Color{214, 178, 128, 190}); }
 
 // A wheel that spins on a wet strip does not burn rubber: it throws a fan of drops behind it, with a low mist around them
@@ -118,23 +137,27 @@ void ParticleSystem::EmitSoot(float world_x_m, float screen_y_px, Vector2 dir, f
 }
 
 void ParticleSystem::EmitTireSmoke(float world_x_m, float screen_y_px, float intensity, float car_speed_mps) {
-    int count = std::clamp(static_cast<int>(intensity * 4.5f) + 2, 2, 8);
+    // Two-layer burnout plume: dense bright inner core right at the tyre + softer billowing outer smoke
+    const int count = std::clamp(static_cast<int>(intensity * 5.0f) + 2, 2, 9);
     for (int i = 0; i < count; ++i) {
-        if (particles_.size() > 920) break;
+        if (particles_.size() > 960) break;
+        const bool inner_core = (i < 2);
         Particle p;
         p.kind = ParticleKind::TIRE_SMOKE;
-        p.pos = Vector2{world_x_m + RandRange(-0.26f, 0.16f), screen_y_px + RandRange(-10.0f, 5.0f)};
-        p.vel = Vector2{car_speed_mps * 0.22f - RandRange(1.6f, 6.2f), RandRange(-52.0f, -14.0f)};
-        p.radius = RandRange(11.0f, 22.0f);
-        p.growth = RandRange(42.0f, 82.0f);
-        p.max_life = RandRange(0.75f, 1.55f);
+        p.pos = Vector2{world_x_m + RandRange(inner_core ? -0.14f : -0.32f, inner_core ? 0.08f : 0.18f),
+                        screen_y_px + RandRange(inner_core ? -5.0f : -12.0f, 4.0f)};
+        p.vel = Vector2{car_speed_mps * (inner_core ? 0.30f : 0.18f) - RandRange(1.4f, inner_core ? 4.2f : 7.0f),
+                        RandRange(inner_core ? -38.0f : -62.0f, -12.0f)};
+        p.radius = inner_core ? RandRange(9.0f, 16.0f) : RandRange(14.0f, 26.0f);
+        p.growth = inner_core ? RandRange(34.0f, 62.0f) : RandRange(52.0f, 96.0f);
+        p.max_life = inner_core ? RandRange(0.45f, 0.85f) : RandRange(0.85f, 1.75f);
         p.life = p.max_life;
-        unsigned char shade = static_cast<unsigned char>(RandRange(210.0f, 248.0f));
-        unsigned char alpha = static_cast<unsigned char>(std::clamp(intensity * 155.0f, 68.0f, 195.0f));
+        const unsigned char shade = static_cast<unsigned char>(inner_core ? RandRange(234.0f, 252.0f) : RandRange(196.0f, 236.0f));
+        const unsigned char alpha = static_cast<unsigned char>(std::clamp(intensity * (inner_core ? 185.0f : 148.0f), inner_core ? 88.0f : 62.0f, inner_core ? 225.0f : 185.0f));
         p.color = Color{shade, shade, static_cast<unsigned char>(std::min(255, shade + 8)), alpha};
         p.origin_y = screen_y_px;
         p.angle = RandRange(0.0f, 360.0f);
-        p.spin = RandRange(-52.0f, 52.0f);
+        p.spin = RandRange(-58.0f, 58.0f);
         particles_.push_back(p);
     }
 }

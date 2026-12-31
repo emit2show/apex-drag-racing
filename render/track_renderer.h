@@ -115,7 +115,7 @@ private:
     void DrawBarrier(const SceneView& v);
     void DrawAsphalt(const SceneView& v);
     void DrawAsphaltDetail(const SceneView& v);
-    void DrawMarkers(const SceneView& v, float target_m);
+    void DrawMarkers(const SceneView& v, float target_m, float player_m);
     // Rubber left on the asphalt by both cars since the run started
     void LayRubber(int lane, float world_m, float amount, float& last_m);
     void DrawRubber(const SceneView& v, int lane, float y, float height);
@@ -154,6 +154,8 @@ private:
     std::array<std::vector<float>, 2> rubber_;   // how dark each piece of both lanes is
     std::array<float, 2> rubber_last_{};
     int last_gear_ = 1;
+    bool prev_nitro_ = false;
+    bool solo_finish_flashed_ = false;
     float photo_flash_ = 0.0f;
     float photo_banner_ = 0.0f;
     float photo_gap_m_ = 0.0f;
