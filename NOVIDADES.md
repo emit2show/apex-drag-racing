@@ -1,3 +1,12 @@
+**Novo na V1.5.0**
+
+- **Os 132 carros estão todos redesenhados em alta definição**: entram os últimos 19, com o León Cupra R, o Chaser, a Stagea, o Forester STI, o Galant VR-4, o 323 GT-R, o Syclone, o Impala SS, o Taurus SHO, o G8 GXP, o Crown Victoria, o Thunderbird, o AE86, o Corvette C3, o M4, o Chiron, a V70 R, a 850 T-5R e o Octavia. O kit Widebody ainda é o desenho antigo em todos
+- **Pintura à mão nos vinis**: carrega em `+ Novo vinil` e depois em `Pintar à mão`, escolhe um dos 12 pincéis, o tamanho e a cor, e pinta diretamente no carro. Também dá para apagar e desfazer, e a pintura fica como uma camada, igual às outras
+- **Cantos dos vinis totalmente livres**: em `Dar forma` podes levar cada canto para onde quiseres, e até cruzá-los para fazer um X
+- `Dar forma` já não inclina o vinil sozinho ao abrir
+- As camadas dos vinis mostram a cor em vez do nome dela
+- A sombra por baixo dos pneus ficou suave, sem a mancha preta que aparecia com o néon ligado
+
 **Novo na V1.4.9**
 
 - **Os 80 ailerons redesenhados de lado, com o mesmo traço dos carros e dos kits novos**: pousam na mala ou na ponta do tejadilho e acompanham a inclinação da carroçaria, sem ser preciso acertá-los à mão. Os lips, os ducktails e as asas de fábrica clássicas vêm da cor do carro, e continuas a poder escolher outra cor. Os que já tinhas montados mudam para o desenho novo e voltam ao sítio
