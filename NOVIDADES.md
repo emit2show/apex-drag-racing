@@ -1,3 +1,12 @@
+**Novo na V1.5.5**
+
+- **Potência sem limites**: acabaram os tetos do turbo e os 3300 CV de máximo. Conta só o motor, as peças e a pressão, e a curva no banco de potência sobe até ao pico em vez de ficar plana. Os rivais com motores muito puxados também ganham
+- O binário que aparece no topo passa a contar com o tempo que o turbo leva a encher, por isso bate certo com o do banco de potência
+
+- **A classe X dividiu-se em quatro: X, XX, XXX e APX**. O índice passa a ir até 1999: X até 1199, XX até 1399, XXX até 1599 e APX daí para cima. As provas da classe X aceitam as quatro, e os prémios sobem com a classe
+- **Pneus e embraiagens para estas potências**: Slicks Pro Mod e Slicks Top Fuel, Seis Discos Titânio-Carbono (11 000 Nm) e Embraiagem Centrífuga Top Fuel (20 000 Nm). As primeiras de cada pedem classe X, as outras classe XX
+- Os rivais por classe foram acertados para continuarem dentro do limite da classe deles
+
 **Novo na V1.5.4**
 
 - **Os Diesel afinados deitam uma nuvem preta enorme**, que fica no ar e tapa a estrada atrás do carro. Quanto mais gasóleo lhes dás (ECU, turbo, lambda baixo), maior é a nuvem

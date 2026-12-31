@@ -585,7 +585,39 @@
       "clutch_capacity_mult": 7.5,
       "clutch_min_nm": 6500,
       "flywheel_mult": 0.68,
-      "text": "Cinco discos apertados pela força da rotação: aguentam qualquer motor do jogo. Só para carros de classe X."
+      "text": "Cinco discos apertados pela força da rotação: aguentam 6500 Nm. Só para carros de classe X ou acima."
+    },
+    {
+      "id": "clutch_s6",
+      "category": "clutch",
+      "name": "Seis Discos Titânio-Carbono",
+      "stage": 6,
+      "min_class": "X",
+      "price": 52000,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -10,
+      "rpm_bonus": 150,
+      "shift_time_mult": 0.32,
+      "clutch_capacity_mult": 11.0,
+      "clutch_min_nm": 11000,
+      "flywheel_mult": 0.66,
+      "text": "Seis discos de carbono com molas de titânio: aguentam 11 000 Nm. Só para carros de classe X ou acima."
+    },
+    {
+      "id": "clutch_s7",
+      "category": "clutch",
+      "name": "Embraiagem Centrífuga Top Fuel",
+      "stage": 7,
+      "min_class": "XX",
+      "price": 95000,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -11,
+      "rpm_bonus": 150,
+      "shift_time_mult": 0.3,
+      "clutch_capacity_mult": 18.0,
+      "clutch_min_nm": 20000,
+      "flywheel_mult": 0.64,
+      "text": "Fecha aos poucos com a força da rotação e segura 20 000 Nm, mais do que qualquer motor do jogo dá. Só para carros de classe XX ou acima."
     },
     {
       "id": "tires_stock",
@@ -721,7 +753,51 @@
       "width_mult": 1.6,
       "tread_mult": 1.7,
       "wet_grip": 0.3,
-      "text": "A borracha mais mole e mais larga que há: a parede enruga no arranque e cola o carro ao chão. À chuva não agarra nada. Só para carros de classe X."
+      "text": "A borracha mais mole e mais larga que há: a parede enruga no arranque e cola o carro ao chão. À chuva não agarra nada. Só para carros de classe X ou acima."
+    },
+    {
+      "id": "tires_s6",
+      "category": "tires",
+      "name": "Slicks Pro Mod",
+      "stage": 6,
+      "min_class": "X",
+      "price": 58000,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -3,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 1.55,
+      "opt_temp_c": 108.0,
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.21,
+      "slide_ratio": 0.93,
+      "width_mult": 1.75,
+      "tread_mult": 1.95,
+      "wet_grip": 0.26,
+      "text": "Ainda mais largos e com a parede mais mole: para carros que patinam até com os slicks de dragster. À chuva não agarram nada. Só para carros de classe X ou acima."
+    },
+    {
+      "id": "tires_s7",
+      "category": "tires",
+      "name": "Slicks Top Fuel",
+      "stage": 7,
+      "min_class": "XX",
+      "price": 98000,
+      "torque_mult": 1.0,
+      "weight_delta_kg": -2,
+      "rpm_bonus": 0,
+      "heat_mult": 1.0,
+      "shift_time_mult": 1.0,
+      "grip_bonus": 1.95,
+      "opt_temp_c": 112.0,
+      "exhaust_bass": 0.0,
+      "slip_peak": 0.22,
+      "slide_ratio": 0.94,
+      "width_mult": 1.9,
+      "tread_mult": 2.2,
+      "wet_grip": 0.22,
+      "text": "A borracha dos dragsters mais rápidos do mundo, a única que põe milhares de cavalos no chão. À chuva não agarra nada. Só para carros de classe XX ou acima."
     },
     {
       "id": "intercooler_stock",
@@ -1575,8 +1651,7 @@
       "efficiency": 1.0,
       "weight_kg": 0,
       "heat_factor": 1.0,
-      "whistle_gain": 0.35,
-      "max_hp": 0
+      "whistle_gain": 0.35
     },
     {
       "id": "fi_single_street",
@@ -1589,8 +1664,7 @@
       "efficiency": 0.54,
       "weight_kg": 18,
       "heat_factor": 1.14,
-      "whistle_gain": 0.65,
-      "max_hp": 480
+      "whistle_gain": 0.65
     },
     {
       "id": "fi_single_sport",
@@ -1603,8 +1677,7 @@
       "efficiency": 0.58,
       "weight_kg": 21,
       "heat_factor": 1.22,
-      "whistle_gain": 0.8,
-      "max_hp": 820
+      "whistle_gain": 0.8
     },
     {
       "id": "fi_single_pro",
@@ -1617,8 +1690,7 @@
       "efficiency": 0.62,
       "weight_kg": 24,
       "heat_factor": 1.32,
-      "whistle_gain": 0.95,
-      "max_hp": 1250
+      "whistle_gain": 0.95
     },
     {
       "id": "fi_twin_street",
@@ -1631,8 +1703,7 @@
       "efficiency": 0.56,
       "weight_kg": 22,
       "heat_factor": 1.16,
-      "whistle_gain": 0.72,
-      "max_hp": 680
+      "whistle_gain": 0.72
     },
     {
       "id": "fi_twin_sport",
@@ -1645,8 +1716,7 @@
       "efficiency": 0.6,
       "weight_kg": 24,
       "heat_factor": 1.25,
-      "whistle_gain": 0.86,
-      "max_hp": 1080
+      "whistle_gain": 0.86
     },
     {
       "id": "fi_twin_pro",
@@ -1659,8 +1729,7 @@
       "efficiency": 0.64,
       "weight_kg": 26,
       "heat_factor": 1.34,
-      "whistle_gain": 1.0,
-      "max_hp": 1700
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_sc_roots",
@@ -1673,8 +1742,7 @@
       "efficiency": 0.48,
       "weight_kg": 28,
       "heat_factor": 1.15,
-      "whistle_gain": 0.75,
-      "max_hp": 780
+      "whistle_gain": 0.75
     },
     {
       "id": "fi_sc_sport",
@@ -1687,8 +1755,7 @@
       "efficiency": 0.515,
       "weight_kg": 30,
       "heat_factor": 1.2,
-      "whistle_gain": 0.84,
-      "max_hp": 940
+      "whistle_gain": 0.84
     },
     {
       "id": "fi_sc_pro",
@@ -1701,8 +1768,7 @@
       "efficiency": 0.55,
       "weight_kg": 32,
       "heat_factor": 1.26,
-      "whistle_gain": 0.92,
-      "max_hp": 1150
+      "whistle_gain": 0.92
     },
     {
       "id": "fi_single_mega",
@@ -1715,8 +1781,7 @@
       "efficiency": 0.64,
       "weight_kg": 27,
       "heat_factor": 1.36,
-      "whistle_gain": 1.0,
-      "max_hp": 1650
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_single_giant",
@@ -1729,8 +1794,7 @@
       "efficiency": 0.66,
       "weight_kg": 31,
       "heat_factor": 1.4,
-      "whistle_gain": 1.0,
-      "max_hp": 2250
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_single_dragster",
@@ -1743,8 +1807,7 @@
       "efficiency": 0.68,
       "weight_kg": 36,
       "heat_factor": 1.44,
-      "whistle_gain": 1.0,
-      "max_hp": 3000
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_twin_mega",
@@ -1757,8 +1820,7 @@
       "efficiency": 0.66,
       "weight_kg": 29,
       "heat_factor": 1.38,
-      "whistle_gain": 1.0,
-      "max_hp": 2100
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_twin_giant",
@@ -1771,8 +1833,7 @@
       "efficiency": 0.68,
       "weight_kg": 33,
       "heat_factor": 1.42,
-      "whistle_gain": 1.0,
-      "max_hp": 2550
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_twin_dragster",
@@ -1785,8 +1846,7 @@
       "efficiency": 0.7,
       "weight_kg": 38,
       "heat_factor": 1.46,
-      "whistle_gain": 1.0,
-      "max_hp": 3100
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_sc_mega",
@@ -1799,8 +1859,7 @@
       "efficiency": 0.57,
       "weight_kg": 36,
       "heat_factor": 1.3,
-      "whistle_gain": 0.96,
-      "max_hp": 1500
+      "whistle_gain": 0.96
     },
     {
       "id": "fi_sc_giant",
@@ -1813,8 +1872,7 @@
       "efficiency": 0.59,
       "weight_kg": 41,
       "heat_factor": 1.34,
-      "whistle_gain": 1.0,
-      "max_hp": 2050
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_sc_dragster",
@@ -1827,8 +1885,7 @@
       "efficiency": 0.61,
       "weight_kg": 48,
       "heat_factor": 1.38,
-      "whistle_gain": 1.0,
-      "max_hp": 2800
+      "whistle_gain": 1.0
     }
   ],
   "nitrous": [

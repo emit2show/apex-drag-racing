@@ -221,20 +221,20 @@ void UiScreens::HandleRecords(GameDatabase& db, PlayerSaveData& save, SaveManage
             if (DrawInteractiveButton(Rectangle{28.0f + 206.0f * static_cast<float>(d), 124.0f, 198.0f, 46.0f}, names[d], records_distance_ == d, tile::kSteel)) records_distance_ = d;
         }
         for (int c = 0; c < kCarClasses; ++c) {
-            const Rectangle b{28.0f, 184.0f + 68.0f * static_cast<float>(c), 1224.0f, 60.0f};
+            const Rectangle b{28.0f, 180.0f + 48.0f * static_cast<float>(c), 1224.0f, 43.0f};
             const RGBAColor k = ClassColor(static_cast<CarClass>(c));
             DrawRectangleRec(b, Color{20, 25, 37, 250});
             DrawSlanted(Rectangle{b.x, b.y, 92.0f, b.height}, 8.0f, k.ToRaylib());
-            DrawTextCentered(ClassName(static_cast<CarClass>(c)), b.x + 48.0f, b.y + 13.0f, 34, 80.0f, RAYWHITE);
+            DrawTextCentered(ClassName(static_cast<CarClass>(c)), b.x + 48.0f, b.y + 8.0f, 27, 74.0f, c == static_cast<int>(CarClass::APX) ? Color{16, 18, 24, 255} : RAYWHITE);
             const auto it = save.records.find(RecordKey(c, records_distance_));
             if (it == save.records.end() || it->second.et_sec <= 0.0f) {
-                DrawTextFit("Ainda ninguém correu nesta classe", b.x + 126.0f, b.y + 20.0f, 19, 700.0f, Color{120, 132, 156, 255});
+                DrawTextFit("Ainda ninguém correu nesta classe", b.x + 126.0f, b.y + 12.0f, 18, 700.0f, Color{120, 132, 156, 255});
                 continue;
             }
-            DrawTextFit(it->second.car, b.x + 126.0f, b.y + 18.0f, 23, 560.0f, RAYWHITE);
-            DrawTextFit(TextFormat("%.0f km/h", it->second.speed_kmh), b.x + 760.0f, b.y + 20.0f, 20, 180.0f, kSoft);
+            DrawTextFit(it->second.car, b.x + 126.0f, b.y + 11.0f, 21, 560.0f, RAYWHITE);
+            DrawTextFit(TextFormat("%.0f km/h", it->second.speed_kmh), b.x + 760.0f, b.y + 12.0f, 19, 180.0f, kSoft);
             const char* const et = TextFormat("%.3f s", it->second.et_sec);
-            DrawText(et, static_cast<int>(b.x + b.width - 24.0f) - MeasureText(et, 30), static_cast<int>(b.y + 15.0f), 30, tile::kAmber);
+            DrawText(et, static_cast<int>(b.x + b.width - 24.0f) - MeasureText(et, 26), static_cast<int>(b.y + 9.0f), 26, tile::kAmber);
         }
         return;
     }

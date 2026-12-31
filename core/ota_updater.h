@@ -36,7 +36,7 @@ struct UpdateStatus {
 // - Windows: downloads drag_racing.zip in the background, changes the files of the game once it closes and opens it again
 class OtaUpdater {
 public:
-    static constexpr const char* kAppVersion = "V1.5.4";
+    static constexpr const char* kAppVersion = "V1.5.5";
     static constexpr const char* kDefaultRepo = "emit2show/apex-drag-racing";
 
     static OtaUpdater& Instance();

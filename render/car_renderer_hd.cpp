@@ -735,7 +735,7 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     if (owned.aero_behind_mask != 0) draw_modular(true);
 
     // ---- Wheel wells and wheels: the arch covers the top of the tyre, so lowering the car really tucks it --------------
-    const bool slicks = owned.tires_id == "tires_s3" || owned.tires_id == "tires_s4" || owned.tires_id == "tires_s5";
+    const bool slicks = (owned.tires_id >= "tires_s3" && owned.tires_id <= "tires_s9");
     const float rim_ratio = RimRatio(cdef.chassis, owned);
     const int rim_style = owned.rims_style == 0 ? ArtRimForCar(cdef.number) : owned.rims_style;
     const bool factory_finish = rim_style >= kFirstArtRim && !owned.rim_painted;

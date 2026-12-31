@@ -23,14 +23,18 @@ constexpr std::array<ClassInfo, kCarClasses> kClasses = {{
     {"A", 800, {224, 48, 58, 255}},
     {"S1", 900, {164, 84, 224, 255}},
     {"S2", 998, {52, 104, 226, 255}},
-    {"X", kMaxIndex, {54, 190, 98, 255}},
+    {"X", 1199, {54, 190, 98, 255}},
+    {"XX", 1399, {0, 196, 178, 255}},
+    {"XXX", 1599, {255, 31, 110, 255}},
+    {"APX", kMaxIndex, {212, 255, 0, 255}},
 }};
 
 // Index for the combined time of the ideal run, straight lines between the points
 struct Mark { float seconds; float index; };
-constexpr std::array<Mark, 18> kMarks = {{
+constexpr std::array<Mark, 22> kMarks = {{
     {35.9f, 100.0f}, {32.3f, 130.0f}, {28.75f, 215.0f}, {25.9f, 330.0f}, {24.75f, 395.0f}, {23.65f, 465.0f}, {23.1f, 500.0f}, {22.35f, 550.0f}, {21.7f, 600.0f},
     {21.05f, 648.0f}, {20.3f, 700.0f}, {19.25f, 748.0f}, {18.2f, 800.0f}, {17.15f, 850.0f}, {15.95f, 900.0f}, {14.75f, 935.0f}, {13.4f, 970.0f}, {12.0f, 998.0f},
+    {10.9f, 1199.0f}, {10.0f, 1399.0f}, {9.2f, 1599.0f}, {7.6f, 1999.0f},
 }};
 
 constexpr size_t kTorquePoints = 33;
@@ -193,8 +197,10 @@ CarClass ClassOf(int index) {
     for (int i = 0; i < kCarClasses; ++i) {
         if (index <= kClasses[static_cast<size_t>(i)].limit) return static_cast<CarClass>(i);
     }
-    return CarClass::X;
+    return CarClass::APX;
 }
+
+bool InClass(int index, CarClass c) { return ClassOf(index) == c || (c == CarClass::X && index > ClassLimit(c)); }
 
 CarClass ClassFromName(const std::string& name) {
     for (int i = 0; i < kCarClasses; ++i) {

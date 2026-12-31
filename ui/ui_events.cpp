@@ -32,6 +32,7 @@ float Dice(uint32_t& x) { return static_cast<float>(Roll(x) >> 8) / 16777216.0f;
 // that is still far from it finds a match in the class below
 std::vector<const RivalDef*> ClassPool(const GameDatabase& db, CarClass cls, float meters) {
     std::vector<const RivalDef*> pool;
+    cls = std::min(cls, CarClass::X);   // nobody has a car above that
     for (const CareerDef& c : db.Careers()) {
         if (!c.ByClass() || std::abs(c.distance_m - meters) > 1.0f) continue;
         for (const CareerTierDef& t : c.tiers) {
@@ -265,7 +266,7 @@ void UiScreens::PrepareCup(const GameDatabase& db, PlayerSaveData& save) {
     uint32_t x = DayOf(save, "torneio") + static_cast<uint32_t>(distance) * 977u;
     if (x == 0) x = 1;
     cup_.conditions = db.RollConditions(Roll(x));
-    static constexpr int kPrizes[kCarClasses] = {900, 1400, 2200, 3400, 5200, 7600, 10000};
+    static constexpr int kPrizes[kCarClasses] = {900, 1400, 2200, 3400, 5200, 7600, 10000, 13000, 17000, 22000};
     cup_.prize = kPrizes[static_cast<int>(cls)] * (4 + distance) / 4 / 10 * 10;
     cup_.fee = cup_.prize / 80 * 10;
 
@@ -593,7 +594,7 @@ void UiScreens::DrawRollBosses(GameDatabase& db, PlayerSaveData& save, const Inp
     const RivalDef& r = boss.rival;
     const RollClassDef& cls = classes[static_cast<size_t>(roll_class_)];
     const CarClass needed = ClassFromName(cls.class_name);
-    const bool right_class = ClassOf(my_index) == needed;
+    const bool right_class = InClass(my_index, needed);
     const float stamp = CarStamp(*mine, db.ComputeCarStats(*mine)) + 50000.0f + static_cast<float>(roll_class_ * 100 + roll_boss_) * 11.0f + static_cast<float>(save.total_wins + save.total_losses) * 0.37f;
     if (std::abs(stamp - roll_.stamp) > 0.001f) {
         roll_ = RollSetup{};
@@ -732,7 +733,7 @@ void UiScreens::HandleRoll(GameDatabase& db, PlayerSaveData& save, const InputSt
             roll_.rival = r;
             roll_.theirs = t;
         }
-        static constexpr int kPrizes[kCarClasses] = {350, 550, 850, 1300, 2000, 2900, 3800};
+        static constexpr int kPrizes[kCarClasses] = {350, 550, 850, 1300, 2000, 2900, 3800, 4900, 6300, 8000};
         roll_.prize = kPrizes[static_cast<int>(cls)] * (3 + roll_distance_) / 4 / 10 * 10;
     }
     if (roll_.theirs <= 0.0f) {
@@ -783,7 +784,7 @@ void UiScreens::HandleKingNight(GameDatabase& db, PlayerSaveData& save, SaveMana
 
     static constexpr float kMult[5] = {1.0f, 1.5f, 2.2f, 3.5f, 5.0f};
     static constexpr const char* kMultLbl[5] = {"1.0x", "1.5x", "2.2x", "3.5x", "5.0x"};
-    static constexpr int kBasePrize[kCarClasses] = {450, 750, 1200, 1900, 3000, 4600, 6200};
+    static constexpr int kBasePrize[kCarClasses] = {450, 750, 1200, 1900, 3000, 4600, 6200, 8200, 10800, 14000};
 
     const int round_idx = std::min(save.koth_streak, 4);
     const float mult = kMult[round_idx];

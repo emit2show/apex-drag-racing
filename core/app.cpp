@@ -357,7 +357,7 @@ int DragRacingApp::RunHeadlessValidation() {
     for (const RollClassDef& c : db_.RollClasses()) {
         for (const RollBossDef& b : c.bosses) {
             const int index = PerformanceIndex(db_, db_.BuildRivalOwnedCar(b.rival));
-            if (db_.FindLivery(b.rival.livery) == nullptr || !given.insert(b.rival.livery).second || db_.FindCar(b.rival.car_id) == nullptr || ClassOf(index) != ClassFromName(c.class_name)) {
+            if (db_.FindLivery(b.rival.livery) == nullptr || !given.insert(b.rival.livery).second || db_.FindCar(b.rival.car_id) == nullptr || !InClass(index, ClassFromName(c.class_name))) {
                 std::fprintf(stderr, "[FAIL] Boss %s: index %d, livery %s\n", b.rival.id.c_str(), index, b.rival.livery.c_str());
                 return 11;
             }

@@ -429,7 +429,7 @@ void UiScreens::HandleCareerSelect(GameDatabase& db, PlayerSaveData& save, const
     const int prize = already_beaten ? rival.cash_reward / 2 : rival.cash_reward;
     const int my_index = IndexOf(db, *player_car);
     const CarClass tier_class = ClassFromName(tier.class_name);
-    const bool right_class = tier.class_name.empty() || ClassOf(my_index) == tier_class;
+    const bool right_class = tier.class_name.empty() || InClass(my_index, tier_class);
     const bool rival_open = tier_open && (!rival.is_boss || boss_ready);
     const bool can_race = rival_open && right_class;
 
@@ -926,7 +926,7 @@ void UiScreens::AskForClassCar(const GameDatabase& db, const PlayerSaveData& sav
     int best_index = 0;
     for (size_t i = 0; i < save.garage.size(); ++i) {
         const int index = IndexOf(db, save.garage[i]);
-        if (ClassOf(index) == wanted && index > best_index) {
+        if (InClass(index, wanted) && index > best_index) {
             best = static_cast<int>(i);
             best_index = index;
         }
@@ -1101,7 +1101,7 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         const bool in_use = car.uid == save.active_car_uid;
         const bool hover = !selling && CheckCollisionPointRec(GetMousePosition(), r);
         const int index = IndexOf(db, car);
-        const bool fits = !to_career || ClassOf(index) == ClassFromName(garage_class_);
+        const bool fits = !to_career || InClass(index, ClassFromName(garage_class_));
         DrawRectangleRec(r, sel ? Color{30, 62, 112, 250} : (hover ? Color{26, 34, 52, 248} : Color{14, 18, 28, 244}));
         DrawRectangleLinesEx(r, sel ? 2.6f : 1.2f, sel ? RAYWHITE : Color{66, 78, 106, 220});
         CarRenderPose mini;
