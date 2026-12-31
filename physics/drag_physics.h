@@ -132,6 +132,7 @@ struct VehicleSimState {
     float cut_depth = 0.0f;         // 0..1, how abrupt that limiter is
     int antilag_on = 0;             // level of the anti-lag, while it is burning fuel in the exhaust
     float soot = 0.0f;              // 0..1, black smoke of a Diesel
+    float soot_film = 0.0f;         // 0..1, how black the tail of the car has got during this run
     float fuel_steady = 0.0f;       // the throttle a moment ago: the air always arrives after the fuel
     float brake_glow = 0.0f;        // 0..1, discs red with heat
     float chute = 0.0f;             // 0..1, how open the parachute is

@@ -729,6 +729,7 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
         pose.wheel_slip = st.wheel_slip_ratio;
         pose.braking = (st.accel_mps2 < -2.0f && st.speed_mps > 1.0f) || (session.Phase() == RacePhase::BURNOUT && st.wheel_slip_ratio > 0.2f);
         pose.brake_glow = st.brake_glow;
+        pose.soot_film = st.soot_film;
         pose.ambient = look_.ambient;
         pose.headlights_on = look_.lamps || look_.haze.a > 60;
         pose.light_sweep = look_.lamps ? 1.0f - sweep_at(st.position_m) : -1.0f;
@@ -845,8 +846,10 @@ void TrackRenderer::DrawDragStripScene(const GameDatabase& db,
             }
             if (day.weather == Weather::RAIN && st.speed_mps > 9.0f) particles.EmitSpray(to_world(tire.x), tire.y, st.speed_mps);
             if (day.weather == Weather::SAND && st.speed_mps > 9.0f) particles.EmitDust(to_world(tire.x), tire.y, st.speed_mps);
-            const float soot_amt = (this_car.flame_style == 4) ? std::min(1.0f, st.soot * 1.45f) : st.soot;
-            if (soot_amt > 0.035f) particles.EmitSoot(to_world(pipe.x), pipe.y, a.exhaust_dir, soot_amt, st.speed_mps);
+            // A remapped Diesel rolls coal: the more fuel it is given, the thicker the cloud
+            const float fuel = std::clamp(((is_player ? session.PlayerStats() : session.OpponentStats()).smoke - 0.30f) / 0.45f, 0.0f, 1.0f);
+            const float soot_amt = std::min(1.0f, st.soot * (this_car.flame_style == 4 ? 1.45f : 1.0f) * (1.0f + 2.4f * fuel));
+            if (soot_amt > 0.035f) particles.EmitSoot(to_world(pipe.x), pipe.y, a.exhaust_dir, soot_amt, st.speed_mps, fuel);
             if (st.nitro_firing) particles.EmitExhaustFlame(to_world(pipe.x), pipe.y, a.exhaust_dir, true, st.speed_mps, this_car.flame_style);
             else if (st.backfire_intensity * st.exhaust_flame > 0.30f) particles.EmitExhaustFlame(to_world(pipe.x), pipe.y, a.exhaust_dir, false, st.speed_mps, this_car.flame_style);
             if (is_player && st.engine_blown && !st.just_blew_engine) particles.EmitEngineBlow(to_world(a.engine_bay_pos.x), a.engine_bay_pos.y, st.speed_mps, false);

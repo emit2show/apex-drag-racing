@@ -1,3 +1,8 @@
+**Novo na V1.5.4**
+
+- **Os Diesel afinados deitam uma nuvem preta enorme**, que fica no ar e tapa a estrada atrás do carro. Quanto mais gasóleo lhes dás (ECU, turbo, lambda baixo), maior é a nuvem
+- **A traseira vai ficando suja de fuligem** ao longo da corrida, só na mala e no para-choques de trás. Na corrida seguinte o carro volta limpo
+
 **Novo na V1.5.3**
 
 - **O bodykit Show de Rua chegou aos 132 carros**. Cada tipo de carro tem o seu estilo: os japoneses com asas altas e guelras, os muscle com capô alto e traseira larga, os utilitários com asa no tejadilho e saias recortadas, os supercarros com lâminas e difusor, e os clássicos com abas redondas. Está na Oficina Visual, ao lado dos outros cinco kits

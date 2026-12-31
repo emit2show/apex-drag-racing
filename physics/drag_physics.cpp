@@ -695,6 +695,8 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
         want += 1.25f * stats.smoke * std::max(0.0f, eff_throttle - st.fuel_steady);
         if (st.nitro_firing) want *= 0.3f;
         st.soot += (std::clamp(want, 0.0f, 1.0f) - st.soot) * std::min(1.0f, dt * 11.0f);
+        // Only a remapped one leaves enough of it on the bodywork to be seen
+        st.soot_film = std::min(1.0f, st.soot_film + dt * 0.34f * st.soot * std::clamp((stats.smoke - 0.30f) / 0.45f, 0.0f, 1.0f));
     }
 
     const float slide_v = ww * wheel_r - v;

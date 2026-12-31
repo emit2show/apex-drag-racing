@@ -323,7 +323,7 @@ void CarRenderer::UnloadCachedTextures() {
     sprite_last_use_.clear();
     sprite_retry_.clear();
     if (shaders_ready_) {
-        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &rub_sh_, &trim_sh_, &glass_sh_, &aero_mask_sh_}) UnloadShader(*sh);
+        for (Shader* sh : {&paint_sh_, &vinyl_sh_, &rub_sh_, &trim_sh_, &glass_sh_, &aero_mask_sh_, &soot_sh_}) UnloadShader(*sh);
         shaders_ready_ = false;
     }
     UnloadFxTextures();

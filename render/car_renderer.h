@@ -21,6 +21,7 @@ struct CarRenderPose {
     float rpm_norm = 0.0f;            // 0..1 normalized engine RPM (drives reactive neon underglow)
     float ambient = 1.0f;             // Scene brightness applied to the bodywork
     float brake_glow = 0.0f;          // 0..1, discs red with heat
+    float soot_film = 0.0f;           // 0..1, soot of a Diesel on the tail of the car
     float light_sweep = -1.0f;        // 0..1 position of a passing overhead light along the car, <0 = none
     bool beam = true;                 // Long light cone in front of the headlights
     bool reflection = false;          // Draw only the mirrored image below ground_screen_y (wet asphalt / polished floor)
@@ -95,6 +96,7 @@ private:
     Shader trim_sh_{};
     Shader glass_sh_{};
     Shader aero_mask_sh_{};
+    Shader soot_sh_{};
 
     static const Texture2D* showroom_;
 };
