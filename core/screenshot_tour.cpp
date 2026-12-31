@@ -113,11 +113,11 @@ constexpr const char* kScript[] = {
     ".", "@AUTO_UPGRADE", ".", "03s_automatica.png", "R", "R", "A", ".", ".", "03t_a_escolher.png", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03u_escolhidas.png", "B", ".", "03v_loja_nova.png", "-", "L", "A", ".",
     "@AUTO_UPGRADE", "L", "L", "A", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", ".", "03w_descer.png", "-", "L", "A", ".", "B",
     // Paint, vinyls and wheels
-    "@PAINT", ".", "04c_pintura.png", "l", ".", "L", ".", "R", ".", ".", "04b0_kit.png", "D", "D", "D", "D", "D", "A", ".", "R", "R", "D", "R", ".", "04b_ailerons.png", "B", "r", ".", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
-    "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "l", ".", "04p3_pack_neon.png", "l", ".", "04p2_pack_rua.png", "r", "r", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
+    "@PAINT", ".", "04c_pintura.png", "3", ".", "04c2_zoom.png", "3", "3", "l", ".", "L", ".", "R", ".", ".", "04b0_kit.png", "D", "D", "D", "D", "D", "A", ".", "R", "R", "D", "R", ".", "04b_ailerons.png", "X", "X", "Y", ".", "04b2_peca_comando.png", "r", ".", "X", ".", "X", "l", ".", "04b3_mascara_comando.png", "Y", "Y", "A", ".", "Y", "X", "X", "X", "X", "X", "X", "B", "r", ".", "D", "A", ".", "04d_cores.png", "r", ".", "04e_rgb.png", "l", "R", "D", ".", "A",
+    "r", ".", "04f_camadas.png", "+", ".", "04n_pinturas.png", "l", ".", "04q_minhas.png", "l", ".", "04p3_pack_neon.png", "l", ".", "04p2_pack_rua.png", "r", "r", "A", ".", "04r_guardada.png", "r", ".", "R", ".", "04o_pinturas.png", "r", "r", "D", "D", "D", ".", "04p_pinturas.png", "B", ".", "D", ".", "04g_camada.png", "U", "A", ".", "04h_catalogo.png", "r", "r", "D", "R", ".", "04i_catalogo.png", "A", ".", "R", "R", ".", "04j_colocar.png", "3", ".", "04j5_zoom.png", "3", "3", ".", "-", ".", "04j2_cantos.png", "X", ".", "04j3_triangulo.png", "l", "D", "D", "D", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04j4_inclinado.png", "-", ".",
     "Y", ".", "04k_cor_vinil.png", "R", "A", "X", "A", ".", "04l_camadas.png", "U", "U", "U", "U", "U", "U", "A", ".", "r", "r", "r", "r", "r", ".", "04s_autocolantes.png", "X", ".", "04t_borracha.png", "A", ".", "04u_camadas.png",
     // Painted by hand, with the stick and the triggers
-    "U", "U", "U", "U", "U", "U", "U", "U", "R", "A", ".", ".", "s", "w24", "s", ".", "D", "D", "X", "R", "A", "s", "w9", "s", ".", "04u2_a_mao.png", "Y", ".", "04u3_desfeito.png", "A", ".", "04u4_camada.png", "Y", ".", "U", "L", "D",
+    "U", "U", "U", "U", "U", "U", "U", "U", "R", "A", ".", ".", "s", "w24", "s", ".", "D", "D", "X", "R", "A", "s", "w9", "s", ".", "04u2_a_mao.png", "3", ".", "/", "/", "/", "/", "/", "/", "/", "/", ".", "04u5_zoom.png", "3", "3", ".", "Y", ".", "04u3_desfeito.png", "A", ".", "04u4_camada.png", "Y", ".", "U", "L", "D",
     "D", "R", ".", "D", "A", ".", "04v_escolher.png", "X", ".", "U", "U", "A", ".", "+", ".", "-", "X", "X", "X", ".", "A", ".", "04w_borracha_grupo.png", "A", ".", "04x_camadas.png", "D", "R", ".", "04y_grupo.png", "A", ".", "X", ".", "04z_mexer_grupo.png", "A", ".", "r", ".", "04m_rodas.png", "r", ".", "R", "R", "R", "R", "R", "R", "R", "R", "R", "R", ".", "04n2_rebaixar.png", "B", ".",
     // Keep the setup of this car and look at its price again
     "@SETUPS", ".", "A", "D", ".", "20_setups.png", "A", ".", "20b_aplicar_setup.png", "B", "B",
@@ -194,6 +194,7 @@ const char* PressScripted(InputState& in, const char* step) {
         case '+': in.plus_pressed = true; break;
         case '-': in.minus_pressed = true; break;
         case '/': in.right_stick.x = 1.0f; break;
+        case '3': in.zoom_pressed = true; break;
         default: break;
     }
     return nullptr;
@@ -1019,6 +1020,31 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         }
         EndDrawing();
         ExportFrame(out_dir, "23_kits.png");
+    }
+
+    // 24. The front pieces and the diffusers, each one on a different car
+    for (int rear = 0; rear < 2; ++rear) {
+        const char* cars[5] = {"car_001_r34", "car_037_m3_e46", "car_061_saxo_cup", "car_026_camaro_ss69", "car_055_huracan_perf"};
+        car_renderer_.BeginFrame();
+        BeginDrawing();
+        ClearBackground(Color{120, 128, 146, 255});
+        for (int i = 0; i < 20; ++i) {
+            const CarDef* def = db_.FindCar(cars[i % 5]);
+            if (def == nullptr) continue;
+            OwnedCar car = db_.CreateStockOwnedCar(*def, 2300 + i);
+            (rear == 1 ? car.rear_bumper_style : car.front_bumper_style) = 10 + i;
+            const Rectangle cell{static_cast<float>(i % 5) * 256.0f, static_cast<float>(i / 5) * 180.0f, 254.0f, 178.0f};
+            CarRenderPose pose;
+            pose.px_per_meter = 175.0f;
+            pose.rear_bumper_screen_x = rear == 1 ? cell.x + 70.0f : cell.x + 180.0f - def->visual.length_m * pose.px_per_meter;
+            pose.ground_screen_y = cell.y + 165.0f;
+            pose.headlights_on = false;
+            BeginScissorMode(static_cast<int>(cell.x), static_cast<int>(cell.y), static_cast<int>(cell.width), static_cast<int>(cell.height));
+            car_renderer_.DrawCar(db_, car, pose);
+            EndScissorMode();
+        }
+        EndDrawing();
+        ExportFrame(out_dir, rear == 1 ? "24_difusores.png" : "24_frentes.png");
     }
 
     // 22. Stock vs Full Aesthetic Custom + 10 Rim Styles Comparison Sheet!

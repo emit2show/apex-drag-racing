@@ -53,6 +53,7 @@ struct InputState {
     bool plus_pressed = false;    // [+]: main action of the current screen (pay and install, change gearbox)
     bool minus_pressed = false;   // [-]: secondary list or reset
     bool stage_pressed = false;
+    bool zoom_pressed = false;    // click of the right stick (R3): next step of the zoom on the car
 
     // Held controls, for direct manipulation (vinyl editor)
     Vector2 left_stick{0.0f, 0.0f};

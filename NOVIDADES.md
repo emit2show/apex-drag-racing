@@ -1,6 +1,10 @@
 **Novo na V1.5.3**
 
 - **O bodykit Show de Rua chegou aos 132 carros**. Cada tipo de carro tem o seu estilo: os japoneses com asas altas e guelras, os muscle com capô alto e traseira larga, os utilitários com asa no tejadilho e saias recortadas, os supercarros com lâminas e difusor, e os clássicos com abas redondas. Está na Oficina Visual, ao lado dos outros cinco kits
+- **Zoom com o comando**, na Oficina Visual e nos vinis: carrega no analógico direito (R3) para aproximar e afastar. Na Oficina e na pintura à mão, o analógico direito move a câmara. Antes só dava com o rato ou com o dedo
+- **As 20 peças frontais e os 20 difusores redesenhados**, com o mesmo traço dos ailerons e dos kits: assentam no para-choques em vez de o taparem. Os que já tinhas montados mudam para o desenho novo
+- **As peças ajustam-se todas com o comando**: X muda a cor, Y passa a peça para a frente ou para trás do carro, R abre as máscaras, L volta à de origem e ZR repõe a posição. Dentro das máscaras, X cria, Y apaga, e L e R escolhem a camada
+- **Cor original das jantes com o comando**: com a linha da cor escolhida, carrega para a esquerda ou para a direita
 
 **Novo na V1.5.2**
 

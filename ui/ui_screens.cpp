@@ -174,15 +174,15 @@ void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const O
     // Header + quick OEM / Wing Delete / Reset Fitment buttons
     const char* group_lbl = group == "hatch" ? "HATCH / WAGON" : (group == "muscle" ? "MUSCLE / PICK-UP" : (group == "supercar" ? "SUPERCAR / 911" : "COUPÉ / SEDAN"));
     look::DisplayText(TextFormat("AILERONS // %s", group_lbl), px, panel.y + 8.0f, 20, look::kVolt, false);
-    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 284.0f, panel.y + 6.0f, 82.0f, 28.0f}, "OEM", car.spoiler_style == 0)) {
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 284.0f, panel.y + 6.0f, 82.0f, 28.0f}, in.using_gamepad ? "[L] OEM" : "OEM", car.spoiler_style == 0) || in.tab_prev) {
         car.spoiler_style = 0;
         audio.TriggerUiClick();
     }
-    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 196.0f, panel.y + 6.0f, 92.0f, 28.0f}, "SEM ASA", car.spoiler_style == 1)) {
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 196.0f, panel.y + 6.0f, 92.0f, 28.0f}, in.using_gamepad ? "[ZL] S/ ASA" : "SEM ASA", car.spoiler_style == 1) || in.subtab_prev) {
         car.spoiler_style = 1;
         audio.TriggerUiClick();
     }
-    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 98.0f, panel.y + 6.0f, 86.0f, 28.0f}, "REPOR", false, look::kCrimson)) {
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 98.0f, panel.y + 6.0f, 86.0f, 28.0f}, in.using_gamepad ? "[ZR] REPOR" : "REPOR", false, look::kCrimson) || in.subtab_next) {
         car.spoiler_dx = 0.0f;
         car.spoiler_dy = 0.0f;
         car.spoiler_scale = 1.0f;
@@ -296,21 +296,21 @@ void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const O
         int mcnt = 0;
         for (const AeroMaskLayer& m : car.aero_masks) if (m.target == 3) ++mcnt;
         const bool behind = (car.aero_behind_mask & (1 << 3)) != 0;
-        const float cw_btn = 114.0f;
-        const float dw_btn = 98.0f;
+        const float cw_btn = in.using_gamepad ? 150.0f : 114.0f;
+        const float dw_btn = in.using_gamepad ? 118.0f : 98.0f;
         const float mw = 132.0f;
         if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, cw_btn, 38.0f},
-                                  TextFormat("COR:%s", kAeroPaintShort[car.spoiler_paint]), car.spoiler_paint > 0, Color{102, 74, 168, 255})) {
+                                  TextFormat(in.using_gamepad ? "[X] COR:%s" : "COR:%s", kAeroPaintShort[car.spoiler_paint]), car.spoiler_paint > 0, Color{102, 74, 168, 255}) || in.x_pressed) {
             car.spoiler_paint = (car.spoiler_paint + 1) % 8;
             audio.TriggerUiClick();
         }
         if (DrawInteractiveButton(Rectangle{px + cw_btn + 6.0f, panel.y + panel.height - 46.0f, dw_btn, 38.0f},
-                                  behind ? "ATRÁS" : "FRENTE", behind, Color{206, 118, 28, 255})) {
+                                  TextFormat(in.using_gamepad ? "[Y] %s" : "%s", behind ? "ATRÁS" : "FRENTE"), behind, Color{206, 118, 28, 255}) || in.y_pressed) {
             car.aero_behind_mask ^= (1 << 3);
             audio.TriggerUiClick();
         }
-        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSC.(%d)", mcnt)) : std::string("MÁSCARA");
-        if (DrawInteractiveButton(Rectangle{px + cw_btn + dw_btn + 12.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
+        const std::string mlbl = std::string(in.using_gamepad ? "[R] " : "") + (mcnt > 0 ? TextFormat("MÁSC.(%d)", mcnt) : "MÁSCARA");
+        if (DrawInteractiveButton(Rectangle{px + cw_btn + dw_btn + 12.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce) || in.tab_next) {
             aero_mask_mode_ = true;
             aero_mask_idx_ = 0;
             aero_mask_row_ = 0;
@@ -340,7 +340,7 @@ void UiScreens::DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int ta
     }
 
     look::DisplayText(TextFormat("MÁSCARA // %s", title), px, panel.y + 8.0f, 19, look::kIce, false);
-    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 134.0f, panel.y + 6.0f, 122.0f, 28.0f}, "« VOLTAR", false, look::kVolt)) {
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 134.0f, panel.y + 6.0f, 122.0f, 28.0f}, in.using_gamepad ? "[A] VOLTAR" : "« VOLTAR", false, look::kVolt) || in.confirm) {
         aero_mask_mode_ = false;
         audio.TriggerUiClick();
         return;
@@ -349,7 +349,7 @@ void UiScreens::DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int ta
     // Add / Delete layer controls
     const bool can_add = static_cast<int>(indices.size()) < AeroMaskLayer::kMaxMasks;
     const float btn_y = panel.y + 42.0f;
-    if (DrawInteractiveButton(Rectangle{px, btn_y, 210.0f, 32.0f}, can_add ? "+ NOVA MÁSCARA" : "MÁXIMO (8)", false, can_add ? look::kVolt : Color{56, 62, 74, 255}) && can_add) {
+    if ((DrawInteractiveButton(Rectangle{px, btn_y, 210.0f, 32.0f}, can_add ? (in.using_gamepad ? "[X] NOVA MÁSCARA" : "+ NOVA MÁSCARA") : "MÁXIMO (8)", false, can_add ? look::kVolt : Color{56, 62, 74, 255}) || in.x_pressed) && can_add) {
         AeroMaskLayer m;
         m.target = target;
         m.shape = db.Vinyls().shapes.empty() ? std::string("rect") : db.Vinyls().shapes.front().id;
@@ -376,13 +376,13 @@ void UiScreens::DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int ta
     }
     if (!indices.empty()) {
         aero_mask_idx_ = std::clamp(aero_mask_idx_, 0, static_cast<int>(indices.size()) - 1);
-        if (DrawInteractiveButton(Rectangle{px + 220.0f, btn_y, 152.0f, 32.0f}, "APAGAR CAMADA", false, look::kCrimson)) {
+        if (DrawInteractiveButton(Rectangle{px + 220.0f, btn_y, 152.0f, 32.0f}, in.using_gamepad ? "[Y] APAGAR" : "APAGAR CAMADA", false, look::kCrimson) || in.y_pressed) {
             car.aero_masks.erase(car.aero_masks.begin() + static_cast<ptrdiff_t>(indices[static_cast<size_t>(aero_mask_idx_)]));
             aero_mask_idx_ = std::max(0, aero_mask_idx_ - 1);
             audio.TriggerUiClick();
             return;
         }
-        if (DrawInteractiveButton(Rectangle{px + 380.0f, btn_y, pw - 380.0f, 32.0f}, "LIMPAR TODAS", false, Color{92, 34, 42, 240})) {
+        if (DrawInteractiveButton(Rectangle{px + 380.0f, btn_y, pw - 380.0f, 32.0f}, in.using_gamepad ? "[ZL] LIMPAR" : "LIMPAR TODAS", false, Color{92, 34, 42, 240}) || in.subtab_prev) {
             car.aero_masks.erase(std::remove_if(car.aero_masks.begin(), car.aero_masks.end(),
                                                 [target](const AeroMaskLayer& x) { return x.target == target; }),
                                  car.aero_masks.end());
@@ -405,7 +405,12 @@ void UiScreens::DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int ta
         return;
     }
 
-    // Layer selector strip (#1..#8)
+    // Layer selector strip (#1..#8), L and R on a controller
+    const int layers = static_cast<int>(indices.size());
+    if (layers > 1 && (in.tab_prev || in.tab_next)) {
+        aero_mask_idx_ = (aero_mask_idx_ + (in.tab_next ? 1 : layers - 1)) % layers;
+        audio.TriggerUiClick();
+    }
     const float tab_y = btn_y + 40.0f;
     const float tw = std::min(60.0f, (pw - 4.0f * static_cast<float>(indices.size() - 1)) / static_cast<float>(indices.size()));
     for (size_t k = 0; k < indices.size(); ++k) {
@@ -587,11 +592,11 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
             audio.TriggerUiClick();
         }
     }
-    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 196.0f, panel.y + 6.0f, 92.0f, 28.0f}, "OEM / KIT", *style_f == 0)) {
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 196.0f, panel.y + 6.0f, 92.0f, 28.0f}, in.using_gamepad ? "[L] OEM" : "OEM / KIT", *style_f == 0) || in.tab_prev) {
         *style_f = 0;
         audio.TriggerUiClick();
     }
-    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 98.0f, panel.y + 6.0f, 86.0f, 28.0f}, "REPOR", false, look::kCrimson)) {
+    if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 98.0f, panel.y + 6.0f, 86.0f, 28.0f}, in.using_gamepad ? "[ZR] REPOR" : "REPOR", false, look::kCrimson) || in.subtab_next) {
         *dx_f = 0.0f;
         *dy_f = 0.0f;
         *sc_f = 1.0f;
@@ -716,21 +721,21 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
         int mcnt = 0;
         for (const AeroMaskLayer& m : car.aero_masks) if (m.target == mask_target) ++mcnt;
         const bool behind = (car.aero_behind_mask & (1 << mask_target)) != 0;
-        const float cw_btn = 114.0f;
-        const float dw_btn = 98.0f;
+        const float cw_btn = in.using_gamepad ? 150.0f : 114.0f;
+        const float dw_btn = in.using_gamepad ? 118.0f : 98.0f;
         const float mw = 132.0f;
         if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, cw_btn, 38.0f},
-                                  TextFormat("COR:%s", kAeroPaintShort[*paint_f]), *paint_f > 0, Color{102, 74, 168, 255})) {
+                                  TextFormat(in.using_gamepad ? "[X] COR:%s" : "COR:%s", kAeroPaintShort[*paint_f]), *paint_f > 0, Color{102, 74, 168, 255}) || in.x_pressed) {
             *paint_f = (*paint_f + 1) % 8;
             audio.TriggerUiClick();
         }
         if (DrawInteractiveButton(Rectangle{px + cw_btn + 6.0f, panel.y + panel.height - 46.0f, dw_btn, 38.0f},
-                                  behind ? "ATRÁS" : "FRENTE", behind, Color{206, 118, 28, 255})) {
+                                  TextFormat(in.using_gamepad ? "[Y] %s" : "%s", behind ? "ATRÁS" : "FRENTE"), behind, Color{206, 118, 28, 255}) || in.y_pressed) {
             car.aero_behind_mask ^= (1 << mask_target);
             audio.TriggerUiClick();
         }
-        const std::string mlbl = mcnt > 0 ? std::string(TextFormat("MÁSC.(%d)", mcnt)) : std::string("MÁSCARA");
-        if (DrawInteractiveButton(Rectangle{px + cw_btn + dw_btn + 12.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce)) {
+        const std::string mlbl = std::string(in.using_gamepad ? "[R] " : "") + (mcnt > 0 ? TextFormat("MÁSC.(%d)", mcnt) : "MÁSCARA");
+        if (DrawInteractiveButton(Rectangle{px + cw_btn + dw_btn + 12.0f, panel.y + panel.height - 46.0f, mw, 38.0f}, mlbl.c_str(), false, look::kIce) || in.tab_next) {
             aero_mask_mode_ = true;
             aero_mask_idx_ = 0;
             aero_mask_row_ = 0;
@@ -1811,13 +1816,18 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     // Floating Zoom Toolbar on bottom-left of the car stage (Mouse, Touch & Gamepad friendly!)
     if (!show_cart_modal_ && !picking_color) {
+        if (in.zoom_pressed) {
+            vis_zoom_ = vis_zoom_ > 3.0f ? 1.0f : (vis_zoom_ > 1.5f ? 3.6f : 2.2f);
+            if (vis_zoom_ <= 1.02f) vis_pan_ = Vector2{0.0f, 0.0f};
+            audio.TriggerUiClick();
+        }
         if (DrawInteractiveButton(Rectangle{zoom_bar.x, zoom_bar.y, 40.0f, 34.0f}, "-", false)) {
             vis_zoom_ = std::clamp(vis_zoom_ - 0.5f, 1.0f, 3.6f);
             if (vis_zoom_ <= 1.02f) vis_pan_ = Vector2{0.0f, 0.0f};
             audio.TriggerUiClick();
         }
         if (DrawInteractiveButton(Rectangle{zoom_bar.x + 44.0f, zoom_bar.y, 110.0f, 34.0f},
-                                  TextFormat("ZOOM %.1fx", vis_zoom_), vis_zoom_ > 1.05f, look::kIce)) {
+                                  TextFormat(in.using_gamepad ? "[R3] %.1fx" : "ZOOM %.1fx", vis_zoom_), vis_zoom_ > 1.05f, look::kIce)) {
             vis_zoom_ = vis_zoom_ > 1.5f ? 1.0f : 2.2f;
             if (vis_zoom_ <= 1.02f) vis_pan_ = Vector2{0.0f, 0.0f};
             audio.TriggerUiClick();
@@ -1832,7 +1842,7 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
                 vis_pan_ = Vector2{0.0f, 0.0f};
                 audio.TriggerUiClick();
             }
-            DrawTextFit("Arrasta no carro para mover a câmara", zoom_bar.x + 266.0f, zoom_bar.y + 9.0f, 14, 420.0f, look::kSoft);
+            DrawTextFit(in.using_gamepad ? "Analógico direito: mover a câmara" : "Arrasta no carro para mover a câmara", zoom_bar.x + 266.0f, zoom_bar.y + 9.0f, 14, 420.0f, look::kSoft);
         }
     }
 
@@ -2195,8 +2205,9 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
             car->rim_painted = true;
             open_color(ColorTarget::RIMS);
         }
-        if (DrawInteractiveButton(Rectangle{x + w - 98.0f, panel.y + 144.0f, 98.0f, 40.0f}, "ORIG.", !car->rim_painted, Color{96, 72, 150, 255})) {
-            car->rim_painted = !car->rim_painted;
+        const bool factory = vis_row_idx_ == 3 && (in.nav_left || in.nav_right);  // left or right on a controller goes back to the finish of the wheel
+        if (DrawInteractiveButton(Rectangle{x + w - 98.0f, panel.y + 144.0f, 98.0f, 40.0f}, in.using_gamepad && vis_row_idx_ == 3 ? "< ORIG. >" : "ORIG.", !car->rim_painted, Color{96, 72, 150, 255}) || factory) {
+            car->rim_painted = false;
             audio.TriggerUiClick();
         }
 
