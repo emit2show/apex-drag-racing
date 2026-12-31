@@ -78,10 +78,10 @@ std::vector<VinylLayer> JsonToVinyls(const nlohmann::json& list) {
         if (jv.contains("corners_x") && jv.contains("corners_y")) {
             VinylCorners c;
             for (size_t i = 0; i < c.dx.size() && i < jv["corners_x"].size() && i < jv["corners_y"].size(); ++i) {
-                c.dx[i] = jv["corners_x"][i].get<float>();
-                c.dy[i] = jv["corners_y"][i].get<float>();
+                c.dx[i] = std::clamp(jv["corners_x"][i].get<float>(), -VinylCorners::kFarthest, VinylCorners::kFarthest);
+                c.dy[i] = std::clamp(jv["corners_y"][i].get<float>(), -VinylCorners::kFarthest, VinylCorners::kFarthest);
             }
-            if (c.Convex()) vl.corners = c;
+            vl.corners = c;
         }
         out.push_back(vl);
     }

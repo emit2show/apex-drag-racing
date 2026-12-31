@@ -804,6 +804,52 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
         ExportFrame(out_dir, "24_pretos.png");
     }
 
+    // 24. Corners taken past each other, painted and as rubbers of a group
+    {
+        const CarDef* def = db_.FindCar("car_073_ibiza_6k_cupra");
+        const VinylCorners bent[6] = {{{0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.3f, 0.0f, 0.0f}}, {{0.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, -1.0f, 0.0f}}, {{0.0f, -1.4f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}},
+                                      {{1.0f, -1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}, {{0.0f, -0.6f, 0.0f, 0.0f}, {0.0f, 0.6f, 0.0f, 0.0f}}, {{1.3f, 0.0f, -0.2f, 0.0f}, {0.9f, 0.0f, 0.3f, 0.0f}}};
+        for (int page = 0; page < 2 && def != nullptr; ++page) {
+            BeginDrawing();
+            ClearBackground(Color{92, 98, 112, 255});
+            car_renderer_.BeginFrame();
+            for (int i = 0; i < 6; ++i) {
+                OwnedCar car = db_.CreateStockOwnedCar(*def, 2500 + i);
+                car.paint_color = RGBAColor{160, 230, 40, 255};
+                car.vinyls.clear();
+                VinylLayer vl;
+                vl.shape = i % 2 == 0 ? "bar" : db_.Vinyls().shapes[40].id;
+                vl.color = RGBAColor{20, 22, 26, 255};
+                vl.pos_x = 0.5f;
+                vl.pos_y = 0.45f;
+                vl.scale_x = 0.36f;
+                vl.scale_y = 0.36f;
+                vl.corners = bent[i];
+                if (page == 1) {
+                    VinylLayer all;
+                    all.shape = "bar";
+                    all.color = RGBAColor{30, 60, 200, 255};
+                    all.pos_x = 0.5f;
+                    all.scale_x = 0.9f;
+                    all.scale_y = 0.7f;
+                    all.group = 1;
+                    car.vinyls.push_back(all);
+                    vl.erase = true;
+                    vl.erase_group = 1;
+                }
+                car.vinyls.push_back(vl);
+                CarRenderPose pose;
+                pose.px_per_meter = 100.0f;
+                pose.rear_bumper_screen_x = static_cast<float>(i % 3) * 420.0f + 25.0f;
+                pose.ground_screen_y = static_cast<float>(i / 3) * 320.0f + 260.0f;
+                pose.headlights_on = false;
+                car_renderer_.DrawCar(db_, car, pose);
+            }
+            EndDrawing();
+            ExportFrame(out_dir, TextFormat("24_cruzados_%d.png", page + 1));
+        }
+    }
+
     // 24. Lowered to the ground, next to cars at their factory height
     {
         const char* const ids[9] = {"car_073_ibiza_6k_cupra", "car_001_r34", "car_004_supra_mk4", "car_037_m3_e46", "car_087_beetle_67", "car_066_golf_gti_mk2", "car_019_350z_z33", "car_021_charger_69", "car_052_f40"};

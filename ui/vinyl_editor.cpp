@@ -72,8 +72,17 @@ void Straighten(VinylLayer& vl, float length, float height) {
         mx += (ax + bx) * piece / 3.0f;
         my += (ay + by) * piece / 3.0f;
     }
-    mx = std::abs(area) > 1e-6f ? mx / area : 0.0f;
-    my = std::abs(area) > 1e-6f ? my / area : 0.0f;
+    if (vl.corners.Convex() && std::abs(area) > 1e-6f) {
+        mx /= area;
+        my /= area;
+    } else {
+        // Sides that cross take away from each other: the middle of the corners instead
+        mx = my = 0.0f;
+        for (int i = 0; i < VinylCorners::COUNT; ++i) {
+            mx += vl.corners.X(i) * vl.scale_x * length * 0.25f;
+            my += vl.corners.Y(i) * vl.scale_y * height * 0.25f;
+        }
+    }
     const float was = vl.rotation_deg * DEG2RAD;
     vl.rotation_deg = std::remainder(std::round(vl.rotation_deg / 90.0f) * 90.0f, 360.0f);
     const float now = vl.rotation_deg * DEG2RAD;
@@ -147,6 +156,7 @@ bool DrawChoice(Rectangle r, const std::string& text, const std::string& value, 
     return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
+constexpr Rectangle kZoomBar{18.0f, 64.0f, 260.0f, 34.0f};    // buttons over the car, while a layer is placed or shaped
 constexpr float kWidest = 4.0f;    // times the length of the car
 constexpr float kTallest = 12.0f;  // times its height
 
@@ -172,6 +182,8 @@ void VinylEditor::Reset() {
     color_.Close();
 }
 
+bool VinylEditor::Held(Rectangle r) const { return !old_press_ && ButtonHeld(r); }
+
 void VinylEditor::StartPlacing(const OwnedCar& car, bool is_new, int group) {
     mode_ = Mode::PLACE;
     moving_ = group;
@@ -180,6 +192,7 @@ void VinylEditor::StartPlacing(const OwnedCar& car, bool is_new, int group) {
     placing_new_ = is_new;
     shaping_ = false;
     dragging_ = false;
+    old_press_ = true;
     before_ = car.vinyls;
     if (is_new) before_.pop_back();
 }
@@ -910,29 +923,19 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
     DrawTextCentered("inclinar", 749.0f, by - 20.0f, 14, 130.0f, Color{170, 184, 210, 255});
     const bool undo = DrawInteractiveButton(Rectangle{830.0f, by, 134.0f, 46.0f}, pad ? "[B] Cancelar" : "Cancelar", false, Color{176, 46, 50, 255});
     const bool done = DrawInteractiveButton(Rectangle{970.0f, by, 168.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
-    DrawTextFit(pad ? "Esq.: canto   Dir.: inclinar   L/R: outro canto   ZL/ZR: achatar" : "Arrasta um canto. Triângulo muda a ponta de lado.",
+    DrawTextFit(pad ? "Esq.: canto   Dir.: inclinar   L/R: outro canto   ZL/ZR: achatar" : "Arrasta os cantos para onde quiseres. Podem cruzar-se.",
                 306.0f, by - 24.0f, 14, 372.0f, Color{190, 204, 228, 255});
 
     const int was = corner_;
     if (in.tab_prev || prev) corner_ = (corner_ + VinylCorners::COUNT - 1) % VinylCorners::COUNT;
     if (in.tab_next || next) corner_ = (corner_ + 1) % VinylCorners::COUNT;
 
-    constexpr float kFarthest = 3.0f;
-    // Moves one corner as far as the shape allows
+    // Every corner goes wherever it is taken, past the others too: the sides may cross
+    constexpr float kFarthest = VinylCorners::kFarthest;
     auto move = [&](int corner, float dx, float dy) {
-        VinylCorners t = vl.corners;
         const size_t i = static_cast<size_t>(corner);
-        t.dx[i] = std::clamp(t.dx[i] + dx, -kFarthest, kFarthest);
-        t.dy[i] = std::clamp(t.dy[i] + dy, -kFarthest, kFarthest);
-        if (!t.Convex()) {
-            // Along the edge that stops it, at least in one direction
-            t.dx[i] = vl.corners.dx[i];
-            if (!t.Convex()) {
-                t.dy[i] = vl.corners.dy[i];
-                t.dx[i] = std::clamp(vl.corners.dx[i] + dx, -kFarthest, kFarthest);
-            }
-        }
-        if (t.Convex()) vl.corners = t;
+        vl.corners.dx[i] = std::clamp(vl.corners.dx[i] + dx, -kFarthest, kFarthest);
+        vl.corners.dy[i] = std::clamp(vl.corners.dy[i] + dy, -kFarthest, kFarthest);
     };
     const float a = vl.rotation_deg * DEG2RAD;
     const float w = std::max(4.0f, vl.scale_x * at.body_size.x), h = std::max(4.0f, vl.scale_y * at.body_size.y);
@@ -946,7 +949,7 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
     if (px != 0.0f || py != 0.0f) move_px(px, py);
 
     // Leaning: what is above goes one way and what is below the other, or the front goes up and the back down
-    const float lean = (curve(in.right_stick.x) * 300.0f + (ButtonHeld(lean_r) ? 130.0f : 0.0f) - (ButtonHeld(lean_l) ? 130.0f : 0.0f)) * dt / w;
+    const float lean = (curve(in.right_stick.x) * 300.0f + (Held(lean_r) ? 130.0f : 0.0f) - (Held(lean_l) ? 130.0f : 0.0f)) * dt / w;
     const float climb = -curve(in.right_stick.y) * 300.0f * dt / h;
     if (lean != 0.0f || climb != 0.0f) {
         VinylCorners t = vl.corners;
@@ -956,13 +959,13 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
             t.dy[k] -= 2.0f * climb * vl.corners.X(i);
         }
         const auto allowed = [](float v) { return std::abs(v) <= kFarthest; };
-        if (t.Convex() && std::all_of(t.dx.begin(), t.dx.end(), allowed) && std::all_of(t.dy.begin(), t.dy.end(), allowed)) vl.corners = t;
+        if (std::all_of(t.dx.begin(), t.dx.end(), allowed) && std::all_of(t.dy.begin(), t.dy.end(), allowed)) vl.corners = t;
     }
 
     // The side of the chosen corner, closing or opening evenly
     const bool front = corner_ == VinylCorners::TOP_RIGHT || corner_ == VinylCorners::BOTTOM_RIGHT;
     const int up = front ? VinylCorners::TOP_RIGHT : VinylCorners::TOP_LEFT, down = front ? VinylCorners::BOTTOM_RIGHT : VinylCorners::BOTTOM_LEFT;
-    const float squeeze = ((in.zr_held || ButtonHeld(close) ? 1.0f : 0.0f) - (in.zl_held || ButtonHeld(open) ? 1.0f : 0.0f)) * 0.55f * dt;
+    const float squeeze = ((in.zr_held || Held(close) ? 1.0f : 0.0f) - (in.zl_held || Held(open) ? 1.0f : 0.0f)) * 0.55f * dt;
     if (squeeze != 0.0f) {
         const float gap = (vl.corners.Y(down) - vl.corners.Y(up)) * 0.5f;
         const float by_side = std::clamp(squeeze, gap - 0.5f, std::max(0.0f, gap));
@@ -973,7 +976,7 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
     // Fingers and mouse take the nearest corner
     const Vector2 mouse = GetMousePosition();
     const Rectangle canvas{0.0f, 60.0f, static_cast<float>(sw) - 170.0f, static_cast<float>(sh) - 160.0f};
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(mouse, canvas)) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(mouse, canvas) && !CheckCollisionPointRec(mouse, kZoomBar)) {
         float best = 1e9f;
         for (int i = 0; i < VinylCorners::COUNT; ++i) {
             const Vector2 p = CornerOnScreen(vl, at, i, 5.0f);
@@ -1027,10 +1030,12 @@ void VinylEditor::ShapeCorners(VinylLayer& vl, const CarRenderAnchors& at, const
         vl.corners = shape_was_;
         shaping_ = false;
         fresh_ = true;
+        old_press_ = true;
         audio.TriggerUiClick();
     } else if (done || in.confirm || in.minus_pressed) {
         shaping_ = false;
         fresh_ = true;
+        old_press_ = true;
         audio.TriggerUiClick();
     }
 }
@@ -1041,6 +1046,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         mode_ = Mode::LAYERS;
         return;
     }
+    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) old_press_ = false;
     const float length = cdef->visual.length_m, height = cdef->visual.height_m;
     if (moving_ > 0 && !frame_ready_) FrameGroup(car, length, height);
     VinylLayer& vl = moving_ > 0 ? frame_ : car.vinyls[static_cast<size_t>(selected_)];
@@ -1093,7 +1099,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     DrawText(info, sw - 24 - MeasureText(info, 17), 19, 17, Color{190, 204, 228, 255});
 
     // Floating Zoom Toolbar at top-left (works in BOTH placement AND corner-shaping!)
-    const Rectangle zbar{18.0f, 64.0f, 260.0f, 34.0f};
+    const Rectangle zbar = kZoomBar;
     if (!picking) {
         if (DrawInteractiveButton(Rectangle{zbar.x, zbar.y, 40.0f, 34.0f}, "-", false)) {
             place_zoom_ = std::clamp(place_zoom_ - 0.5f, 1.0f, 3.8f);
@@ -1163,6 +1169,7 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
         shaping_ = true;
         shape_was_ = vl.corners;
         pulling_ = false;
+        old_press_ = true;
         audio.TriggerUiClick();
         return;
     }
@@ -1175,10 +1182,10 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     }
     float turn = curve(in.right_stick.x) * 170.0f;
     float size = -curve(in.right_stick.y) * 1.5f;
-    if (ButtonHeld(turn_l)) turn -= 60.0f;
-    if (ButtonHeld(turn_r)) turn += 60.0f;
-    if (ButtonHeld(shrink)) size -= 0.8f;
-    if (ButtonHeld(grow)) size += 0.8f;
+    if (Held(turn_l)) turn -= 60.0f;
+    if (Held(turn_r)) turn += 60.0f;
+    if (Held(shrink)) size -= 0.8f;
+    if (Held(grow)) size += 0.8f;
     const float wheel = (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) ? 0.0f : GetMouseWheelMove();
     size += wheel * 5.0f;
     vl.rotation_deg += turn * dt;

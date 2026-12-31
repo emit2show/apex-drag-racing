@@ -73,6 +73,9 @@ private:
     ColorPicker color_;
     Vector2 drag_{0.0f, 0.0f};
     bool dragging_ = false;
+    // The press that opened a page does not count for what is held down on it, until it is let go
+    bool old_press_ = false;
+    bool Held(Rectangle r) const;
     float place_zoom_ = 1.0f;
     Vector2 place_pan_{0.0f, 0.0f};
     bool place_panning_ = false;

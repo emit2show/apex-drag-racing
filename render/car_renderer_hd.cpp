@@ -129,16 +129,18 @@ const char* kVinylFs =
     // Undoes the corners out of place: where in the square shape is this point of the bent one. It goes on without a jump past the
     // edges, under 0 or over 1: a jump would spoil the smoothing of the pixels beside it and draw a dotted line there.
     "float crossed(vec2 a, vec2 b){ return a.x*b.y-a.y*b.x; }\n"
-    "vec2 straight(vec2 p, vec4 x, vec4 y){\n"
+    // A shape that crosses itself can have two answers, and `real` is 0 where it has none.
+    "vec4 straight(vec2 p, vec4 x, vec4 y, out float real){\n"
     "  vec2 a=vec2(x.x,y.x); vec2 e=vec2(x.y,y.y)-a; vec2 f=vec2(x.w,y.w)-a; vec2 g=a-vec2(x.y,y.y)+vec2(x.z,y.z)-vec2(x.w,y.w); vec2 h=p-a;\n"
     "  float k2=crossed(g,f); float k1=crossed(e,f)+crossed(h,g); float k0=crossed(h,e);\n"
-    "  vec2 v=vec2(0.0);\n"
+    "  vec2 v=vec2(0.0); real=1.0;\n"
     "  if(abs(k2)<0.0005) v=vec2(-k0/(abs(k1)<0.00001?0.00001:k1));\n"
-    "  else { float w=sqrt(max(k1*k1-4.0*k0*k2,0.0)); v=vec2(-k1-w,-k1+w)*0.5/k2; }\n"
-    "  vec2 best=vec2(-9.0); float off=99.0;\n"
-    "  for(int i=0;i<2;i++){ float t=i==0?v.x:v.y; vec2 s=e+g*t; vec2 r=vec2(dot(h-f*t,s)/max(dot(s,s),0.0000001),t);\n"
-    "    float far=max(abs(r.x-0.5),abs(r.y-0.5)); if(far<off){ off=far; best=r; } }\n"
-    "  return best;\n"
+    "  else { float w=k1*k1-4.0*k0*k2; real=step(0.0,w); w=sqrt(max(w,0.0)); v=vec2(-k1-w,-k1+w)*0.5/k2; }\n"
+    "  vec2 s=e+g*v.x; vec2 t=e+g*v.y;\n"
+    "  vec2 across=vec2(dot(h-f*v.x,s)/max(dot(s,s),0.0000001),dot(h-f*v.y,t)/max(dot(t,t),0.0000001));\n"
+    // Where a line of the shape closes to a point the answer is noise, that does not lead back to where it came from
+    "  if(length(h-f*v.x-s*across.x)>0.004) across.x=-9.0; if(length(h-f*v.y-t*across.y)>0.004) across.y=-9.0;\n"
+    "  return vec4(across.x,v.x,across.y,v.y);\n"
     "}\n"
     "#endif\n"
     "void main(){\n"
@@ -154,15 +156,17 @@ const char* kVinylFs =
     "#else\n"
     "  for(int i=0;i<MAX_CUTS;i++) if(float(i)<uCuts){\n"
     "    vec2 e=q-uCutAt[i].xy; e=vec2(e.x*uCutAt[i].z+e.y*uCutAt[i].w, -e.x*uCutAt[i].w+e.y*uCutAt[i].z)*uCutSize[i].xy;\n"
-    "    float bent=uCutSize[i].w; float seen=1.0;\n"  // how much larger the cell is than its shape, negative when mirrored; 0 = no corner moved
-    "    if(abs(bent)>0.5){ e=straight(e,uCutX[i],uCutY[i])-0.5;\n"
+    "    float bent=uCutSize[i].w; float cover=0.0;\n"  // how much larger the cell is than its shape, negative when mirrored; 0 = no corner moved
+    "    if(abs(bent)>0.5){ float real; vec4 two=straight(e,uCutX[i],uCutY[i],real)-0.5;\n"
+    "      for(int j=0;j<2;j++){ e=j==0?two.xy:two.zw; float seen=real;\n"
     // Right after the point of a triangle the whole shape would fit in a pixel, and it would leave a spike
     "#if !defined(GL_ES) || defined(GL_OES_standard_derivatives)\n"
     "      vec2 thin=fwidth(e); if(max(abs(e.x),abs(e.y))>0.5&&thin.x+thin.y>0.2) seen=0.0;\n"
     "#endif\n"
-    "      e=e*vec2(sign(bent),1.0)/abs(bent)+0.5; } else e+=0.5;\n"
-    "    vec2 in01=step(0.0,e)*step(e,vec2(1.0));\n"
-    "    a*=1.0-vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*uCutSize[i].z*in01.x*in01.y*seen;\n"
+    "      e=e*vec2(sign(bent),1.0)/abs(bent)+0.5; vec2 in01=step(0.0,e)*step(e,vec2(1.0));\n"
+    "      cover=max(cover,vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*in01.x*in01.y*seen); }\n"
+    "    } else { e+=0.5; vec2 in01=step(0.0,e)*step(e,vec2(1.0)); cover=vinylCover(texture0,uCutCell[i].xy+clamp(e,0.0,1.0)*uCutCell[i].zw)*in01.x*in01.y; }\n"
+    "    a*=1.0-cover*uCutSize[i].z;\n"
     "  }\n"
     "  float shade=min(p.r*1.8214,1.20);\n"
     "  OUT=vec4(c.rgb*shade*uAmbient,a);\n"

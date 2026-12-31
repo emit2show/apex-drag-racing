@@ -89,10 +89,12 @@ void DrawVinylQuad(const std::string& shape, float width, float height, bool mir
         return;
     }
     // Corners out of place: a small net follows them, so the drawing bends without a crease
-    constexpr int kNet = 10;
+    // One that crosses itself needs a finer net, where the crossing falls inside a mesh
+    const bool plain = corners.Convex();
+    const int net = plain ? 10 : 28;
     auto at = [&](int i, int k) {
-        const float u = 0.5f + (static_cast<float>(i) / static_cast<float>(kNet) - 0.5f) * grow;
-        const float v = 0.5f + (static_cast<float>(k) / static_cast<float>(kNet) - 0.5f) * grow;
+        const float u = 0.5f + (static_cast<float>(i) / static_cast<float>(net) - 0.5f) * grow;
+        const float v = 0.5f + (static_cast<float>(k) / static_cast<float>(net) - 0.5f) * grow;
         const float share[VinylCorners::COUNT] = {(1.0f - u) * (1.0f - v), u * (1.0f - v), u * v, (1.0f - u) * v};
         Vector2 p{0.0f, 0.0f};
         for (int c = 0; c < VinylCorners::COUNT; ++c) {
@@ -101,18 +103,31 @@ void DrawVinylQuad(const std::string& shape, float width, float height, bool mir
         }
         return p;
     };
+    const auto put = [&](int i, int k, Vector2 p) {
+        const float u = static_cast<float>(i) / static_cast<float>(net), v = static_cast<float>(k) / static_cast<float>(net);
+        rlTexCoord2f((src.x + (mirrored ? 1.0f - u : u) * cell) / static_cast<float>(g_atlas.width), (src.y + v * cell) / static_cast<float>(g_atlas.height));
+        rlVertex2f(p.x, p.y);
+    };
     rlSetTexture(g_atlas.id);
     rlBegin(RL_QUADS);
     rlColor4ub(color.r, color.g, color.b, color.a);
     rlNormal3f(0.0f, 0.0f, 1.0f);
-    for (int i = 0; i < kNet; ++i) {
-        for (int k = 0; k < kNet; ++k) {
+    for (int i = 0; i < net; ++i) {
+        for (int k = 0; k < net; ++k) {
+            rlCheckRenderBatchLimit(8);
             static constexpr int kTurn[4][2] = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
-            for (const auto& t : kTurn) {
-                const float u = static_cast<float>(i + t[0]) / static_cast<float>(kNet), v = static_cast<float>(k + t[1]) / static_cast<float>(kNet);
-                rlTexCoord2f((src.x + (mirrored ? 1.0f - u : u) * cell) / static_cast<float>(g_atlas.width), (src.y + v * cell) / static_cast<float>(g_atlas.height));
-                const Vector2 p = at(i + t[0], k + t[1]);
-                rlVertex2f(p.x, p.y);
+            Vector2 p[4];
+            for (int t = 0; t < 4; ++t) p[t] = at(i + kTurn[t][0], k + kTurn[t][1]);
+            if (plain) {
+                for (int t = 0; t < 4; ++t) put(i + kTurn[t][0], k + kTurn[t][1], p[t]);
+                continue;
+            }
+            // Past the crossing the net is seen from behind: each half goes round the way that shows
+            static constexpr int kHalf[2][3] = {{0, 1, 2}, {0, 2, 3}};
+            for (const auto& h : kHalf) {
+                const float round = (p[h[1]].x - p[h[0]].x) * (p[h[2]].y - p[h[0]].y) - (p[h[1]].y - p[h[0]].y) * (p[h[2]].x - p[h[0]].x);
+                const int order[4] = {h[0], round > 0.0f ? h[2] : h[1], round > 0.0f ? h[1] : h[2], round > 0.0f ? h[1] : h[2]};
+                for (int t : order) put(i + kTurn[t][0], k + kTurn[t][1], p[t]);
             }
         }
     }

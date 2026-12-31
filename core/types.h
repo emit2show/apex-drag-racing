@@ -476,7 +476,9 @@ struct VinylCorners {
     VinylCorners Mirrored() const {
         return VinylCorners{{-dx[TOP_RIGHT], -dx[TOP_LEFT], -dx[BOTTOM_LEFT], -dx[BOTTOM_RIGHT]}, {dy[TOP_RIGHT], dy[TOP_LEFT], dy[BOTTOM_LEFT], dy[BOTTOM_RIGHT]}};
     }
-    // A corner may meet another one, making a triangle, but the shape never folds over itself
+    static constexpr float kFarthest = 8.0f;    // how far a corner goes from its place, in sizes of the vinyl
+
+    // Whether it is a plain shape with four corners or a triangle, instead of one that crosses itself or folds inwards
     bool Convex() const {
         for (int i = 0; i < COUNT; ++i) {
             const int b = (i + 1) % COUNT, c = (i + 2) % COUNT;
