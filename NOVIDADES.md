@@ -1,3 +1,8 @@
+**Novo na V1.5.2**
+
+- **Bodykit novo: Show de Rua**, o sexto kit, com asa alta, para-choques fundos, saias marcadas e guelras, diferente de carro para carro. Chega primeiro a 24 carros: os Skyline R32 e R34, o GT-R R35, os Supra MK4 e MK5, os RX-7 FC e FD, o MX-5, os Civic EG6 e EK9, o Integra, o S2000, o NSX, os Evo VI e IX, o Impreza 22B, o Silvia S15, o 180SX, o 350Z, o 300ZX, o Ibiza 6K, o Charger, o Challenger Demon e o Mustang Boss 429. Os outros recebem-no nas próximas versões
+- Os carros usados também podem aparecer com ele montado
+
 **Novo na V1.5.1**
 
 - **Bodykit novo em todos os 132 carros: Widebody Aparafusado**. Abas largas por cima da carroçaria com os parafusos à vista, lábio à frente, saias e ducktail (aileron de tejadilho nos hatchbacks e nas carrinhas). É o quinto kit, desenhado para cada carro, e está na Oficina Visual ao lado dos outros quatro
