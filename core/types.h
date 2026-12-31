@@ -295,6 +295,7 @@ struct SpoilerItem {
     float ay = 0.92f;
     std::array<float, 4> box{};     // what is painted of the cell, in pixels; empty = all of it
     bool flush = false;             // lies along the bodywork, instead of standing on supports
+    bool painted = false;           // bodywork: comes in the colour of the car
 };
 
 struct SpoilerSheet {

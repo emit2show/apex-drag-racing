@@ -650,7 +650,8 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
             const float slope = std::atan2((an.TopAt(ahead) - an.TopAt(on_body)) * hgt, std::max(1.0f, (ahead - on_body) * len)) / kDeg;
             const float follow = std::clamp(slope, -14.0f, 22.0f) * (SpoilerIsFlush(sgroup, sps) ? 1.0f : 0.30f);
             const float rot_deg = owned.spoiler_rot - follow - pose.chassis_pitch_deg;
-            draw_masked(3, owned.spoiler_paint, [&]() {
+            const int coat = owned.spoiler_paint == 0 && SpoilerIsPainted(sgroup, sps) ? 1 : owned.spoiler_paint;
+            draw_masked(3, coat, [&]() {
                 DrawSpoilerArt(sgroup, sps, anchor_pt, width_px, rot_deg, atint, false);
             });
         }

@@ -460,6 +460,27 @@ def render_shader_preview(tone, paint_a, trim_rgb, trim_a, color_rgb, wheels_px,
     return (np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8)
 
 
+def bare_profile(alpha):
+    """Height of the bodywork over the ground in every column, in pixels, without aerials, stumps and other narrow things."""
+    h, w = alpha.shape
+    solid = alpha > 0.45
+    top = np.where(solid.any(axis=0), h - solid.argmax(axis=0), 0).astype(np.float32)
+    n = int(0.045 * w) | 1
+    wide = np.pad(top, n // 2, mode="edge")
+    low = np.lib.stride_tricks.sliding_window_view(wide, n).min(axis=1)
+    return np.lib.stride_tricks.sliding_window_view(np.pad(low, n // 2, mode="edge"), n).max(axis=1)
+
+
+def smooth_top(top, alpha):
+    """The outline of the anchors, without what bare_profile() leaves out."""
+    h, w = alpha.shape
+    clear = bare_profile(alpha) / float(h)
+    out = [float(t) for t in top]
+    for i in range(2, len(top) - 2):    # at both ends the car is narrower than what is left out
+        out[i] = min(out[i], float(clear[int(round(i / (len(top) - 1) * (w - 1)))]) + 0.006)
+    return [round(t, 4) for t in out]
+
+
 def factory_wing(stock_alpha, kit_alphas, left_px, base_w):
     """
     The factory rear wing: what the stock car has at the back, above the deck, and at least one of the
@@ -490,7 +511,14 @@ def factory_wing(stock_alpha, kit_alphas, left_px, base_w):
             wing[ys, xs] = True
     # With the empty pixels around it, or a thin outline of the wing stays behind when it is hidden
     wing = dilate_mask(wing, 5) & extra
-    return wing | (dilate_mask(wing, 4) & (stock_alpha < 0.45))
+    if not wing.any():
+        return wing
+    wing |= dilate_mask(wing, 4) & (stock_alpha < 0.45)
+    # Stumps of its supports: whatever still stands out of the boot lid
+    left = np.where(wing, 0.0, stock_alpha)
+    over = (h - np.arange(h))[:, None] > bare_profile(left)[None, :] + 1.0
+    over[:, int(w * 0.30):] = False
+    return wing | over
 
 
 def save_car_layers(base_path, tone, paint_a, trim_rgb, trim_a, wing=None):
@@ -809,6 +837,7 @@ def process_sheet(sheet_path, car_id, preview_path=None, dry_run=False, drop_ext
     if stock_anc["wing"]:
         bare = estimate_anchors(s_rgb, np.where(wing, 0.0, s_a), s_pa, s_ta, [s_rear, s_front], 0, 0, base_w, base_h, x_off=0)
         stock_anc["top"] = bare["top"]
+    stock_anc["top"] = smooth_top(stock_anc["top"], np.where(wing, 0.0, s_a))
     print(f"  factory wing: {int(wing.sum())} px")
 
     # --- 3. Save preview with simulated 3D wheels & 4 distinct colors ---

@@ -123,6 +123,11 @@ bool SpoilerIsFlush(const std::string& group, int style) {
     return item != nullptr && item->flush;
 }
 
+bool SpoilerIsPainted(const std::string& group, int style) {
+    const SpoilerItem* item = FindSheetItem(g_spoiler_sheet, group, style);
+    return item != nullptr && item->painted;
+}
+
 bool DrawSpoilerThumb(const std::string& group, int style, Rectangle box, Color tint) {
     if (g_spoiler_atlas.id == 0) return false;
     const SpoilerItem* item = FindSheetItem(g_spoiler_sheet, group, style);

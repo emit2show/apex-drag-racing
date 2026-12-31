@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the 80 spoilers seen exactly from the side, like the cars, into data/assets/spoilers.png and data/spoilers.json.
+"""Draws the 80 spoilers seen from the side, in the hand of the kits of the cars, into data/assets/spoilers.png and data/spoilers.json.
 
 Every one is described in metres. x grows towards the front of the car and y upwards, and (0, 0) is where it touches the
 bodywork: the rear edge of the roof on a hatchback, the boot lid on the others. All cells have the same scale.
@@ -19,20 +19,21 @@ SPAN_M = 0.80                       # metres across a cell; render/car_renderer_
 AX, AY = 0.56, 0.86                 # where (0, 0) falls in the cell
 FINE = 4                            # drawn this much larger and then reduced
 K = CELL_W * FINE / SPAN_M
-INK = 0.0072
+INK = 0.0062
 
-# Light tone at the top, tone at the bottom, highlight along the upper edge
+# Light tone at the top, tone at the bottom, strength of the light along the upper edge. "gloss" is bodywork: the game gives
+# it the colour of the car
 MATERIALS = {
-    "matte": ((92, 95, 104), (40, 42, 48), 80),
-    "gloss": ((84, 88, 98), (26, 28, 33), 200),
-    "carbon": ((82, 85, 92), (33, 35, 40), 140),
-    "forged": ((92, 94, 100), (42, 43, 48), 130),
-    "alu": ((226, 230, 236), (128, 134, 144), 230),
-    "titanium": ((178, 166, 150), (96, 88, 82), 200),
-    "smoke": ((96, 88, 90), (44, 40, 44), 150),
-    "anodised": ((56, 58, 74), (22, 22, 32), 170),
-    "red": ((214, 44, 40), (128, 16, 20), 170),
-    "gold": ((222, 178, 84), (140, 100, 36), 190),
+    "matte": ((70, 72, 77), (44, 45, 49), 70),
+    "gloss": ((158, 158, 158), (104, 104, 104), 120),
+    "carbon": ((62, 64, 67), (43, 44, 47), 70),
+    "forged": ((74, 75, 79), (48, 49, 53), 70),
+    "alu": ((222, 223, 226), (176, 178, 183), 170),
+    "titanium": ((168, 158, 146), (112, 104, 97), 120),
+    "smoke": ((92, 86, 88), (58, 54, 57), 90),
+    "anodised": ((66, 69, 84), (40, 41, 52), 90),
+    "red": ((178, 42, 40), (120, 24, 26), 90),
+    "gold": ((196, 158, 82), (138, 104, 46), 110),
 }
 
 
@@ -58,6 +59,9 @@ class Pen:
         self.c.clear(skia.ColorTRANSPARENT)
         self.c.translate(CELL_W * FINE * AX, CELL_H * FINE * AY)
         self.c.scale(K, -K)
+        self.dim = 1.0
+        self.used = set()
+        self.plain = False          # bodywork next to other materials is left in matte black
 
     def path(self, pts, closed=True, round_r=0.0):
         """Points are (x, y), or ('q', cx, cy, x, y) and ('c', ax, ay, bx, by, x, y) for curves."""
@@ -80,12 +84,27 @@ class Pen:
             return out
         return p
 
+    def tone(self, c, shade=1.0):
+        return skia.Color(*(int(min(255, v * shade * self.dim)) for v in c))
+
+    def far(self, dx, dy, size, draw):
+        """The same piece on the other side of the car: a little further, smaller and in the shade."""
+        self.c.save()
+        self.c.translate(dx, dy)
+        self.c.scale(size, size)
+        self.dim *= 0.66
+        draw()
+        self.dim /= 0.66
+        self.c.restore()
+
     def fill(self, p, material, line=INK, shade=1.0):
+        self.used.add(material)
+        if material == "gloss" and self.plain:
+            material = "matte"
         top, low, glint = MATERIALS[material]
         b = p.computeTightBounds()
-        tone = lambda c: skia.Color(*(int(min(255, v * shade)) for v in c))
         paint = skia.Paint(AntiAlias=True)
-        paint.setShader(skia.GradientShader.MakeLinear([(b.left(), b.bottom()), (b.left() + 0.12 * b.width(), b.top())], [tone(top), tone(low)]))
+        paint.setShader(skia.GradientShader.MakeLinear([(b.left(), b.bottom()), (b.left() + 0.10 * b.width(), b.top())], [self.tone(top, shade), self.tone(low, shade)]))
         self.c.drawPath(p, paint)
         self.c.save()
         self.c.clipPath(p, True)
@@ -94,35 +113,26 @@ class Pen:
         elif material == "forged":
             self.flakes(b)
         elif material in ("alu", "titanium"):
-            self.brushed(b)
-        # A lit edge on top and a dark one below, both inside the outline
-        for dy, col in ((-INK * 0.95, skia.Color(255, 255, 255, int(glint * shade * 0.8))), (INK * 0.95, skia.Color(0, 0, 0, 90))):
+            self.c.drawRect(skia.Rect.MakeLTRB(b.left(), b.top(), b.right(), b.top() + 0.40 * b.height()), skia.Paint(AntiAlias=True, Color=skia.Color(20, 24, 32, 34)))
+        # Light along the upper edges and shade along the lower ones, soft as in the bodywork
+        for dy, col in ((-INK * 1.25, skia.Color(255, 255, 255, int(glint * shade * self.dim))), (INK * 1.3, skia.Color(0, 0, 0, 80))):
             self.c.save()
             self.c.translate(0.0, dy)
-            edge = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=INK * 0.75, Color=col)
-            ring = skia.Path()
-            ring.addPath(p)
-            self.c.clipRect(skia.Rect.MakeLTRB(b.left() - 1, b.top() - 1, b.right() + 1, b.bottom() + 1))
-            self.c.drawPath(ring, edge)
+            self.c.drawPath(p, skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=INK * 0.8, Color=col, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, INK * 0.35)))
             self.c.restore()
         self.c.restore()
         self.outline(p, line)
 
     def outline(self, p, line=INK):
-        self.c.drawPath(p, skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=line, StrokeJoin=skia.Paint.kRound_Join, StrokeCap=skia.Paint.kRound_Cap, Color=skia.Color(6, 7, 9)))
+        self.c.drawPath(p, skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=line, StrokeJoin=skia.Paint.kRound_Join, StrokeCap=skia.Paint.kRound_Cap, Color=skia.Color(9, 9, 11)))
 
     def weave(self, b):
-        step = 0.0115
-        light = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=step * 0.42, Color=skia.Color(255, 255, 255, 20))
+        step = 0.0088
+        light = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=step * 0.40, Color=skia.Color(196, 198, 200, int(62 * self.dim)))
         x = b.left() - b.height()
         while x < b.right() + b.height():
-            self.c.drawLine(x, b.top(), x + b.height(), b.bottom(), light)
+            self.c.drawLine(x + b.height(), b.top(), x, b.bottom(), light)
             x += step
-        dark = skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=step * 0.30, Color=skia.Color(0, 0, 0, 46))
-        y = b.top()
-        while y < b.bottom():
-            self.c.drawLine(b.left(), y, b.right(), y, dark)
-            y += step
 
     def flakes(self, b):
         a = FLAKES
@@ -136,25 +146,17 @@ class Pen:
         m.setScale(0.36 / 512, 0.36 / 512)
         self.c.drawRect(b, skia.Paint(Shader=im.makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, skia.SamplingOptions(skia.FilterMode.kLinear), m)))
 
-    def brushed(self, b):
-        rng = np.random.default_rng(7)
-        y = b.top()
-        while y < b.bottom():
-            v = int(rng.integers(0, 2)) * 255
-            self.c.drawLine(b.left(), y, b.right(), y, skia.Paint(AntiAlias=True, StrokeWidth=0.0016, Color=skia.Color(v, v, v, int(rng.integers(6, 26)))))
-            y += 0.0032
-        w = b.width()
-        gleam = self.path([(b.left() + w * 0.52, b.top()), (b.left() + w * 0.66, b.top()), (b.left() + w * 0.46, b.bottom()), (b.left() + w * 0.32, b.bottom())])
-        self.c.drawPath(gleam, skia.Paint(AntiAlias=True, Color=skia.Color(255, 255, 255, 60)))
-
     def line(self, pts, width=INK * 0.55, color=(8, 9, 11, 220)):
         self.c.drawPath(self.path(pts, closed=False), skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=width, StrokeCap=skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join, Color=skia.Color(*color)))
 
-    def bolt(self, x, y, r=0.0062, material="alu"):
-        top, low, _ = MATERIALS[material]
-        self.c.drawCircle(x, y, r + INK * 0.35, skia.Paint(AntiAlias=True, Color=skia.Color(8, 9, 11)))
-        self.c.drawCircle(x, y, r, skia.Paint(AntiAlias=True, Color=skia.Color(*(int((a + b) / 2) for a, b in zip(top, low)))))
-        self.c.drawCircle(x - r * 0.25, y + r * 0.3, r * 0.42, skia.Paint(AntiAlias=True, Color=skia.Color(255, 255, 255, 150)))
+    def bolt(self, x, y, r=0.0034, material="alu"):
+        r = min(r, 0.0040)
+        self.c.drawCircle(x, y, r + 0.0022, skia.Paint(AntiAlias=True, Color=skia.Color(14, 14, 16, 210)))
+        self.c.drawCircle(x, y, r, skia.Paint(AntiAlias=True, Color=self.tone((168, 170, 174))))
+
+    def contact(self, x0, x1):
+        """Shade of a support on the bodywork."""
+        self.c.drawOval(skia.Rect.MakeLTRB(x0 - 0.012, -0.013, x1 + 0.012, 0.004), skia.Paint(AntiAlias=True, Color=skia.Color(0, 0, 0, 90), MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 0.004)))
 
     def image(self):
         a = self.surface.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType)
@@ -209,62 +211,69 @@ PLATES = {
 
 def plate(p, x, y, w, h, shape, material, bolts=3, radius=0.012, rim=None, bolt_material="alu"):
     """End plate with its lower rear corner at (x, y)."""
-    pts = [(x + a * w, y + b * h) for a, b in PLATES[shape]]
+    pts = turned([(x + a * w, y + b * h) for a, b in PLATES[shape]], x + w / 2, y + h / 2, -3.5)
     path = p.path(pts, round_r=radius)
     p.fill(path, material)
     if rim:
         p.c.save()
         p.c.clipPath(path, True)
         top, _, _ = MATERIALS[rim]
-        p.c.drawPath(path, skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=0.026, Color=skia.Color(*top)))
+        p.c.drawPath(path, skia.Paint(AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=0.020, Color=p.tone(top)))
         p.c.restore()
         p.outline(path)
     for i in range(bolts):
         p.bolt(x + w * (0.24 + 0.52 * i / max(1, bolts - 1)), y + h * 0.56, material=bolt_material)
 
 
-def foot(p, x, w, material, h=0.014):
-    p.fill(p.path([(x - w / 2, -0.012), (x - w / 2 + 0.006, h), (x + w / 2 - 0.006, h), (x + w / 2, -0.012)], round_r=0.005), material)
-    for s in (-0.32, 0.32):
-        p.bolt(x + w * s, h * 0.35, 0.0044)
+def bars(p, runs, material, width=0.0135):
+    """Bars that meet at their ends."""
+    out = skia.Path()
+    for run in runs:
+        for (xa, ya), (xb, yb) in zip(run, run[1:]):
+            n = math.hypot(xb - xa, yb - ya)
+            nx, ny = -(yb - ya) / n * width / 2, (xb - xa) / n * width / 2
+            bar = p.path([(xa + nx, ya + ny), (xb + nx, yb + ny), (xb - nx, yb - ny), (xa - nx, ya - ny)])
+            out = skia.Op(out, bar, skia.PathOp.kUnion_PathOp)
+    p.fill(out, material)
+
+
+def foot(p, x, w, material):
+    p.contact(x - w / 2, x + w / 2)
+    p.fill(p.path([(x - w / 2, -0.008), (x - w / 2 + 0.003, 0.006), (x + w / 2 - 0.003, 0.006), (x + w / 2, -0.008)]), material, line=INK * 0.8)
 
 
 def stand(p, kind, x0, x1, y1, material, w=0.09):
     """Support from (x0, 0) on the bodywork to (x1, y1) under the wing, or over it for a swan neck."""
     if kind == "truss":
-        a, b = w * 0.62, w * 0.40
-        outer = p.path([(x0 - a, 0), (x1 - b, y1), (x1 + b, y1), (x0 + a, 0)], round_r=0.008)
-        hole = p.path([(x0 - a * 0.48, y1 * 0.16), (x0 + (x1 - x0) * 0.66 - b * 0.12, y1 * 0.72), (x0 + a * 0.52, y1 * 0.16)], round_r=0.010)
-        cut = skia.Op(outer, hole, skia.PathOp.kDifference_PathOp)
-        p.fill(cut, material)
-        foot(p, x0, w * 1.55, material)
+        a, b, c = x0 - w * 0.42, x0 + w * 0.52, x1 + w * 0.10
+        p.contact(a, b)
+        bars(p, [[(x1 - w * 0.46, y1), (a, -0.004), (c, y1), (b, -0.004), (a, -0.004)]], material)
     elif kind == "blade":
-        p.fill(p.path([(x0 - w * 0.5, -0.01), ("q", x0 - w * 0.35 + (x1 - x0) * 0.4, y1 * 0.6, x1 - w * 0.34, y1), (x1 + w * 0.34, y1), ("q", x0 + w * 0.35 + (x1 - x0) * 0.4, y1 * 0.55, x0 + w * 0.55, -0.01)]), material)
+        p.contact(x0 - w * 0.4, x0 + w * 0.5)
+        p.fill(p.path([(x0 - w * 0.5, -0.008), ("q", x0 - w * 0.30 + (x1 - x0) * 0.3, y1 * 0.6, x1 - w * 0.34, y1), (x1 + w * 0.34, y1), ("q", x0 + w * 0.35 + (x1 - x0) * 0.4, y1 * 0.55, x0 + w * 0.55, -0.008)]), material)
     elif kind == "twin":
-        for d in (-w * 0.55, w * 0.55):
-            p.fill(p.path([(x0 + d - 0.013, -0.01), (x1 + d * 0.7 - 0.011, y1), (x1 + d * 0.7 + 0.011, y1), (x0 + d + 0.013, -0.01)]), material)
-        foot(p, x0, w * 1.7, material)
+        a, b = x0 - w * 0.5, x0 + w * 0.5
+        p.contact(a, b)
+        bars(p, [[(a, -0.004), (x1 - w * 0.42, y1)], [(b, -0.004), (x1 + w * 0.30, y1)], [(a + (x1 - w * 0.42 - a) * 0.12, y1 * 0.12), (b + (x1 + w * 0.30 - b) * 0.62, y1 * 0.62)]], material, 0.0125)
     elif kind == "swan":
-        t = 0.030
-        lift = y1 + 0.052
-        p.fill(p.path([(x0 - w * 0.42, -0.01), ("c", x0 + 0.01, y1 * 0.45, x0 + 0.03, y1 * 0.9, x0 - 0.012, lift - t * 0.7), ("q", x0 - 0.05, lift - t * 0.2, x1 + 0.01, lift - t * 0.8), (x1 - 0.02, y1 + 0.004), (x1 - 0.055, y1 + 0.006), (x1 - 0.045, lift), ("q", x0 - 0.02, lift + t * 0.9, x0 + 0.034, lift - 0.004), ("c", x0 + 0.075, y1 * 0.9, x0 + w * 0.75, y1 * 0.4, x0 + w * 0.6, -0.01)]), material)
-        foot(p, x0 + w * 0.1, w * 1.35, material)
+        lift = y1 + 0.044
+        p.contact(x0 - w * 0.4, x0 + w * 0.6)
+        outer = p.path([(x0 - w * 0.40, -0.008), ("c", x0 - 0.004, y1 * 0.45, x0 + 0.020, y1 * 0.85, x0 - 0.006, lift - 0.026), ("q", x0 - 0.03, lift - 0.016, x1 + 0.005, lift - 0.024), (x1 - 0.026, y1 + 0.004), (x1 - 0.056, y1 + 0.006), (x1 - 0.046, lift), ("q", x0 - 0.02, lift + 0.018, x0 + 0.026, lift - 0.004), ("c", x0 + 0.062, y1 * 0.9, x0 + w * 0.75, y1 * 0.4, x0 + w * 0.62, -0.008)])
+        hole = p.path([(x0 - w * 0.12, y1 * 0.10), (x0 + 0.018, y1 * 0.72), (x0 + w * 0.34, y1 * 0.10)], round_r=0.008)
+        p.fill(skia.Op(outer, hole, skia.PathOp.kDifference_PathOp), material)
     elif kind == "strut":
         for d in (0.0, w):
-            strut(p, x0 + d, 0.012, x1 + d * 0.55, y1, material)
+            strut(p, x0 + d, 0.004, x1 + d * 0.55, y1, material)
     elif kind == "single":
-        strut(p, x0, 0.012, x1, y1, material)
+        strut(p, x0, 0.004, x1, y1, material)
 
 
-def strut(p, xa, ya, xb, yb, material, r=0.0078):
+def strut(p, xa, ya, xb, yb, material, r=0.0045):
     length = math.hypot(xb - xa, yb - ya)
     nx, ny = -(yb - ya) / length, (xb - xa) / length
-    at = lambda t, d: (xa + (xb - xa) * t + nx * d, ya + (yb - ya) * t + ny * d)
-    p.fill(p.path([at(0.0, -r * 0.55), at(1.0, -r * 0.55), at(1.0, r * 0.55), at(0.0, r * 0.55)]), "alu", line=INK * 0.8)
-    p.fill(p.path([at(0.20, -r), at(0.80, -r), at(0.80, r), at(0.20, r)], round_r=0.003), material, line=INK * 0.8)
-    p.fill(p.path([(xa - 0.020, -0.012), (xa - 0.011, 0.017), (xa + 0.011, 0.017), (xa + 0.020, -0.012)], round_r=0.003), "alu", line=INK * 0.8)
-    p.bolt(xa, ya + 0.001, 0.0048)
-    p.bolt(xb, yb, 0.0048)
+    p.contact(xa - 0.008, xa + 0.008)
+    p.fill(p.path([(xa + nx * -r, ya + ny * -r), (xb + nx * -r, yb + ny * -r), (xb + nx * r, yb + ny * r), (xa + nx * r, ya + ny * r)]), "alu" if material == "alu" else "titanium", line=INK * 0.75)
+    p.fill(p.path([(xa - 0.010, -0.008), (xa - 0.006, 0.009), (xa + 0.006, 0.009), (xa + 0.010, -0.008)], round_r=0.002), "matte", line=INK * 0.7)
 
 
 def ducktail(p, front, rear, rise, material, lip=0.0, belly=0.45, drop=0.030, seam=False, wicker=None, rivets=0):
@@ -273,8 +282,14 @@ def ducktail(p, front, rear, rise, material, lip=0.0, belly=0.45, drop=0.030, se
     tail = [(rear - 0.004, rise - 0.014 - lip), ("q", rear + 0.030, rise * 0.3, rear + 0.036, -drop), (front, -0.012)]
     if wicker:
         p.fill(p.path([(rear - 0.004, rise - 0.03), (rear - 0.018, rise + 0.052), (rear + 0.002, rise + 0.054), (rear + 0.030, rise - 0.022)], round_r=0.003), wicker)
+    p.contact(rear + 0.055, front - 0.02)
     body = p.path(top + tail)
     p.fill(body, material)
+    p.c.save()
+    p.c.clipPath(body, True)
+    p.c.drawPath(p.path([(rear - 0.02, rise + 0.01), (rear + 0.016, rise - 0.004), ("q", rear + 0.052, rise * 0.35, rear + 0.066, -drop), (rear - 0.02, -drop)]), skia.Paint(AntiAlias=True, Color=skia.Color(0, 0, 0, 66)))
+    p.c.restore()
+    p.outline(body)
     if seam:
         x = rear + (front - rear) * 0.55
         p.line([(x, -0.01), (x - 0.012, rise * 0.30)])
@@ -290,11 +305,24 @@ def roof_lip(p, back, material, thick=0.034, up=0.004, front=0.17, kick=0.0, sea
         p.line([(0.045, 0.012 + up), (0.030, -0.03)])
 
 
-def hoop(p, pts, material, holes=(), radius=0.014, line=True):
-    """Side of a wing whose ends come down to the bodywork."""
+def hoop(p, pts, material, holes=(), radius=0.014, over=None, deep=0.075):
+    """Side of a wing whose ends come down to the bodywork. `over` is the part of its outline the blade joins to the other side."""
     path = p.path(pts, round_r=radius)
     for h in holes:
         path = skia.Op(path, p.path(h, round_r=0.012), skia.PathOp.kDifference_PathOp)
+    if over is None:
+        flat = [(q[-2], q[-1]) for q in pts]
+        high = max(y for _, y in flat)
+        crest = [q for q in flat if q[1] > high * 0.80]
+        over = (min(crest), max(crest))
+    if over:
+        p.far(deep, -0.004, 0.92, lambda: p.fill(path, material))
+        (xa, ya), (xb, yb) = over
+        blade = p.path([(xa + 0.010, ya - 0.004), (xb - 0.006, yb - 0.002), (xb * 0.92 + deep - 0.004, yb * 0.92 - 0.006), (xb * 0.92 + deep - 0.016, yb * 0.92 - 0.026), (xb - 0.012, yb - 0.030), (xa + 0.012, ya - 0.028)])
+        p.fill(blade, material, shade=0.80)
+    lowest = [q for q in ((q[-2], q[-1]) for q in pts) if q[1] < 0.0]
+    if lowest:
+        p.contact(min(q[0] for q in lowest) + 0.01, max(q[0] for q in lowest) - 0.01)
     p.fill(path, material)
 
 
@@ -304,25 +332,48 @@ def big_wing(p, h, chord, shape, ep_w, ep_h, stand_kind, main="carbon", ends="ca
              bolts=3, foot_x=0.03, leg_w=0.09, rim=None, ep_drop=0.55, radius=0.012, gurney=False, lean=0.05, slots=0, accent=None):
     """A wing on supports: `h` is the height of the wing over the bodywork, `back` how far behind the supports it stands."""
     x = foot_x - back
-    stand(p, stand_kind, foot_x, x + lean, h - 0.004, legs, leg_w)
-    foil(p, x, h, chord, main, tilt)
-    if foils > 1:
-        foil(p, x - chord * 0.40, h + chord * 0.20, chord * 0.42, main, tilt + 14.0)
-    if foils > 2:
-        foil(p, x - chord * 0.50, h + chord * 0.36, chord * 0.28, main, tilt + 24.0)
-    if gurney:
-        g = x - chord * 0.5
-        p.fill(p.path([(g - 0.006, h + 0.01), (g - 0.010, h + chord * 0.12 + 0.045), (g + 0.004, h + chord * 0.12 + 0.045), (g + 0.010, h + 0.01)]), "alu")
+    deep = min(0.135, 0.10 + ep_w * 0.10)
+    drop = -0.010
+    low = h - ep_h * (ep_drop - 0.10 * (foils - 1))
+
+    def ends_plate(count):
+        plate(p, x - ep_w * 0.54, low, ep_w, ep_h, shape, ends, count, radius, rim)
+
+    def side():
+        stand(p, stand_kind, foot_x, x + lean, h - 0.004, legs, leg_w)
+
+    # From the far side to this one: end plate, support, the wing itself, support and end plate
     if ep_w > 0.0:
-        low = h - ep_h * (ep_drop - 0.10 * (foils - 1))
-        plate(p, x - ep_w * 0.54, low, ep_w, ep_h, shape, ends, bolts, radius, rim)
-        if slots:
-            for i in range(slots):
-                at = x - ep_w * 0.44 + ep_w * 0.11 * i
-                p.line([(at + ep_w * 0.10, low + ep_h * 0.90), (at, low + ep_h * 0.72)], INK * 1.5)
+        p.far(deep, drop, 0.90, lambda: ends_plate(0))
+    p.far(deep * 0.62, 0.0, 0.97, side)
+    if stand_kind != "swan":
+        side()
+    nose = x + deep + chord * 0.40
+    up = h + drop * 0.6
+    wing = p.path([(x - chord * 0.46, h + 0.020 + chord * 0.05), (x + chord * 0.20, h + 0.016), ("c", x + chord * 0.42, h + 0.018, nose - 0.050, up + 0.010, nose, up - 0.004), ("c", nose - 0.016, up - 0.016, nose - 0.060, up - 0.018, x + chord * 0.30, h - 0.022), (x - chord * 0.30, h - 0.012)])
+    p.fill(wing, main, shade=0.86)
+    p.line([(x + chord * 0.20, h + 0.004), ("q", nose - 0.060, up + 0.004, nose - 0.018, up - 0.003)], INK * 0.5, (225, 226, 230, 90))
+    for i in range(1, foils):
+        fx, fy = x - chord * (0.52 + 0.10 * i), h + chord * (0.10 + 0.15 * i)
+        for back_side in (True, False):
+            draw = lambda: foil(p, fx, fy, chord * (0.40 - 0.05 * i), main, tilt + 10.0 * i, 0.15)
+            if back_side:
+                p.far(0.030, 0.003, 1.0, draw)
+            else:
+                draw()
+    if stand_kind == "swan":
+        side()
+    if gurney:
+        g = x - ep_w * 0.50
+        p.fill(p.path([(g - 0.004, low + ep_h * 0.7), (g - 0.010, low + ep_h + 0.028), (g + 0.004, low + ep_h + 0.028), (g + 0.010, low + ep_h * 0.7)]), "alu", line=INK * 0.8)
+    if ep_w > 0.0:
+        ends_plate(bolts)
+        for i in range(slots):
+            at = x - ep_w * 0.40 + ep_w * 0.085 * i
+            p.line([(at + ep_w * 0.10, low + ep_h * 0.88), (at, low + ep_h * 0.74)], INK * 0.9)
         if accent:
             top, _, _ = MATERIALS[accent]
-            p.line([(x - ep_w * 0.48, low + ep_h * 0.13), (x + ep_w * 0.22, low + ep_h * 0.13)], INK * 1.7, (*top, 255))
+            p.line([(x - ep_w * 0.47, low + ep_h * 0.10), (x + ep_w * 0.16, low + ep_h * 0.10)], INK * 0.9, (*top, 230))
 
 
 def hatch():
@@ -444,6 +495,11 @@ def main():
         for item, draw in zip(items, drawings):
             p = Pen()
             draw(p)
+            painted = p.used == {"gloss"}
+            if "gloss" in p.used and not painted:
+                p = Pen()
+                p.plain = True
+                draw(p)
             im = p.image()
             a = np.asarray(im)[..., 3]
             if a[0].any() or a[-1].any() or a[:, 0].any() or a[:, -1].any():
@@ -453,6 +509,7 @@ def main():
             ys, xs = np.where(a > 8)
             item["box"] = [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
             # Low ones are part of the bodywork and lie along it; the others stand on supports
+            item["painted"] = painted
             item["flush"] = bool((AY * CELL_H - ys.min()) * SPAN_M / CELL_W < 0.125)
     data["cell_w"], data["cell_h"], data["columns"] = CELL_W, CELL_H, COLUMNS
     sheet.save(os.path.join(ROOT, "data", "assets", "spoilers.png"), optimize=True)
