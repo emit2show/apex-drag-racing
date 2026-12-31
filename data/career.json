@@ -12448,7 +12448,7 @@
        "mech_stage": 0,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.78,
        "gearbox_id": "",
        "final_drive": 0.0,
        "paint": {
@@ -12836,7 +12836,7 @@
        "mech_stage": 1,
        "fi_id": "fi_twin_street",
        "nos_id": "nos_none",
-       "boost_bar": 0.4,
+       "boost_bar": 0.32,
        "gearbox_id": "",
        "final_drive": 0.0,
        "paint": {
@@ -13224,7 +13224,7 @@
        "mech_stage": 2,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.5,
        "gearbox_id": "",
        "final_drive": 0.0,
        "paint": {
@@ -13886,7 +13886,7 @@
        "mech_stage": 2,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.66,
        "gearbox_id": "",
        "final_drive": 0.0,
        "paint": {
@@ -13921,7 +13921,7 @@
        "title": "Piloto de Testes",
        "is_boss": false,
        "car_id": "car_126_bison_v10",
-       "mech_stage": 2,
+       "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_none",
        "boost_bar": 0.4,
@@ -14000,7 +14000,7 @@
        "mech_stage": 2,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 1.2,
+       "boost_bar": 0.88,
        "gearbox_id": "",
        "final_drive": 0.0,
        "paint": {
@@ -14122,7 +14122,7 @@
        "mech_stage": 2,
        "fi_id": "fi_single_street",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.3,
        "gearbox_id": "",
        "final_drive": 0.0,
        "paint": {
@@ -14388,7 +14388,7 @@
        "mech_stage": 2,
        "fi_id": "fi_single_street",
        "nos_id": "nos_none",
-       "boost_bar": 1.2,
+       "boost_bar": 0.02,
        "gearbox_id": "",
        "final_drive": 0.0,
        "paint": {
@@ -15164,7 +15164,7 @@
        "mech_stage": 3,
        "fi_id": "fi_single_pro",
        "nos_id": "nos_200",
-       "boost_bar": 2.0,
+       "boost_bar": 1.0,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 0.0,
        "paint": {
@@ -15476,7 +15476,7 @@
        "mech_stage": 3,
        "fi_id": "fi_twin_pro",
        "nos_id": "nos_200",
-       "boost_bar": 2.0,
+       "boost_bar": 1.5,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 0.0,
        "paint": {
@@ -15552,7 +15552,7 @@
        "mech_stage": 3,
        "fi_id": "fi_twin_pro",
        "nos_id": "nos_200",
-       "boost_bar": 1.2,
+       "boost_bar": 0.54,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 0.0,
        "paint": {
@@ -16337,7 +16337,7 @@
        "mech_stage": 0,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.78,
        "gearbox_id": "",
        "final_drive": 3.517,
        "paint": {
@@ -16722,10 +16722,10 @@
        "title": "Sempre a Um Ponto do Limite",
        "is_boss": true,
        "car_id": "car_065_clio_williams",
-       "mech_stage": 1,
-       "fi_id": "fi_stock",
+       "mech_stage": 0,
+       "fi_id": "fi_single_street",
        "nos_id": "nos_none",
-       "boost_bar": 0.0,
+       "boost_bar": 0.4,
        "gearbox_id": "",
        "final_drive": 3.679,
        "paint": {
@@ -17113,7 +17113,7 @@
        "mech_stage": 1,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.72,
        "gearbox_id": "",
        "final_drive": 3.855,
        "paint": {
@@ -17273,7 +17273,7 @@
        "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_50",
-       "boost_bar": 1.2,
+       "boost_bar": 0.52,
        "gearbox_id": "",
        "final_drive": 4.11,
        "paint": {
@@ -17737,7 +17737,7 @@
        "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_none",
-       "boost_bar": 1.2,
+       "boost_bar": 0.74,
        "gearbox_id": "",
        "final_drive": 3.45,
        "paint": {
@@ -17889,7 +17889,7 @@
        "mech_stage": 2,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 1.2,
+       "boost_bar": 0.88,
        "gearbox_id": "",
        "final_drive": 3.504,
        "paint": {
@@ -18277,7 +18277,7 @@
        "mech_stage": 2,
        "fi_id": "fi_twin_street",
        "nos_id": "nos_none",
-       "boost_bar": 1.6,
+       "boost_bar": 0.16,
        "gearbox_id": "",
        "final_drive": 3.541,
        "paint": {
@@ -19053,7 +19053,7 @@
        "mech_stage": 3,
        "fi_id": "fi_single_pro",
        "nos_id": "nos_200",
-       "boost_bar": 2.4,
+       "boost_bar": 2.06,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 3.158,
        "paint": {
@@ -19365,7 +19365,7 @@
        "mech_stage": 3,
        "fi_id": "fi_twin_pro",
        "nos_id": "nos_200",
-       "boost_bar": 2.4,
+       "boost_bar": 1.5,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 3.128,
        "paint": {
@@ -19441,7 +19441,7 @@
        "mech_stage": 3,
        "fi_id": "fi_twin_pro",
        "nos_id": "nos_200",
-       "boost_bar": 1.6,
+       "boost_bar": 0.54,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 3.042,
        "paint": {
@@ -20226,7 +20226,7 @@
        "mech_stage": 0,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.78,
        "gearbox_id": "",
        "final_drive": 3.517,
        "paint": {
@@ -20611,10 +20611,10 @@
        "title": "Sempre a Um Ponto do Limite",
        "is_boss": true,
        "car_id": "car_010_civic_ek9",
-       "mech_stage": 1,
-       "fi_id": "fi_stock",
+       "mech_stage": 0,
+       "fi_id": "fi_single_street",
        "nos_id": "nos_none",
-       "boost_bar": 0.0,
+       "boost_bar": 0.4,
        "gearbox_id": "",
        "final_drive": 4.215,
        "paint": {
@@ -20964,7 +20964,7 @@
        "mech_stage": 2,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.68,
        "gearbox_id": "",
        "final_drive": 3.35,
        "paint": {
@@ -21002,7 +21002,7 @@
        "mech_stage": 1,
        "fi_id": "fi_stock",
        "nos_id": "nos_none",
-       "boost_bar": 0.8,
+       "boost_bar": 0.72,
        "gearbox_id": "",
        "final_drive": 3.855,
        "paint": {
@@ -21162,7 +21162,7 @@
        "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_50",
-       "boost_bar": 1.2,
+       "boost_bar": 0.52,
        "gearbox_id": "",
        "final_drive": 4.11,
        "paint": {
@@ -21436,7 +21436,7 @@
        "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_50",
-       "boost_bar": 0.4,
+       "boost_bar": 0.16,
        "gearbox_id": "",
        "final_drive": 3.049,
        "paint": {
@@ -21512,7 +21512,7 @@
        "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_50",
-       "boost_bar": 1.2,
+       "boost_bar": 0.2,
        "gearbox_id": "",
        "final_drive": 2.52,
        "paint": {
@@ -21550,7 +21550,7 @@
        "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_50",
-       "boost_bar": 0.8,
+       "boost_bar": 0.16,
        "gearbox_id": "",
        "final_drive": 2.726,
        "paint": {
@@ -21588,7 +21588,7 @@
        "mech_stage": 1,
        "fi_id": "fi_single_street",
        "nos_id": "nos_50",
-       "boost_bar": 1.2,
+       "boost_bar": 0.34,
        "gearbox_id": "",
        "final_drive": 2.55,
        "paint": {
@@ -21737,7 +21737,7 @@
        "title": "Piloto de Testes",
        "is_boss": false,
        "car_id": "car_045_c63_w204",
-       "mech_stage": 1,
+       "mech_stage": 0,
        "fi_id": "fi_single_street",
        "nos_id": "nos_50",
        "boost_bar": 0.4,
@@ -21778,7 +21778,7 @@
        "mech_stage": 2,
        "fi_id": "fi_sc_roots",
        "nos_id": "nos_none",
-       "boost_bar": 1.2,
+       "boost_bar": 0.98,
        "gearbox_id": "",
        "final_drive": 3.986,
        "paint": {
@@ -22014,7 +22014,7 @@
        "mech_stage": 2,
        "fi_id": "fi_single_street",
        "nos_id": "nos_100",
-       "boost_bar": 0.4,
+       "boost_bar": 0.26,
        "gearbox_id": "",
        "final_drive": 3.846,
        "paint": {
@@ -22166,7 +22166,7 @@
        "mech_stage": 2,
        "fi_id": "fi_sc_roots",
        "nos_id": "nos_none",
-       "boost_bar": 1.2,
+       "boost_bar": 0.12,
        "gearbox_id": "",
        "final_drive": 3.254,
        "paint": {
@@ -22904,7 +22904,7 @@
        "mech_stage": 3,
        "fi_id": "fi_single_pro",
        "nos_id": "nos_none",
-       "boost_bar": 2.0,
+       "boost_bar": 1.58,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 3.023,
        "paint": {
@@ -22942,7 +22942,7 @@
        "mech_stage": 3,
        "fi_id": "fi_single_pro",
        "nos_id": "nos_200",
-       "boost_bar": 1.6,
+       "boost_bar": 1.46,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 2.74,
        "paint": {
@@ -23254,7 +23254,7 @@
        "mech_stage": 3,
        "fi_id": "fi_twin_pro",
        "nos_id": "nos_200",
-       "boost_bar": 2.4,
+       "boost_bar": 1.5,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 3.128,
        "paint": {
@@ -23292,7 +23292,7 @@
        "mech_stage": 3,
        "fi_id": "fi_twin_pro",
        "nos_id": "nos_200",
-       "boost_bar": 2.0,
+       "boost_bar": 1.34,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 3.036,
        "paint": {
@@ -23330,7 +23330,7 @@
        "mech_stage": 3,
        "fi_id": "fi_stock",
        "nos_id": "nos_200",
-       "boost_bar": 2.4,
+       "boost_bar": 1.22,
        "gearbox_id": "gearbox_s6_seq",
        "final_drive": 2.372,
        "paint": {

@@ -87,7 +87,7 @@ void UiScreens::RollChallenge(const GameDatabase& db) {
     }
     if (!challenge_.ready) return;
     // Pocket money next to the career: the car is borrowed, so this can be raced over and over
-    static constexpr int kPrizes[kCarClasses] = {300, 450, 650, 900, 1200, 1600, 2000};
+    static constexpr int kPrizes[kRacedClasses] = {300, 450, 650, 900, 1200, 1600, 2000};
     const int base = kPrizes[challenge_.car_class] * (4 + challenge_.distance) / 4;
     challenge_.prize = (challenge_.daily ? base * 3 : base) / 10 * 10;
 }
@@ -108,13 +108,13 @@ void UiScreens::HandleChallenge(GameDatabase& db, PlayerSaveData& save, const In
     int cls = challenge_.car_class;
     int distance = challenge_.distance;
     if (!challenge_.daily) {
-        if (in.nav_left || in.tab_prev) cls = (cls + kCarClasses - 1) % kCarClasses;
-        if (in.nav_right || in.tab_next) cls = (cls + 1) % kCarClasses;
+        if (in.nav_left || in.tab_prev) cls = (cls + kRacedClasses - 1) % kRacedClasses;
+        if (in.nav_right || in.tab_next) cls = (cls + 1) % kRacedClasses;
         if (in.nav_up || in.subtab_prev) distance = (distance + 2) % 3;
         if (in.nav_down || in.subtab_next) distance = (distance + 1) % 3;
     }
     const float cw = 92.0f;
-    for (int c = 0; c < kCarClasses; ++c) {
+    for (int c = 0; c < kRacedClasses; ++c) {
         const RGBAColor k = ClassColor(static_cast<CarClass>(c));
         const Rectangle r{28.0f + cw * static_cast<float>(c), 68.0f, cw - 8.0f, 58.0f};
         const bool on = challenge_.car_class == c;

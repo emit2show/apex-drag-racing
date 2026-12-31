@@ -189,8 +189,10 @@ float DrawClassBadge(int index, float x, float y, float height) {
     const CarClass c = ClassOf(index);
     const RGBAColor k = ClassColor(c);
     const Color col{k.r, k.g, k.b, 255};
+    // Longer names and four figures take part of each other's place, so the plate keeps its width wherever it goes
+    const size_t letters = std::char_traits<char>::length(ClassName(c));
     const float w = height * 2.75f;
-    const float letter = height * 1.15f;
+    const float letter = height * (letters > 2 ? 1.38f : 1.15f);
     const float slant = height * 0.28f;
     const int size = static_cast<int>(height * 0.74f);
     look::SkewBlade(Rectangle{x, y, w, height}, slant, look::kInk, col, 1.6f);

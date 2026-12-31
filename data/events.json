@@ -323,7 +323,7 @@
   {
     "id": "x999",
     "name": "Não há mais acima",
-    "text": "Corre com um carro da classe X",
+    "text": "Corre com um carro da classe X ou acima",
     "counter": "top_index",
     "at_least": 999,
     "prize": 12000

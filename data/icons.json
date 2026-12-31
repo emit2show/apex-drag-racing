@@ -202,6 +202,10 @@
   "weight_s6",
   "weight_stock",
   "wheelie_none",
-  "wheelie_s1"
+  "wheelie_s1",
+  "clutch_s6",
+  "clutch_s7",
+  "tires_s6",
+  "tires_s7"
  ]
 }

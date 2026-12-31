@@ -1509,13 +1509,13 @@ void UiScreens::DrawAutoBuild(const GameDatabase& db, const PlayerSaveData& save
         const RGBAColor col = ClassColor(k);
         const bool down = ClassLimit(k) < index;
         const Rectangle r{md.x + 28.0f + w * static_cast<float>(c), md.y + 178.0f, w - 8.0f, 122.0f};
-        const float light = down ? 0.5f : 0.8f;
+        const float light = k == CarClass::APX ? 1.0f : (down ? 0.5f : 0.8f);
         const Color back{static_cast<unsigned char>(col.r * light), static_cast<unsigned char>(col.g * light), static_cast<unsigned char>(col.b * light), 255};
         if (DrawInteractiveButton(r, "", false, back)) picked = c;
         DrawRectangleRec(Rectangle{r.x + 8.0f, r.y + 8.0f, r.width - 16.0f, 64.0f}, back);
-        DrawTextCentered(ClassName(k), r.x + r.width * 0.5f, r.y + 20.0f, 42, r.width - 20.0f, RAYWHITE);
-        DrawTextCentered(TextFormat("até %d", ClassLimit(k)), r.x + r.width * 0.5f, r.y + 78.0f, 16, r.width - 12.0f, Color{220, 228, 242, 255});
-        DrawTextCentered(down ? "descer" : (ClassOf(index) == k ? "a tua" : "subir"), r.x + r.width * 0.5f, r.y + 98.0f, 14, r.width - 12.0f, down ? Color{255, 190, 120, 255} : Color{140, 240, 170, 255});
+        DrawTextCentered(ClassName(k), r.x + r.width * 0.5f, r.y + 20.0f, 42, r.width - 20.0f, k == CarClass::APX ? Color{16, 18, 24, 255} : RAYWHITE);
+        DrawTextCentered(TextFormat("até %d", ClassLimit(k)), r.x + r.width * 0.5f, r.y + 78.0f, 16, r.width - 12.0f, k == CarClass::APX ? Color{16, 18, 24, 255} : Color{220, 228, 242, 255});
+        DrawTextCentered(down ? "descer" : (ClassOf(index) == k ? "a tua" : "subir"), r.x + r.width * 0.5f, r.y + 98.0f, 14, r.width - 12.0f, k == CarClass::APX ? Color{16, 18, 24, 255} : (down ? Color{255, 190, 120, 255} : Color{140, 240, 170, 255}));
     }
     DrawTextFit("Tens " + FormatMoney(save.money), md.x + 28.0f, md.y + 320.0f, 20, 400.0f, kUp);
     const bool back = DrawInteractiveButton(Rectangle{md.x + 28.0f, md.y + 366.0f, md.width - 56.0f, 54.0f}, in.using_gamepad ? "[B] Voltar" : "Voltar", false, Color{62, 76, 102, 255});
