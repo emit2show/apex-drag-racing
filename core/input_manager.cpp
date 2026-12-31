@@ -193,6 +193,7 @@ void InputManager::Poll(float dt) {
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_1)) s.tab_prev = true;
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_1)) s.tab_next = true;
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_LEFT_TRIGGER_2)) s.subtab_prev = true;
+        if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_THUMB)) s.zoom_pressed = true;
         if (IsGamepadButtonPressed(gp, GAMEPAD_BUTTON_RIGHT_TRIGGER_2)) s.subtab_next = true;
     }
 

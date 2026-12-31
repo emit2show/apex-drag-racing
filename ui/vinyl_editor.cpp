@@ -1168,7 +1168,7 @@ void VinylEditor::PaintLayer(const GameDatabase& db, OwnedCar& car, VinylLayer& 
     const bool done = DrawInteractiveButton(Rectangle{970.0f, by, 168.0f, 46.0f}, pad ? "[A] Concluir" : "Concluir", true, Color{38, 155, 85, 255});
     const bool full = GetTime() - static_cast<double>(full_since_) < 3.0;
     DrawTextFit(full ? "Esta camada está cheia. Conclui e abre outra para continuares."
-                     : (pad ? "Analógico esquerdo: mexer o pincel   D-pad: escolher   L/R: tamanho" : "Pinta com o dedo ou com o rato. A roda muda o tamanho do pincel."),
+                     : (pad ? (place_zoom_ > 1.02f ? "Esq.: pincel   Dir.: mover a câmara   D-pad: escolher   L/R: tamanho" : "Analógico esquerdo: mexer o pincel   D-pad: escolher   L/R: tamanho") : "Pinta com o dedo ou com o rato. A roda muda o tamanho do pincel."),
                 306.0f, by - 24.0f, 15, 700.0f, full ? Color{255, 160, 90, 255} : Color{190, 204, 228, 255});
 
     if (picking) {
@@ -1347,13 +1347,23 @@ void VinylEditor::DrawPlacement(const GameDatabase& db, OwnedCar& car, const Inp
     // Floating Zoom Toolbar at top-left (works in BOTH placement AND corner-shaping!)
     const Rectangle zbar = kZoomBar;
     if (!picking) {
+        if (in.zoom_pressed && !stroking_) {
+            place_zoom_ = place_zoom_ > 3.0f ? 1.0f : (place_zoom_ > 1.5f ? 3.8f : 2.2f);
+            if (place_zoom_ <= 1.02f) place_pan_ = Vector2{0.0f, 0.0f};
+            audio.TriggerUiClick();
+        }
+        // The right stick is free while painting by hand: it moves the camera over the car
+        if (painting_ && !stroking_ && place_zoom_ > 1.02f) {
+            place_pan_.x = std::clamp(place_pan_.x - curve(in.right_stick.x) * 520.0f * dt, -1500.0f, 1500.0f);
+            place_pan_.y = std::clamp(place_pan_.y - curve(in.right_stick.y) * 420.0f * dt, -700.0f, 700.0f);
+        }
         if (DrawInteractiveButton(Rectangle{zbar.x, zbar.y, 40.0f, 34.0f}, "-", false)) {
             place_zoom_ = std::clamp(place_zoom_ - 0.5f, 1.0f, 3.8f);
             if (place_zoom_ <= 1.02f) place_pan_ = Vector2{0.0f, 0.0f};
             audio.TriggerUiClick();
         }
         if (DrawInteractiveButton(Rectangle{zbar.x + 44.0f, zbar.y, 110.0f, 34.0f},
-                                  TextFormat("ZOOM %.1fx", place_zoom_), place_zoom_ > 1.05f, Color{42, 168, 210, 255})) {
+                                  TextFormat(in.using_gamepad ? "[R3] %.1fx" : "ZOOM %.1fx", place_zoom_), place_zoom_ > 1.05f, Color{42, 168, 210, 255})) {
             place_zoom_ = place_zoom_ > 1.5f ? 1.0f : 2.2f;
             if (place_zoom_ <= 1.02f) place_pan_ = Vector2{0.0f, 0.0f};
             audio.TriggerUiClick();
