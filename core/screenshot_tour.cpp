@@ -996,10 +996,10 @@ int DragRacingApp::RunScreenshotTour(const std::string& out_dir, const std::stri
     // 23. Body kits: a spread of cars and kits on wheels, the bolted widebody first
     {
         struct KitDemo { const char* id; int kit; };
-        const KitDemo demos[16] = {{"car_001_r34", 6}, {"car_004_supra_mk4", 6}, {"car_006_rx7_fd", 5}, {"car_073_ibiza_6k_cupra", 5},
-                                   {"car_009_civic_eg6", 5}, {"car_017_silvia_s15", 6}, {"car_021_charger_69", 6}, {"car_037_m3_e46", 5},
+        const KitDemo demos[16] = {{"car_001_r34", 6}, {"car_004_supra_mk4", 6}, {"car_055_huracan_perf", 6}, {"car_049_renault5_turbo", 6},
+                                   {"car_009_civic_eg6", 5}, {"car_017_silvia_s15", 6}, {"car_021_charger_69", 6}, {"car_037_m3_e46", 6},
                                    {"car_048_205_gti", 2}, {"car_042_quattro_s1", 4}, {"car_061_saxo_cup", 5}, {"car_107_impala_ss96", 2},
-                                   {"car_052_f40", 5}, {"car_087_beetle_67", 3}, {"car_124_thunderbolt_svt", 5}, {"car_134_espace_v10", 5}};
+                                   {"car_088_nova_ss70", 6}, {"car_087_beetle_67", 3}, {"car_124_thunderbolt_svt", 5}, {"car_134_espace_v10", 6}};
         car_renderer_.BeginFrame();
         BeginDrawing();
         ClearBackground(Color{52, 57, 70, 255});
