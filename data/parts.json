@@ -1575,8 +1575,7 @@
       "efficiency": 1.0,
       "weight_kg": 0,
       "heat_factor": 1.0,
-      "whistle_gain": 0.35,
-      "max_hp": 0
+      "whistle_gain": 0.35
     },
     {
       "id": "fi_single_street",
@@ -1589,8 +1588,7 @@
       "efficiency": 0.54,
       "weight_kg": 18,
       "heat_factor": 1.14,
-      "whistle_gain": 0.65,
-      "max_hp": 480
+      "whistle_gain": 0.65
     },
     {
       "id": "fi_single_sport",
@@ -1603,8 +1601,7 @@
       "efficiency": 0.58,
       "weight_kg": 21,
       "heat_factor": 1.22,
-      "whistle_gain": 0.8,
-      "max_hp": 820
+      "whistle_gain": 0.8
     },
     {
       "id": "fi_single_pro",
@@ -1617,8 +1614,7 @@
       "efficiency": 0.62,
       "weight_kg": 24,
       "heat_factor": 1.32,
-      "whistle_gain": 0.95,
-      "max_hp": 1250
+      "whistle_gain": 0.95
     },
     {
       "id": "fi_twin_street",
@@ -1631,8 +1627,7 @@
       "efficiency": 0.56,
       "weight_kg": 22,
       "heat_factor": 1.16,
-      "whistle_gain": 0.72,
-      "max_hp": 680
+      "whistle_gain": 0.72
     },
     {
       "id": "fi_twin_sport",
@@ -1645,8 +1640,7 @@
       "efficiency": 0.6,
       "weight_kg": 24,
       "heat_factor": 1.25,
-      "whistle_gain": 0.86,
-      "max_hp": 1080
+      "whistle_gain": 0.86
     },
     {
       "id": "fi_twin_pro",
@@ -1659,8 +1653,7 @@
       "efficiency": 0.64,
       "weight_kg": 26,
       "heat_factor": 1.34,
-      "whistle_gain": 1.0,
-      "max_hp": 1700
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_sc_roots",
@@ -1673,8 +1666,7 @@
       "efficiency": 0.48,
       "weight_kg": 28,
       "heat_factor": 1.15,
-      "whistle_gain": 0.75,
-      "max_hp": 780
+      "whistle_gain": 0.75
     },
     {
       "id": "fi_sc_sport",
@@ -1687,8 +1679,7 @@
       "efficiency": 0.515,
       "weight_kg": 30,
       "heat_factor": 1.2,
-      "whistle_gain": 0.84,
-      "max_hp": 940
+      "whistle_gain": 0.84
     },
     {
       "id": "fi_sc_pro",
@@ -1701,8 +1692,7 @@
       "efficiency": 0.55,
       "weight_kg": 32,
       "heat_factor": 1.26,
-      "whistle_gain": 0.92,
-      "max_hp": 1150
+      "whistle_gain": 0.92
     },
     {
       "id": "fi_single_mega",
@@ -1715,8 +1705,7 @@
       "efficiency": 0.64,
       "weight_kg": 27,
       "heat_factor": 1.36,
-      "whistle_gain": 1.0,
-      "max_hp": 1650
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_single_giant",
@@ -1729,8 +1718,7 @@
       "efficiency": 0.66,
       "weight_kg": 31,
       "heat_factor": 1.4,
-      "whistle_gain": 1.0,
-      "max_hp": 2250
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_single_dragster",
@@ -1743,8 +1731,7 @@
       "efficiency": 0.68,
       "weight_kg": 36,
       "heat_factor": 1.44,
-      "whistle_gain": 1.0,
-      "max_hp": 3000
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_twin_mega",
@@ -1757,8 +1744,7 @@
       "efficiency": 0.66,
       "weight_kg": 29,
       "heat_factor": 1.38,
-      "whistle_gain": 1.0,
-      "max_hp": 2100
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_twin_giant",
@@ -1771,8 +1757,7 @@
       "efficiency": 0.68,
       "weight_kg": 33,
       "heat_factor": 1.42,
-      "whistle_gain": 1.0,
-      "max_hp": 2550
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_twin_dragster",
@@ -1785,8 +1770,7 @@
       "efficiency": 0.7,
       "weight_kg": 38,
       "heat_factor": 1.46,
-      "whistle_gain": 1.0,
-      "max_hp": 3100
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_sc_mega",
@@ -1799,8 +1783,7 @@
       "efficiency": 0.57,
       "weight_kg": 36,
       "heat_factor": 1.3,
-      "whistle_gain": 0.96,
-      "max_hp": 1500
+      "whistle_gain": 0.96
     },
     {
       "id": "fi_sc_giant",
@@ -1813,8 +1796,7 @@
       "efficiency": 0.59,
       "weight_kg": 41,
       "heat_factor": 1.34,
-      "whistle_gain": 1.0,
-      "max_hp": 2050
+      "whistle_gain": 1.0
     },
     {
       "id": "fi_sc_dragster",
@@ -1827,8 +1809,7 @@
       "efficiency": 0.61,
       "weight_kg": 48,
       "heat_factor": 1.38,
-      "whistle_gain": 1.0,
-      "max_hp": 2800
+      "whistle_gain": 1.0
     }
   ],
   "nitrous": [

@@ -405,7 +405,6 @@ bool GameDatabase::LoadAll(std::string& out_error) {
                 fi.weight_kg = jf.at("weight_kg").get<float>();
                 fi.heat_factor = jf.at("heat_factor").get<float>();
                 fi.whistle_gain = jf.at("whistle_gain").get<float>();
-                fi.max_hp = jf.value("max_hp", 0.0f);
 
                 fi_index_[fi.id] = forced_inductions_.size();
                 forced_inductions_.push_back(std::move(fi));
@@ -1260,7 +1259,14 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     st.peak_hp = 0.0f;
     st.peak_torque_nm = 0.0f;
     for (float rpm = st.idle_rpm; rpm <= st.redline_rpm; rpm += 50.0f) {
-        float tq = SampleEngineTorqueNm(owned, rpm, target_boost, false);
+        // A bigger turbo gives nothing before it wakes up, so the peak torque is the one the dyno will show
+        float boost = target_boost;
+        const ForcedInductionDef* blower = FindForcedInduction(owned.fi_id);
+        if (blower != nullptr && blower->type != "STOCK" && st.has_turbo) {
+            const float from = st.idle_rpm + (st.redline_rpm - st.idle_rpm) * blower->min_spool_rpm_ratio * st.spool_lag;
+            boost *= std::clamp((rpm - from) / std::max(700.0f, st.redline_rpm * 0.35f), 0.0f, 1.0f);
+        }
+        float tq = SampleEngineTorqueNm(owned, rpm, boost, false);
         float hp = (tq * rpm) / 7127.0f;
         if (tq > st.peak_torque_nm) {
             st.peak_torque_nm = tq;
@@ -1358,22 +1364,7 @@ float GameDatabase::SampleEngineTorqueNm(const OwnedCar& owned, float rpm, float
     const bool boosted = current_boost_bar > 0.15f;
     final_tq *= boosted ? 1.0f + (air_density - 1.0f) * 0.55f : air_density;
 
-    // A compressor can only move so much air: power flattens out as it nears its limit
-    float hp_limit = 0.0f;
-    constexpr float kMostHp = 3300.0f;   // no fuel system feeds more than this
-    if (fi != nullptr && fi->type != "STOCK") hp_limit = std::min(kMostHp, std::max(fi->max_hp, eng->peak_hp * mech_torque_mult));
-    else if (eng->stock_boost_bar > 0.01f) hp_limit = eng->peak_hp * 1.55f;
-    if (hp_limit > 1.0f) {
-        if (eng->diesel) {
-            // Cylinder pressure caps peak low-RPM diesel torque realistically relative to its airflow ceiling
-            const float tq_limit = std::max(eng->peak_torque_nm * 2.2f, hp_limit * 1.40f);
-            const float tr = final_tq / tq_limit;
-            final_tq /= std::pow(1.0f + tr * tr * tr * tr * tr * tr, 1.0f / 6.0f);
-        }
-        const float ratio = (final_tq * rpm / 7127.0f) / hp_limit;
-        final_tq /= std::pow(1.0f + ratio * ratio * ratio * ratio * ratio * ratio, 1.0f / 6.0f);
-    }
-
+    // No ceiling on power: what the engine, its parts and the pressure add up to is what comes out
     if (nitro_active) {
         const NitrousDef* nos = FindNitrous(owned.nos_id);
         if (nos != nullptr && nos->power_kw_bonus > 0.0f) {

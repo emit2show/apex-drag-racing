@@ -218,7 +218,6 @@ struct ForcedInductionDef {
     float weight_kg = 0.0f;
     float heat_factor = 1.0f;
     float whistle_gain = 0.35f;
-    float max_hp = 0.0f;           // airflow limit of the compressor, 0 = follows the factory engine
 };
 
 struct NitrousDef {

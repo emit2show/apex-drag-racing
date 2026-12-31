@@ -1,3 +1,8 @@
+**Novo na V1.5.5**
+
+- **Potência sem limites**: acabaram os tetos do turbo e os 3300 CV de máximo. Conta só o motor, as peças e a pressão, e a curva no banco de potência sobe até ao pico em vez de ficar plana. Os rivais com motores muito puxados também ganham
+- O binário que aparece no topo passa a contar com o tempo que o turbo leva a encher, por isso bate certo com o do banco de potência
+
 **Novo na V1.5.4**
 
 - **Os Diesel afinados deitam uma nuvem preta enorme**, que fica no ar e tapa a estrada atrás do carro. Quanto mais gasóleo lhes dás (ECU, turbo, lambda baixo), maior é a nuvem
