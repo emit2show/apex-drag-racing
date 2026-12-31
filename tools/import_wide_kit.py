@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Quinto kit (abas aparafusadas): cada folha traz quatro carros diferentes, um por quadrante, todos com o kit montado.
-Encaixa cada um nos eixos do carro que ja esta no jogo e grava <id>_kit5_{paint,trim,mask}.png e as medidas.
+Quinto e sexto kits: cada folha traz quatro carros diferentes, um por quadrante, todos com o kit montado.
+Encaixa cada um nos eixos do carro que ja esta no jogo e grava <id>_kit<N>_{paint,trim,mask}.png e as medidas.
 
 Uso:
-  python tools/import_wide_kit.py --sheet folha.png --cars id_cima_esq id_cima_dir id_baixo_esq id_baixo_dir
+  python tools/import_wide_kit.py --style 6 --sheet folha.png --cars id_cima_esq id_cima_dir id_baixo_esq id_baixo_dir
   (um "-" no lugar de um id salta esse quadrante)
 """
 import argparse
@@ -14,8 +14,6 @@ import numpy as np
 from PIL import Image
 
 import import_cobalt_car as cobalt
-
-STYLE = 5
 
 
 def clear_wells(rgb, alpha, wheels, radii):
@@ -32,6 +30,23 @@ def clear_wells(rgb, alpha, wheels, radii):
     return alpha
 
 
+def clear_wing_gaps(quad, wheels):
+    """The white background seen between the struts of a wing: pale pieces at the tail, well above the axle and the lamps."""
+    h, w = quad.shape[:2]
+    rear_x, axle = wheels[0][0], 0.5 * (wheels[0][1] + wheels[1][1])
+    pale = (quad[..., :3].min(axis=-1) > 205) & (quad[..., 3] > 128)
+    out, cut = quad.copy(), 0
+    for area, ys, xs in cobalt.connected_components(pale):
+        if area < 6:
+            break
+        if xs.max() < rear_x and ys.max() < axle - 0.09 * w and quad[ys, xs, :3].min(axis=-1).mean() > 232:
+            hole = np.zeros((h, w), dtype=bool)
+            hole[ys, xs] = True
+            out[cobalt.dilate_mask(hole, 1), 3] = 0
+            cut += area
+    return out, cut
+
+
 def fit(quad, car, base_size):
     """The car of one quadrant on the canvas of a kit, over the axles of the stock artwork."""
     vis = car["visual_profile"]
@@ -42,6 +57,7 @@ def fit(quad, car, base_size):
     rear, front, hub = left + vis["rear_axle_x"] * base_w, left + vis["front_axle_x"] * base_w, kit_h - tyre_r
 
     wheels, wheel_mask = cobalt.find_purple_wheels(quad)
+    quad, gaps = clear_wing_gaps(quad, wheels)
     rgb, alpha, radii = cobalt.remove_wheels_and_bottom_ring(quad, wheels, wheel_mask)
     alpha = clear_wells(rgb, alpha, wheels, radii)
     (rx, ry, _, _), (fx, fy, _, _) = wheels
@@ -57,11 +73,12 @@ def fit(quad, car, base_size):
     anchors["sill"] = high(found["sill"])
     g = found["glass"]
     anchors["glass"] = [g[0], g[1], high(g[2]), high(g[3])]
-    return layers, anchors, scale, bool((alpha[0] > 0.1).any() or (alpha[:, 0] > 0.1).any() or (alpha[:, -1] > 0.1).any())
+    return layers, anchors, scale, gaps, bool((alpha[0] > 0.1).any() or (alpha[:, 0] > 0.1).any() or (alpha[:, -1] > 0.1).any())
 
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--style", type=int, choices=(5, 6), required=True)
     ap.add_argument("--sheet", required=True)
     ap.add_argument("--cars", nargs=4, required=True)
     args = ap.parse_args()
@@ -75,10 +92,10 @@ def main():
         if car_id == "-":
             continue
         base = os.path.join(data, "assets", "cars", car_id)
-        layers, anchors, scale, cut = fit(quad, cars[car_id], Image.open(base + "_paint.png").size)
-        cobalt.save_car_layers(f"{base}_kit{STYLE}", *layers)
-        db["cars"][car_id]["kits"][str(STYLE)] = anchors
-        print(f"{car_id}: escala {scale:.3f}{'  CORTADO' if cut else ''}")
+        layers, anchors, scale, gaps, cut = fit(quad, cars[car_id], Image.open(base + "_paint.png").size)
+        cobalt.save_car_layers(f"{base}_kit{args.style}", *layers)
+        db["cars"][car_id]["kits"][str(args.style)] = anchors
+        print(f"{car_id}: escala {scale:.3f}, falhas da asa {gaps} px{'  CORTADO' if cut else ''}")
     with open(anchors_path, "w", encoding="utf-8") as f:
         json.dump(db, f, separators=(",", ":"))
 
