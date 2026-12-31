@@ -1097,8 +1097,16 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         // ---- VIEW 2A: Engine Swap Explorer (filterable list on right, car + dyno + details on left) ---------------
         const ShopEntry& sel = entries[static_cast<size_t>(mech_item_idx_)];
         const OwnedCar& preview_car = sel.in_draft ? draft_car_ : sel.car;
+        const ComputedCarStats base_st = db.ComputeCarStats(*car);
+        const ComputedCarStats next_st = db.ComputeCarStats(preview_car);
+        const float dhp = next_st.peak_hp - base_st.peak_hp;
+        const float dnm = next_st.peak_torque_nm - base_st.peak_torque_nm;
+        const float dkg = next_st.total_weight_kg - base_st.total_weight_kg;
         const std::string price = sel.in_draft ? "MONTADO" : (sel.owned ? "JÁ É TEU" : FormatMoney(sel.price));
-        DrawDetails(db, Rectangle{22.0f, 320.0f, 662.0f, 152.0f}, sel.label, GetComponentBriefDescription(kEngine, db, sel.id),
+        const std::string delta_desc = sel.in_draft
+            ? GetComponentBriefDescription(kEngine, db, sel.id)
+            : TextFormat("%+.0f CV  |  %+.0f Nm  |  %+.0f kg   —   %s", dhp, dnm, dkg, GetComponentBriefDescription(kEngine, db, sel.id).c_str());
+        DrawDetails(db, Rectangle{22.0f, 320.0f, 662.0f, 152.0f}, sel.label, delta_desc,
                     price, sel.in_draft || sel.owned ? look::kVolt : (save.money >= sel.price ? kUp : kDown), *car, preview_car);
         DrawCurves(db, Rectangle{22.0f, 478.0f, 662.0f, 172.0f}, *car, preview_car);
 
@@ -1130,8 +1138,14 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
         }
         if (count > visible) {
             const float y = grid.y + grid.height - 44.0f;
-            if (DrawInteractiveButton(Rectangle{grid.x + 10.0f, y, 265.0f, 36.0f}, "« SUBIR", false)) mech_item_idx_ = std::max(0, mech_item_idx_ - visible);
-            if (DrawInteractiveButton(Rectangle{grid.x + 285.0f, y, 265.0f, 36.0f}, "DESCER »", false)) mech_item_idx_ = std::min(count - 1, mech_item_idx_ + visible);
+            if (DrawInteractiveButton(Rectangle{grid.x + 10.0f, y, 265.0f, 36.0f}, in.using_gamepad ? "[ZL] « SUBIR" : "« SUBIR", false) || in.subtab_prev) {
+                mech_item_idx_ = std::max(0, mech_item_idx_ - visible);
+                audio.TriggerUiClick();
+            }
+            if (DrawInteractiveButton(Rectangle{grid.x + 285.0f, y, 265.0f, 36.0f}, in.using_gamepad ? "DESCER » [ZR]" : "DESCER »", false) || in.subtab_next) {
+                mech_item_idx_ = std::min(count - 1, mech_item_idx_ + visible);
+                audio.TriggerUiClick();
+            }
         }
         if (fit >= 0 && !entries[static_cast<size_t>(fit)].in_draft) {
             audio.TriggerUiClick();

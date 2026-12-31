@@ -452,23 +452,34 @@ void UiScreens::HandleStreet(GameDatabase& db, PlayerSaveData& save, const Input
     if (in.nav_down) street_idx_ = (street_idx_ + 1) % count;
     if (in.nav_up || in.nav_down) audio.TriggerUiClick();
 
-    // ---- Who is out tonight ----------------------------------------------------------------------------------------------
-    for (int i = 0; i < count; ++i) {
+    // ---- Who is out tonight (scrollable 8-slot window so Street + BLOCKS CUP rivals all fit cleanly) ---------------------
+    constexpr int kVis = 8;
+    const int scroll = std::clamp(street_idx_ - 3, 0, std::max(0, count - kVis));
+    const int end_i = std::min(count, scroll + kVis);
+    for (int i = scroll; i < end_i; ++i) {
+        const int slot = i - scroll;
         const RivalDef& r = rivals[static_cast<size_t>(i)];
-        const Rectangle b{28.0f, 70.0f + 79.0f * static_cast<float>(i), 372.0f, 73.0f};
+        const bool is_blocks = r.id.rfind("blocks_", 0) == 0;
+        const Rectangle b{28.0f, 70.0f + 79.0f * static_cast<float>(slot), 372.0f, 73.0f};
         const bool sel = i == street_idx_;
         const bool over = CheckCollisionPointRec(GetMousePosition(), b);
-        DrawRectangleRec(b, sel ? Color{58, 34, 92, 252} : (over ? Color{34, 34, 56, 250} : Color{19, 21, 33, 250}));
-        DrawRectangleRec(Rectangle{b.x, b.y, 5.0f, b.height}, sel ? tile::kAmber : Color{120, 70, 190, 255});
+        const Color bg_sel = is_blocks ? Color{82, 46, 16, 252} : Color{58, 34, 92, 252};
+        const Color bar_col = sel ? tile::kAmber : (is_blocks ? Color{245, 190, 36, 255} : Color{120, 70, 190, 255});
+        DrawRectangleRec(b, sel ? bg_sel : (over ? Color{34, 34, 56, 250} : Color{19, 21, 33, 250}));
+        DrawRectangleRec(Rectangle{b.x, b.y, 5.0f, b.height}, bar_col);
         const OwnedCar car = db.BuildRivalOwnedCar(r);
         DrawCarIn(car_renderer, db, car, Rectangle{b.x + 8.0f, b.y, 116.0f, b.height}, 0.80f, 40.0f);
-        DrawTextFit(r.name, b.x + 134.0f, b.y + 11.0f, 20, 196.0f, RAYWHITE);
+        DrawTextFit(r.name, b.x + 134.0f, b.y + 11.0f, 20, 196.0f, is_blocks ? Color{255, 226, 130, 255} : RAYWHITE);
         DrawClassBadge(IndexOf(db, car), b.x + 134.0f, b.y + 38.0f, 24.0f);
+        if (is_blocks) DrawText("BLOCKS CUP", static_cast<int>(b.x + 216.0f), static_cast<int>(b.y + 44.0f), 12, Color{255, 196, 48, 255});
         if (save.defeated_rivals.count(r.id) > 0) DrawOwnedTick(Vector2{b.x + b.width - 22.0f, b.y + 22.0f});
         if (over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !sel) {
             street_idx_ = i;
             audio.TriggerUiClick();
         }
+    }
+    if (count > kVis) {
+        DrawText(TextFormat("%d/%d (▲▼)", street_idx_ + 1, count), 328, 52, 13, Color{190, 198, 214, 220});
     }
 
     // ---- The rival and his car -------------------------------------------------------------------------------------------

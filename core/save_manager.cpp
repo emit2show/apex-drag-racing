@@ -442,6 +442,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
     oc.best_half_sec = jc.value("best_half_sec", 0.0f);
     oc.best_mile_sec = jc.value("best_mile_sec", 0.0f);
     oc.best_two_mile_sec = jc.value("best_two_mile_sec", 0.0f);
+    oc.best_0_100_sec = jc.value("best_0_100_sec", 0.0f);
     oc.best_trap_kmh = jc.value("best_trap_kmh", 0.0f);
     oc.mastery_sub_et = jc.value("mastery_sub_et", false);
     oc.mastery_speed = jc.value("mastery_speed", false);
@@ -569,6 +570,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jc["best_half_sec"] = oc.best_half_sec;
     jc["best_mile_sec"] = oc.best_mile_sec;
     if (oc.best_two_mile_sec > 0.0f) jc["best_two_mile_sec"] = oc.best_two_mile_sec;
+    if (oc.best_0_100_sec > 0.0f) jc["best_0_100_sec"] = oc.best_0_100_sec;
     jc["best_trap_kmh"] = oc.best_trap_kmh;
     if (oc.mastery_sub_et) jc["mastery_sub_et"] = true;
     if (oc.mastery_speed) jc["mastery_speed"] = true;

@@ -410,11 +410,15 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
         look::DisplayFit(!active->nickname.empty() ? active->nickname : (cdef != nullptr ? cdef->name : std::string()), bx + bw + 14.0f, card.y + 14.0f, 28, 480.0f, RAYWHITE);
         DrawMasteryBadge(*active, bx + bw + 510.0f, card.y + 16.0f, 26.0f);
         const EngineDef* edef = db.FindEngine(active->engine_id);
-        DrawTextFit(TextFormat("%.0f CV @ %.0f rpm  //  %.0f Nm  //  %.0f kg  //  %s  //  %s  //  1/4M: %s",
+        const std::string rec_s =
+            std::string("1/4M: ") + Hundredths(active->best_quarter_sec) +
+            (active->best_0_100_sec > 0.0f ? TextFormat("  //  0-100: %.2fs", active->best_0_100_sec) : "") +
+            (active->best_trap_kmh > 0.0f ? TextFormat("  //  MÁX: %.0f km/h", active->best_trap_kmh) : "");
+        DrawTextFit(TextFormat("%.0f CV @ %.0f rpm  //  %.0f Nm  //  %.0f kg  //  %s  //  %s  //  %s",
                                stats.peak_hp, stats.peak_hp_rpm, stats.peak_torque_nm, stats.total_weight_kg,
                                cdef != nullptr ? active->Drive(*cdef).c_str() : "RWD",
                                edef != nullptr ? edef->code.c_str() : "",
-                               Hundredths(active->best_quarter_sec).c_str()),
+                               rec_s.c_str()),
                     bx, card.y + 54.0f, 16, card.width - 230.0f, look::kSoft);
 
         const char* const goals_lbl[4] = {"5 VITÓRIAS", "TEMPO CLASSE", "VELOCIDADE", "MATAR GIGANTE"};
@@ -612,6 +616,13 @@ void UiScreens::HandleGarageHub(GameDatabase& db, PlayerSaveData& save, SaveMana
             DrawBrutalistStat(40.0f, 274.0f, TextFormat("%.0f NM", stats.peak_torque_nm), "BINÁRIO");
             if (active->best_quarter_sec > 0.0f) {
                 DrawBrutalistStat(40.0f, 362.0f, Hundredths(active->best_quarter_sec), "1/4 MILHA", look::kVolt);
+                if (active->best_0_100_sec > 0.0f || active->best_trap_kmh > 0.0f) {
+                    const std::string sub_rec =
+                        (active->best_0_100_sec > 0.0f ? std::string(TextFormat("0-100: %.2fs", active->best_0_100_sec)) : std::string()) +
+                        (active->best_0_100_sec > 0.0f && active->best_trap_kmh > 0.0f ? "  |  " : "") +
+                        (active->best_trap_kmh > 0.0f ? std::string(TextFormat("%.0f km/h", active->best_trap_kmh)) : std::string());
+                    DrawTextFit(sub_rec, 40.0f, 444.0f, 13, 240.0f, look::kSoft);
+                }
             } else {
                 DrawBrutalistStat(40.0f, 362.0f, TextFormat("%.0f KG", stats.total_weight_kg), "PESO");
             }

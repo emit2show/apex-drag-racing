@@ -980,6 +980,7 @@ struct OwnedCar {
     float best_half_sec = 0.0f;
     float best_mile_sec = 0.0f;
     float best_two_mile_sec = 0.0f;
+    float best_0_100_sec = 0.0f;
     float best_trap_kmh = 0.0f;
 
     // Car Mastery (4 goals -> Bronze / Prata / Ouro / Lenda +10% cash)

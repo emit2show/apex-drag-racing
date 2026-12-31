@@ -658,6 +658,7 @@ private:
     int dealer_brand_idx_ = 0;
     std::string dealer_brand_;   // non-empty when browsing models of a selected manufacturer
     int dealer_class_ = -1;      // -1 = every class
+    int dealer_sort_ = 0;        // 0 = padrão, 1 = preço ↑, 2 = preço ↓, 3 = potência ↓, 4 = nome A-Z
     std::map<std::string, std::string> dealer_version_;  // which engine is chosen for the models that have several
     std::string heard_car_;      // whose engine is running in the showroom
 

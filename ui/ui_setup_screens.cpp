@@ -1075,8 +1075,8 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
     if (in.nav_down) garage_cursor_ = garage_cursor_ + kCols < count ? garage_cursor_ + kCols : (garage_cursor_ / kCols < (count - 1) / kCols ? count - 1 : garage_cursor_);
     int page = garage_cursor_ / kPage;
     int turn = 0;
-    if (in.tab_prev) turn = -1;
-    if (in.tab_next) turn = 1;
+    if (in.tab_prev || in.subtab_prev) turn = -1;
+    if (in.tab_next || in.subtab_next) turn = 1;
     if (pages > 1) {
         if (DrawInteractiveButton(Rectangle{20.0f, 660.0f, 180.0f, 46.0f}, in.using_gamepad ? "[L] Anteriores" : "Anteriores", false)) turn = -1;
         if (DrawInteractiveButton(Rectangle{210.0f, 660.0f, 180.0f, 46.0f}, in.using_gamepad ? "[R] Seguintes" : "Seguintes", false)) turn = 1;
@@ -1119,7 +1119,11 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         }
         DrawTextFit(car.nickname.empty() ? cd->name : car.nickname + ", " + cd->name, r.x + 14.0f, r.y + 126.0f, 19, r.width - 28.0f, RAYWHITE);
         DrawTextFit(repair != nullptr ? TextFormat("Pronto daqui a %d corrida%s", repair->races_left, repair->races_left == 1 ? "" : "s") : TextFormat("%.0f CV  |  %.0f kg  |  %s", st.peak_hp, st.total_weight_kg, car.Drive(*cd).c_str()), r.x + 14.0f, r.y + (repair != nullptr ? 150.0f : 153.0f), 15, r.width - (repair != nullptr ? 28.0f : 110.0f), Color{180, 196, 222, 255});
-        const std::string best = repair != nullptr ? std::string() : in_use ? std::string("EM USO") : (car.best_quarter_sec > 0.0f ? std::string(TextFormat("%.2f s", car.best_quarter_sec)) : std::string());
+        const std::string best = repair != nullptr ? std::string() : in_use ? std::string("EM USO")
+            : (car.best_quarter_sec > 0.0f
+                ? (car.best_trap_kmh > 0.0f ? std::string(TextFormat("%.2fs | %.0f", car.best_quarter_sec, car.best_trap_kmh))
+                                            : std::string(TextFormat("%.2f s", car.best_quarter_sec)))
+                : std::string());
         DrawText(best.c_str(), static_cast<int>(r.x + r.width - 14.0f - MeasureText(best.c_str(), 15)), static_cast<int>(r.y + 153.0f), 15, in_use ? Color{250, 208, 84, 255} : Color{96, 240, 134, 255});
         if (!fits) DrawRectangleRec(r, Color{8, 10, 16, 150});
         DrawClassBadge(index, r.x + 10.0f, r.y + 9.0f, 24.0f);

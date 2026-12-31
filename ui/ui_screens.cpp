@@ -1232,6 +1232,9 @@ BrandOrigin BrandOriginOf(const std::string& brand) {
     if (brand == "Skod-A") {
         return {"CZE", Color{118, 238, 136, 255}};
     }
+    if (brand == "Blocks") {
+        return {"BLK", Color{255, 200, 42, 255}};
+    }
     return {"INT", Color{190, 200, 215, 255}};
 }
 }  // namespace
@@ -1487,7 +1490,27 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
         const auto found = wanted == dealer_version_.end() ? all.end() : std::find_if(all.begin(), all.end(), [&](const CarDef* v) { return v->id == wanted->second; });
         filtered.push_back(found != all.end() ? *found : all.front());
     }
-    if (dealer_class_ >= 0) std::stable_sort(filtered.begin(), filtered.end(), [](const CarDef* a, const CarDef* b) { return a->price < b->price; });
+    if (dealer_sort_ == 1) {
+        std::stable_sort(filtered.begin(), filtered.end(), [](const CarDef* a, const CarDef* b) { return a->price < b->price; });
+    } else if (dealer_sort_ == 2) {
+        std::stable_sort(filtered.begin(), filtered.end(), [](const CarDef* a, const CarDef* b) { return a->price > b->price; });
+    } else if (dealer_sort_ == 3) {
+        std::stable_sort(filtered.begin(), filtered.end(), [&](const CarDef* a, const CarDef* b) {
+            return db.ComputeCarStats(db.CreateStockOwnedCar(*a, 0)).peak_hp > db.ComputeCarStats(db.CreateStockOwnedCar(*b, 0)).peak_hp;
+        });
+    } else if (dealer_sort_ == 4) {
+        std::stable_sort(filtered.begin(), filtered.end(), [](const CarDef* a, const CarDef* b) { return a->name < b->name; });
+    } else if (dealer_class_ >= 0) {
+        std::stable_sort(filtered.begin(), filtered.end(), [](const CarDef* a, const CarDef* b) { return a->price < b->price; });
+    }
+    static constexpr const char* kSortLbl[5] = {"PADRÃO", "PREÇO ↑", "PREÇO ↓", "CV ↓", "A-Z"};
+    if (in.minus_pressed || DrawInteractiveButton(Rectangle{516.0f, 112.0f, 204.0f, 34.0f},
+                                                  TextFormat(in.using_gamepad ? "[-] ORDEM: %s" : "ORDEM: %s", kSortLbl[dealer_sort_]),
+                                                  dealer_sort_ != 0, look::kIce)) {
+        dealer_sort_ = (dealer_sort_ + 1) % 5;
+        dealer_car_idx_ = 0;
+        audio.TriggerUiClick();
+    }
     if (in.x_pressed || DrawInteractiveButton(Rectangle{925.0f, 654.0f, 155.0f, 40.0f}, "", dealer_class_ >= 0, tile::kRed)) {
         // The next class with cars to show, and back to all of them after the last
         dealer_class_ = dealer_class_ >= static_cast<int>(CarClass::S2) ? -1 : dealer_class_ + 1;
@@ -1665,13 +1688,13 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
     }
 
     if (DrawInteractiveButton(Rectangle{list_panel.x + 10.0f, list_panel.y + list_panel.height - 48.0f, 162.0f, 40.0f},
-                              "« SUBIR", false, Color{50, 68, 98, 255})) {
-        dealer_car_idx_ = std::max(0, dealer_car_idx_ - 5);
+                              in.using_gamepad ? "[ZL] « -10" : "« -10", false, Color{50, 68, 98, 255}) || in.subtab_prev) {
+        dealer_car_idx_ = std::max(0, dealer_car_idx_ - 10);
         audio.TriggerUiClick();
     }
     if (DrawInteractiveButton(Rectangle{list_panel.x + 343.0f, list_panel.y + list_panel.height - 48.0f, 162.0f, 40.0f},
-                              "DESCER »", false, Color{50, 68, 98, 255})) {
-        dealer_car_idx_ = std::min(static_cast<int>(filtered.size()) - 1, dealer_car_idx_ + 5);
+                              in.using_gamepad ? "+10 » [ZR]" : "+10 »", false, Color{50, 68, 98, 255}) || in.subtab_next) {
+        dealer_car_idx_ = std::min(static_cast<int>(filtered.size()) - 1, dealer_car_idx_ + 10);
         audio.TriggerUiClick();
     }
 
@@ -1830,7 +1853,8 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
         vis_pan_.y = std::clamp(vis_pan_.y + (mouse_pos.y - vis_pan_last_.y), -340.0f, 340.0f);
         vis_pan_last_ = mouse_pos;
     }
-    if (vis_zoom_ > 1.02f && (std::abs(in.right_stick.x) > 0.12f || std::abs(in.right_stick.y) > 0.12f)) {
+    if (!picking_aero && !picking_spoilers && vis_zoom_ > 1.02f &&
+        (std::abs(in.right_stick.x) > 0.12f || std::abs(in.right_stick.y) > 0.12f)) {
         vis_pan_.x = std::clamp(vis_pan_.x - in.right_stick.x * 420.0f * dt, -520.0f, 520.0f);
         vis_pan_.y = std::clamp(vis_pan_.y - in.right_stick.y * 320.0f * dt, -340.0f, 340.0f);
     }
@@ -2661,7 +2685,11 @@ void UiScreens::SettleRaceOutcome(GameDatabase& db, PlayerSaveData& save, SaveMa
             const float two = tel.finish_time_sec - tel.reaction_time_sec;
             if (player_car->best_two_mile_sec <= 0.0f || two < player_car->best_two_mile_sec) player_car->best_two_mile_sec = two;
         }
-        player_car->best_trap_kmh = std::max(player_car->best_trap_kmh, tel.finish_speed_kmh);
+        if (tel.mark_sec[1] > 0.0f &&
+            (player_car->best_0_100_sec <= 0.0f || tel.mark_sec[1] < player_car->best_0_100_sec)) {
+            player_car->best_0_100_sec = tel.mark_sec[1];
+        }
+        player_car->best_trap_kmh = std::max(player_car->best_trap_kmh, std::max(tel.finish_speed_kmh, tel.peak_speed_kmh));
     }
 
     // Evaluate Car Mastery goals (4 goals: 5 wins, sub-ET target, trap speed target, giant killer)

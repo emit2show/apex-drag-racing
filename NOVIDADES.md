@@ -1,3 +1,11 @@
+**Novo na V1.5.7**
+
+- **BLOCKS CUP nas Corridas Clandestinas**: 4 novos rivais exclusivos com carros Blocks (Mini Bloco Turbo, Skyline de Blocos, Charger Blower Blocks e o Boss final Chiron W16 Blocks) com prémios até $115.000 e lista com scroll
+- **Navegação rápida no Concessionário e Garagem**: salto de 10 em 10 carros com [ZL]/[ZR] no Concessionário, botão de ordenação (Padrão, Preço ↑/↓, Potência ↓, Nome A-Z) e mudança rápida de página na Garagem e Engine Swaps
+- **Preview de ganho de CV / Nm / Peso** em destaque imediato na lista de Engine Swaps da Loja Mecânica
+- **Recordes pessoais por carro**: guarda e mostra o melhor 1/4 de milha, o melhor 0–100 km/h e a velocidade máxima de cada carro na Garagem e no modo Inspecionar
+- **Correções**: resolvido o conflito do Analógico Direito com o zoom da câmara ao mover peças na Oficina Visual; corrigidos os faróis/farolins de 14 carros e 125 kits que não acendiam à noite; e badge dourada "BLK" para a marca Blocks no Concessionário
+
 **Novo na V1.5.6**
 
 - **Nova categoria e marca BLOCKS (28 carros)**: 28 modelos exclusivos construídos em blocos (R34, Countach, Fastback '69, Quattro S1, Rally Hatch, 911 GT3 RS, F40, 458, Golf GTI, Stingray C8, Classic GT, Supra, Type-R FK8, Hyper 720, M3 E30, Charger Blower, RX-7 FD, Rally 037, Impreza STI, 190E Evo II, Mini Cooper, Silvia S15, Chiron W16, Muscle V8, R5 Turbo, GT40, Lancer Evo e V12 Super) com logo próprio no Concessionário, física própria e compatibilidade total com pintura, vinis, jantes e peças
