@@ -179,21 +179,26 @@ const char* kVinylFs =
     "#endif\n"
     "}\n";
 
-// Soot of a Diesel: thick and black at the tail, thinner and in streaks towards the doors as it builds up
+// Soot of a Diesel: only on the tail, following its outline from the bumper to the edge of the roof
 const char* kSootFs =
-    "uniform sampler2D texture0; uniform sampler2D maskTex;\n"
-    "uniform float uFilm; uniform float uTail; uniform float uHideWing;\n"
+    "uniform sampler2D texture0; uniform sampler2D maskTex; uniform sampler2D trimTex;\n"
+    "uniform float uFilm; uniform float uTail; uniform float uSpan; uniform float uHideWing;\n"
+    "float body(vec2 uv){ return max(TEX(texture0,uv).a,TEX(trimTex,uv).a)*(1.0-uHideWing*smoothstep(0.0,0.30,TEX(maskTex,uv).g)); }\n"
     "float speck(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);\n"
     "  vec4 h=fract(sin(vec4(dot(i,vec2(12.99,78.23)),dot(i+vec2(1.0,0.0),vec2(12.99,78.23)),dot(i+vec2(0.0,1.0),vec2(12.99,78.23)),dot(i+vec2(1.0,1.0),vec2(12.99,78.23))))*437.58);\n"
     "  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }\n"
     "void main(){\n"
     "  vec2 uv=fragTexCoord;\n"
-    "  float a=TEX(texture0,uv).a*(1.0-uHideWing*smoothstep(0.0,0.30,TEX(maskTex,uv).g));\n"
-    "  float n=0.6*speck(vec2(uv.x*16.0,uv.y*22.0))+0.4*speck(vec2(uv.x*46.0,uv.y*54.0));\n"
-    "  float x=max(0.0,uv.x-uTail);\n"
-    "  float reach=(0.10+0.42*uFilm)*(0.62+0.38*uv.y)*(0.70+0.60*n);\n"
-    "  float k=(1.0-smoothstep(reach*0.25,reach,x))*min(1.0,uFilm*1.7);\n"
-    "  OUT=vec4(0.022,0.021,0.020,a*k*0.95);\n"
+    "  float x=(uv.x-uTail)*uSpan;\n"
+    "  float a=body(uv);\n"
+    "  if(a<0.004||x>0.24) discard;\n"
+    "  float n=0.6*speck(vec2(uv.x*22.0,uv.y*22.0))+0.4*speck(vec2(uv.x*60.0,uv.y*54.0));\n"
+    "  float reach=(0.035+0.050*uFilm)*(0.70+0.60*n)/uSpan;\n"
+    "  // How far the open air behind the car is from here\n"
+    "  float k=0.0;\n"
+    "  for(int i=1;i<=10;i++){ float d=float(i)*0.1; float open=1.0-smoothstep(0.15,0.45,body(vec2(uv.x-reach*d,uv.y))); k=max(k,open*(1.0-d*d)); }\n"
+    "  k*=1.0-smoothstep(0.18,0.24,x);\n"
+    "  OUT=vec4(0.022,0.021,0.020,a*min(1.0,k*1.6)*min(1.0,uFilm*1.7)*0.95);\n"
     "}\n";
 
 // Trim, chrome, grilles, lamps & emblems: crisp dark contrast on grilles/rubber + metallic specular pop on chrome
@@ -898,13 +903,12 @@ CarRenderAnchors CarRenderer::DrawCarHd(const CarDef& cdef, const OwnedCar& owne
     if (pose.soot_film > 0.01f) {
         SetF(soot_sh_, "uFilm", pose.soot_film);
         SetF(soot_sh_, "uTail", kit_art ? 0.18f / 1.26f : 0.0f);
+        SetF(soot_sh_, "uSpan", kit_art ? 1.26f : 1.0f);
         SetF(soot_sh_, "uHideWing", hide);
         BeginShaderMode(soot_sh_);
-        for (const Texture2D* t : {&paint_tex, &trim_tex}) {
-            SetShaderValueTexture(soot_sh_, GetShaderLocation(soot_sh_, "maskTex"), mask_tex);
-            layer_quad(*t);
-            rlDrawRenderBatchActive();
-        }
+        SetShaderValueTexture(soot_sh_, GetShaderLocation(soot_sh_, "maskTex"), mask_tex);
+        SetShaderValueTexture(soot_sh_, GetShaderLocation(soot_sh_, "trimTex"), trim_tex);
+        layer_quad(paint_tex);
         EndShaderMode();
     }
 

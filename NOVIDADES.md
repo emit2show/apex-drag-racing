@@ -1,7 +1,7 @@
 **Novo na V1.5.4**
 
 - **Os Diesel afinados deitam uma nuvem preta enorme**, que fica no ar e tapa a estrada atrás do carro. Quanto mais gasóleo lhes dás (ECU, turbo, lambda baixo), maior é a nuvem
-- **A traseira vai ficando preta de fuligem** ao longo da corrida, até às portas. Na corrida seguinte o carro volta limpo
+- **A traseira vai ficando preta de fuligem** ao longo da corrida, só na mala e no para-choques de trás. Na corrida seguinte o carro volta limpo
 
 **Novo na V1.5.3**
 
