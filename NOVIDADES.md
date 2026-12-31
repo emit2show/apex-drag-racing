@@ -1,3 +1,11 @@
+**Novo na V1.5.6**
+
+- **Nova categoria e marca BLOCKS (28 carros)**: 28 modelos exclusivos construídos em blocos (R34, Countach, Fastback '69, Quattro S1, Rally Hatch, 911 GT3 RS, F40, 458, Golf GTI, Stingray C8, Classic GT, Supra, Type-R FK8, Hyper 720, M3 E30, Charger Blower, RX-7 FD, Rally 037, Impreza STI, 190E Evo II, Mini Cooper, Silvia S15, Chiron W16, Muscle V8, R5 Turbo, GT40, Lancer Evo e V12 Super) com logo próprio no Concessionário, física própria e compatibilidade total com pintura, vinis, jantes e peças
+- **Novo PureSleeper #163: Grand C4 Picasso 2.0 HDi** (Stock + 3 bodykits HD completos)
+- **16 jantes HD novas** no catálogo de jantes, compráveis para qualquer carro
+- **20 Hero Bodykits HD redesenhados** (Cinema Kit 5 e Jogos Kit 6) alinhados ao sub-pixel
+- **Controlos de comando melhorados na Switch para ajustar peças**: o Analógico Direito move diretamente para-choques, difusores, saias, escapes, ailerons e máscaras em tempo real; [A] abre logo os sliders de ajuste; o Analógico Esquerdo desliza os sliders suavemente; [B] volta à grelha; e [ZL] muda de página nos escapes
+
 **Novo na V1.5.5**
 
 - **Potência sem limites**: acabaram os tetos do turbo e os 3300 CV de máximo. Conta só o motor, as peças e a pressão, e a curva no banco de potência sobe até ao pico em vez de ficar plana. Os rivais com motores muito puxados também ganham

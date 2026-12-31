@@ -28,6 +28,7 @@ android/*.keystore
 compilar.log
 publicar.log
 testar_apk.log
+/art/sheets_hd/
 
 # Folhas originais dos desenhos (ficam no PC; tools/build_sheet_art.py transforma-as em data/assets)
 /art/novos/

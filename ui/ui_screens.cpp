@@ -191,6 +191,7 @@ void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const O
     }
 
     // Navigation: grid (spoiler_fit_row_ == -1) or fitment sliders (0..3)
+    const float dt_fit = std::min(0.05f, GetFrameTime());
     const int before_c = spoiler_cursor_;
     if (spoiler_fit_row_ < 0) {
         if (in.nav_left) spoiler_cursor_ = std::max(0, spoiler_cursor_ - 1);
@@ -212,13 +213,27 @@ void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const O
             ++spoiler_fit_row_;
             audio.TriggerUiClick();
         }
-        const float step = in.nav_right ? 0.02f : (in.nav_left ? -0.02f : 0.0f);
-        if (step != 0.0f) {
-            if (spoiler_fit_row_ == 0) car.spoiler_dx = std::clamp(car.spoiler_dx + step * 4.60f, -1.80f, 2.80f);
-            else if (spoiler_fit_row_ == 1) car.spoiler_dy = std::clamp(car.spoiler_dy + step * 1.60f, -0.80f, 0.80f);
-            else if (spoiler_fit_row_ == 2) car.spoiler_scale = std::clamp(car.spoiler_scale + step * 2.05f, 0.35f, 2.40f);
-            else if (spoiler_fit_row_ == 3) car.spoiler_rot = std::clamp(car.spoiler_rot + step * 120.0f, -60.0f, 60.0f);
+        // Smooth continuous adjustment via left stick OR precise steps via D-pad
+        const float lsx = in.left_stick.x;
+        float delta = 0.0f;
+        if (std::abs(lsx) > 0.02f) {
+            delta = (lsx * std::abs(lsx) * 0.55f + lsx * 0.20f) * dt_fit;
+        } else if (in.nav_right || in.nav_left) {
+            delta = in.nav_right ? 0.01f : -0.01f;
         }
+        if (delta != 0.0f) {
+            if (spoiler_fit_row_ == 0) car.spoiler_dx = std::clamp(car.spoiler_dx + delta * 4.60f, -1.80f, 2.80f);
+            else if (spoiler_fit_row_ == 1) car.spoiler_dy = std::clamp(car.spoiler_dy + delta * 1.60f, -0.80f, 0.80f);
+            else if (spoiler_fit_row_ == 2) car.spoiler_scale = std::clamp(car.spoiler_scale + delta * 2.05f, 0.35f, 2.40f);
+            else if (spoiler_fit_row_ == 3) car.spoiler_rot = std::clamp(car.spoiler_rot + delta * 120.0f, -60.0f, 60.0f);
+        }
+    }
+    // Right stick moves spoiler X/Y smoothly in real time on the car at any time
+    if (car.spoiler_style >= 2 && (std::abs(in.right_stick.x) > 0.02f || std::abs(in.right_stick.y) > 0.02f)) {
+        const float rx = in.right_stick.x;
+        const float ry = -in.right_stick.y;
+        car.spoiler_dx = std::clamp(car.spoiler_dx + (rx * std::abs(rx) * 1.30f + rx * 0.35f) * dt_fit, -1.80f, 2.80f);
+        car.spoiler_dy = std::clamp(car.spoiler_dy + (ry * std::abs(ry) * 0.85f + ry * 0.25f) * dt_fit, -0.80f, 0.80f);
     }
 
     // 5 x 4 Visual Spoiler Gallery (20 thumbnails!)
@@ -317,17 +332,32 @@ void UiScreens::DrawSpoilerPicker(const GameDatabase& db, OwnedCar& car, const O
             audio.TriggerUiClick();
         }
         const float ok_x = px + cw_btn + dw_btn + mw + 18.0f;
-        if (DrawInteractiveButton(Rectangle{ok_x, panel.y + panel.height - 46.0f, px + pw - ok_x, 38.0f}, in.using_gamepad ? "OK [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
-            show_spoiler_picker_ = false;
-            spoiler_fit_row_ = -1;
-            aero_mask_mode_ = false;
+        const bool in_grid = (spoiler_fit_row_ < 0);
+        const char* ok_lbl = in.using_gamepad ? (in_grid ? "[A] AJUST." : "OK [A]") : "CONCLUIR";
+        const bool ok_clicked = DrawInteractiveButton(Rectangle{ok_x, panel.y + panel.height - 46.0f, px + pw - ok_x, 38.0f}, ok_lbl, true, look::kVolt);
+        if (ok_clicked || in.confirm) {
+            if (in.confirm && in_grid && !ok_clicked) {
+                spoiler_fit_row_ = 0;
+            } else {
+                show_spoiler_picker_ = false;
+                spoiler_fit_row_ = -1;
+                aero_mask_mode_ = false;
+            }
             audio.TriggerUiClick();
         }
-    } else if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, in.using_gamepad ? "CONCLUIR AILERON [A]" : "CONCLUIR AILERON", true, look::kVolt) || in.confirm) {
-        show_spoiler_picker_ = false;
-        spoiler_fit_row_ = -1;
-        aero_mask_mode_ = false;
-        audio.TriggerUiClick();
+    } else {
+        const bool ok_clicked = DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, in.using_gamepad ? "CONCLUIR AILERON [A]" : "CONCLUIR AILERON", true, look::kVolt);
+        if (ok_clicked || in.confirm) {
+            if (in.confirm && !ok_clicked && spoiler_fit_row_ < 0 && n > 0) {
+                car.spoiler_style = items[static_cast<size_t>(std::clamp(spoiler_cursor_, 0, n - 1))].style;
+                spoiler_fit_row_ = 0;
+            } else {
+                show_spoiler_picker_ = false;
+                spoiler_fit_row_ = -1;
+                aero_mask_mode_ = false;
+            }
+            audio.TriggerUiClick();
+        }
     }
 }
 
@@ -432,6 +462,7 @@ void UiScreens::DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int ta
     }
 
     // Gamepad navigation across 7 rows: 0=Mode, 1=Shape, 2=X, 3=Y, 4=W, 5=H, 6=Rot
+    const float dt_m = std::min(0.05f, GetFrameTime());
     if (in.nav_up) { aero_mask_row_ = (aero_mask_row_ + 6) % 7; audio.TriggerUiClick(); }
     if (in.nav_down) { aero_mask_row_ = (aero_mask_row_ + 1) % 7; audio.TriggerUiClick(); }
     const int lr = in.nav_right ? 1 : (in.nav_left ? -1 : 0);
@@ -441,11 +472,26 @@ void UiScreens::DrawAeroMaskEditor(const GameDatabase& db, OwnedCar& car, int ta
             shape_i = (shape_i + lr + static_cast<int>(shapes.size())) % static_cast<int>(shapes.size());
             cur.shape = shapes[static_cast<size_t>(shape_i)].id;
             audio.TriggerUiClick();
-        } else if (aero_mask_row_ == 2) cur.pos_x = std::clamp(cur.pos_x + lr * 0.02f, -0.35f, 1.35f);
-        else if (aero_mask_row_ == 3) cur.pos_y = std::clamp(cur.pos_y + lr * 0.02f, -0.25f, 1.50f);
-        else if (aero_mask_row_ == 4) cur.scale_x = std::clamp(cur.scale_x + lr * 0.02f, 0.02f, 1.20f);
-        else if (aero_mask_row_ == 5) cur.scale_y = std::clamp(cur.scale_y + lr * 0.02f, 0.02f, 1.20f);
-        else if (aero_mask_row_ == 6) cur.rotation_deg = std::clamp(cur.rotation_deg + lr * 5.0f, -180.0f, 180.0f);
+        } else if (aero_mask_row_ == 2) cur.pos_x = std::clamp(cur.pos_x + lr * 0.015f, -0.35f, 1.35f);
+        else if (aero_mask_row_ == 3) cur.pos_y = std::clamp(cur.pos_y + lr * 0.015f, -0.25f, 1.50f);
+        else if (aero_mask_row_ == 4) cur.scale_x = std::clamp(cur.scale_x + lr * 0.015f, 0.02f, 1.20f);
+        else if (aero_mask_row_ == 5) cur.scale_y = std::clamp(cur.scale_y + lr * 0.015f, 0.02f, 1.20f);
+        else if (aero_mask_row_ == 6) cur.rotation_deg = std::clamp(cur.rotation_deg + lr * 3.0f, -180.0f, 180.0f);
+    }
+    if (aero_mask_row_ >= 2 && std::abs(in.left_stick.x) > 0.02f) {
+        const float lsx = in.left_stick.x;
+        const float d = (lsx * std::abs(lsx) * 0.50f + lsx * 0.18f) * dt_m;
+        if (aero_mask_row_ == 2) cur.pos_x = std::clamp(cur.pos_x + d * 1.10f, -0.35f, 1.35f);
+        else if (aero_mask_row_ == 3) cur.pos_y = std::clamp(cur.pos_y + d * 1.10f, -0.25f, 1.50f);
+        else if (aero_mask_row_ == 4) cur.scale_x = std::clamp(cur.scale_x + d * 0.80f, 0.02f, 1.20f);
+        else if (aero_mask_row_ == 5) cur.scale_y = std::clamp(cur.scale_y + d * 0.80f, 0.02f, 1.20f);
+        else if (aero_mask_row_ == 6) cur.rotation_deg = std::clamp(cur.rotation_deg + d * 180.0f, -180.0f, 180.0f);
+    }
+    if (std::abs(in.right_stick.x) > 0.02f || std::abs(in.right_stick.y) > 0.02f) {
+        const float rx = in.right_stick.x;
+        const float ry = -in.right_stick.y;
+        cur.pos_x = std::clamp(cur.pos_x + (rx * std::abs(rx) * 0.65f + rx * 0.20f) * dt_m, -0.35f, 1.35f);
+        cur.pos_y = std::clamp(cur.pos_y + (ry * std::abs(ry) * 0.65f + ry * 0.20f) * dt_m, -0.25f, 1.50f);
     }
 
     // Row 0: Negative / Positive mode toggle
@@ -582,9 +628,9 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
     look::DisplayText(title, px, panel.y + 8.0f, 20, look::kVolt, false);
     if (pages > 1) {
         const char* pg_lbl = (has_rot && pages == 2)
-            ? (page == 0 ? "LATERAIS (2/2) »" : "« TRASEIROS (1/2)")
-            : TextFormat("PÁG %d/%d »", page + 1, pages);
-        if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 344.0f, panel.y + 6.0f, 142.0f, 28.0f}, pg_lbl, false, look::kIce)) {
+            ? (page == 0 ? (in.using_gamepad ? "[ZL] LATERAIS »" : "LATERAIS (2/2) »") : (in.using_gamepad ? "[ZL] « TRASEIROS" : "« TRASEIROS (1/2)"))
+            : TextFormat(in.using_gamepad ? "[ZL] PÁG %d/%d" : "PÁG %d/%d »", page + 1, pages);
+        if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 344.0f, panel.y + 6.0f, 142.0f, 28.0f}, pg_lbl, false, look::kIce) || in.subtab_prev) {
             page = (page + 1) % pages;
             aero_cursor_ = page * kPageSize;
             aero_fit_row_ = -1;
@@ -594,6 +640,7 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
     }
     if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 196.0f, panel.y + 6.0f, 92.0f, 28.0f}, in.using_gamepad ? "[L] OEM" : "OEM / KIT", *style_f == 0) || in.tab_prev) {
         *style_f = 0;
+        aero_fit_row_ = -1;
         audio.TriggerUiClick();
     }
     if (DrawInteractiveButton(Rectangle{panel.x + panel.width - 98.0f, panel.y + 6.0f, 86.0f, 28.0f}, in.using_gamepad ? "[ZR] REPOR" : "REPOR", false, look::kCrimson) || in.subtab_next) {
@@ -604,6 +651,7 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
         audio.TriggerUiClick();
     }
 
+    const float dt_fit = std::min(0.05f, GetFrameTime());
     const int before_c = aero_cursor_;
     if (aero_fit_row_ < 0) {
         if (in.nav_left) aero_cursor_ = std::max(0, aero_cursor_ - 1);
@@ -626,13 +674,27 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
             ++aero_fit_row_;
             audio.TriggerUiClick();
         }
-        const float step = in.nav_right ? 0.02f : (in.nav_left ? -0.02f : 0.0f);
-        if (step != 0.0f) {
-            if (aero_fit_row_ == 0) *dx_f = std::clamp(*dx_f + step * (dx_max - dx_min), dx_min, dx_max);
-            else if (aero_fit_row_ == 1) *dy_f = std::clamp(*dy_f + step * (dy_max - dy_min), dy_min, dy_max);
-            else if (aero_fit_row_ == 2) *sc_f = std::clamp(*sc_f + step * 2.05f, 0.35f, 2.40f);
-            else if (aero_fit_row_ == 3 && has_rot) car.exhaust_rot = std::clamp(car.exhaust_rot + step * 360.0f, -180.0f, 180.0f);
+        // Smooth continuous adjustment via left stick OR precise steps via D-pad
+        const float lsx = in.left_stick.x;
+        float delta = 0.0f;
+        if (std::abs(lsx) > 0.02f) {
+            delta = (lsx * std::abs(lsx) * 0.55f + lsx * 0.20f) * dt_fit;
+        } else if (in.nav_right || in.nav_left) {
+            delta = in.nav_right ? 0.01f : -0.01f;
         }
+        if (delta != 0.0f) {
+            if (aero_fit_row_ == 0) *dx_f = std::clamp(*dx_f + delta * (dx_max - dx_min), dx_min, dx_max);
+            else if (aero_fit_row_ == 1) *dy_f = std::clamp(*dy_f + delta * (dy_max - dy_min), dy_min, dy_max);
+            else if (aero_fit_row_ == 2) *sc_f = std::clamp(*sc_f + delta * 2.05f, 0.35f, 2.40f);
+            else if (aero_fit_row_ == 3 && has_rot) car.exhaust_rot = std::clamp(car.exhaust_rot + delta * 360.0f, -180.0f, 180.0f);
+        }
+    }
+    // Right stick moves the installed part X/Y directly on the car smoothly at any time!
+    if (*style_f >= 10 && (std::abs(in.right_stick.x) > 0.02f || std::abs(in.right_stick.y) > 0.02f)) {
+        const float rx = in.right_stick.x;
+        const float ry = -in.right_stick.y;
+        *dx_f = std::clamp(*dx_f + (rx * std::abs(rx) * 1.30f + rx * 0.35f) * dt_fit, dx_min, dx_max);
+        *dy_f = std::clamp(*dy_f + (ry * std::abs(ry) * 0.85f + ry * 0.25f) * dt_fit, dy_min, dy_max);
     }
 
     const int cur_page = aero_cursor_ / kPageSize;
@@ -708,8 +770,16 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
                 aero_fit_row_ = 3;
             }
         }
+        if (in.using_gamepad) {
+            const float hint_y = sy + (has_rot ? 160.0f : 122.0f);
+            DrawTextFit(aero_fit_row_ < 0 ? "[Stick Dir.] Mover peça   |   [A] Ajustar sliders   |   [B] Sair"
+                                          : "[Stick Esq./D-Pad] Ajustar   |   [Stick Dir.] Mover   |   [B] Grelha",
+                        px, hint_y, 13, pw, look::kIce);
+        }
     } else {
-        DrawTextFit("Escolhe uma peça acima para ajustar posição e tamanho diretamente no carro!", px, sy + 40.0f, 15, pw, look::kSoft);
+        DrawTextFit(in.using_gamepad ? "Carrega [A] numa peça acima para instalar e ajustar posição/tamanho!"
+                                     : "Escolhe uma peça acima para ajustar posição e tamanho diretamente no carro!",
+                    px, sy + 40.0f, 15, pw, look::kSoft);
     }
 
     if (*style_f >= 10 && HasVinylAtlas()) {
@@ -742,17 +812,32 @@ void UiScreens::DrawAeroPicker(const GameDatabase& db, OwnedCar& car, const Owne
             audio.TriggerUiClick();
         }
         const float ok_x = px + cw_btn + dw_btn + mw + 18.0f;
-        if (DrawInteractiveButton(Rectangle{ok_x, panel.y + panel.height - 46.0f, px + pw - ok_x, 38.0f}, in.using_gamepad ? "OK [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
-            aero_picker_kind_ = 0;
-            aero_fit_row_ = -1;
-            aero_mask_mode_ = false;
+        const bool in_grid = (aero_fit_row_ < 0);
+        const char* ok_lbl = in.using_gamepad ? (in_grid ? "[A] AJUST." : "OK [A]") : "CONCLUIR";
+        const bool ok_clicked = DrawInteractiveButton(Rectangle{ok_x, panel.y + panel.height - 46.0f, px + pw - ok_x, 38.0f}, ok_lbl, true, look::kVolt);
+        if (ok_clicked || in.confirm) {
+            if (in.confirm && in_grid && !ok_clicked) {
+                aero_fit_row_ = 0;
+            } else {
+                aero_picker_kind_ = 0;
+                aero_fit_row_ = -1;
+                aero_mask_mode_ = false;
+            }
             audio.TriggerUiClick();
         }
-    } else if (DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, in.using_gamepad ? "CONCLUIR [A]" : "CONCLUIR", true, look::kVolt) || in.confirm) {
-        aero_picker_kind_ = 0;
-        aero_fit_row_ = -1;
-        aero_mask_mode_ = false;
-        audio.TriggerUiClick();
+    } else {
+        const bool ok_clicked = DrawInteractiveButton(Rectangle{px, panel.y + panel.height - 46.0f, pw, 38.0f}, in.using_gamepad ? "INSTALAR / AJUSTAR [A]" : "CONCLUIR", true, look::kVolt);
+        if (ok_clicked || in.confirm) {
+            if (in.confirm && !ok_clicked && aero_fit_row_ < 0 && n > 0) {
+                apply_style(items[static_cast<size_t>(std::clamp(aero_cursor_, 0, n - 1))].style);
+                aero_fit_row_ = 0;
+            } else {
+                aero_picker_kind_ = 0;
+                aero_fit_row_ = -1;
+                aero_mask_mode_ = false;
+            }
+            audio.TriggerUiClick();
+        }
     }
 }
 
@@ -1220,10 +1305,10 @@ void UiScreens::HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveMan
         });
     }
 
-    // 9 Kinetic Street slanted tabs: MARCAS + TODOS + 7 categories
-    constexpr int kTabs = 9;
-    const char* cats[kTabs] = {"MARCAS", "TODOS", "JDM", "Muscle", "Euro", "Supercar", "PocketRocket", "ClassicSleeper", "PureSleeper"};
-    const char* cat_names[kTabs] = {"MARCAS", "TODOS", "JDM", "MUSCLE", "EURO", "SUPER", "POCKET", "CLÁSSICOS", "SLEEPERS"};
+    // 10 Kinetic Street slanted tabs: MARCAS + TODOS + 8 categories (including BLOCKS!)
+    constexpr int kTabs = 10;
+    const char* cats[kTabs] = {"MARCAS", "TODOS", "JDM", "Muscle", "Euro", "Supercar", "PocketRocket", "ClassicSleeper", "PureSleeper", "Blocks"};
+    const char* cat_names[kTabs] = {"MARCAS", "TODOS", "JDM", "MUSCLE", "EURO", "SUPER", "POCKET", "CLÁSSICOS", "SLEEPERS", "BLOCKS"};
     std::array<int, kTabs> cat_count{};
     cat_count[0] = static_cast<int>(brands.size());
     for (size_t i = 0; i < db.BaseCars(); ++i) {
@@ -1661,6 +1746,12 @@ void UiScreens::HandleVisualShop(GameDatabase& db, PlayerSaveData& save, SaveMan
     const bool picking_aero = aero_picker_kind_ != 0;
     if (want_back && aero_mask_mode_) {
         aero_mask_mode_ = false;
+        audio.TriggerUiClick();
+    } else if (want_back && picking_spoilers && spoiler_fit_row_ >= 0) {
+        spoiler_fit_row_ = -1;
+        audio.TriggerUiClick();
+    } else if (want_back && picking_aero && aero_fit_row_ >= 0) {
+        aero_fit_row_ = -1;
         audio.TriggerUiClick();
     } else if (want_back && (picking_rims || picking_spoilers || picking_aero)) {
         show_rim_picker_ = false;

@@ -15125,6 +15125,3324 @@
       },
       "stock_tires_id": "tires_s2",
       "traction_control": 0.3
+    },
+    {
+      "number": 135,
+      "year": 1999,
+      "id": "car_135_blocks_r34",
+      "name": "Blocks R34 GT-R",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 1372.8,
+      "stock_engine_id": "eng_rb26dett",
+      "price": 68000,
+      "drag_cd": 0.34,
+      "gear_ratios": [
+        3.827,
+        2.36,
+        1.685,
+        1.312,
+        1.0,
+        0.793
+      ],
+      "final_drive": 3.545,
+      "default_color": [
+        24,
+        98,
+        224
+      ],
+      "visual_profile": {
+        "archetype": "jdm_coupe",
+        "length_m": 4.63,
+        "height_m": 1.6571,
+        "front_axle_x": 0.7986,
+        "rear_axle_x": 0.2214,
+        "wheel_radius_m": 0.3409,
+        "default_spoiler_style": 3,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.44
+          ],
+          [
+            0.02,
+            0.58
+          ],
+          [
+            0.15,
+            0.61
+          ],
+          [
+            0.3,
+            0.96
+          ],
+          [
+            0.54,
+            0.99
+          ],
+          [
+            0.7,
+            0.6
+          ],
+          [
+            0.88,
+            0.52
+          ],
+          [
+            0.98,
+            0.41
+          ],
+          [
+            1.0,
+            0.22
+          ],
+          [
+            0.98,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "245/40R18",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3184,
+        "wheelbase_m": 2.665,
+        "front_weight_pct": 56.0,
+        "width_m": 1.785,
+        "height_m": 1.36,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 136,
+      "year": 1985,
+      "id": "car_136_blocks_countach",
+      "name": "Blocks Countach V12",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1311.2,
+      "stock_engine_id": "eng_lambo_v12_52",
+      "price": 155000,
+      "drag_cd": 0.42,
+      "gear_ratios": [
+        2.232,
+        1.625,
+        1.086,
+        0.858,
+        0.707
+      ],
+      "final_drive": 4.09,
+      "default_color": [
+        242,
+        206,
+        26
+      ],
+      "visual_profile": {
+        "archetype": "mid_engine_wedge",
+        "length_m": 4.3,
+        "height_m": 1.5007,
+        "front_axle_x": 0.7652,
+        "rear_axle_x": 0.1937,
+        "wheel_radius_m": 0.3171,
+        "default_spoiler_style": 3,
+        "has_side_scoop": true,
+        "has_popup_headlights": true,
+        "body_points": [
+          [
+            0.01,
+            0.18
+          ],
+          [
+            0.0,
+            0.53
+          ],
+          [
+            0.04,
+            0.62
+          ],
+          [
+            0.25,
+            0.66
+          ],
+          [
+            0.38,
+            0.97
+          ],
+          [
+            0.58,
+            0.98
+          ],
+          [
+            0.76,
+            0.55
+          ],
+          [
+            0.93,
+            0.42
+          ],
+          [
+            1.0,
+            0.22
+          ],
+          [
+            0.98,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "345/35R15",
+        "tire_width_mm": 345,
+        "tire_radius_m": 0.3035,
+        "wheelbase_m": 2.45,
+        "front_weight_pct": 42.0,
+        "width_m": 2.0,
+        "height_m": 1.07,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 137,
+      "year": 1969,
+      "id": "car_137_blocks_mustang69",
+      "name": "Blocks Fastback '69",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1425.6,
+      "stock_engine_id": "eng_boss429",
+      "price": 69000,
+      "drag_cd": 0.46,
+      "gear_ratios": [
+        2.32,
+        1.69,
+        1.29,
+        1.0
+      ],
+      "final_drive": 3.91,
+      "default_color": [
+        214,
+        34,
+        38
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 4.92,
+        "height_m": 1.7081,
+        "front_axle_x": 0.7973,
+        "rear_axle_x": 0.2303,
+        "wheel_radius_m": 0.3616,
+        "default_spoiler_style": 2,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "235/60R15",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3232,
+        "wheelbase_m": 2.74,
+        "front_weight_pct": 56.0,
+        "width_m": 1.82,
+        "height_m": 1.3,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 138,
+      "year": 1985,
+      "id": "car_138_blocks_quattro",
+      "name": "Blocks Quattro S1",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 959.2,
+      "stock_engine_id": "eng_audi21t_s1",
+      "price": 92000,
+      "drag_cd": 0.43,
+      "gear_ratios": [
+        3.28,
+        2.16,
+        1.56,
+        1.21,
+        0.97,
+        0.79
+      ],
+      "final_drive": 3.198,
+      "default_color": [
+        238,
+        240,
+        245
+      ],
+      "visual_profile": {
+        "archetype": "boxy_sedan",
+        "length_m": 4.63,
+        "height_m": 1.8596,
+        "front_axle_x": 0.7468,
+        "rear_axle_x": 0.2468,
+        "wheel_radius_m": 0.3453,
+        "default_spoiler_style": 8,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.02,
+            0.59
+          ],
+          [
+            0.19,
+            0.61
+          ],
+          [
+            0.28,
+            0.97
+          ],
+          [
+            0.58,
+            0.98
+          ],
+          [
+            0.71,
+            0.6
+          ],
+          [
+            0.92,
+            0.56
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.21
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.15
+          ]
+        ],
+        "window_points": [
+          [
+            0.248,
+            0.659
+          ],
+          [
+            0.313,
+            0.801
+          ],
+          [
+            0.473,
+            0.801
+          ],
+          [
+            0.544,
+            0.659
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "235/45R16",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3012,
+        "wheelbase_m": 2.224,
+        "front_weight_pct": 57.0,
+        "width_m": 1.8,
+        "height_m": 1.34,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 139,
+      "year": 2021,
+      "id": "car_139_blocks_rally_ht",
+      "name": "Blocks Rally Hatch",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 1126.4,
+      "stock_engine_id": "eng_g16e",
+      "price": 38500,
+      "drag_cd": 0.35,
+      "gear_ratios": [
+        3.54,
+        2.24,
+        1.53,
+        1.16,
+        0.92,
+        0.76
+      ],
+      "final_drive": 3.94,
+      "default_color": [
+        224,
+        30,
+        42
+      ],
+      "visual_profile": {
+        "archetype": "hatchback_90s",
+        "length_m": 3.995,
+        "height_m": 1.7643,
+        "front_axle_x": 0.7708,
+        "rear_axle_x": 0.1891,
+        "wheel_radius_m": 0.3184,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.46
+          ],
+          [
+            0.05,
+            0.82
+          ],
+          [
+            0.12,
+            0.97
+          ],
+          [
+            0.53,
+            0.99
+          ],
+          [
+            0.7,
+            0.59
+          ],
+          [
+            0.89,
+            0.51
+          ],
+          [
+            0.98,
+            0.39
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.97,
+            0.13
+          ],
+          [
+            0.03,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.547
+          ],
+          [
+            0.38,
+            0.707
+          ],
+          [
+            0.54,
+            0.707
+          ],
+          [
+            0.62,
+            0.547
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "225/40R18",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3186,
+        "wheelbase_m": 2.56,
+        "front_weight_pct": 59,
+        "width_m": 1.805,
+        "height_m": 1.455,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.22
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.35
+    },
+    {
+      "number": 140,
+      "year": 2018,
+      "id": "car_140_blocks_911_gt3",
+      "name": "Blocks 911 GT3 RS",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1293.6,
+      "stock_engine_id": "eng_gt2rs_38tt",
+      "price": 168000,
+      "drag_cd": 0.35,
+      "gear_ratios": [
+        3.4,
+        2.35,
+        1.75,
+        1.36,
+        1.09,
+        0.9,
+        0.74
+      ],
+      "final_drive": 3.164,
+      "default_color": [
+        142,
+        232,
+        28
+      ],
+      "visual_profile": {
+        "archetype": "porsche_911",
+        "length_m": 4.4,
+        "height_m": 1.6174,
+        "front_axle_x": 0.7546,
+        "rear_axle_x": 0.2427,
+        "wheel_radius_m": 0.3389,
+        "default_spoiler_style": 5,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.17
+          ],
+          [
+            0.0,
+            0.45
+          ],
+          [
+            0.06,
+            0.56
+          ],
+          [
+            0.25,
+            0.88
+          ],
+          [
+            0.42,
+            0.99
+          ],
+          [
+            0.56,
+            0.97
+          ],
+          [
+            0.7,
+            0.59
+          ],
+          [
+            0.88,
+            0.49
+          ],
+          [
+            0.98,
+            0.36
+          ],
+          [
+            1.0,
+            0.19
+          ],
+          [
+            0.97,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "325/30R21",
+        "tire_width_mm": 325,
+        "tire_radius_m": 0.3551,
+        "wheelbase_m": 2.453,
+        "front_weight_pct": 39.0,
+        "width_m": 1.88,
+        "height_m": 1.297,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.06
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
+    },
+    {
+      "number": 141,
+      "year": 1989,
+      "id": "car_141_blocks_f40",
+      "name": "Blocks F40 Twin-Turbo",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1100.0,
+      "stock_engine_id": "eng_f120a",
+      "price": 185000,
+      "drag_cd": 0.34,
+      "gear_ratios": [
+        2.769,
+        1.722,
+        1.227,
+        0.962,
+        0.767
+      ],
+      "final_drive": 2.727,
+      "default_color": [
+        226,
+        24,
+        28
+      ],
+      "visual_profile": {
+        "archetype": "mid_engine_wedge",
+        "length_m": 4.34,
+        "height_m": 1.5743,
+        "front_axle_x": 0.7582,
+        "rear_axle_x": 0.2107,
+        "wheel_radius_m": 0.3316,
+        "default_spoiler_style": 3,
+        "has_side_scoop": true,
+        "has_popup_headlights": true,
+        "body_points": [
+          [
+            0.01,
+            0.18
+          ],
+          [
+            0.0,
+            0.53
+          ],
+          [
+            0.04,
+            0.62
+          ],
+          [
+            0.25,
+            0.66
+          ],
+          [
+            0.38,
+            0.97
+          ],
+          [
+            0.58,
+            0.98
+          ],
+          [
+            0.76,
+            0.55
+          ],
+          [
+            0.93,
+            0.42
+          ],
+          [
+            1.0,
+            0.22
+          ],
+          [
+            0.98,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "335/35R17",
+        "tire_width_mm": 335,
+        "tire_radius_m": 0.3248,
+        "wheelbase_m": 2.45,
+        "front_weight_pct": 42.0,
+        "width_m": 1.98,
+        "height_m": 1.13,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 142,
+      "year": 2012,
+      "id": "car_142_blocks_458",
+      "name": "Blocks 458 GTB",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1306.8,
+      "stock_engine_id": "eng_f136",
+      "price": 142000,
+      "drag_cd": 0.33,
+      "gear_ratios": [
+        3.08,
+        2.19,
+        1.63,
+        1.29,
+        1.03,
+        0.84,
+        0.69
+      ],
+      "final_drive": 5.14,
+      "default_color": [
+        238,
+        194,
+        22
+      ],
+      "visual_profile": {
+        "archetype": "supercar_modern",
+        "length_m": 4.48,
+        "height_m": 1.5767,
+        "front_axle_x": 0.7598,
+        "rear_axle_x": 0.1906,
+        "wheel_radius_m": 0.3556,
+        "default_spoiler_style": 1,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.17
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.05,
+            0.63
+          ],
+          [
+            0.24,
+            0.92
+          ],
+          [
+            0.48,
+            0.99
+          ],
+          [
+            0.66,
+            0.95
+          ],
+          [
+            0.81,
+            0.54
+          ],
+          [
+            0.95,
+            0.4
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.98,
+            0.11
+          ],
+          [
+            0.04,
+            0.12
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "295/35R20",
+        "tire_width_mm": 295,
+        "tire_radius_m": 0.3483,
+        "wheelbase_m": 2.65,
+        "front_weight_pct": 42.0,
+        "width_m": 1.937,
+        "height_m": 1.213,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.06
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.7
+    },
+    {
+      "number": 143,
+      "year": 1987,
+      "id": "car_143_blocks_golf_gti",
+      "name": "Blocks Golf GTI",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "FWD",
+      "weight_kg": 844.8,
+      "stock_engine_id": "eng_vw18_16v",
+      "price": 11200,
+      "drag_cd": 0.34,
+      "gear_ratios": [
+        3.45,
+        2.12,
+        1.44,
+        1.13,
+        0.89
+      ],
+      "final_drive": 3.67,
+      "default_color": [
+        228,
+        36,
+        36
+      ],
+      "visual_profile": {
+        "archetype": "boxy_hatch",
+        "length_m": 3.89,
+        "height_m": 1.5976,
+        "front_axle_x": 0.7941,
+        "rear_axle_x": 0.1867,
+        "wheel_radius_m": 0.3197,
+        "default_spoiler_style": 1,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.5
+          ],
+          [
+            0.07,
+            0.95
+          ],
+          [
+            0.54,
+            0.98
+          ],
+          [
+            0.7,
+            0.59
+          ],
+          [
+            0.9,
+            0.53
+          ],
+          [
+            0.99,
+            0.44
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.545
+          ],
+          [
+            0.38,
+            0.705
+          ],
+          [
+            0.54,
+            0.705
+          ],
+          [
+            0.62,
+            0.545
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "185/60R14",
+        "tire_width_mm": 185,
+        "tire_radius_m": 0.2816,
+        "wheelbase_m": 2.475,
+        "front_weight_pct": 62.0,
+        "width_m": 1.68,
+        "height_m": 1.405,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 144,
+      "year": 2023,
+      "id": "car_144_blocks_c8_z06",
+      "name": "Blocks Stingray C8",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1372.8,
+      "stock_engine_id": "eng_lt6",
+      "price": 112000,
+      "drag_cd": 0.32,
+      "gear_ratios": [
+        2.905,
+        1.759,
+        1.22,
+        0.878,
+        0.653,
+        0.508,
+        0.397
+      ],
+      "final_drive": 5.56,
+      "default_color": [
+        242,
+        118,
+        22
+      ],
+      "visual_profile": {
+        "archetype": "supercar_modern",
+        "length_m": 4.58,
+        "height_m": 1.5678,
+        "front_axle_x": 0.7803,
+        "rear_axle_x": 0.1978,
+        "wheel_radius_m": 0.3611,
+        "default_spoiler_style": 4,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.17
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.05,
+            0.63
+          ],
+          [
+            0.24,
+            0.92
+          ],
+          [
+            0.48,
+            0.99
+          ],
+          [
+            0.66,
+            0.95
+          ],
+          [
+            0.81,
+            0.54
+          ],
+          [
+            0.95,
+            0.4
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.98,
+            0.11
+          ],
+          [
+            0.04,
+            0.12
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "345/25R21",
+        "tire_width_mm": 345,
+        "tire_radius_m": 0.3441,
+        "wheelbase_m": 2.72,
+        "front_weight_pct": 40.0,
+        "width_m": 2.025,
+        "height_m": 1.235,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.08
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
+    },
+    {
+      "number": 145,
+      "year": 1966,
+      "id": "car_145_blocks_classic_gt",
+      "name": "Blocks Classic GT '65",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 941.6,
+      "stock_engine_id": "eng_fe427",
+      "price": 125000,
+      "drag_cd": 0.55,
+      "gear_ratios": [
+        2.32,
+        1.69,
+        1.29,
+        1.0
+      ],
+      "final_drive": 3.54,
+      "default_color": [
+        176,
+        184,
+        196
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 3.96,
+        "height_m": 1.4413,
+        "front_axle_x": 0.8018,
+        "rear_axle_x": 0.2615,
+        "wheel_radius_m": 0.3119,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "255/60R15",
+        "tire_width_mm": 255,
+        "tire_radius_m": 0.3435,
+        "wheelbase_m": 2.286,
+        "front_weight_pct": 49.0,
+        "width_m": 1.73,
+        "height_m": 1.24,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.26
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 146,
+      "year": 1994,
+      "id": "car_146_blocks_supra",
+      "name": "Blocks Supra RZ",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1381.6,
+      "stock_engine_id": "eng_2jzgte",
+      "price": 64000,
+      "drag_cd": 0.33,
+      "gear_ratios": [
+        3.827,
+        2.36,
+        1.685,
+        1.312,
+        1.0,
+        0.793
+      ],
+      "final_drive": 3.266,
+      "default_color": [
+        246,
+        128,
+        24
+      ],
+      "visual_profile": {
+        "archetype": "fastback_coupe",
+        "length_m": 4.54,
+        "height_m": 1.6099,
+        "front_axle_x": 0.7942,
+        "rear_axle_x": 0.2127,
+        "wheel_radius_m": 0.3658,
+        "default_spoiler_style": 3,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.17
+          ],
+          [
+            0.0,
+            0.48
+          ],
+          [
+            0.04,
+            0.6
+          ],
+          [
+            0.26,
+            0.95
+          ],
+          [
+            0.5,
+            0.98
+          ],
+          [
+            0.68,
+            0.58
+          ],
+          [
+            0.88,
+            0.5
+          ],
+          [
+            0.98,
+            0.38
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.98,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "245/45R17",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.318,
+        "wheelbase_m": 2.55,
+        "front_weight_pct": 53.0,
+        "width_m": 1.81,
+        "height_m": 1.265,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 147,
+      "year": 2018,
+      "id": "car_147_blocks_civic_fk8",
+      "name": "Blocks Type-R FK8",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "FWD",
+      "weight_kg": 1214.4,
+      "stock_engine_id": "eng_k20c1",
+      "price": 42500,
+      "drag_cd": 0.34,
+      "gear_ratios": [
+        3.63,
+        2.12,
+        1.53,
+        1.13,
+        0.91,
+        0.73
+      ],
+      "final_drive": 4.11,
+      "default_color": [
+        240,
+        242,
+        246
+      ],
+      "visual_profile": {
+        "archetype": "hatchback_90s",
+        "length_m": 4.557,
+        "height_m": 1.6279,
+        "front_axle_x": 0.7927,
+        "rear_axle_x": 0.1976,
+        "wheel_radius_m": 0.3552,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.46
+          ],
+          [
+            0.05,
+            0.82
+          ],
+          [
+            0.12,
+            0.97
+          ],
+          [
+            0.53,
+            0.99
+          ],
+          [
+            0.7,
+            0.59
+          ],
+          [
+            0.89,
+            0.51
+          ],
+          [
+            0.98,
+            0.39
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.97,
+            0.13
+          ],
+          [
+            0.03,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.547
+          ],
+          [
+            0.38,
+            0.707
+          ],
+          [
+            0.54,
+            0.707
+          ],
+          [
+            0.62,
+            0.547
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "245/30R20",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3275,
+        "wheelbase_m": 2.699,
+        "front_weight_pct": 62,
+        "width_m": 1.877,
+        "height_m": 1.434,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.22
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.35
+    },
+    {
+      "number": 148,
+      "year": 2018,
+      "id": "car_148_blocks_mclaren",
+      "name": "Blocks Hyper 720",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1248.7,
+      "stock_engine_id": "eng_m840t",
+      "price": 176000,
+      "drag_cd": 0.32,
+      "gear_ratios": [
+        3.98,
+        2.61,
+        1.91,
+        1.48,
+        1.16,
+        0.91,
+        0.69
+      ],
+      "final_drive": 3.31,
+      "default_color": [
+        248,
+        122,
+        18
+      ],
+      "visual_profile": {
+        "archetype": "supercar_modern",
+        "length_m": 4.58,
+        "height_m": 1.3809,
+        "front_axle_x": 0.7751,
+        "rear_axle_x": 0.194,
+        "wheel_radius_m": 0.3549,
+        "default_spoiler_style": 2,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.17
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.05,
+            0.63
+          ],
+          [
+            0.24,
+            0.92
+          ],
+          [
+            0.48,
+            0.99
+          ],
+          [
+            0.66,
+            0.95
+          ],
+          [
+            0.81,
+            0.54
+          ],
+          [
+            0.95,
+            0.4
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.98,
+            0.11
+          ],
+          [
+            0.04,
+            0.12
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "305/30R20",
+        "tire_width_mm": 305,
+        "tire_radius_m": 0.3369,
+        "wheelbase_m": 2.67,
+        "front_weight_pct": 42.0,
+        "width_m": 1.93,
+        "height_m": 1.196,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.07
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.75
+    },
+    {
+      "number": 149,
+      "year": 1990,
+      "id": "car_149_blocks_m3_e30",
+      "name": "Blocks M3 E30 Evo",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1056.0,
+      "stock_engine_id": "eng_s14",
+      "price": 44000,
+      "drag_cd": 0.33,
+      "gear_ratios": [
+        3.72,
+        2.4,
+        1.77,
+        1.26,
+        1.0
+      ],
+      "final_drive": 3.25,
+      "default_color": [
+        232,
+        236,
+        242
+      ],
+      "visual_profile": {
+        "archetype": "boxy_sedan",
+        "length_m": 4.57,
+        "height_m": 1.5926,
+        "front_axle_x": 0.8096,
+        "rear_axle_x": 0.2294,
+        "wheel_radius_m": 0.3547,
+        "default_spoiler_style": 3,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.02,
+            0.59
+          ],
+          [
+            0.19,
+            0.61
+          ],
+          [
+            0.28,
+            0.97
+          ],
+          [
+            0.58,
+            0.98
+          ],
+          [
+            0.71,
+            0.6
+          ],
+          [
+            0.92,
+            0.56
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.21
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.15
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.551
+          ],
+          [
+            0.38,
+            0.711
+          ],
+          [
+            0.54,
+            0.711
+          ],
+          [
+            0.62,
+            0.551
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "205/55R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.2957,
+        "wheelbase_m": 2.565,
+        "front_weight_pct": 52.0,
+        "width_m": 1.68,
+        "height_m": 1.37,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 150,
+      "year": 1969,
+      "id": "car_150_blocks_charger",
+      "name": "Blocks Charger Blower",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1478.4,
+      "stock_engine_id": "eng_426hemi",
+      "price": 65000,
+      "drag_cd": 0.45,
+      "gear_ratios": [
+        2.65,
+        1.93,
+        1.39,
+        1.0
+      ],
+      "final_drive": 3.54,
+      "default_color": [
+        28,
+        30,
+        36
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 4.96,
+        "height_m": 1.5686,
+        "front_axle_x": 0.7728,
+        "rear_axle_x": 0.2312,
+        "wheel_radius_m": 0.3681,
+        "default_spoiler_style": 1,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "235/70R15",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3461,
+        "wheelbase_m": 2.97,
+        "front_weight_pct": 56.0,
+        "width_m": 1.95,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 151,
+      "year": 1993,
+      "id": "car_151_blocks_rx7_fd",
+      "name": "Blocks RX-7 FD3S",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1126.4,
+      "stock_engine_id": "eng_13brew",
+      "price": 52000,
+      "drag_cd": 0.31,
+      "gear_ratios": [
+        3.483,
+        2.015,
+        1.391,
+        1.0,
+        0.719
+      ],
+      "final_drive": 4.1,
+      "default_color": [
+        246,
+        206,
+        28
+      ],
+      "visual_profile": {
+        "archetype": "rotary_sleek",
+        "length_m": 4.27,
+        "height_m": 1.45,
+        "front_axle_x": 0.7749,
+        "rear_axle_x": 0.2351,
+        "wheel_radius_m": 0.3456,
+        "default_spoiler_style": 3,
+        "has_side_scoop": false,
+        "has_popup_headlights": true,
+        "body_points": [
+          [
+            0.01,
+            0.18
+          ],
+          [
+            0.0,
+            0.46
+          ],
+          [
+            0.05,
+            0.57
+          ],
+          [
+            0.27,
+            0.96
+          ],
+          [
+            0.49,
+            0.98
+          ],
+          [
+            0.66,
+            0.56
+          ],
+          [
+            0.87,
+            0.49
+          ],
+          [
+            0.98,
+            0.35
+          ],
+          [
+            1.0,
+            0.19
+          ],
+          [
+            0.97,
+            0.12
+          ],
+          [
+            0.04,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "225/50R16",
+        "tire_width_mm": 225,
+        "tire_radius_m": 0.3078,
+        "wheelbase_m": 2.425,
+        "front_weight_pct": 50.0,
+        "width_m": 1.76,
+        "height_m": 1.23,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 152,
+      "year": 1985,
+      "id": "car_152_blocks_rally_037",
+      "name": "Blocks Rally 037",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 1179.2,
+      "stock_engine_id": "eng_lancia20t",
+      "price": 48000,
+      "drag_cd": 0.41,
+      "gear_ratios": [
+        3.5,
+        2.176,
+        1.519,
+        1.132,
+        0.929
+      ],
+      "final_drive": 3.111,
+      "default_color": [
+        236,
+        238,
+        244
+      ],
+      "visual_profile": {
+        "archetype": "boxy_hatch",
+        "length_m": 3.91,
+        "height_m": 1.4342,
+        "front_axle_x": 0.7699,
+        "rear_axle_x": 0.2084,
+        "wheel_radius_m": 0.3347,
+        "default_spoiler_style": 8,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.5
+          ],
+          [
+            0.07,
+            0.95
+          ],
+          [
+            0.54,
+            0.98
+          ],
+          [
+            0.7,
+            0.59
+          ],
+          [
+            0.9,
+            0.53
+          ],
+          [
+            0.99,
+            0.44
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "205/50R15",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.2857,
+        "wheelbase_m": 2.48,
+        "front_weight_pct": 63.0,
+        "width_m": 1.695,
+        "height_m": 1.365,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 153,
+      "year": 1998,
+      "id": "car_153_blocks_impreza",
+      "name": "Blocks Impreza STI",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 1117.6,
+      "stock_engine_id": "eng_ej22g",
+      "price": 62000,
+      "drag_cd": 0.36,
+      "gear_ratios": [
+        3.083,
+        2.062,
+        1.545,
+        1.151,
+        0.825
+      ],
+      "final_drive": 4.444,
+      "default_color": [
+        22,
+        82,
+        212
+      ],
+      "visual_profile": {
+        "archetype": "jdm_coupe",
+        "length_m": 4.51,
+        "height_m": 1.6965,
+        "front_axle_x": 0.7714,
+        "rear_axle_x": 0.2302,
+        "wheel_radius_m": 0.3671,
+        "default_spoiler_style": 3,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.44
+          ],
+          [
+            0.02,
+            0.58
+          ],
+          [
+            0.15,
+            0.61
+          ],
+          [
+            0.3,
+            0.96
+          ],
+          [
+            0.54,
+            0.99
+          ],
+          [
+            0.7,
+            0.6
+          ],
+          [
+            0.88,
+            0.52
+          ],
+          [
+            0.98,
+            0.41
+          ],
+          [
+            1.0,
+            0.22
+          ],
+          [
+            0.98,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "235/40R17",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3022,
+        "wheelbase_m": 2.52,
+        "front_weight_pct": 59.0,
+        "width_m": 1.77,
+        "height_m": 1.39,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 154,
+      "year": 1990,
+      "id": "car_154_blocks_190e_evo2",
+      "name": "Blocks 190E Evo II",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1179.2,
+      "stock_engine_id": "eng_m102_evo2",
+      "price": 58000,
+      "drag_cd": 0.29,
+      "gear_ratios": [
+        4.08,
+        2.52,
+        1.77,
+        1.26,
+        1.0
+      ],
+      "final_drive": 3.46,
+      "default_color": [
+        36,
+        40,
+        48
+      ],
+      "visual_profile": {
+        "archetype": "boxy_sedan",
+        "length_m": 4.59,
+        "height_m": 1.7266,
+        "front_axle_x": 0.8048,
+        "rear_axle_x": 0.2433,
+        "wheel_radius_m": 0.3724,
+        "default_spoiler_style": 3,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.02,
+            0.59
+          ],
+          [
+            0.19,
+            0.61
+          ],
+          [
+            0.28,
+            0.97
+          ],
+          [
+            0.58,
+            0.98
+          ],
+          [
+            0.71,
+            0.6
+          ],
+          [
+            0.92,
+            0.56
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.21
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.15
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.42
+          ],
+          [
+            0.38,
+            0.58
+          ],
+          [
+            0.54,
+            0.58
+          ],
+          [
+            0.62,
+            0.42
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "245/40R17",
+        "tire_width_mm": 245,
+        "tire_radius_m": 0.3061,
+        "wheelbase_m": 2.665,
+        "front_weight_pct": 53.0,
+        "width_m": 1.72,
+        "height_m": 1.34,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 155,
+      "year": 1972,
+      "id": "car_155_blocks_mini",
+      "name": "Blocks Mini Cooper",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "FWD",
+      "weight_kg": 572.0,
+      "stock_engine_id": "eng_aseries13",
+      "price": 7500,
+      "drag_cd": 0.46,
+      "gear_ratios": [
+        3.33,
+        2.09,
+        1.35,
+        1.0
+      ],
+      "final_drive": 3.65,
+      "default_color": [
+        214,
+        30,
+        36
+      ],
+      "visual_profile": {
+        "archetype": "mini_classic",
+        "length_m": 3.18,
+        "height_m": 1.5397,
+        "front_axle_x": 0.823,
+        "rear_axle_x": 0.1919,
+        "wheel_radius_m": 0.31,
+        "default_spoiler_style": 1,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.09,
+            0.96
+          ],
+          [
+            0.59,
+            0.98
+          ],
+          [
+            0.72,
+            0.6
+          ],
+          [
+            0.92,
+            0.56
+          ],
+          [
+            0.99,
+            0.47
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "145/70R12",
+        "tire_width_mm": 145,
+        "tire_radius_m": 0.2476,
+        "wheelbase_m": 2.04,
+        "front_weight_pct": 62.0,
+        "width_m": 1.41,
+        "height_m": 1.35,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.3
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 156,
+      "year": 1999,
+      "id": "car_156_blocks_s15",
+      "name": "Blocks Silvia S15",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1091.2,
+      "stock_engine_id": "eng_sr20det",
+      "price": 32500,
+      "drag_cd": 0.33,
+      "gear_ratios": [
+        3.626,
+        2.2,
+        1.541,
+        1.213,
+        1.0,
+        0.767
+      ],
+      "final_drive": 3.692,
+      "default_color": [
+        26,
+        156,
+        232
+      ],
+      "visual_profile": {
+        "archetype": "jdm_coupe",
+        "length_m": 4.49,
+        "height_m": 1.4395,
+        "front_axle_x": 0.7848,
+        "rear_axle_x": 0.2236,
+        "wheel_radius_m": 0.3521,
+        "default_spoiler_style": 3,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.44
+          ],
+          [
+            0.02,
+            0.58
+          ],
+          [
+            0.15,
+            0.61
+          ],
+          [
+            0.3,
+            0.96
+          ],
+          [
+            0.54,
+            0.99
+          ],
+          [
+            0.7,
+            0.6
+          ],
+          [
+            0.88,
+            0.52
+          ],
+          [
+            0.98,
+            0.41
+          ],
+          [
+            1.0,
+            0.22
+          ],
+          [
+            0.98,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "205/55R16",
+        "tire_width_mm": 205,
+        "tire_radius_m": 0.3081,
+        "wheelbase_m": 2.525,
+        "front_weight_pct": 55.0,
+        "width_m": 1.695,
+        "height_m": 1.285,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 157,
+      "year": 2017,
+      "id": "car_157_blocks_chiron",
+      "name": "Blocks Chiron W16",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 1755.6,
+      "stock_engine_id": "eng_w16_80qt",
+      "price": 340000,
+      "drag_cd": 0.35,
+      "gear_ratios": [
+        3.4,
+        2.35,
+        1.75,
+        1.36,
+        1.09,
+        0.9,
+        0.74
+      ],
+      "final_drive": 2.187,
+      "default_color": [
+        24,
+        112,
+        242
+      ],
+      "visual_profile": {
+        "archetype": "supercar_modern",
+        "length_m": 4.54,
+        "height_m": 1.4351,
+        "front_axle_x": 0.7722,
+        "rear_axle_x": 0.2016,
+        "wheel_radius_m": 0.3628,
+        "default_spoiler_style": 2,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.17
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.05,
+            0.63
+          ],
+          [
+            0.24,
+            0.92
+          ],
+          [
+            0.48,
+            0.99
+          ],
+          [
+            0.66,
+            0.95
+          ],
+          [
+            0.81,
+            0.54
+          ],
+          [
+            0.95,
+            0.4
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.98,
+            0.11
+          ],
+          [
+            0.04,
+            0.12
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "355/25R21",
+        "tire_width_mm": 355,
+        "tire_radius_m": 0.3466,
+        "wheelbase_m": 2.71,
+        "front_weight_pct": 44.0,
+        "width_m": 2.038,
+        "height_m": 1.212,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.08
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.75
+    },
+    {
+      "number": 158,
+      "year": 1970,
+      "id": "car_158_blocks_muscle",
+      "name": "Blocks Muscle V8",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1531.2,
+      "stock_engine_id": "eng_ls6_454",
+      "price": 62000,
+      "drag_cd": 0.47,
+      "gear_ratios": [
+        2.52,
+        1.88,
+        1.46,
+        1.0
+      ],
+      "final_drive": 3.55,
+      "default_color": [
+        186,
+        24,
+        34
+      ],
+      "visual_profile": {
+        "archetype": "muscle_classic",
+        "length_m": 5.0,
+        "height_m": 1.6437,
+        "front_axle_x": 0.7789,
+        "rear_axle_x": 0.2228,
+        "wheel_radius_m": 0.3892,
+        "default_spoiler_style": 1,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.0,
+            0.2
+          ],
+          [
+            0.01,
+            0.52
+          ],
+          [
+            0.05,
+            0.58
+          ],
+          [
+            0.22,
+            0.95
+          ],
+          [
+            0.51,
+            0.98
+          ],
+          [
+            0.65,
+            0.59
+          ],
+          [
+            0.93,
+            0.55
+          ],
+          [
+            0.99,
+            0.49
+          ],
+          [
+            1.0,
+            0.23
+          ],
+          [
+            0.97,
+            0.15
+          ],
+          [
+            0.04,
+            0.16
+          ]
+        ],
+        "window_points": [
+          [
+            0.372,
+            0.747
+          ],
+          [
+            0.419,
+            0.847
+          ],
+          [
+            0.534,
+            0.847
+          ],
+          [
+            0.585,
+            0.747
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "235/70R14",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3337,
+        "wheelbase_m": 2.84,
+        "front_weight_pct": 57.0,
+        "width_m": 1.92,
+        "height_m": 1.34,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 159,
+      "year": 1981,
+      "id": "car_159_blocks_r5_turbo",
+      "name": "Blocks R5 Turbo",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 853.6,
+      "stock_engine_id": "eng_cleon14t",
+      "price": 38500,
+      "drag_cd": 0.37,
+      "gear_ratios": [
+        3.364,
+        2.059,
+        1.381,
+        1.057,
+        0.868
+      ],
+      "final_drive": 3.889,
+      "default_color": [
+        232,
+        42,
+        34
+      ],
+      "visual_profile": {
+        "archetype": "boxy_hatch",
+        "length_m": 3.87,
+        "height_m": 1.7231,
+        "front_axle_x": 0.7786,
+        "rear_axle_x": 0.1763,
+        "wheel_radius_m": 0.3221,
+        "default_spoiler_style": 8,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.16
+          ],
+          [
+            0.0,
+            0.5
+          ],
+          [
+            0.07,
+            0.95
+          ],
+          [
+            0.54,
+            0.98
+          ],
+          [
+            0.7,
+            0.59
+          ],
+          [
+            0.9,
+            0.53
+          ],
+          [
+            0.99,
+            0.44
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.97,
+            0.14
+          ],
+          [
+            0.03,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.594
+          ],
+          [
+            0.38,
+            0.754
+          ],
+          [
+            0.54,
+            0.754
+          ],
+          [
+            0.62,
+            0.594
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "220/55R14",
+        "tire_width_mm": 220,
+        "tire_radius_m": 0.2913,
+        "wheelbase_m": 2.43,
+        "front_weight_pct": 40.0,
+        "width_m": 1.75,
+        "height_m": 1.32,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 160,
+      "year": 2005,
+      "id": "car_160_blocks_ford_gt",
+      "name": "Blocks GT40 Heritage",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "RWD",
+      "weight_kg": 1394.8,
+      "stock_engine_id": "eng_fordgt54",
+      "price": 138000,
+      "drag_cd": 0.34,
+      "gear_ratios": [
+        2.61,
+        1.71,
+        1.23,
+        0.94,
+        0.77,
+        0.63
+      ],
+      "final_drive": 3.36,
+      "default_color": [
+        38,
+        158,
+        232
+      ],
+      "visual_profile": {
+        "archetype": "mid_engine_wedge",
+        "length_m": 4.4,
+        "height_m": 1.4094,
+        "front_axle_x": 0.7653,
+        "rear_axle_x": 0.2033,
+        "wheel_radius_m": 0.3433,
+        "default_spoiler_style": 2,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.18
+          ],
+          [
+            0.0,
+            0.53
+          ],
+          [
+            0.04,
+            0.62
+          ],
+          [
+            0.25,
+            0.66
+          ],
+          [
+            0.38,
+            0.97
+          ],
+          [
+            0.58,
+            0.98
+          ],
+          [
+            0.76,
+            0.55
+          ],
+          [
+            0.93,
+            0.42
+          ],
+          [
+            1.0,
+            0.22
+          ],
+          [
+            0.98,
+            0.12
+          ],
+          [
+            0.04,
+            0.13
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "315/40R19",
+        "tire_width_mm": 315,
+        "tire_radius_m": 0.3581,
+        "wheelbase_m": 2.71,
+        "front_weight_pct": 43.0,
+        "width_m": 1.95,
+        "height_m": 1.125,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_s1"
+    },
+    {
+      "number": 161,
+      "year": 2006,
+      "id": "car_161_blocks_evo",
+      "name": "Blocks Lancer Evo",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 1240.8,
+      "stock_engine_id": "eng_4g63t_9",
+      "price": 43500,
+      "drag_cd": 0.36,
+      "gear_ratios": [
+        2.909,
+        1.944,
+        1.434,
+        1.1,
+        0.868,
+        0.693
+      ],
+      "final_drive": 4.583,
+      "default_color": [
+        238,
+        240,
+        245
+      ],
+      "visual_profile": {
+        "archetype": "sport_sedan",
+        "length_m": 4.54,
+        "height_m": 1.9039,
+        "front_axle_x": 0.784,
+        "rear_axle_x": 0.2049,
+        "wheel_radius_m": 0.3651,
+        "default_spoiler_style": 3,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.15
+          ],
+          [
+            0.0,
+            0.48
+          ],
+          [
+            0.03,
+            0.61
+          ],
+          [
+            0.17,
+            0.63
+          ],
+          [
+            0.29,
+            0.97
+          ],
+          [
+            0.57,
+            0.99
+          ],
+          [
+            0.72,
+            0.6
+          ],
+          [
+            0.9,
+            0.53
+          ],
+          [
+            0.98,
+            0.43
+          ],
+          [
+            1.0,
+            0.21
+          ],
+          [
+            0.98,
+            0.13
+          ],
+          [
+            0.04,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.582
+          ],
+          [
+            0.38,
+            0.742
+          ],
+          [
+            0.54,
+            0.742
+          ],
+          [
+            0.62,
+            0.582
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "235/45R17",
+        "tire_width_mm": 235,
+        "tire_radius_m": 0.3136,
+        "wheelbase_m": 2.625,
+        "front_weight_pct": 59.0,
+        "width_m": 1.77,
+        "height_m": 1.45,
+        "gearbox_type": "H",
+        "shift_time_sec": 0.28
+      },
+      "stock_tires_id": "tires_stock"
+    },
+    {
+      "number": 162,
+      "year": 2018,
+      "id": "car_162_blocks_huracan",
+      "name": "Blocks V12 Super",
+      "manufacturer": "Blocks",
+      "category": "Blocks",
+      "drivetrain": "AWD",
+      "weight_kg": 1216.2,
+      "stock_engine_id": "eng_lambo_v10_52",
+      "price": 165000,
+      "drag_cd": 0.38,
+      "gear_ratios": [
+        3.4,
+        2.35,
+        1.75,
+        1.36,
+        1.09,
+        0.9,
+        0.74
+      ],
+      "final_drive": 3.552,
+      "default_color": [
+        132,
+        224,
+        24
+      ],
+      "visual_profile": {
+        "archetype": "supercar_modern",
+        "length_m": 4.62,
+        "height_m": 1.6018,
+        "front_axle_x": 0.7605,
+        "rear_axle_x": 0.1998,
+        "wheel_radius_m": 0.3582,
+        "default_spoiler_style": 5,
+        "has_side_scoop": true,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.17
+          ],
+          [
+            0.0,
+            0.52
+          ],
+          [
+            0.05,
+            0.63
+          ],
+          [
+            0.24,
+            0.92
+          ],
+          [
+            0.48,
+            0.99
+          ],
+          [
+            0.66,
+            0.95
+          ],
+          [
+            0.81,
+            0.54
+          ],
+          [
+            0.95,
+            0.4
+          ],
+          [
+            1.0,
+            0.2
+          ],
+          [
+            0.98,
+            0.11
+          ],
+          [
+            0.04,
+            0.12
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "305/30R20",
+        "tire_width_mm": 305,
+        "tire_radius_m": 0.3369,
+        "wheelbase_m": 2.62,
+        "front_weight_pct": 43.0,
+        "width_m": 1.924,
+        "height_m": 1.165,
+        "gearbox_type": "DCT",
+        "shift_time_sec": 0.05
+      },
+      "stock_tires_id": "tires_s1",
+      "traction_control": 0.75
+    },
+    {
+      "number": 163,
+      "year": 2010,
+      "id": "car_163_c4_picasso",
+      "name": "Grand C4 Picasso 2.0 HDi",
+      "manufacturer": "Citron",
+      "category": "PureSleeper",
+      "drivetrain": "FWD",
+      "weight_kg": 1560.0,
+      "stock_engine_id": "eng_20tdi_ea288",
+      "price": 18500,
+      "drag_cd": 0.31,
+      "gear_ratios": [
+        2.9,
+        2.1,
+        1.66,
+        1.38,
+        1.19,
+        1.05
+      ],
+      "final_drive": 4.6,
+      "default_color": [
+        28,
+        118,
+        226
+      ],
+      "visual_profile": {
+        "archetype": "wagon_sleeper",
+        "length_m": 4.59,
+        "height_m": 1.8187,
+        "front_axle_x": 0.7877,
+        "rear_axle_x": 0.1779,
+        "wheel_radius_m": 0.3444,
+        "default_spoiler_style": 0,
+        "has_side_scoop": false,
+        "has_popup_headlights": false,
+        "body_points": [
+          [
+            0.01,
+            0.15
+          ],
+          [
+            0.0,
+            0.5
+          ],
+          [
+            0.04,
+            0.94
+          ],
+          [
+            0.1,
+            0.98
+          ],
+          [
+            0.58,
+            0.99
+          ],
+          [
+            0.73,
+            0.6
+          ],
+          [
+            0.91,
+            0.53
+          ],
+          [
+            0.98,
+            0.43
+          ],
+          [
+            1.0,
+            0.21
+          ],
+          [
+            0.98,
+            0.13
+          ],
+          [
+            0.04,
+            0.14
+          ]
+        ],
+        "window_points": [
+          [
+            0.32,
+            0.6
+          ],
+          [
+            0.38,
+            0.76
+          ],
+          [
+            0.54,
+            0.76
+          ],
+          [
+            0.62,
+            0.6
+          ]
+        ]
+      },
+      "chassis": {
+        "tire": "335/30R18",
+        "tire_width_mm": 335,
+        "tire_radius_m": 0.3291,
+        "wheelbase_m": 2.7,
+        "front_weight_pct": 45,
+        "width_m": 1.86,
+        "height_m": 1.62,
+        "gearbox_type": "SEQ",
+        "shift_time_sec": 0.05
+      },
+      "stock_tires_id": "tires_s2",
+      "traction_control": 0.3
     }
   ],
   "versions": [
