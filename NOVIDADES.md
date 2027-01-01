@@ -1,3 +1,7 @@
+**Novo na V1.7.1**
+
+- **Correção crítica do seletor de idiomas (Switch, Android e Windows)**: corrigido o carregamento dos ficheiros `data/lang/*.json` (removida a verificação `FileExists` que falhava nos assets empacotados no Android APK e adicionado suporte ao diretório da aplicação no Windows/Switch) e adicionadas traduções completas para o ecrã inicial de escolha do primeiro carro, primeira corrida guiada e menus principais
+
 **Novo na V1.7.0**
 
 - **Suporte Multi-Idioma (6 línguas)**: **Português (PT)**, **Português (BR)**, **English**, **Español**, **Français** e **Deutsch** com dicionários JSON dedicados em `data/lang/`

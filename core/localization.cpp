@@ -3,6 +3,8 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <sstream>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -18,23 +20,43 @@ std::vector<std::pair<std::string, std::string>> g_phrases;
 std::unordered_map<std::string, std::string> g_cache;
 
 std::string LoadLangJson(const std::string& rel) {
+#ifdef __ANDROID__
+    // On Android, assets live inside the APK: FileExists() returns false for APK assets, so use LoadFileText directly
+    for (const std::string& cand : {std::string("data/") + rel, rel}) {
+        char* txt = LoadFileText(cand.c_str());
+        if (txt != nullptr) {
+            std::string out(txt);
+            UnloadFileText(txt);
+            if (!out.empty()) return out;
+        }
+    }
+    return {};
+#else
     std::vector<std::string> candidates;
 #ifdef __SWITCH__
     candidates.push_back("romfs:/data/" + rel);
     candidates.push_back("romfs:/" + rel);
 #endif
     candidates.push_back("data/" + rel);
+    candidates.push_back("../data/" + rel);
+    candidates.push_back("../../data/" + rel);
+    const char* app_dir = GetApplicationDirectory();
+    if (app_dir != nullptr && app_dir[0] != '\0') {
+        const std::string base(app_dir);
+        candidates.push_back(base + "data/" + rel);
+        candidates.push_back(base + "../data/" + rel);
+    }
     candidates.push_back(rel);
     for (const std::string& path : candidates) {
-        if (!FileExists(path.c_str())) continue;
-        char* txt = LoadFileText(path.c_str());
-        if (txt != nullptr) {
-            std::string out(txt);
-            UnloadFileText(txt);
-            return out;
-        }
+        std::ifstream f(path);
+        if (!f.is_open()) continue;
+        std::ostringstream ss;
+        ss << f.rdbuf();
+        std::string out = ss.str();
+        if (!out.empty()) return out;
     }
     return {};
+#endif
 }
 
 Color ShadeColor(Color c, float k) {

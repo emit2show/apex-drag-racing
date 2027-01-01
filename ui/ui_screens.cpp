@@ -1,5 +1,6 @@
 #include "ui_screens.h"
 #include "../core/haptics.h"
+#include "../core/localization.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
 #include "../physics/auto_tune.h"
@@ -1151,7 +1152,7 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
 
     auto stat = [&](int row, const char* label, const std::string& value, float norm, Color col) {
         const float y = card.y + 94.0f + row * 47.0f;
-        DrawText(label, static_cast<int>(card.x + 22.0f), static_cast<int>(y), 17, Color{172, 186, 212, 255});
+        DrawText(Loc::TrC(label), static_cast<int>(card.x + 22.0f), static_cast<int>(y), 17, Color{172, 186, 212, 255});
         DrawText(value.c_str(), static_cast<int>(card.x + card.width - 22.0f - MeasureText(value.c_str(), 19)), static_cast<int>(y - 1), 19, RAYWHITE);
         DrawMeter(Rectangle{card.x + 22.0f, y + 23.0f, card.width - 44.0f, 11.0f}, std::max(norm, 0.05f), col);
     };
@@ -1161,7 +1162,7 @@ void UiScreens::HandleStarterSelect(GameDatabase& db, PlayerSaveData& save, Save
     stat(3, "Rotação máxima", TextFormat("%.0f rpm", st.redline_rpm), st.redline_rpm / 8200.0f, Color{70, 160, 245, 255});
     const std::string line = TextFormat("%s  |  %s  |  %zu velocidades", eng != nullptr ? eng->code.c_str() : "", def->drivetrain == "FWD" ? "Tração à frente" : (def->drivetrain == "RWD" ? "Tração atrás" : "Tração total"), def->gear_ratios.size());
     DrawTextFit(line, card.x + 22.0f, card.y + 288.0f, 17, card.width - 44.0f, Color{200, 212, 234, 255});
-    DrawText("Dinheiro para começar", static_cast<int>(card.x + 22.0f), static_cast<int>(card.y + 326.0f), 17, Color{172, 186, 212, 255});
+    DrawText(Loc::TrC("Dinheiro para começar"), static_cast<int>(card.x + 22.0f), static_cast<int>(card.y + 326.0f), 17, Color{172, 186, 212, 255});
     const std::string cash = FormatMoney(pick.money);
     DrawText(cash.c_str(), static_cast<int>(card.x + card.width - 22.0f - MeasureText(cash.c_str(), 26)), static_cast<int>(card.y + 320.0f), 26, Color{86, 236, 130, 255});
 
