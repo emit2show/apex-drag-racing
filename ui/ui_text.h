@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../core/localization.h"
 #include "ui_style.h"
 #include <raylib.h>
 #include <string>
@@ -8,7 +9,8 @@
 namespace drag {
 
 // Draws text that never leaves its box: shrinks a little first, then trims with an ellipsis.
-inline void DrawTextFit(const std::string& text, float x, float y, int size, float max_w, Color col, int min_size = 11) {
+inline void DrawTextFit(const std::string& raw_text, float x, float y, int size, float max_w, Color col, int min_size = 11) {
+    const std::string& text = Loc::Tr(raw_text);
     int fs = size;
     if (look::HasKeys(text)) {
         while (fs > min_size && look::TextWidth(text, fs) > max_w) --fs;
@@ -30,14 +32,16 @@ inline void DrawTextFit(const std::string& text, float x, float y, int size, flo
     DrawText(t.c_str(), static_cast<int>(x), static_cast<int>(y + (size - fs) * 0.5f), fs, col);
 }
 
-inline void DrawTextCentered(const std::string& text, float cx, float y, int size, float max_w, Color col) {
+inline void DrawTextCentered(const std::string& raw_text, float cx, float y, int size, float max_w, Color col) {
+    const std::string& text = Loc::Tr(raw_text);
     int fs = size;
     while (fs > 11 && look::TextWidth(text, fs) > max_w) --fs;
     look::Text(text, cx - look::TextWidth(text, fs) * 0.5f, y + static_cast<float>(size - fs) * 0.5f, fs, col);
 }
 
 // Breaks the text at the spaces to fill a box, with a smaller letter if it would not fit. "\n" starts a new paragraph
-inline void DrawTextWrapped(const std::string& text, Rectangle box, int size, Color col, int min_size = 13) {
+inline void DrawTextWrapped(const std::string& raw_text, Rectangle box, int size, Color col, int min_size = 13) {
+    const std::string& text = Loc::Tr(raw_text);
     for (int fs = size;; --fs) {
         const float line_h = static_cast<float>(fs) * 1.34f;
         std::vector<std::string> lines;

@@ -1,4 +1,5 @@
 #include "app.h"
+#include "localization.h"
 #include "ota_updater.h"
 #include "share_code.h"
 #include "video.h"
@@ -117,6 +118,7 @@ bool DragRacingApp::Initialize(bool fixed_window) {
 
     TrackRenderer::SetPlaces(db_.Places());
     save_mgr_.LoadOrInitialize(db_, save_);
+    Loc::Load(save_.settings.language);
     audio_.Initialize();
     audio_.SetStarts(db_.Starts());
     ui_.Initialize(db_, save_);

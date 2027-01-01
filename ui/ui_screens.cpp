@@ -3565,6 +3565,11 @@ void UiScreens::UpdateAndDraw(GameDatabase& db,
     }
     title_.Close();
 
+    if (show_lang_picker_ || save.settings.language.empty()) {
+        DrawLanguagePicker(save, save_mgr, input, audio, track_renderer, screen_w, screen_h, !save.settings.language.empty());
+        return;
+    }
+
     LoadGhosts(db, save_mgr);
     UpdateOnline(db, save, race_session, particles, dt);
     if (sim_on_) {

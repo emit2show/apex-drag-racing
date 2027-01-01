@@ -2,6 +2,7 @@
 #include "ui_screens.h"
 #include "../audio/engine_state.h"
 #include "../core/haptics.h"
+#include "../core/localization.h"
 #include "../core/video.h"
 #include "ui_text.h"
 #include "ui_tiles.h"
@@ -86,16 +87,31 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
         {"Vibração", "Mudanças, arranque, patinagem e corte. Nos comandos da Switch e no telemóvel.", &s.vibration},
         {"Controlo de tração", "Alivia o acelerador quando as rodas patinam. Desligado, só ajuda a eletrónica dos carros que já a trazem.", &save.traction_help},
         {"Alinhar à mão", "Levas tu o carro até às luzes da partida. Mais fundo reages melhor, mas arrancas com menos balanço.", &s.manual_staging},
-        {"Paraquedas", "Nas classes S2 e X, abre depois da meta quando passas a mais de 260 km/h.", &s.chutes},
+        {"Paraquedas", "Nas classes S1, S2 e X, abre depois da meta quando passas a mais de 260 km/h.", &s.chutes},
     };
-    g_pad_menu.Begin(in, 13, 0);
-    float y = 76.0f;
-    for (const Row& r : rows) {
-        const Rectangle box{140.0f, y, 1000.0f, 78.0f};
+    g_pad_menu.Begin(in, 14, 0);
+    float y = 66.0f;
+    // Language selector row with mini animated waving flag
+    {
+        const Rectangle box{140.0f, y, 1000.0f, 68.0f};
         DrawPanel(box);
-        DrawTextFit(r.name, box.x + 24.0f, box.y + 12.0f, 23, 640.0f, RAYWHITE);
-        DrawTextFit(r.text, box.x + 24.0f, box.y + 46.0f, 16, 760.0f, Color{186, 200, 226, 255});
-        const Rectangle at{box.x + box.width - 186.0f, box.y + 15.0f, 164.0f, 48.0f};
+        Loc::DrawAnimatedFlag(Loc::CurrentIndex(), Rectangle{box.x + 22.0f, box.y + 15.0f, 54.0f, 36.0f}, static_cast<float>(GetTime()), false);
+        DrawTextFit("Idioma", box.x + 92.0f, box.y + 10.0f, 22, 320.0f, RAYWHITE);
+        DrawTextFit(TextFormat("%s  //  Escolhe o idioma do jogo", Loc::CurrentName()), box.x + 92.0f, box.y + 39.0f, 15, 680.0f, look::kVolt);
+        const Rectangle at{box.x + box.width - 186.0f, box.y + 12.0f, 164.0f, 44.0f};
+        if (DrawInteractiveButton(at, "ESCOLHER", false, Color{48, 122, 210, 255})) {
+            lang_cursor_ = Loc::CurrentIndex();
+            show_lang_picker_ = true;
+            audio.TriggerUiClick();
+        }
+        y += 75.0f;
+    }
+    for (const Row& r : rows) {
+        const Rectangle box{140.0f, y, 1000.0f, 68.0f};
+        DrawPanel(box);
+        DrawTextFit(r.name, box.x + 24.0f, box.y + 10.0f, 22, 640.0f, RAYWHITE);
+        DrawTextFit(r.text, box.x + 24.0f, box.y + 39.0f, 15, 760.0f, Color{186, 200, 226, 255});
+        const Rectangle at{box.x + box.width - 186.0f, box.y + 12.0f, 164.0f, 44.0f};
         if (r.value == nullptr) {
             if (DrawInteractiveButton(at, "AJUSTAR", false, Color{38, 138, 235, 255})) {
                 show_video_ = &r == rows;
@@ -111,15 +127,15 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
             if (r.value == &s.vibration) Haptics::Instance().Pulse(0.8f, 0.25f);
             save_mgr.Save(save);
         }
-        y += 87.0f;
+        y += 75.0f;
     }
-    if (DrawInteractiveButton(Rectangle{140.0f, y + 4.0f, 326.0f, 56.0f}, "Botões do ecrã tátil", false, tile::kSteel)) {
+    if (DrawInteractiveButton(Rectangle{140.0f, y + 6.0f, 326.0f, 52.0f}, "Botões do ecrã tátil", false, tile::kSteel)) {
         edit_touch_ = true;
         touch_sel_ = RaceTouchLayout::THROTTLE;
         audio.TriggerUiClick();
     }
-    const bool gauge = DrawInteractiveButton(Rectangle{477.0f, y + 4.0f, 326.0f, 56.0f}, "Velocímetro e cores", false, tile::kSteel);
-    const bool lights = DrawInteractiveButton(Rectangle{814.0f, y + 4.0f, 326.0f, 56.0f}, "Luzes, VTEC e posições", false, tile::kSteel);
+    const bool gauge = DrawInteractiveButton(Rectangle{477.0f, y + 6.0f, 326.0f, 52.0f}, "Velocímetro e cores", false, tile::kSteel);
+    const bool lights = DrawInteractiveButton(Rectangle{814.0f, y + 6.0f, 326.0f, 52.0f}, "Luzes, VTEC e posições", false, tile::kSteel);
     if (gauge || lights) {
         show_hud_picker_ = true;
         edit_hud_ = lights;
@@ -129,6 +145,80 @@ void UiScreens::HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManag
         audio.TriggerUiClick();
     }
     g_pad_menu.End();
+}
+
+void UiScreens::DrawLanguagePicker(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+                                   EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh, bool allow_cancel) {
+    track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
+    DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{6, 8, 14, 212});
+
+    const float t = static_cast<float>(GetTime());
+    look::DisplayCentered("APEX DRAG RACING", sw * 0.5f, 44.0f, 36, static_cast<float>(sw) - 80.0f, look::kVolt, true);
+    DrawTextCentered("ESCOLHE O IDIOMA  //  CHOOSE LANGUAGE  //  IDIOMA  //  LANGUE  //  SPRACHE",
+                     sw * 0.5f, 92.0f, 16, static_cast<float>(sw) - 80.0f, Color{200, 212, 232, 255});
+
+    constexpr int kCols = 3;
+    const int before = lang_cursor_;
+    lang_cursor_ = std::clamp(lang_cursor_, 0, kLanguageCount - 1);
+    if (in.nav_left) lang_cursor_ = (lang_cursor_ + kLanguageCount - 1) % kLanguageCount;
+    if (in.nav_right) lang_cursor_ = (lang_cursor_ + 1) % kLanguageCount;
+    if (in.nav_up && lang_cursor_ >= kCols) lang_cursor_ -= kCols;
+    if (in.nav_down && lang_cursor_ + kCols < kLanguageCount) lang_cursor_ += kCols;
+    if (lang_cursor_ != before) audio.TriggerUiClick();
+
+    const float card_w = 320.0f;
+    const float card_h = 216.0f;
+    const float gap_x = 28.0f;
+    const float gap_y = 26.0f;
+    const float start_x = sw * 0.5f - (card_w * 3.0f + gap_x * 2.0f) * 0.5f;
+    const float start_y = 148.0f;
+
+    int chosen = -1;
+    const Vector2 mp = GetMousePosition();
+    for (int i = 0; i < kLanguageCount; ++i) {
+        const int col = i % kCols;
+        const int row = i / kCols;
+        const Rectangle r{start_x + static_cast<float>(col) * (card_w + gap_x),
+                          start_y + static_cast<float>(row) * (card_h + gap_y), card_w, card_h};
+        const bool hover = CheckCollisionPointRec(mp, r);
+        if (hover) lang_cursor_ = i;
+        const bool sel = (lang_cursor_ == i);
+        const bool active = (!save.settings.language.empty() && save.settings.language == kLanguages[i].code);
+
+        const float lift = sel ? -4.0f : 0.0f;
+        const Rectangle card{r.x, r.y + lift, r.width, r.height};
+        look::Box(card, sel ? Color{22, 28, 42, 248} : Color{12, 15, 22, 238}, sel ? look::kVolt : (active ? look::kIce : Color{68, 76, 98, 220}), sel ? 2.4f : 1.4f);
+        if (sel) DrawRectangleRec(Rectangle{card.x, card.y, card.width, 4.0f}, look::kVolt);
+
+        // Large animated waving cloth flag centered in upper card
+        const Rectangle flag_r{card.x + 62.0f, card.y + 24.0f, card.width - 124.0f, 110.0f};
+        Loc::DrawAnimatedFlag(i, flag_r, t, sel);
+
+        look::DisplayCentered(kLanguages[i].native_name, card.x + card.width * 0.5f, card.y + 150.0f, 21, card.width - 24.0f, sel ? look::kVolt : RAYWHITE, true);
+        DrawTextCentered(kLanguages[i].subtitle, card.x + card.width * 0.5f, card.y + 180.0f, 14, card.width - 24.0f, active ? look::kIce : Color{168, 180, 204, 255});
+
+        if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) chosen = i;
+    }
+
+    if (in.confirm) chosen = lang_cursor_;
+    if (chosen >= 0 && chosen < kLanguageCount) {
+        save.settings.language = kLanguages[chosen].code;
+        Loc::Load(save.settings.language);
+        save_mgr.Save(save);
+        show_lang_picker_ = false;
+        audio.TriggerBackfire(0.55f);
+        return;
+    }
+
+    if (allow_cancel) {
+        if (DrawInteractiveButton(Rectangle{sw * 0.5f - 110.0f, 624.0f, 220.0f, 44.0f}, in.using_gamepad ? "[B] VOLTAR" : "VOLTAR", false, Color{72, 82, 108, 255}) || in.cancel) {
+            show_lang_picker_ = false;
+            audio.TriggerUiClick();
+        }
+    } else {
+        DrawTextCentered(in.using_gamepad ? "[A] CONFIRMAR  //  Podes mudar depois nas Definições" : "Clica numa bandeira  //  Podes mudar depois nas Definições",
+                         sw * 0.5f, 636.0f, 15, static_cast<float>(sw) - 80.0f, Color{176, 188, 212, 255});
+    }
 }
 
 namespace {

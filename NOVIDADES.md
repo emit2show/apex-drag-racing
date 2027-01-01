@@ -1,3 +1,9 @@
+**Novo na V1.7.0**
+
+- **Suporte Multi-Idioma (6 línguas)**: **Português (PT)**, **Português (BR)**, **English**, **Español**, **Français** e **Deutsch** com dicionários JSON dedicados em `data/lang/`
+- **Ecrã de Seleção com Bandeiras Animadas**: ao abrir o jogo pela primeira vez, aparecem as 6 bandeiras animadas a ondular para escolheres logo o idioma (suporta comando Switch, rato e toque)
+- **Troca de Idioma em Tempo Real nas Definições**: nova opção *Idioma* no topo das Definições com mini-bandeira animada que permite voltar a escolher o idioma a qualquer momento sem reiniciar o jogo
+
 **Novo na V1.6.1**
 
 - **Novo sistema de Gravidade / Lastro na Loja Mecânica (CHASSIS → GRAVIDADE)**: logo ao lado de *Peso*, permite deslocar o centro de gravidade do carro para a frente, centro (50/50) ou traseira (6 configurações com lastro real em kg e indicador `FR/TR`), influenciando diretamente a tração no arranque e a tendência de *wheelie*

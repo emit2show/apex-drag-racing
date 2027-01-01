@@ -1,4 +1,5 @@
 #include "ui_style.h"
+#include "../core/localization.h"
 #include "ui_text.h"
 
 #include <algorithm>
@@ -81,13 +82,15 @@ Color Readable(Color c) {
 
 void SetDisplayFont(Font font) { g_display_font = font; }
 
-float DisplayTextWidth(const std::string& text, int size) {
+float DisplayTextWidth(const std::string& raw_text, int size) {
+    const std::string& text = Loc::Tr(raw_text);
     if (HasKeys(text) || g_display_font.texture.id == 0) return TextWidth(text, size);
     const float eff = DisplayEffectiveSize(size);
     return MeasureTextEx(g_display_font, text.c_str(), eff, 0.8f).x;
 }
 
-void DisplayText(const std::string& text, float x, float y, int size, Color c, bool shadow) {
+void DisplayText(const std::string& raw_text, float x, float y, int size, Color c, bool shadow) {
+    const std::string& text = Loc::Tr(raw_text);
     if (HasKeys(text) || g_display_font.texture.id == 0) {
         if (shadow && c.a > 40) Text(text, x + 1.5f, y + 1.5f, size, Color{0, 0, 0, Byte(static_cast<float>(c.a) * 0.58f)});
         Text(text, x, y, size, c);
@@ -101,7 +104,8 @@ void DisplayText(const std::string& text, float x, float y, int size, Color c, b
     DrawTextEx(g_display_font, text.c_str(), Vector2{x, y + dy}, eff, 0.8f, c);
 }
 
-void DisplayFit(const std::string& text, float x, float y, int size, float max_w, Color c, int min_size, bool shadow) {
+void DisplayFit(const std::string& raw_text, float x, float y, int size, float max_w, Color c, int min_size, bool shadow) {
+    const std::string& text = Loc::Tr(raw_text);
     int fs = size;
     while (fs > min_size && DisplayTextWidth(text, fs) > max_w) --fs;
     std::string t = text;
@@ -398,14 +402,16 @@ bool HasKeys(const std::string& text) {
     return false;
 }
 
-float TextWidth(const std::string& text, int size) {
+float TextWidth(const std::string& raw_text, int size) {
+    const std::string& text = Loc::Tr(raw_text);
     if (!HasKeys(text)) return static_cast<float>(MeasureText(text.c_str(), size));
     float w = 0.0f;
     Pieces(text, [&](const std::string& t) { w += static_cast<float>(MeasureText(t.c_str(), size)); }, [&](const Key& k) { w += KeyWidth(k, size) + KeyGap(size); });
     return w;
 }
 
-void Text(const std::string& text, float x, float y, int size, Color c) {
+void Text(const std::string& raw_text, float x, float y, int size, Color c) {
+    const std::string& text = Loc::Tr(raw_text);
     if (!HasKeys(text)) {
         DrawText(text.c_str(), static_cast<int>(x), static_cast<int>(y), size, c);
         return;

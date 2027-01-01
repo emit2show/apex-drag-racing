@@ -844,6 +844,7 @@ bool SaveManager::ReadGame(const GameDatabase& db, const std::string& text, Play
         if (const auto js = j.find("settings"); js != j.end() && js->is_object()) {
             GameSettings& s = loaded.settings;
             s.pilot = js->value("pilot", s.pilot).substr(0, 12);
+            s.language = js->value("language", s.language);
             if (const auto jl = js->find("sound"); jl != js->end() && jl->is_object()) {
                 for (const auto& [key, level] : kSoundKeys) s.sound.*level = std::clamp(jl->value(key, 1.0f), 0.0f, SoundLevels::kMost);
                 s.sound.gear_whine = jl->value("gear_whine", true);
@@ -985,7 +986,7 @@ bool SaveManager::Save(const PlayerSaveData& save_data) const {
         if (save_data.garage_theme != 0) j["garage_theme"] = save_data.garage_theme;
         j["last_career"] = save_data.last_career;
         const GameSettings& s = save_data.settings;
-        j["settings"] = {{"pilot", s.pilot}, {"vibration", s.vibration}, {"chutes", s.chutes}, {"manual_staging", s.manual_staging}, {"kid_1", s.versus_kid[0]}, {"kid_2", s.versus_kid[1]}, {"touch", nlohmann::json::array()}};
+        j["settings"] = {{"pilot", s.pilot}, {"language", s.language}, {"vibration", s.vibration}, {"chutes", s.chutes}, {"manual_staging", s.manual_staging}, {"kid_1", s.versus_kid[0]}, {"kid_2", s.versus_kid[1]}, {"touch", nlohmann::json::array()}};
         for (const auto& [key, level] : kSoundKeys) j["settings"]["sound"][key] = s.sound.*level;
         j["settings"]["sound"]["gear_whine"] = s.sound.gear_whine;
         for (const TouchSpot& t : s.touch) j["settings"]["touch"].push_back({{"dx", t.dx}, {"dy", t.dy}, {"scale", t.scale}});

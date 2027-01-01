@@ -56,6 +56,7 @@ set(DRAG_SOURCES
     core/car_care.cpp
     core/crash_log.cpp
     core/save_manager.cpp
+    core/localization.cpp
     core/save_sync.cpp
     core/player_pads.cpp
     core/ota_updater.cpp

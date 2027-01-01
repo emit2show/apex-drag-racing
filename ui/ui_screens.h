@@ -324,6 +324,8 @@ private:
     void DrawVersusResult(const GameDatabase& db, const PlayerSaveData& save, const InputState& in, EngineAudioSynth& audio, DragRaceSession& race_session, ParticleSystem& particles, float dt, int sw, int sh);
 
     void HandleSettings(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, TrackRenderer& track_renderer, float dt, int sw, int sh);
+    void DrawLanguagePicker(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
+                            EngineAudioSynth& audio, TrackRenderer& track_renderer, int sw, int sh, bool allow_cancel);
     void DrawTouchEditor(PlayerSaveData& save, SaveManager& save_mgr, const InputState& in, EngineAudioSynth& audio, float dt, int sh);
     // The page that has just opened comes in from behind a slanted curtain
     void DrawCurtain(float dt, int sw, int sh);
@@ -775,6 +777,8 @@ private:
     bool show_cart_modal_ = false;
     bool show_sell_modal_ = false;
     bool show_compare_modal_ = false;
+    bool show_lang_picker_ = false;
+    int lang_cursor_ = 0;
     bool show_ota_modal_ = false;
     bool header_back_clicked_ = false;
 

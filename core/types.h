@@ -1227,6 +1227,7 @@ struct SoundLevels {
 
 struct GameSettings {
     std::string pilot;              // how friends see this player in the online races
+    std::string language;           // "" = show animated flag picker on first launch; "pt_pt","pt_br","en","es","fr","de"
     SoundLevels sound;
     bool vibration = true;
     bool chutes = true;             // the quickest classes carry a parachute
