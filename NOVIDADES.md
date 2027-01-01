@@ -1,3 +1,12 @@
+**Novo na V1.6.1**
+
+- **Novo sistema de Gravidade / Lastro na Loja Mecânica (CHASSIS → GRAVIDADE)**: logo ao lado de *Peso*, permite deslocar o centro de gravidade do carro para a frente, centro (50/50) ou traseira (6 configurações com lastro real em kg e indicador `FR/TR`), influenciando diretamente a tração no arranque e a tendência de *wheelie*
+- **Aerodinâmica real pelo modelo + aspeto visual total do carro**: a silhueta e posição do motor (frontal, central ou traseiro) combinam-se com splitters frontais, difusores traseiros, ailerons/asas (incluindo escala e inclinação), saias laterais, bodykits e altura ao solo rebaixada para gerar *downforce* real em alta velocidade e afinar o arrasto aerodinâmico
+- **Indicador de `FR/TR` e `Downforce (@250 km/h)`** visível na Afinação (Chassis) e no modo Inspecionar da Garagem
+- **Comparador de 2 Carros na Garagem ("Os Meus Carros" → `[Y] Comparar`)**: compara dois carros teus lado a lado (`CV`, `Nm`, `Peso`, `FR/TR`, `Downforce`, `0-100`, `1/4M`, `V.MÁX`) com botão direto para **Correr contra o teu outro carro** na pista de 1/4 de milha
+- **Física de chuva mais realista**: reduzida a aderência do asfalto molhado (`0.93` vs `1.06–1.13` em seco), tornando a condução à chuva e a escolha de pneus muito mais notórias
+- **Tração melhorada em FWD extremos e Diesel de alto binário**: suspensão rígida em FWD passa a oferecer verdadeiro *anti-squat* para manter mais peso no eixo dianteiro no arranque, e a recuperação de aderência após patinagem foi suavizada para respostas mais progressivas e controláveis
+
 **Novo na V1.6.0**
 
 - **Semáforo da linha de partida redesenhado e tempo corrigido**: estrutura metálica com pedestal de faixas de aviso, torre treliçada, palas 3D em cada lâmpada, LEDs de alto contraste e reflexos coloridos no asfalto; corrigido o atraso fantasma de ~0.20s no arranque (o feixe de partida e o cronómetro agora reagem imediatamente no verde, incluindo em corridas Handicap)

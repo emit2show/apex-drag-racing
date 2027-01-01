@@ -26,6 +26,11 @@ struct VehicleSetup {
     float front_share = 0.55f;
     float cg_over_wb = 0.20f;        // centre of gravity height / wheelbase
     float cda = 0.65f;
+    float downforce_front_a = 0.0f;  // Cl*A on front axle from total visual aero setup
+    float downforce_rear_a = 0.0f;   // Cl*A on rear axle from total visual aero setup
+    float DownforceKgAt250() const { return 0.5f * 1.20f * 69.4444f * 69.4444f * (downforce_front_a + downforce_rear_a) / 9.81f; }
+    float FrontDownforceKgAt250() const { return 0.5f * 1.20f * 69.4444f * 69.4444f * downforce_front_a / 9.81f; }
+    float RearDownforceKgAt250() const { return 0.5f * 1.20f * 69.4444f * 69.4444f * downforce_rear_a / 9.81f; }
     float body_rate = 13.0f;         // rad/s: how quickly the body answers when it squats
     float body_damping = 0.70f;      // 1 = settles without bouncing
     float transfer_gain = 1.0f;      // soft springs let the body rise and carry a little more weight back

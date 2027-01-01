@@ -248,6 +248,7 @@ constexpr ShopPlace kCategories[6] = {
 };
 constexpr int kAero = 4;
 constexpr int kRims = 100;       // not a place of this shop: opens the wheels of the paint shop
+constexpr int kBallast = 101;    // weight distribution / center of gravity ballast presets
 
 bool Boosted(const GameDatabase& db, const OwnedCar& car) {
     const ComputedCarStats st = db.ComputeCarStats(car);
@@ -266,6 +267,7 @@ std::string BoostKind(const GameDatabase& db, const OwnedCar& car) {
 
 // Name of the picture of a part. Engines share one for each layout, and what comes from the factory is shown by what it is
 std::string PictureOf(const GameDatabase& db, const OwnedCar& car, int slot, const std::string& id) {
+    if (slot == kBallast) return "weight_s1";
     if (slot == kDrive) return "drive_" + id;
     if (slot == kEngine) {
         static const std::map<std::string, std::string> layouts = {{"I4", "eng_i4"}, {"I5", "eng_i5"}, {"I6", "eng_i6"}, {"V6", "eng_v6"}, {"V8", "eng_v8"}, {"V8_FLAT", "eng_v8"}, {"W8", "eng_v8"},
@@ -305,7 +307,7 @@ std::vector<int> PlacesOf(const GameDatabase& db, const OwnedCar& car, int categ
             }
             return out;
         }
-        case 1: return {kBrakes, kSuspension, kTractionBars, kWheelieBar, kUndertray, kWeight};
+        case 1: return {kBrakes, kSuspension, kTractionBars, kWheelieBar, kUndertray, kWeight, kBallast};
         case 2: return {kClutch, kGearbox, kShifter, kGearset, kDifferential, kDriveshaft};
         case 3: return {kTires, kRims};
         case UiScreens::kConversion: return {kEngine, kAspiration, kDrive};
@@ -351,6 +353,7 @@ ShopPlace NameOf(const GameDatabase& db, const OwnedCar& car, int slot) {
         case kShifter: return {"COMANDO DA CAIXA", "Passagens mais rápidas, seja qual for a caixa."};
         case kGearset: return {"CARRETOS", "Dentes direitos: menos perdas e o assobio da competição."};
         case kRims: return {"JANTES", "Estilo, tamanho e cor, na oficina visual."};
+        case kBallast: return {"GRAVIDADE", "Move o centro de gravidade: frente, meio ou trás."};
         default: return {"", ""};
     }
 }
@@ -484,6 +487,16 @@ std::vector<ShopEntry> EntriesOf(const GameDatabase& db, const OwnedCar& saved, 
             }
             break;
         }
+        case kBallast: {
+            for (const BallastPreset& bp : kBallastPresets) {
+                OwnedCar pv = draft;
+                pv.tuning.weight_balance = bp.id;
+                const bool on = draft.tuning.weight_balance == bp.id;
+                const bool owned = bp.price == 0 || saved.tuning.weight_balance == bp.id || saved.unlocked_items.count(bp.key) > 0;
+                out.push_back({bp.key, bp.name, bp.price, on, owned, pv});
+            }
+            break;
+        }
         case kGearbox: {
             for (const GearboxDef& gb : db.Gearboxes()) {
                 OwnedCar pv = draft;
@@ -532,6 +545,11 @@ Gain GainOf(const GameDatabase& db, int slot, const std::string& id, const Owned
     };
     switch (slot) {
         case kWeight: return tell(sb.total_weight_kg - sa.total_weight_kg, 0.5f, "%+.0f kg", true);
+        case kBallast: {
+            const CarDef* def = db.FindCar(b.car_id);
+            const float fp = EffectiveFrontPct(def ? def->chassis.front_weight_pct : 55.0f, sb.front_weight_shift, b.tuning.weight_balance);
+            return Gain{TextFormat("%.0f%% FR / %.0f%% TR", fp, 100.0f - fp), true};
+        }
         case kBrakes: return tell((sb.brake_force_n / std::max(1000.0f, sa.brake_force_n) - 1.0f) * 100.0f, 0.5f, "%+.0f%% travagem", false);
         case kTires: return tell((sb.base_tire_grip / std::max(0.5f, sa.base_tire_grip) - 1.0f) * 100.0f, 0.5f, "%+.0f%% aderência", false);
         case kClutch:
@@ -1047,7 +1065,7 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
                     fitted_lbl = list[k].label;
                     stage = static_cast<int>(k);
                 }
-                stages = (slot == kEngine || slot == kDrive || slot == kAspiration || slot == kGearbox || slot == kNitro) ? 0 : static_cast<int>(list.size()) - 1;
+                stages = (slot == kEngine || slot == kDrive || slot == kAspiration || slot == kGearbox || slot == kNitro || slot == kBallast) ? 0 : static_cast<int>(list.size()) - 1;
             } else {
                 fitted_lbl = "VER NA OFICINA VISUAL";
             }
@@ -1058,8 +1076,25 @@ void UiScreens::HandleMechUpgrades(GameDatabase& db, PlayerSaveData& save, SaveM
             const Rectangle icon_well{r.x + 8.0f, r.y + (ch - iw) * 0.5f, iw, iw};
             DrawRectangleRec(icon_well, Color{16, 18, 24, 245});
             DrawRectangleLinesEx(icon_well, 1.0f, Color{255, 255, 255, 36});
-            DrawIconArt(slot == kRims ? std::string("ui_rims") : PictureOf(db, draft_car_, slot, fitted),
-                        Rectangle{icon_well.x + 4.0f, icon_well.y + 4.0f, icon_well.width - 8.0f, icon_well.height - 8.0f});
+            if (slot == kBallast) {
+                // Crisp custom Center-of-Gravity reticle icon showing current Front/Rear weight bias
+                const CarDef* cdef_i = db.FindCar(draft_car_.car_id);
+                const float fp = EffectiveFrontPct(cdef_i ? cdef_i->chassis.front_weight_pct : 55.0f,
+                                                   db.ComputeCarStats(draft_car_).front_weight_shift,
+                                                   draft_car_.tuning.weight_balance);
+                const float cx = icon_well.x + icon_well.width * (0.20f + 0.60f * std::clamp((fp - 28.0f) / 46.0f, 0.0f, 1.0f));
+                const float cy = icon_well.y + icon_well.height * 0.50f;
+                DrawLineEx(Vector2{icon_well.x + 10.0f, cy}, Vector2{icon_well.x + icon_well.width - 10.0f, cy}, 2.0f, Color{96, 112, 142, 180});
+                DrawLineEx(Vector2{icon_well.x + icon_well.width * 0.5f, icon_well.y + 14.0f}, Vector2{icon_well.x + icon_well.width * 0.5f, icon_well.y + icon_well.height - 14.0f}, 1.5f, Color{96, 112, 142, 120});
+                DrawCircleV(Vector2{cx, cy}, 12.0f, Color{24, 28, 38, 255});
+                DrawCircleSector(Vector2{cx, cy}, 11.0f, 0.0f, 90.0f, 8, look::kVolt);
+                DrawCircleSector(Vector2{cx, cy}, 11.0f, 180.0f, 270.0f, 8, look::kVolt);
+                DrawCircleLines(static_cast<int>(cx), static_cast<int>(cy), 12.0f, RAYWHITE);
+                DrawText(TextFormat("%.0f/%.0f", fp, 100.0f - fp), static_cast<int>(icon_well.x + 12.0f), static_cast<int>(icon_well.y + icon_well.height - 16.0f), 11, look::kVolt);
+            } else {
+                DrawIconArt(slot == kRims ? std::string("ui_rims") : PictureOf(db, draft_car_, slot, fitted),
+                            Rectangle{icon_well.x + 4.0f, icon_well.y + 4.0f, icon_well.width - 8.0f, icon_well.height - 8.0f});
+            }
 
             const float tx = icon_well.x + icon_well.width + 10.0f;
             const float tw_avail = r.x + r.width - tx - 10.0f;

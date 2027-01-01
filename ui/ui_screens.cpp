@@ -3460,7 +3460,7 @@ void UiScreens::ShowScreen(GameDatabase& db, PlayerSaveData& save, SaveManager& 
             if (offer_guided_) DrawGuidedOffer(db, save, race_session, particles, input, audio, screen_w, screen_h);
             break;
         case AppScreen::MY_CARS:
-            HandleMyCars(db, save, save_mgr, input, audio, car_renderer, track_renderer, screen_w, screen_h);
+            HandleMyCars(db, save, save_mgr, input, audio, car_renderer, track_renderer, race_session, particles, screen_w, screen_h);
             break;
         case AppScreen::UPGRADES_HUB:
             HandleUpgradesHub(db, save, save_mgr, input, audio, car_renderer, track_renderer, dyno_sim, dt, screen_w, screen_h, out_quit_requested);

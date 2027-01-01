@@ -513,7 +513,7 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     const float under_psi = std::clamp((setup.tire_psi_ref - car.tuning.tire_pressure_psi) / 16.0f, 0.0f, 1.0f);
     const float in_water = burnout_lock ? 0.34f : 1.0f;  // standing water under the tyres in the burnout box
     const bool wet = rules_.conditions.weather == Weather::RAIN;
-    const float surface = in_water * (wet ? 1.03f : ((st.position_m < 60.0f) ? 1.13f : 1.06f));  // sprayed and rubbered launch pad, washed off by the rain
+    const float surface = in_water * (wet ? 0.93f : ((st.position_m < 60.0f) ? 1.13f : 1.06f));  // sprayed and rubbered launch pad, washed off by the rain
     const float idle_w = stats.idle_rpm * 0.104719755f;
 
     // Revs the clutch is slipped at while pulling away: a high launch keeps the engine in its power band
@@ -552,21 +552,25 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
     float clutch_w = 0.0f;
 
     for (int i = 0; i < kSub; ++i) {
-        // Load on the driven axle, following the body as it squats
+        // Load on the driven axle, following the body as it squats + real visual aerodynamic downforce at speed
         st.accel_rate += (setup.body_rate * setup.body_rate * (st.accel_mps2 - st.accel_filtered) - 2.0f * setup.body_damping * setup.body_rate * st.accel_rate) * h;
         st.accel_filtered += st.accel_rate * h;
+        const float q_dyn = 0.5f * 1.20f * air_density * v * v;
+        const float df_front = q_dyn * setup.downforce_front_a;
+        const float df_rear = q_dyn * setup.downforce_rear_a;
         const float shift_n = setup.mass * std::clamp(st.accel_filtered, -13.0f, 40.0f) * setup.cg_over_wb * setup.transfer_gain;
-        const float front_n = std::max(0.0f, weight_n * setup.front_share - shift_n);
-        st.front_lift = std::max(0.0f, (shift_n - weight_n * setup.front_share) / weight_n);
-        float driven_n = weight_n * 0.965f;
+        const float front_n = std::max(0.0f, weight_n * setup.front_share + df_front - shift_n);
+        const float rear_n = std::max(0.0f, weight_n * (1.0f - setup.front_share) + df_rear + shift_n);
+        st.front_lift = std::max(0.0f, (shift_n - weight_n * setup.front_share - df_front) / weight_n);
+        float driven_n = (front_n + rear_n) * 0.965f;
         if (setup.drive == VehicleSetup::Drive::FWD) driven_n = front_n;
-        else if (setup.drive == VehicleSetup::Drive::RWD) driven_n = weight_n - front_n;
+        else if (setup.drive == VehicleSetup::Drive::RWD) driven_n = rear_n;
 
         // Wide tyres cope better with load
         const float load_eff = std::clamp(1.0f - 0.14f * (driven_n / setup.tire_ref_load - 1.0f), 0.78f, 1.10f);
         const float peak_n = std::max(50.0f, driven_n * grip * surface * load_eff * diff_grip * wheelie_loss);
 
-        // Tyre force: climbs to a peak at a small slip, then fades to sliding friction
+        // Tyre force: climbs to a peak at a small slip, then fades progressively to sliding friction
         const float v_ref = std::max(v, 2.4f);
         const float slip = (ww * wheel_r - v) / v_ref;
         const float x = std::abs(slip) / stats.tire_slip_peak;
@@ -576,7 +580,9 @@ void DragRaceSession::StepVehicle(const GameDatabase& db,
             f = x * (2.0f - x);
             df = (2.0f - 2.0f * x) / stats.tire_slip_peak;
         } else {
-            f = stats.tire_slide_ratio + (1.0f - stats.tire_slide_ratio) * std::exp(-(x - 1.0f) * 0.28f);
+            // Progressive slide recovery so high-torque Diesels & FWD builds hook more predictably instead of spinning endlessly
+            const float slide_floor = std::min(0.95f, stats.tire_slide_ratio + ((stats.diesel || setup.drive == VehicleSetup::Drive::FWD) ? 0.06f : 0.0f));
+            f = slide_floor + (1.0f - slide_floor) * std::exp(-(x - 1.0f) * 0.22f);
         }
         const float dir = (slip < 0.0f) ? -1.0f : 1.0f;
         const float tire_f = dir * peak_n * f;

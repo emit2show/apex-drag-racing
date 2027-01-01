@@ -592,6 +592,13 @@ inline std::vector<CartLineItem> CollectCartItems(const GameDatabase& db, const 
         if (d != nullptr && orig.unlocked_items.count(key) == 0) items.push_back(CartLineItem{"Tração", d->name, key, d->price, 13});
     }
 
+    if (draft.tuning.weight_balance != orig.tuning.weight_balance && draft.tuning.weight_balance > 0) {
+        const BallastPreset& bp = kBallastPresets[std::clamp(draft.tuning.weight_balance, 0, 5)];
+        if (bp.price > 0 && orig.unlocked_items.count(bp.key) == 0) {
+            items.push_back(CartLineItem{"Gravidade", bp.name, bp.key, bp.price, 14});
+        }
+    }
+
     const BodyKitDef* kit = db.FindBodyKit(draft.bodykit_preset);
     if (kit != nullptr && draft.bodykit_preset != orig.bodykit_preset) {
         std::string key = "bodykit_" + std::to_string(kit->style);
@@ -740,6 +747,7 @@ inline void RevertCartSlot(const GameDatabase& db, const OwnedCar& orig, OwnedCa
             draft.tuning.final_drive = orig.tuning.final_drive;
             break;
         case 13: draft.drive = orig.drive; break;
+        case 14: draft.tuning.weight_balance = orig.tuning.weight_balance; break;
         case 20: draft.bodykit_preset = orig.bodykit_preset; break;
         case 21: draft.front_bumper_style = orig.front_bumper_style; break;
         case 22: draft.rear_bumper_style = orig.rear_bumper_style; break;

@@ -1040,18 +1040,21 @@ float UiScreens::DrawEngineFilters(const GameDatabase& db, const std::string& st
 }
 
 void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& raw_in,
-                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, int sw, int sh) {
+                             EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                             DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh) {
     // The wrecks that are being repaired come after the cars that can be used
     const int cars = static_cast<int>(save.garage.size());
     const int count = cars + static_cast<int>(save.workshop.size());
     if (cars == 0) {
         show_sell_modal_ = false;
+        show_compare_modal_ = false;
         screen_ = AppScreen::DEALERSHIP;
         return;
     }
+    const bool modal = show_sell_modal_ || show_compare_modal_;
     const bool selling = show_sell_modal_;
-    const InputState in = selling ? raw_in.WithoutMenu() : raw_in;
-    g_pointer_blocked = selling;
+    const InputState in = modal ? raw_in.WithoutMenu() : raw_in;
+    g_pointer_blocked = modal;
     track_renderer.DrawGarageShowroom(sw, sh, false, 0.0f);
     DrawRectangleRec(Video::Across(54.0f, static_cast<float>(sh - 54)), Color{6, 9, 15, 120});
     DrawTopHeader(db, save, garage_class_.empty() ? "GARAGEM" : TextFormat("GARAGEM: CLASSE %s", garage_class_.c_str()), in.using_gamepad, sw);
@@ -1147,10 +1150,18 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
         DrawTextFit("Faz corridas com outro carro, de qualquer tipo, e ele vem ter à garagem.", 450.0f, 687.0f, 15, 690.0f, Color{190, 204, 228, 255});
         return;
     }
-    const bool use = DrawInteractiveButton(Rectangle{450.0f, 660.0f, 380.0f, 46.0f}, in.using_gamepad ? "[A] Usar este carro" : "Usar este carro", true, Color{38, 155, 85, 255});
+    const bool use = DrawInteractiveButton(Rectangle{416.0f, 660.0f, 250.0f, 46.0f}, in.using_gamepad ? "[A] Usar este carro" : "Usar este carro", true, Color{38, 155, 85, 255});
+    if (cars >= 2) {
+        if (DrawInteractiveButton(Rectangle{678.0f, 660.0f, 200.0f, 46.0f}, in.using_gamepad ? "[Y] Comparar" : "Comparar", false, Color{48, 108, 186, 255}) || in.y_pressed) {
+            show_compare_modal_ = true;
+            audio.TriggerUiClick();
+            g_pointer_blocked = false;
+            return;
+        }
+    }
     int base = 0, parts = 0;
     const int worth = ComputeCarResaleValue(db, save.garage[static_cast<size_t>(garage_cursor_)], base, parts);
-    if (DrawInteractiveButton(Rectangle{846.0f, 660.0f, 250.0f, 46.0f}, ((in.using_gamepad ? "[+] Vender por " : "Vender por ") + FormatMoney(worth)).c_str(), false, Color{168, 56, 46, 255}) || in.plus_pressed) {
+    if (DrawInteractiveButton(Rectangle{890.0f, 660.0f, 240.0f, 46.0f}, ((in.using_gamepad ? "[+] Vender " : "Vender ") + FormatMoney(worth)).c_str(), false, Color{168, 56, 46, 255}) || in.plus_pressed) {
         show_sell_modal_ = true;
         audio.TriggerUiClick();
         g_pointer_blocked = false;
@@ -1159,6 +1170,93 @@ void UiScreens::HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager
     if (selling) {
         g_pointer_blocked = false;
         DrawSellWindow(db, save, save_mgr, raw_in, audio, sw, sh);
+        return;
+    }
+    if (show_compare_modal_ && cars >= 2) {
+        g_pointer_blocked = false;
+        const OwnedCar* active_ptr = GetActiveCar(save);
+        const OwnedCar& car_a = active_ptr != nullptr ? *active_ptr : save.garage[0];
+        const OwnedCar* car_b_ptr = &save.garage[static_cast<size_t>(garage_cursor_)];
+        if (car_b_ptr->uid == car_a.uid) {
+            for (const OwnedCar& c : save.garage) {
+                if (c.uid != car_a.uid) { car_b_ptr = &c; break; }
+            }
+        }
+        const OwnedCar& car_b = *car_b_ptr;
+        const CarDef* da = db.FindCar(car_a.car_id);
+        const CarDef* db_def = db.FindCar(car_b.car_id);
+        const ComputedCarStats sa = db.ComputeCarStats(car_a);
+        const ComputedCarStats sb = db.ComputeCarStats(car_b);
+        const VehicleSetup va = VehicleSetup::Build(db, car_a, sa);
+        const VehicleSetup vb = VehicleSetup::Build(db, car_b, sb);
+
+        DrawRectangleRec(Video::Across(0.0f, static_cast<float>(sh)), Color{4, 7, 13, 210});
+        const Rectangle md{sw * 0.5f - 450.0f, 64.0f, 900.0f, 592.0f};
+        look::Box(md, Color{12, 16, 25, 252}, look::kIce, 2.0f);
+        DrawRibbon("COMPARADOR DA GARAGEM", md.x + 20.0f, md.y + 16.0f, 34.0f, look::kIce);
+
+        auto draw_header_car = [&](const OwnedCar& oc, const CarDef* def, float rx, Color accent) {
+            const Rectangle box{rx, md.y + 62.0f, 412.0f, 132.0f};
+            DrawRectangleRec(box, Color{18, 23, 34, 240});
+            DrawRectangleLinesEx(box, 1.5f, accent);
+            if (def != nullptr) {
+                CarRenderPose p;
+                p.px_per_meter = std::min(56.0f, 340.0f / def->visual.length_m);
+                p.rear_bumper_screen_x = box.x + (box.width - def->visual.length_m * p.px_per_meter) * 0.5f;
+                p.ground_screen_y = box.y + 92.0f;
+                p.headlights_on = false;
+                car_renderer.DrawCar(db, oc, p);
+            }
+            DrawClassBadge(IndexOf(db, oc), box.x + 10.0f, box.y + 8.0f, 24.0f);
+            const std::string nm = !oc.nickname.empty() ? oc.nickname : (def != nullptr ? def->name : std::string());
+            DrawTextFit(nm, box.x + 12.0f, box.y + 104.0f, 17, box.width - 24.0f, RAYWHITE);
+        };
+        draw_header_car(car_a, da, md.x + 24.0f, look::kVolt);
+        draw_header_car(car_b, db_def, md.x + md.width - 436.0f, look::kIce);
+        look::DisplayCentered("VS", md.x + md.width * 0.5f, md.y + 114.0f, 24, 48.0f, look::kCrimson, true);
+
+        auto cmp_row = [&](int idx, const char* label, const std::string& la, const std::string& lb, float a_val, float b_val, bool lower_better, bool valid_a = true, bool valid_b = true) {
+            const float ry = md.y + 206.0f + static_cast<float>(idx) * 38.0f;
+            DrawRectangleRec(Rectangle{md.x + 24.0f, ry, md.width - 48.0f, 32.0f}, (idx % 2 == 0) ? Color{18, 22, 32, 225} : Color{14, 18, 27, 225});
+            const bool both = valid_a && valid_b && std::abs(a_val - b_val) > 0.005f;
+            const bool a_wins = both && (lower_better ? a_val < b_val : a_val > b_val);
+            const bool b_wins = both && (lower_better ? b_val < a_val : b_val > a_val);
+            const Color ca = a_wins ? look::kGood : (b_wins ? Color{255, 118, 98, 255} : RAYWHITE);
+            const Color cb = b_wins ? look::kGood : (a_wins ? Color{255, 118, 98, 255} : RAYWHITE);
+            DrawTextFit(la, md.x + 40.0f, ry + 7.0f, 17, 280.0f, ca);
+            DrawTextCentered(label, md.x + md.width * 0.5f, ry + 8.0f, 15, 220.0f, Color{178, 192, 220, 255});
+            const int tw = MeasureText(lb.c_str(), 17);
+            DrawText(lb.c_str(), static_cast<int>(md.x + md.width - 40.0f - tw), static_cast<int>(ry + 7.0f), 17, cb);
+        };
+        cmp_row(0, "POTÊNCIA", TextFormat("%.0f CV", sa.peak_hp), TextFormat("%.0f CV", sb.peak_hp), sa.peak_hp, sb.peak_hp, false);
+        cmp_row(1, "BINÁRIO", TextFormat("%.0f Nm", sa.peak_torque_nm), TextFormat("%.0f Nm", sb.peak_torque_nm), sa.peak_torque_nm, sb.peak_torque_nm, false);
+        cmp_row(2, "PESO", TextFormat("%.0f kg", sa.total_weight_kg), TextFormat("%.0f kg", sb.total_weight_kg), sa.total_weight_kg, sb.total_weight_kg, true);
+        cmp_row(3, "EQUILÍBRIO", TextFormat("%.0f%% FR / %.0f%% TR", va.front_share * 100.0f, (1.0f - va.front_share) * 100.0f),
+                TextFormat("%.0f%% FR / %.0f%% TR", vb.front_share * 100.0f, (1.0f - vb.front_share) * 100.0f), 0.0f, 0.0f, false, false, false);
+        cmp_row(4, "DOWNFORCE @250", TextFormat("%+.0f kgf", va.DownforceKgAt250()), TextFormat("%+.0f kgf", vb.DownforceKgAt250()), va.DownforceKgAt250(), vb.DownforceKgAt250(), false);
+        cmp_row(5, "0–100 KM/H", car_a.best_0_100_sec > 0.0f ? TextFormat("%.2f s", car_a.best_0_100_sec) : "--",
+                car_b.best_0_100_sec > 0.0f ? TextFormat("%.2f s", car_b.best_0_100_sec) : "--", car_a.best_0_100_sec, car_b.best_0_100_sec, true, car_a.best_0_100_sec > 0.0f, car_b.best_0_100_sec > 0.0f);
+        cmp_row(6, "1/4 MILHA", car_a.best_quarter_sec > 0.0f ? TextFormat("%.3f s", car_a.best_quarter_sec) : "--",
+                car_b.best_quarter_sec > 0.0f ? TextFormat("%.3f s", car_b.best_quarter_sec) : "--", car_a.best_quarter_sec, car_b.best_quarter_sec, true, car_a.best_quarter_sec > 0.0f, car_b.best_quarter_sec > 0.0f);
+        cmp_row(7, "VELOCIDADE MÁX.", car_a.best_trap_kmh > 0.0f ? TextFormat("%.0f km/h", car_a.best_trap_kmh) : "--",
+                car_b.best_trap_kmh > 0.0f ? TextFormat("%.0f km/h", car_b.best_trap_kmh) : "--", car_a.best_trap_kmh, car_b.best_trap_kmh, false, car_a.best_trap_kmh > 0.0f, car_b.best_trap_kmh > 0.0f);
+
+        const bool duel = DrawInteractiveButton(Rectangle{md.x + 24.0f, md.y + md.height - 62.0f, 440.0f, 44.0f},
+                                                raw_in.using_gamepad ? "[A] CORRER CONTRA ESTE (1/4 MILHA)" : "CORRER CONTRA ESTE (1/4 MILHA)", true, look::kVolt);
+        const bool close_cmp = DrawInteractiveButton(Rectangle{md.x + md.width - 244.0f, md.y + md.height - 62.0f, 220.0f, 44.0f},
+                                                     raw_in.using_gamepad ? "[B] FECHAR" : "FECHAR", false, Color{72, 82, 108, 255});
+        if (duel || raw_in.confirm) {
+            show_compare_modal_ = false;
+            RaceRules rules;
+            rules.traction_help = save.traction_help;
+            StartRun(db, save, race_session, particles, car_a, nullptr, kQuarterMileM, true, rules, &car_b);
+            audio.TriggerBackfire(0.6f);
+            return;
+        }
+        if (close_cmp || raw_in.cancel) {
+            show_compare_modal_ = false;
+            audio.TriggerUiClick();
+        }
         return;
     }
     if (use || chosen || in.confirm) {

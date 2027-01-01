@@ -1209,7 +1209,8 @@ ComputedCarStats GameDatabase::ComputeCarStats(const OwnedCar& owned) const {
     const float bare = 430.0f + eng->weight_kg;
     weight *= weight_mult;
     if (weight > bare) weight -= (weight - bare) * light_share;
-    st.total_weight_kg = std::max(520.0f, weight);
+    const int wb = std::clamp(owned.tuning.weight_balance, 0, 5);
+    st.total_weight_kg = std::max(520.0f, weight) + kBallastPresets[wb].weight_kg;
     st.idle_rpm = eng->idle_rpm;
     st.redline_rpm = eng->redline_rpm + rpm_bonus;
     st.max_rpm = eng->max_rpm + rpm_bonus;

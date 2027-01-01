@@ -348,7 +348,8 @@ private:
                              int sw, int sh);
 
     void HandleMyCars(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& raw_in,
-                      EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer, int sw, int sh);
+                      EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
+                      DragRaceSession& race_session, ParticleSystem& particles, int sw, int sh);
 
     void HandleDealership(GameDatabase& db, PlayerSaveData& save, SaveManager& save_mgr, const InputState& in,
                           EngineAudioSynth& audio, CarRenderer& car_renderer, TrackRenderer& track_renderer,
@@ -773,6 +774,7 @@ private:
     int draft_car_uid_ = -1;
     bool show_cart_modal_ = false;
     bool show_sell_modal_ = false;
+    bool show_compare_modal_ = false;
     bool show_ota_modal_ = false;
     bool header_back_clicked_ = false;
 

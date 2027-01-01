@@ -620,12 +620,42 @@ struct CarTuning {
     float damper_rear = 0.55f;            // 0 bounces, 1 is slow to settle
     float diff_lock = 0.60f;              // share of what the differential allows
     float wheelie_bar = 0.50f;            // 0 touches early, 1 lets the nose climb
+    int weight_balance = 0;               // 0=Stock, 1=Front(+6%), 2=FrontMax(+11%), 3=Mid(50/50), 4=Rear(+6%), 5=RearMax(+11%)
     // Shift lights over the gauges: automatic ones follow the best point of each gear
     bool shift_light_custom = false;
     float shift_yellow_rpm = 5500.0f;
     float shift_green_rpm = 6200.0f;
     float shift_red_rpm = 6700.0f;
 };
+
+struct BallastPreset {
+    int id;
+    const char* key;
+    const char* name;
+    const char* desc;
+    int price;
+    float weight_kg;
+    float front_pct_delta;
+    bool target_mid;
+};
+
+inline constexpr BallastPreset kBallastPresets[6] = {
+    {0, "ballast_0", "De origem",        "Distribuição natural de fábrica sem lastro extra.",                                     0,    0.0f,   0.0f, false},
+    {1, "ballast_1", "Lastro Frontal",   "Placas à frente (+6% frente, +14 kg). Ajuda FWD a agarrar e trava cavalinhos.",       1400, 14.0f,  +6.0f, false},
+    {2, "ballast_2", "Frontal Extremo",  "Lastro pesado à frente (+11% frente, +28 kg). Máxima tração em FWD extremos.",        3200, 28.0f, +11.0f, false},
+    {3, "ballast_3", "Centro 50/50",     "Bateria e lastro ao centro (tende para 50/50, +10 kg). Ideal para AWD.",              2200, 10.0f,   0.0f, true},
+    {4, "ballast_4", "Lastro Traseiro",  "Placas atrás (+6% trás, +14 kg). Esmaga os pneus traseiros em arranques RWD.",        1400, 14.0f,  -6.0f, false},
+    {5, "ballast_5", "Traseiro Extremo", "Lastro pesado atrás (+11% trás, +28 kg). Arranque máximo RWD (pede anti-cavalinho).", 3200, 28.0f, -11.0f, false},
+};
+
+inline float EffectiveFrontPct(float stock_front_pct, float drive_shift_pct, int weight_balance) {
+    const int wb = weight_balance < 0 ? 0 : (weight_balance > 5 ? 5 : weight_balance);
+    const BallastPreset& bp = kBallastPresets[wb];
+    float pct = stock_front_pct + drive_shift_pct;
+    if (bp.target_mid) pct += (50.0f - pct) * 0.72f;
+    else pct += bp.front_pct_delta;
+    return pct < 28.0f ? 28.0f : (pct > 74.0f ? 74.0f : pct);
+}
 
 enum class Weather : int { CLEAR = 0, CLOUDY = 1, RAIN = 2, FOG = 3, SAND = 4 };
 enum class Hour : int { DAY = 0, SUNSET = 1, NIGHT = 2 };

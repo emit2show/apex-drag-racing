@@ -398,6 +398,7 @@ bool CarFromJson(const GameDatabase& db, const nlohmann::json& jc, int default_u
         t.damper_rear = jt.value("damper_rear", t.damper_rear);
         t.diff_lock = jt.value("diff_lock", t.diff_lock);
         t.wheelie_bar = jt.value("wheelie_bar", t.wheelie_bar);
+        t.weight_balance = std::clamp(jt.value("weight_balance", 0), 0, 5);
         if (jt.contains("fuel_id")) {
             t.fuel_id = jt["fuel_id"].get<std::string>();
             if (db.FindFuel(t.fuel_id) == nullptr) t.fuel_id = "gas98";
@@ -544,6 +545,7 @@ nlohmann::json CarToJson(const OwnedCar& oc) {
     jt["damper_rear"] = oc.tuning.damper_rear;
     jt["diff_lock"] = oc.tuning.diff_lock;
     jt["wheelie_bar"] = oc.tuning.wheelie_bar;
+    if (oc.tuning.weight_balance != 0) jt["weight_balance"] = oc.tuning.weight_balance;
     jt["shift_light_custom"] = oc.tuning.shift_light_custom;
     jt["shift_yellow_rpm"] = oc.tuning.shift_yellow_rpm;
     jt["shift_green_rpm"] = oc.tuning.shift_green_rpm;

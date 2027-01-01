@@ -116,7 +116,7 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
     // The time this setup should make, worked out again a moment after the last change
     float stamp = tune.final_drive * 7.0f + tune.launch_control_rpm * 0.013f + tune.stall_rpm * 0.017f + tune.boost_target_bar * 11.0f + tune.ignition_deg * 1.3f + tune.lambda * 97.0f +
                   tune.damper_front * 3.1f + tune.damper_rear * 5.3f + tune.diff_lock * 7.7f + tune.wheelie_bar * 1.9f + tune.suspension_stiffness * 13.0f + tune.ride_height_offset_mm * 0.37f +
-                  tune.tire_pressure_psi * 0.71f + static_cast<float>(tune.antilag) * 23.0f + stats.vtec_rpm * 0.041f + db.FuelOf(*car).octane * 0.9f + db.FuelOf(*car).power * 53.0f + (save.traction_help ? 501.0f : 0.0f) +
+                  tune.tire_pressure_psi * 0.71f + static_cast<float>(tune.antilag) * 23.0f + static_cast<float>(tune.weight_balance) * 43.0f + stats.vtec_rpm * 0.041f + db.FuelOf(*car).octane * 0.9f + db.FuelOf(*car).power * 53.0f + (save.traction_help ? 501.0f : 0.0f) +
                   static_cast<float>(free_run_dist_idx_) * 1009.0f + static_cast<float>(car->uid) * 211.0f;
     for (size_t g = 0; g < tune.gear_ratios.size(); ++g) stamp += tune.gear_ratios[g] * (31.0f + static_cast<float>(g) * 3.0f);
     if (stamp != tune_stamp_) {
@@ -151,10 +151,12 @@ void UiScreens::HandleTuningMenu(GameDatabase& db, PlayerSaveData& save, SaveMan
 
     if (DrawInteractiveButton(Rectangle{card.x + 16.0f, card.y + 248.0f, 278.0f, 36.0f}, pad ? "[-] Repor tudo" : "Repor tudo", false, Color{135, 58, 48, 255}) || in.minus_pressed) {
         const std::string fuel = tune.fuel_id;
+        const int keep_ballast = tune.weight_balance;
         CarTuning fresh;
         fresh.boost_target_bar = tune.boost_target_bar;
         fresh.launch_control_rpm = tune.launch_control_rpm;
         fresh.fuel_id = fuel;
+        fresh.weight_balance = keep_ballast;
         tune = fresh;
         db.InstallGearbox(*car, car->gearbox_id);
         save_mgr.Save(save);
@@ -513,8 +515,9 @@ void UiScreens::DrawChassisCard(const GameDatabase& db, const OwnedCar& car, con
                           : when > 0.24f ? "O peso demora a chegar: solta os amortecedores ou endurece as molas."
                                          : "O peso muda depressa e sem saltos.";
     DrawTextFit(verdict, plot.x, plot.y + plot.height + 10.0f, 17, plot.width, (peak > 1.16f || when > 0.24f) && drive != "AWD" ? Color{255, 206, 84, 255} : Color{104, 240, 140, 255});
-    DrawTextFit(TextFormat("Aderência dos pneus: %.2f   |   autoblocante: +%.1f%%", stats.base_tire_grip, stats.diff_gain * 100.0f), plot.x,
-                plot.y + plot.height + 36.0f, 16, plot.width, Color{186, 200, 226, 255});
+    DrawTextFit(TextFormat("Pneus: %.2f  |  Diff: +%.1f%%  |  Downforce @250: %+.0f kgf (FR %+.0f / TR %+.0f)",
+                           stats.base_tire_grip, stats.diff_gain * 100.0f, setup.DownforceKgAt250(), setup.FrontDownforceKgAt250(), setup.RearDownforceKgAt250()),
+                plot.x, plot.y + plot.height + 36.0f, 15, plot.width, Color{186, 200, 226, 255});
 }
 
 }  // namespace drag
